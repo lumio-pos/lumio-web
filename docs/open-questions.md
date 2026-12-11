@@ -35,7 +35,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - One origin: Caddy serves the app and proxies the API. API paths get a prefix such as `/api`, or Caddy holds a fixed list of API paths.
   - Two subdomains, such as `app.` and `api.`: same site but cross-origin, with CORS and credentials.
   - Two registrable domains.
-- **Recommendation:** Assessment: one origin with a path prefix on the API. It removes CORS and preflight, allows a `__Host-` session cookie and keeps the CSRF checks simple. A list of paths in Caddy must change with every new API route. Two subdomains work but need CORS with credentials, an exact origin check and care with `Sec-Fetch-Site: same-site`, which also matches sibling subdomains. Avoid two registrable domains, where the cookie becomes third party and can be blocked.
+- **Recommendation:** Assessment: one origin with a path prefix on the API. It removes CORS and preflight, allows a `__Host-` session cookie and keeps the CSRF checks simple. A list of paths in Caddy must change with every new API route. Two subdomains work but need CORS with credentials, an exact origin check and care with `Sec-Fetch-Site: same-site`, which also matches sibling subdomains. Avoid two registrable domains, where the cookie becomes third party and can be blocked. It is team item 22 in `lumio-api`.
 - **Waits on it:** The Caddy file (layer 21), the cookie name and CSRF checks (T5), the Vite dev proxy, the CSP `connect-src`, and the request layer of the generated client.
 - **Read more:** [stack.md](stack.md), [research/data-auth-and-forms.md](research/data-auth-and-forms.md), [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md), [research/framework-and-build.md](research/framework-and-build.md)
 
@@ -45,7 +45,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - An idle timeout, after which an unused session ends.
   - An absolute timeout, after which every session ends.
   - The values of both.
-- **Recommendation:** Assessment: pick both values inside the OWASP ranges. OWASP gives an idle timeout of 2 to 5 minutes for high-value applications and 15 to 30 minutes for low-risk ones, and an absolute timeout of 4 to 8 hours for an office worker who uses the application all day. The back office holds sales and money data for owners and managers, so the owner decides where in the ranges it sits. The server enforces both.
+- **Recommendation:** Assessment: pick both values inside the OWASP ranges. OWASP gives an idle timeout of 2 to 5 minutes for high-value applications and 15 to 30 minutes for low-risk ones, and an absolute timeout of 4 to 8 hours for an office worker who uses the application all day. The back office holds sales and money data for owners and managers, so the owner decides where in the ranges it sits. The server enforces both. The timeouts are part of team item 23 in `lumio-api`.
 - **Waits on it:** The session code in the API, the redirect to sign-in in the web app, and how long the saved sign-in of the end-to-end tests stays valid.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
@@ -64,9 +64,10 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Options:**
   - Read access to the `lumio-api` repository, with a copy of `openapi.json` committed here and refreshed by one script.
   - `openapi.json` attached to every API GitHub Release, with a committed copy here refreshed from the release.
+  - A copy of the file kept here and updated by hand.
   - Fetch `GET /openapi.json` from a running API, local or on a test server.
   - The owner sends each new version of the file.
-- **Recommendation:** Assessment: read access to `lumio-api` and a committed copy here, refreshed by one Node script, so builds and CI need no running API. Contract changes then show up as a diff in a pull request. Once the API makes releases, refresh the copy from the file attached to a release, so each web version names the contract version it targets. The same question is open for the API, the Android apps and the desktop cashier, and the owner decides them together. Today the file lists only the health routes and the spec route.
+- **Recommendation:** Assessment: read access to `lumio-api` and a committed copy here, refreshed by one Node script, so builds and CI need no running API. Contract changes then show up as a diff in a pull request. Once the API makes releases, refresh the copy from the file attached to a release, so each web version names the contract version it targets. The same question is open for the API, the Android apps and the desktop cashier, and the owner decides them together. It is O8 in `lumio-api`. Today the file lists only the health routes and the spec route.
 - **Waits on it:** The generator spike (D5), the generated client, the typed MSW mocks, and the end-to-end API source (T6).
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
@@ -184,7 +185,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Options:**
   - Integer rupiah as a JSON integer with a declared integer format.
   - A decimal string.
-- **Recommendation:** Assessment: integer rupiah, typed as `number` in the client (with Hey API, `bigInt: true` on its transformers plugin). CLDR gives IDR 0 fraction digits, and totals stay far below 2^53. Check with the API design whether unit costs, such as moving-average cost from recipes, need fractions, which an integer does not hold. Agree the same answer with the Android apps.
+- **Recommendation:** Assessment: integer rupiah, typed as `number` in the client (with Hey API, `bigInt: true` on its transformers plugin). CLDR gives IDR 0 fraction digits, and totals stay far below 2^53. Check with the API design whether unit costs, such as moving-average cost from recipes, need fractions, which an integer does not hold. Agree the same answer with the Android apps. It is team item 18 in `lumio-api`.
 - **Waits on it:** The money field, the `formatRupiah` helper, the generated types and the charts.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
@@ -193,7 +194,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Options:**
   - `ErrorBody` gains a list of field errors, each with a field path and a code.
   - `ErrorBody` keeps `code` and `message` only, and forms show one error for the whole form.
-- **Recommendation:** Assessment: the list of field errors with codes, plus a stable list of codes the web app translates. Today `ErrorBody` has only `code` and `message`, and `message` is English for developers.
+- **Recommendation:** Assessment: the list of field errors with codes, plus a stable list of codes the web app translates. Today `ErrorBody` has only `code` and `message`, and `message` is English for developers. It is team item 19 in `lumio-api`.
 - **Waits on it:** Every form, the error translations and the server checks of the staff PIN rules.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
@@ -203,7 +204,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Offset paging with a total.
   - Cursor paging with `hasMore`.
   - Offset for some lists and cursor for others.
-- **Recommendation:** Assessment: offset with a total for bounded lists such as items, staff and devices, and cursor with `hasMore` for long, growing lists such as sales. The Astryx Table supports both.
+- **Recommendation:** Assessment: offset with a total for bounded lists such as items, staff and devices, and cursor with `hasMore` for long, growing lists such as sales. The Astryx Table supports both. It is team item 20 in `lumio-api`.
 - **Waits on it:** Every list screen and its queries.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md), [research/astryx-on-the-web.md](research/astryx-on-the-web.md)
 
@@ -212,7 +213,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Options:**
   - They take plain business dates and the outlet, apply the business day cut-off on the server and return business dates per row.
   - They take instants and return instants.
-- **Recommendation:** Assessment: the first. Owners may sit in another zone than the outlet, and the server knows the cut-off. The day-close report per outlet and business date with totals per tender, which the owner chose for till close in release 1, fits this shape.
+- **Recommendation:** Assessment: the first. Owners may sit in another zone than the outlet, and the server knows the cut-off. The day-close report per outlet and business date with totals per tender, which the owner chose for till close in release 1, fits this shape. It is team item 21 in `lumio-api`.
 - **Waits on it:** The report screens, the charts and the report query keys.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
@@ -222,7 +223,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - `SameSite=Strict` or `SameSite=Lax`.
   - A synchroniser token kept in the session row, returned in the sign-in and session responses and sent back in a header. Or a double-submit cookie, which OWASP discourages in its naive form.
   - The cookie name, with the `__Host-` prefix only on one origin (O3).
-- **Recommendation:** Assessment: `SameSite=Strict` with a test of every sign-in path, `Lax` as the fallback, a synchroniser token in a header, and Fetch Metadata plus an exact `Origin` check on every unsafe method. JSON only and no state change on GET.
+- **Recommendation:** Assessment: `SameSite=Strict` with a test of every sign-in path, `Lax` as the fallback, a synchroniser token in a header, and Fetch Metadata plus an exact `Origin` check on every unsafe method. JSON only and no state change on GET. It is team item 23 in `lumio-api`.
 - **Waits on it:** The session code in the API, the request layer, the security scheme in `openapi.json` and the sign-in step of the end-to-end tests.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
@@ -293,6 +294,6 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Email and password only.
   - Sign In With Google through Google's script library, which hands an ID token to the API.
   - Sign in with Google through a redirect flow that the API handles on the server.
-- **Recommendation:** Assessment: decide it with the API, which holds the sign-in endpoints and plans owner and manager sign-in by password or Google. The same question is open there. The owner decided on 10 December 2026 that identity is built in-house, and on 11 December 2026 that owners and managers sign in to the back office with an email. Neither decision covers Google. If Google is offered, the redirect flow keeps the strict `script-src 'self'` and adds no frame source, while the script library needs Google's sources in the CSP and may need a looser Cross-Origin-Opener-Policy (layer 22).
+- **Recommendation:** Assessment: decide it with the API, which holds the sign-in endpoints and plans owner and manager sign-in by password or Google. The same question is open there as team item 28. The owner decided on 10 December 2026 that identity is built in-house, and on 11 December 2026 that owners and managers sign in to the back office with an email. Neither decision covers Google. If Google is offered, the redirect flow keeps the strict `script-src 'self'` and adds no frame source, while the script library needs Google's sources in the CSP and may need a looser Cross-Origin-Opener-Policy (layer 22).
 - **Waits on it:** The sign-in page and the session layer (layer 10). The CSP and Cross-Origin-Opener-Policy (layer 22).
 - **Read more:** [stack.md](stack.md#22-security-headers-and-content-security-policy)
