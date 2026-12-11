@@ -38,3 +38,4 @@ Tags follow `CONTRIBUTING.md`, section "Releases". Where the version is set is n
 
 - Always loaded: `.claude/rules/git-workflow.md`, `code-quality.md`, `subagents.md`.
 - No path rules yet. A path rule is added when the code it governs exists.
+- Agents: researcher, research-lead, implementer, designer, reviewer. When to use each is in `.claude/rules/subagents.md`.
