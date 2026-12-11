@@ -25,7 +25,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Indonesian by default, English as a second language.
   - English by default, Indonesian as a second language.
   - Also open: whether numbers always use `id-ID` formatting or follow the UI language, who writes the Indonesian catalogue for Astryx's own strings (the web developer, the owner or a translator), and whether it is offered upstream through Crowdin.
-- **Recommendation:** Assessment: Indonesian by default with English as a second language, numbers always in `id-ID`, the web developer writes the Astryx `id` catalogue for the strings the app shows and the owner reviews the wording. Offer the catalogue upstream once it is stable. Use the same language answer as the Android apps. Astryx ships no Indonesian file, so without a catalogue its pagination, dialogs, table menus and date pickers show in English.
+- **Recommendation:** Assessment: Indonesian by default with English as a second language, numbers always in `id-ID`, the web developer writes the Astryx `id` catalogue for the strings the app shows and the owner reviews the wording. Offer the catalogue upstream once it is stable. Astryx ships no Indonesian file, so without a catalogue its pagination, dialogs, table menus and date pickers show in English. That is why English as a second language costs the back office little, while every Indonesian string is extra work. The same question is open for the Android apps, where the recommendation is Indonesian only, and for the desktop cashier. The owner decides them together.
 - **Waits on it:** The localisation setup (layer 15), every screen text, the translation of API error codes, the validation messages, and how `DateInput` reads Indonesian dates.
 - **Read more:** [stack.md](stack.md), [research/astryx-on-the-web.md](research/astryx-on-the-web.md), [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
@@ -63,18 +63,20 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 
 - **Options:**
   - Read access to the `lumio-api` repository, with a copy of `openapi.json` committed here and refreshed by one script.
+  - `openapi.json` attached to every API GitHub Release, with a committed copy here refreshed from the release.
   - Fetch `GET /openapi.json` from a running API, local or on a test server.
   - The owner sends each new version of the file.
-- **Recommendation:** Assessment: read access to `lumio-api` and a committed copy here, refreshed by one Node script, so builds and CI need no running API. Contract changes then show up as a diff in a pull request. Today the file lists only the health routes and the spec route.
+- **Recommendation:** Assessment: read access to `lumio-api` and a committed copy here, refreshed by one Node script, so builds and CI need no running API. Contract changes then show up as a diff in a pull request. Once the API makes releases, refresh the copy from the file attached to a release, so each web version names the contract version it targets. The same question is open for the API, the Android apps and the desktop cashier, and the owner decides them together. Today the file lists only the health routes and the spec route.
 - **Waits on it:** The generator spike (D5), the generated client, the typed MSW mocks, and the end-to-end API source (T6).
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
 ### O7. Does the back office follow the light or dark setting of the system?
 
 - **Options:**
-  - Follow the system by default, with a switch for light, dark or system that the browser remembers.
   - Light only.
-- **Recommendation:** Assessment: follow the system with a switch. Neutral draws both modes and the Astryx `Theme` follows the system by default, so the extra work is small. Screenshot checks and chart colour checks then run in both modes. Use the same answer as the Android apps.
+  - Follow the system setting.
+  - Follow the system setting by default, with a switch for light, dark or system that the browser remembers.
+- **Recommendation:** Assessment: follow the system with a switch. Neutral draws both modes and the Astryx `Theme` follows the system by default, so the extra work is small. Screenshot checks and chart colour checks then run in both modes. The same question is open for the Android apps, where the recommendation is light only, and for the desktop cashier, where it is light first. The owner decides them together. The back office may differ, because Neutral and the Astryx `Theme` draw both modes on the web at small cost, while the Android apps and the desktop cashier re-create the theme by hand.
 - **Waits on it:** The `mode` prop of `Theme`, the screenshot baselines and the chart colour checks.
 - **Read more:** [research/astryx-on-the-web.md](research/astryx-on-the-web.md)
 
@@ -91,11 +93,21 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 ### O9. Which actions need a supervisor by default in the role templates?
 
 - **Options:**
-  - Ship the Owner, Manager and Cashier templates with a default list of actions that need a supervisor, set after a planned interview with the head of the bar at a cafe.
-  - Ship the templates with no supervisor rules at first, and let each tenant add them.
-- **Recommendation:** Assessment: the first. The owner decided that release 1 ships generic role templates that a tenant can clone and edit, and that the defaults for a cafe are tuned after that interview. Until then the role editor holds the list of permissions and builds no default list.
-- **Waits on it:** The default permissions of the three templates and the supervisor settings of the role editor.
+  - Set the default list from a planned interview with the head of the bar at a cafe.
+  - Ship a short generic list now (discounts above the role's ceiling, the employee discount, cash pay-outs, and a shift close with a cash difference) and tune it after the interview.
+- **Recommendation:** Assessment: run the interview before the roles work. If it comes later, ship the short generic list, so release 1 has working defaults. The owner decided that release 1 ships generic role templates (Owner, Manager, Cashier) that a tenant can clone and edit, and that the defaults for a cafe are tuned after that interview. The same question is open for the API, which holds the default permissions, and for the cashiers. The owner decides it once. The role editor shows whatever list the API holds, so the web screens do not change with the answer.
+- **Waits on it:** The default permissions of the three templates as the role editor shows them, and the supervisor settings of the role editor.
 - **Read more:** [stack.md](stack.md)
+
+### O10. Is the tax rule final, and is the PBJT rate set per outlet or once per tenant?
+
+- **Options:**
+  - Confirm the rule decided by the owner on 10 December 2026: the tenant enters its own PBJT rate, and there is no default cash rounding. The owner added the note "samar", meaning not yet confirmed.
+  - The PBJT rate set once per tenant, or per outlet.
+  - Also open: whether PBJT or a service charge is applied first.
+- **Recommendation:** Assessment: confirm the rule, with the rate entered per outlet, because outlets in different regions can have different rates. The same question is open for the API, the Android apps and the desktop cashier, and the owner decides them together.
+- **Waits on it:** The tax settings screen, which sets the PBJT rate per tenant or per outlet, and the tax lines of the reports.
+- **Read more:** [stack.md](stack.md#what-the-web-app-needs-from-the-api)
 
 ## The web developer decides
 
@@ -267,9 +279,20 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 ### T11. How many wrong PINs lock a staff profile, and how is a locked profile released?
 
 - **Options:**
-  - The API holds a fixed number of attempts, and a manager releases the profile from the staff screen of the back office.
-  - The API holds a fixed number of attempts, and the profile unlocks by itself after a wait.
-  - The number and the release rule are tenant settings.
-- **Recommendation:** Assessment: the first, with the number kept in the API so the web app does not hard-code it. The owner decided that repeated wrong PINs lock the profile. The number itself is the team's choice, and no figure was researched.
-- **Waits on it:** The lock state and the release action on the staff screens, the PIN checks in the API, and the error codes for a locked profile (T2).
+  - A number of wrong PINs, then a timed lock that lifts by itself.
+  - A number of wrong PINs, then a lock that a manager releases with a PIN on the same till.
+  - A number of wrong PINs, then a hard lock that a manager releases online in the back office, together with a PIN reset.
+  - A timed lock first and a hard lock after more failures.
+- **Recommendation:** Assessment: the cashier devices check PINs offline and count the failures, and the API holds the lock state that syncs between devices and the release action. So the count and the release rule are decided once, by the team with the API and the cashiers, not in the web app. The working default of the API for the build is 5 wrong PINs, then a short timed lock, and 10 in a row, then a hard lock that a manager releases online in the back office with a PIN reset. The owner decided that repeated wrong PINs lock the profile and left the number and the release to the team. The web work is the release screen.
+- **Waits on it:** The lock state and the release action on the staff screens, and the error codes for a locked profile (T2).
 - **Read more:** [stack.md](stack.md)
+
+### T12. Does back-office sign-in also offer Google, and by which flow?
+
+- **Options:**
+  - Email and password only.
+  - Sign In With Google through Google's script library, which hands an ID token to the API.
+  - Sign in with Google through a redirect flow that the API handles on the server.
+- **Recommendation:** Assessment: decide it with the API, which holds the sign-in endpoints and plans owner and manager sign-in by password or Google. The same question is open there. The owner decided on 10 December 2026 that identity is built in-house, and on 11 December 2026 that owners and managers sign in to the back office with an email. Neither decision covers Google. If Google is offered, the redirect flow keeps the strict `script-src 'self'` and adds no frame source, while the script library needs Google's sources in the CSP and may need a looser Cross-Origin-Opener-Policy (layer 22).
+- **Waits on it:** The sign-in page and the session layer (layer 10). The CSP and Cross-Origin-Opener-Policy (layer 22).
+- **Read more:** [stack.md](stack.md#22-security-headers-and-content-security-policy)

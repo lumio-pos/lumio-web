@@ -18,14 +18,15 @@ Assessment: the order below starts with the work that no open question holds bac
 Work that waits on an open question:
 
 - The generated API client waits on O6 (getting `openapi.json`) and then on the generator spike (D5). The spike also needs a contract with more than the health routes.
-- Sign-in and the session wait on O3 (one origin or two), O4 (timeouts), T5 (cookie and CSRF contract) and the session routes in the API.
+- Sign-in and the session wait on O3 (one origin or two), O4 (timeouts), T5 (cookie and CSRF contract), T12 (Google sign-in) and the session routes in the API.
 - Forms wait on D6, money fields on T1 and server field errors on T2.
-- The staff screens wait on T11 (locked profiles) and the role editor defaults on O9.
+- The release screen for a locked profile waits on T11, and the role editor defaults on O9.
 - List screens wait on T3. Reports and charts wait on T4 and T1.
 - Screen text and the Astryx `id` catalogue wait on O2.
 - The Caddy file, the headers and the deploy wait on O3, T10 and T9. Error reporting waits on O5.
 - The build target and the end-to-end browser list wait on O1. The end-to-end API source waits on T6.
 - The billing screens wait on O8.
+- The tax settings screen waits on O10 (PBJT per tenant or per outlet).
 
 These docs do not cover the device enrolment flow between the back office and the cashier devices. Ask the owner before building the device screens.
 
