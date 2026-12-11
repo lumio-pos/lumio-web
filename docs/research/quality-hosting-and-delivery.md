@@ -51,6 +51,7 @@ Covers unit, component and end-to-end testing, lint and format, type checking, G
 | @sentry/react | 11.26.0 | 2026-12-10 | React 17, 18 or 19 | [npm](https://registry.npmjs.org/@sentry/react/latest) |
 | actions/checkout | v7.0.1 | 2026-07-20 | | [releases](https://github.com/actions/checkout/releases) |
 | actions/setup-node | v7.2.0 | 2026-12-02 | | [releases](https://github.com/actions/setup-node/releases) |
+| oven-sh/setup-bun | v2.2.0 | 2026-03-14 | Installs bun, the package manager the owner chose on 11 December 2026 | [releases](https://api.github.com/repos/oven-sh/setup-bun/releases?per_page=3) |
 | actions/upload-artifact | v7.0.2 | 2026-10-07 | | [releases](https://github.com/actions/upload-artifact/releases) |
 | actions/cache | v6.1.0 | 2026-06-26 | | [releases](https://github.com/actions/cache/releases) |
 | actions/attest | v4.2.2 | 2026-08-04 | | [releases](https://github.com/actions/attest/releases) |

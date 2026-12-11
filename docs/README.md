@@ -10,7 +10,7 @@
 Assessment: the order below starts with the work that no open question holds back.
 
 1. Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
-2. Install Node 26 LTS (layer 1 in [stack.md](stack.md)) and create the Vite React TypeScript project (layer 3). This waits on D2 (TypeScript line) and D3 (package manager). Commit a `.gitattributes` with `eol=lf` first (layer 19). Run one install and build on Windows and on Linux, because neither was tried.
+2. Install Node 26 LTS (layer 1 in [stack.md](stack.md)) and bun (layer 2), and create the Vite React TypeScript project (layer 3). This waits on D2 (TypeScript line). Commit a `.gitattributes` with `eol=lf` first (layer 19). Run one install and build on Windows and on Linux, because neither was tried.
 3. Add `@astryxdesign/core`, `@astryxdesign/theme-neutral` and `@astryxdesign/cli` at one exact version, with the prebuilt CSS, the Figtree fonts and `Theme` (layers 5 to 7). Running the Astryx `init` waits on T8. The `mode` of `Theme` waits on O7.
 4. Build the app shell with `AppShell`, `SideNav` and `MobileNav`. Routing waits on D4, including the `LinkProvider` spike.
 5. Add lint, format, type check and unit tests, then the CI `check` job (layers 17, 19 and 20). Lint waits on D7.

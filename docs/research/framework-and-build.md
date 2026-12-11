@@ -160,6 +160,7 @@ Covers the framework, build tool, routing, TypeScript, Node and package manager 
 
 ### npm, pnpm and bun
 
+- The owner chose bun as the package manager on 11 December 2026, for installs and for running scripts. Vite stays the build tool, and bun's own bundler is not used. The assessment at the end of this section was written before that decision and is kept as the record.
 - npm latest on the registry is 12.2.3, while Node 26.15.0 bundles npm 11.21.3 ([npm dist-tags](https://registry.npmjs.org/-/package/npm/dist-tags), [release index](https://nodejs.org/dist/index.json)).
 - `npm ci` needs `package-lock.json`, fails if it does not match `package.json`, and never writes the lockfile ([npm ci](https://docs.npmjs.com/cli/v11/commands/npm-ci)).
 - pnpm latest on npm is 12.28.0 (2026-12-07). The GitHub release page marks v12.28.0 as Latest, and also lists v12.29.0, dated 10 December, without that mark ([npm registry](https://registry.npmjs.org/pnpm), [GitHub releases](https://github.com/pnpm/pnpm/releases)).
@@ -167,6 +168,18 @@ Covers the framework, build tool, routing, TypeScript, Node and package manager 
 - pnpm 11 needs Node 22 or newer. pnpm 10 and 12 also run on Node 18 and 20. The standalone pnpm 12 binary runs without Node ([pnpm installation](https://pnpm.io/installation)).
 - bun latest is 1.4.5 (2026-11-19). It writes the text lockfile `bun.lock`, and `bun ci` or `bun install --frozen-lockfile` does not change it ([bun on GitHub](https://api.github.com/repos/oven-sh/bun/releases?per_page=3), [bun lockfile](https://bun.com/docs/pm/lockfile)).
 - `actions/setup-node` v7 caches npm, yarn and pnpm, and does not mention bun. npm caching starts by itself only when `package.json` names npm in `devEngines.packageManager` or `packageManager`, and yarn and pnpm need the `cache` input. `oven-sh/setup-bun` installs bun and caches only the downloaded executable ([setup-node](https://raw.githubusercontent.com/actions/setup-node/main/README.md), [setup-bun](https://raw.githubusercontent.com/oven-sh/setup-bun/main/README.md)).
+- bun-v1.4.5 was published on 2026-11-19 and is not marked as a pre-release. The release before it, bun-v1.4.4, came out on 2026-10-22 ([bun on GitHub](https://api.github.com/repos/oven-sh/bun/releases?per_page=3)).
+- `bun ci` is the same as `bun install --frozen-lockfile`. With a frozen lockfile, the install fails when a change to `package.json` adds or removes a package or changes a version, and bun does not update `bun.lock`. Changes that leave every locked version the same, such as a looser range, are allowed. Bun does not turn on the frozen lockfile in CI by itself, so CI must pass the flag or use `bun ci` ([bun install](https://bun.com/docs/pm/cli/install)).
+- By default bun respects a `#!/usr/bin/env node` shebang and runs such a CLI with Node, for `bun run` and for `bunx`. The `--bun` flag runs it on bun's runtime instead, and for `bunx` the flag goes before the executable name. The pages do not say what happens when Node is not installed ([bun runtime](https://bun.com/docs/runtime), [bunx](https://bun.com/docs/pm/bunx)).
+- `bunx` is bun's equivalent of `npx`. Like `npx`, it uses a locally installed package first and otherwise installs the package from npm, into bun's global cache ([bunx](https://bun.com/docs/pm/bunx)).
+- Bun's Vite guide scaffolds with `bun create vite`, installs with `bun install` and builds with `bunx --bun vite build`. It says Vite's CLI runs on Node by default and on bun only with `--bun` ([bun Vite guide](https://bun.com/docs/guides/ecosystem/vite)).
+- Bun does not run lifecycle scripts of dependencies, such as `postinstall`, unless the package is on an allow list. A default list of popular packages is allowed. `trustedDependencies` in `package.json` sets the list, and it replaces the default list rather than extending it ([bun lifecycle scripts](https://bun.com/docs/pm/lifecycle)).
+- Bun can hold back new releases with `minimumReleaseAge` under `[install]` in `bunfig.toml`, or the `--minimum-release-age` flag. A plain number is in seconds, and a number with a unit such as `3d` also works. `minimumReleaseAgeExcludes` takes package names and `name@version` entries ([bun install](https://bun.com/docs/pm/cli/install), [bunfig](https://bun.com/docs/runtime/bunfig)).
+- `oven-sh/setup-bun` v2.2.0 was published on 2026-03-14. Without an explicit version it reads `packageManager` in `package.json` (for example `bun@1.0.25`), then `engines.bun`, then falls back to the latest. The `bun-version` and `bun-version-file` inputs set it explicitly. Its README names no runner operating system and does not mention caching installed dependencies ([setup-bun releases](https://api.github.com/repos/oven-sh/setup-bun/releases?per_page=3), [setup-bun](https://raw.githubusercontent.com/oven-sh/setup-bun/main/README.md)).
+- Dependabot lists bun as a supported ecosystem from v1.1.39, with version updates but without security updates ([Dependabot ecosystems](https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot/supported-ecosystems-and-repositories)).
+- The Vitest guide installs with `bun add -D vitest` and says to run tests with `bun run test`, not `bun test`, because `bun test` starts bun's own test runner. It does not say whether bun's runtime is supported ([Vitest guide](https://vitest.dev/guide/)).
+- Playwright's intro page lists npm, yarn and pnpm, needs Node 22.x, 24.x or 26.x, and does not mention bun ([Playwright intro](https://playwright.dev/docs/intro)).
+- The Astryx getting-started page gives npm commands only, and the Astryx README gives npm, pnpm and Yarn commands. Neither mentions bun ([getting started](https://astryx.atmeta.com/docs/getting-started), [Astryx README](https://raw.githubusercontent.com/meta/astryx/main/README.md)).
 - Assessment: npm or pnpm are the lower-risk choices because Node bundles npm and `setup-node` caches both. bun adds a second runtime to the toolchain without a need for one. If the web developer picks pnpm, Astryx's own repository already uses it.
 
 ## Windows and Linux
@@ -175,9 +188,9 @@ Covers the framework, build tool, routing, TypeScript, Node and package manager 
 - Vite's native parts have Windows and Linux builds. Rolldown 1.4.0 lists optional packages for win32-x64-msvc, win32-arm64-msvc, linux-x64-gnu, linux-x64-musl, linux-arm64-gnu and linux-arm64-musl. Lightning CSS 1.33.0 lists the same families and esbuild 0.28.2 lists win32 and linux builds for x64 and arm64 ([rolldown](https://registry.npmjs.org/rolldown), [lightningcss](https://registry.npmjs.org/lightningcss), [esbuild](https://registry.npmjs.org/esbuild)).
 - @swc/core 1.16.30, used by the SWC React plugin variant, lists win32 and linux binaries too ([npm registry](https://registry.npmjs.org/@swc/core)).
 - pnpm ships Windows x64 and arm64 binaries and Linux glibc and musl builds. Its docs recommend installing through npm on Windows because Windows Defender may block the executable when it is installed with the standalone script ([pnpm installation](https://pnpm.io/installation)).
-- bun needs Windows 10 version 1809 or newer and a Linux kernel 5.6 or newer is recommended ([bun installation](https://bun.com/docs/installation)).
+- bun needs Windows 10 version 1809 or newer and does not support x64 CPUs without SSE4.2. A Windows ARM64 download is offered, with no separate minimum. On Linux, kernel 5.6 or newer is recommended, bun runs on kernels as old as 3.10, and its glibc builds need glibc 2.17 or newer. A musl build is recommended for systems without glibc, such as Alpine ([bun installation](https://bun.com/docs/installation)).
 - GitHub-hosted runners: the page links `ubuntu-latest` to the Ubuntu 24.04 image notes and `windows-latest` to Windows 2025 image notes, and does not state the mapping in words. Standard runners have 4 vCPU and 16 GB in public repositories and 2 vCPU and 8 GB in private ones, on Linux and on Windows ([runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)).
-- Assessment: the whole toolchain (Node 26, Vite 8, TypeScript 7, npm or pnpm) runs natively on both systems. A CI matrix of `ubuntu-latest` and `windows-latest` that runs install, type check, lint, test and build would catch platform problems early. Production only needs the Linux or Windows machine that serves the static files.
+- Assessment: the whole toolchain (Node 26, Vite 8, TypeScript 7, and bun as the package manager) runs natively on both systems. A CI matrix of `ubuntu-latest` and `windows-latest` that runs install, type check, lint, test and build would catch platform problems early. Production only needs the Linux or Windows machine that serves the static files.
 - Assessment: keep path handling and line endings platform-neutral. Commit a `.gitattributes` that fixes line endings and use only forward slashes in config files. Neither was tested here.
 
 ## Serving on a 1 GB host shared with the API and PostgreSQL
@@ -185,7 +198,7 @@ Covers the framework, build tool, routing, TypeScript, Node and package manager 
 - No page read for Next.js, React Router's server, or TanStack Start gives a memory figure for the production server. The Next.js docs give only qualitative notes and one 50 MB cache default ([self-hosting](https://nextjs.org/docs/app/guides/self-hosting), [memory usage](https://nextjs.org/docs/app/guides/memory-usage), [React Router deploying](https://reactrouter.com/start/framework/deploying), [TanStack Start hosting](https://tanstack.com/start/latest/docs/framework/react/guide/hosting)).
 - Memory of a Vite build was not found in any page read, so the build is not sized ([Vite build guide](https://vite.dev/guide/build)).
 - The API stack already includes Caddy as TLS terminator and reverse proxy (not checked here). Caddy can serve the built files, so the web tier adds no process (assessment).
-- Assessment: build in CI and copy the build output to the host. Do not run `npm install` or the Vite build on the VM, because the build competes with PostgreSQL and the API for 1 GB.
+- Assessment: build in CI and copy the build output to the host. Do not install dependencies or run the Vite build on the VM, because the build competes with PostgreSQL and the API for 1 GB.
 - Assessment: a server-rendered option also puts an extra hop between the browser and the API for every screen, because the server must forward the session cookie to the API. That is added latency and memory for no gain in an online-only app behind a login.
 
 ## Comparison
@@ -204,7 +217,7 @@ Covers the framework, build tool, routing, TypeScript, Node and package manager 
 
 - Router choice inside Option 1. React Router data mode has typed loaders and manual `lazy` splitting. TanStack Router has fully typed file-based routes and automatic splitting through a plugin. Both fit the same Vite and Astryx setup (assessment).
 - Same site or separate subdomain for the web app and the API. Same site lets Caddy route `/api/*` and avoids CORS (assessment).
-- Package manager: npm, pnpm or bun. Pick one and commit its lockfile.
+- Package manager: answered. The owner chose bun on 11 December 2026.
 - Browser targets. Vite 8 defaults to Chrome and Edge 111, Firefox 114 and Safari 16.4, and Astryx examples set `last 1 Chrome version`. The owner's minimum phone browsers are not defined ([migration guide](https://vite.dev/guide/migration), [example-vite](https://raw.githubusercontent.com/meta/astryx/main/apps/example-vite/package.json)).
 - Whether the build host is a developer machine, CI, or both, and whether CI runs Windows as well as Linux.
 
@@ -217,9 +230,17 @@ Covers the framework, build tool, routing, TypeScript, Node and package manager 
 - Any StyleX or Astryx guide for TanStack Start, and the StyleX plugin order next to the TanStack Router plugin.
 - Astryx compatibility with TypeScript 7. The examples use ^6.0.3.
 - The date TanStack Start was labelled stable. The overview page says "stable", and no date was found.
-- Corepack status in Node 26 and the `pnpm/action-setup` action. Neither was read.
-- Whether `setup-bun` supports Windows and Linux runners. The README read does not say so.
-- Windows-specific issues such as long paths, symlinks (pnpm) and line endings. None was tested.
+- Corepack status in Node 26 and the `pnpm/action-setup` action. Neither was read. Whether Corepack or `actions/setup-node` accepts `bun@...` in the `packageManager` field was not checked.
+- Whether `setup-bun` supports the `windows-latest` and `ubuntu-latest` runners. Its README names no runner operating system and shows only a Linux download in an example. It does not mention a cache for installed dependencies.
+- Windows-specific issues such as long paths and line endings, with bun on either system. None was tested.
+- Any install, build or test with bun. No bun command was run.
+- Whether Vite, the Astryx CLI, Vitest and Playwright run on bun's runtime with `--bun`, and what bun does with a CLI that has a Node shebang when Node is not installed. The bun pages do not say.
+- Whether bun itself reads or enforces the `packageManager` field. The bun install and bunfig pages do not mention it. Only `setup-bun` is documented to read it.
+- Whether `bunx` runs the Astryx CLI and `playwright install` without problems. Neither was run with `bunx`.
+- Which dependencies of the stack need lifecycle scripts, and whether they are on bun's default allow list.
+- Whether `minimumReleaseAgeExcludes` accepts a scope pattern such as `@astryxdesign/*`. The docs name package names and `name@version` entries only.
+- A Windows ARM64 or Linux arm64 minimum for bun. The installation page gives none.
+- The rest of the Dependabot ecosystems page. Only the first part of it was read.
 - The operating system of the production VM. It is not known.
 - Whether pnpm 12.29.0, listed on GitHub without the Latest mark, becomes the latest release.
 - The Vite 8.4.2 release date on the Vite site. The releases page shows no date, so the npm date was used.

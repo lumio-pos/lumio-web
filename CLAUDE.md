@@ -11,6 +11,7 @@ Decided by the owner on 11 December 2026, unless a line names another date.
 - The web app is part of release 1, next to the Android apps.
 - It is the full back office: reports, outlets, catalogue, staff, devices and billing are managed here.
 - UI: React with Meta's Astryx design system and the Neutral theme, used as the library itself.
+- The package manager is bun, used for installs and scripts. The decision does not change the build tool: Vite stays and bun's own bundler is not used.
 - Billing is web-only. The Android apps show no prices and no purchase links. Decided by the owner on 10 December 2026.
 - The Android owner app is read-only at launch. Decided by the owner on 10 December 2026.
 - Release 1 retail is simple: single items, one unit and one barcode per item, no customer debt (kasbon). There are no variants, multiple units or price levels.

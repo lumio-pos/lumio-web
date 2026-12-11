@@ -159,7 +159,7 @@ Presence below comes from the component sitemap and the component doc files in t
 ### Charts
 
 - `@astryxdesign/charts` and `@astryxdesign/vega` are published to npm only under the `canary` tag. Their `latest` tag points at `0.0.0-bootstrap.0` from 7 July 2026 ([README](https://github.com/meta/astryx), [npm charts](https://registry.npmjs.org/@astryxdesign/charts), [npm vega](https://registry.npmjs.org/@astryxdesign/vega)).
-- The visualization page covers Recharts, D3, Canvas 2D and Vega-Lite. It shows only bar chart examples. It gives no install commands ([visualization](https://astryx.atmeta.com/docs/visualization)).
+- The visualization page covers Recharts, the d3 library, Canvas 2D and Vega-Lite. It shows only bar chart examples. It gives no install commands ([visualization](https://astryx.atmeta.com/docs/visualization)).
 - The theme exposes 56 data colors, used through `dataVars` in a StyleX build or through `var(--color-data-*)` in CSS. Canvas and Vega-Lite need resolved colors from `useTheme().token()` ([visualization](https://astryx.atmeta.com/docs/visualization)).
 - The visualization page says axes, grid lines and tick labels are "not covered yet" ([visualization](https://astryx.atmeta.com/docs/visualization)).
 - SVG and canvas charts use `role="img"` with an `aria-label` that describes the data ([visualization](https://astryx.atmeta.com/docs/visualization)).
@@ -208,7 +208,7 @@ This is the content of the page https://astryx.atmeta.com/docs/working-with-ai (
 - The core README adds `npx @astryxdesign/cli doctor --built .` to check the setup and the code ([core README](https://raw.githubusercontent.com/meta/astryx/main/packages/core/README.md)).
 - The core README warns to always use the scoped `@astryxdesign/cli`, because the unscoped `astryx` resolves to an unrelated npm package until the CLI is a dependency ([core README](https://raw.githubusercontent.com/meta/astryx/main/packages/core/README.md)).
 - Assessment: `init` edits `CLAUDE.md` and `AGENTS.md` inside the repository. Review that diff once and commit it. Skip `init --user`, because it writes outside the repository.
-- Assessment: the pnpm advice below matters here. The getting-started page suggests `minimumReleaseAgeExclude: ['@astryxdesign/*']` for pnpm users who delay new releases, and says to exempt the whole scope ([getting started](https://astryx.atmeta.com/docs/getting-started)).
+- Assessment: the pnpm advice below matters here. The getting-started page suggests `minimumReleaseAgeExclude: ['@astryxdesign/*']` for pnpm users who delay new releases, and says to exempt the whole scope ([getting started](https://astryx.atmeta.com/docs/getting-started)). Assessment: the same advice carries over to bun's `minimumReleaseAgeExcludes`, whose scope-pattern support was not checked (see stack.md, layer 2).
 
 ## Server rendering
 

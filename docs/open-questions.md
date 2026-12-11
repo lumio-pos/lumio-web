@@ -114,8 +114,8 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 
 ### D1. Which developer defaults does the web developer keep?
 
-- **Options:** Each of these can change: a Vite single page app with no server at runtime, the prebuilt Astryx CSS with CSS Modules, exact Astryx pins with app wrappers, Node 26, TanStack Query, the Astryx Table, Recharts, `Intl` with no date library, react-intl, no global state library, Vitest with jsdom, Testing Library and MSW, and Playwright.
-- **Recommendation:** Assessment: keep the defaults unless the web developer has a reason to change them. They are working preferences, not constraints. The owner fixed React, Astryx and the Neutral theme on 11 December 2026. The owner did not decide the web framework, the build tool or the hosting, so they are defaults of the web developer. Astryx forces React 19 or newer, StyleX 0.19.x and, for its CLI, Node 22.13 or newer.
+- **Options:** Each of these can change: a Vite single page app with no server at runtime, the prebuilt Astryx CSS with CSS Modules, exact Astryx pins with app wrappers, Node 26 LTS as the runtime of Vite, the Astryx CLI, Vitest and Playwright next to bun, the committed `bun.lock` with the CI install from it (`bun ci`), the bun version pinned in `package.json`, TanStack Query, the Astryx Table, Recharts, `Intl` with no date library, react-intl, no global state library, Vitest with jsdom, Testing Library and MSW, and Playwright.
+- **Recommendation:** Assessment: keep the defaults unless the web developer has a reason to change them. They are working preferences, not constraints. The owner fixed React, Astryx and the Neutral theme on 11 December 2026, and bun as the package manager the same day. The owner did not decide the web framework, the build tool or the hosting, so they are defaults of the web developer. Astryx forces React 19 or newer, StyleX 0.19.x and, for its CLI, Node 22.13 or newer.
 - **Waits on it:** The first project setup.
 - **Read more:** [stack.md](stack.md), [research/framework-and-build.md](research/framework-and-build.md)
 
@@ -128,16 +128,6 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Recommendation:** Assessment: 6.0.3 now, and try 7 for the type-check step when it is quick to try. typescript-eslint accepts TypeScript below 6.1.0 only, and Astryx builds against ^6.0.3. Look again when TypeScript 7.1 ships its new API. The current Vite scaffold already uses 7.0.2.
 - **Waits on it:** `tsconfig.json`, the lint setup (D7) and the type-check step in CI.
 - **Read more:** [research/framework-and-build.md](research/framework-and-build.md), [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
-
-### D3. Which package manager?
-
-- **Options:**
-  - npm, bundled with Node.
-  - pnpm, which the Astryx repository uses.
-  - bun.
-- **Recommendation:** Assessment: npm. It needs no extra install on Windows or Linux, `npm ci` checks the lockfile, and `actions/setup-node` caches it once `packageManager` names npm or the `cache` input is set. pnpm is a fair choice too, but its docs say Windows Defender may block it when it is installed with the standalone installer, and its symlinks on Windows were not tested. bun adds a second runtime without a need for one.
-- **Waits on it:** The lockfile, the CI install and cache steps, and the setup notes in the README.
-- **Read more:** [research/framework-and-build.md](research/framework-and-build.md)
 
 ### D4. Which router: TanStack Router or React Router?
 
@@ -242,15 +232,15 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - On every Astryx release.
   - On a fixed cadence, such as monthly.
   - Only on minor versions.
-- **Recommendation:** Assessment: the web developer, monthly, as one step: move every Astryx package and the CLI to the same exact version, run `npx @astryxdesign/cli upgrade --from <old version> --apply`, read the changelog, compare screenshots of the main screens and re-test the CSP. Twenty-three 0.7.x releases came out in eight weeks, and the changelog labels no break as breaking in the part read.
+- **Recommendation:** Assessment: the web developer, monthly, as one step: move every Astryx package and the CLI to the same exact version, run `bunx @astryxdesign/cli upgrade --from <old version> --apply`, read the changelog, compare screenshots of the main screens and re-test the CSP. Twenty-three 0.7.x releases came out in eight weeks, and the changelog labels no break as breaking in the part read.
 - **Waits on it:** The pins in `package.json`, the screenshot baselines and the CSP checks.
 - **Read more:** [research/astryx-on-the-web.md](research/astryx-on-the-web.md)
 
 ### T8. Does this repository run the Astryx `init` for agent docs?
 
 - **Options:**
-  - Run `npx @astryxdesign/cli init --features agents` once, review the changes it makes to `CLAUDE.md` and `AGENTS.md`, and commit them.
-  - Do not run it, and call the CLI on demand through an npm script alias.
+  - Run `bunx @astryxdesign/cli init --features agents` once, review the changes it makes to `CLAUDE.md` and `AGENTS.md`, and commit them.
+  - Do not run it, and call the CLI on demand through a `package.json` script alias.
   - Also run `init --user`, which writes a skill outside the repository.
 - **Recommendation:** Assessment: run `init` once and review the diff, because Astryx then keeps its rules current on every `upgrade`. Skip `init --user`. The owner agrees the change to `CLAUDE.md`, which every Lumio repository shapes the same way. `init --remove-agents` removes the generated files again.
 - **Waits on it:** The first Astryx install and the `CLAUDE.md` of this repository.
