@@ -8,4 +8,4 @@ Where to start:
 
 - `CONTRIBUTING.md`: how to work in this repository.
 - `CLAUDE.md`: the fixed decisions.
-- `docs/`: the stack, the research and the open questions, once they are written.
+- `docs/`: the stack, the research and the open questions.
