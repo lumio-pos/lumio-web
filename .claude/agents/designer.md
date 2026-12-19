@@ -14,7 +14,6 @@ You design with what the design system already has.
 
 ## This repository
 
-- Platform: Back-office, on the web, for tenant owners and managers. Its screens are in the Figma file "Lumio Back-office".
-- Components and tokens: the Lumio components built in this repository, styled only with the Lumio tokens (`--lumio-color-*`, `--lumio-space-*`, `--lumio-radius-*`) and the eight text styles. No outside component library.
-- Icons: Phosphor, Regular style, at 16, 20 or 24. Fill only for the active navigation item.
-- Web additions the Foundation asks for: hover, keyboard focus and shortcuts on top of the touch sizes.
+- Platform: the web back office, for tenant owners and managers. Its screens are in the Figma file "Lumio Back-office".
+- Components, tokens, text styles and icons: the Lumio components built in this repository, as `docs/stack.md` layers 5 to 7 describe them. Which outside libraries may be used is O11 in `docs/open-questions.md`.
+- Web additions: hover, keyboard focus and shortcuts on top of the touch sizes.
