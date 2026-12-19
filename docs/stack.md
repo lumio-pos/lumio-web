@@ -1,6 +1,6 @@
 # Web stack, checked on 11 December 2026
 
-This file records the stack of the web back office. The owner decided on 11 December 2026 that the web app is part of release 1, that it is the full back office (reports, outlets, catalogue, staff, devices and billing are managed on the web), and that it is built with React. On 18 December 2026, at the team meeting, the owner decided that the UI uses the Lumio Design System, Lumio's own design system in Figma, instead of Meta's Astryx with the Neutral theme. The layers that rested on Astryx were changed on 19 December 2026, and the Lumio Design System facts were read from its Figma file that day. The owner did not decide the web framework, the build tool or how the web app is hosted, so those picks are defaults of the web developer. The versions below were looked up on 11 December 2026. Items marked "not checked" or "not established" were not confirmed. The gaps are listed under [Not established](#not-established).
+This file records the stack of the web back office. The owner decided on 11 December 2026 that the web app is part of release 1, that it is the full back office (reports, outlets, catalogue, staff, devices and billing are managed on the web), and that it is built with React. On 18 December 2026 the owner decided that the UI uses the Lumio Design System instead of Meta's Astryx with the Neutral theme. Its facts were read from its Figma file on 19 December 2026. The owner did not decide the web framework, the build tool or how the web app is hosted, so those picks are defaults of the web developer. The versions below were looked up on 11 December 2026. Items marked "not checked" or "not established" were not confirmed. The gaps are listed under [Not established](#not-established).
 
 In practice that covers items, modifiers, recipes and stock, staff and roles, enrolling and revoking devices, tender and tax settings, and billing. The back office is online-only and is used by owners and managers in Indonesia on desktop and phone browsers. The backend is a REST API in Rust with axum 0.8 and PostgreSQL 18. Its contract is `openapi.json`, generated with utoipa and served at `GET /openapi.json`. The API, PostgreSQL and Caddy (the TLS and reverse proxy server in front of the API) all run on one virtual machine with 1 vCPU and 1 GB RAM. The API plans opaque server-side sessions for the back office. These facts about the API and the virtual machine were not checked against a web page or the API code. What the web app needs from the API is listed after the layer notes. The questions that hold back a pick are in [open-questions.md](open-questions.md), and the status lines name them by ID.
 
@@ -14,9 +14,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 - **Fixed.** Set by a decision of the owner. A requirement that only follows from a Fixed pick, such as a peer dependency range or a minimum Node version, is called a constraint in the Status bullet. It is not a decision.
 - **Default.** The recommended pick. The web developer may change it and states the reason in the pull request.
-- **Open.** Waits on a question in [open-questions.md](open-questions.md). The pick shown is the recommendation until that question is answered. Do not build feature code on an Open layer before then (see [CONTRIBUTING.md](../CONTRIBUTING.md#docs)), and ask the person who decides it.
-
-The Lumio Design System says that its components use no outside library except Phosphor icons. Whether that rule also covers the libraries picked in layers 4, 8, 9, 11, 12, 13, 15 and 17 is O11. Until O11 is answered, those picks hold only if the rule covers visual components alone.
+- **Open.** Waits on a question in [open-questions.md](open-questions.md). The pick shown is the recommendation until that question is answered. Do not build feature code on an Open layer before then (see [CONTRIBUTING.md](../CONTRIBUTING.md#docs)), and ask the person who decides it. Every library pick also waits on O11, which asks whether the design system's rule against outside libraries covers more than visual components.
 
 ## The stack at a glance
 
@@ -32,9 +30,9 @@ The Lumio Design System says that its components use no outside library except P
 | 8 | Data fetching and cache | TanStack Query, no persisted cache | @tanstack/react-query 5.108.7 (2026-12-08) | Default (D1) |
 | 9 | API client from openapi.json | Generated, pinned and committed | @hey-api/openapi-ts 0.99.0 (2026-06-22), orval 8.52.0 (2026-12-05), openapi-typescript 7.13.0 (2026-02-11) | Open (D5, O6) |
 | 10 | Session and authentication on the client | API cookie session, CSRF header, no tokens in browser storage | browser platform, no library | Default, contract Open (O3, O4, T5), Google sign-in Open (T12) |
-| 11 | Forms and validation | TanStack Form with Valibot, bound to the Lumio inputs | @tanstack/react-form 1.33.6, react-hook-form 7.93.0, valibot 1.6.0, zod 4.6.7 | Open (D6, O11, T1, T2) |
-| 12 | Tables | A Lumio table with server paging and sort | @tanstack/react-table 9.3.1 (2026-10-12), if O11 allows it | Open (T13, O11), paging Open (T3) |
-| 13 | Charts | Recharts coloured with Lumio tokens | recharts 3.11.3 (2026-11-29) | Open (T13, O11) |
+| 11 | Forms and validation | TanStack Form with Valibot, bound to the Lumio inputs | @tanstack/react-form 1.33.6, react-hook-form 7.93.0, valibot 1.6.0, zod 4.6.7 | Open (D6, T1, T2) |
+| 12 | Tables | A Lumio table with server paging and sort | @tanstack/react-table 9.3.1 (2026-10-12) | Open (T13), paging Open (T3) |
+| 13 | Charts | Recharts coloured with Lumio tokens | recharts 3.11.3 (2026-11-29) | Open (T13) |
 | 14 | Dates, money and numbers | `Intl` only, `id-ID` numbers, outlet time zone | browser `Intl`, date-fns 4.4.0 only if needed | Default, wire format Open (T1, T4) |
 | 15 | Localisation | react-intl for every UI string | react-intl 12.2.3 (2026-12-01) | Open (O2), library Default (D1) |
 | 16 | Client state | No global store | not a versioned component | Default (D1) |
@@ -98,33 +96,33 @@ The Lumio Design System says that its components use no outside library except P
 
 - **Status.** Fixed: React with the Lumio Design System, decided by the owner at the team meeting on 18 December 2026. It replaces Astryx with the Neutral theme, which the owner had fixed on 11 December 2026. Default (D1): React 19. Open: which outside libraries may be used (O11), an unstyled accessibility library (O12), the components the design system does not have yet (T13), and light and dark mode (O7).
 - **Pick.** Lumio components built in this repository, styled only with the Lumio tokens (layer 6), the eight text styles and Phosphor icons (layer 7). A component is added when a screen uses it, and a pattern becomes a component when it shows on two or more screens, as the design system rules say. Each component keeps the touch sizes of the design system and adds hover, keyboard focus and shortcuts for the web, as its principles ask.
-- **Version.** React 19.3.1 (2026-10-14). The Lumio Design System is a Figma library with no version number. Read on 19 December 2026: the pages Get Started, Foundation, Actions (Button, IconButton), Inputs (TextField, Stepper, Numpad), Navigation (CategoryTab, NavRail, BottomNav, TopBar), Feedback (Badge, StatusBanner, Toast, Dialog, EmptyState), Kasir and Patterns.
+- **Version.** React 19.3.1 (2026-10-14). The Lumio Design System is a Figma library with no version number. Its components on 19 December 2026: Button, IconButton, TextField, Stepper, Numpad, CategoryTab, NavRail, BottomNav, TopBar, Badge, StatusBanner, Toast, Dialog, EmptyState, and the cashier components.
 - **Maturity.** New. The library and the Patterns page are built around the cashier, and screens live in separate files (Lumio Kasir, Lumio Owner, Lumio Back-office).
-- **Why.** Decided by the owner. The design system gives one look to the cashier, the owner app and the back office, with colours, text, shapes and icons the same on every platform and navigation following each platform.
-- **Risk.** The library has no table, select, checkbox, date input, side navigation or chart yet, all of which a back office needs (T13). Keyboard, focus and screen reader behaviour of dialogs, menus and popovers is the team's own code and needs tests (O12). Controls are designed 48 high for touch, which takes room on dense desktop screens (assessment). The Get Started page describes the Back-office as "untuk tim internal Lumio", while `CLAUDE.md` says it is for tenant owners and managers. The owner's decision in `CLAUDE.md` holds, and the Figma text needs a fix.
-- **Alternative.** None, the design system is Fixed. Astryx was the earlier pick, and its research stays in [research/astryx-on-the-web.md](research/astryx-on-the-web.md) for reference.
+- **Why.** Decided by the owner. One look across the cashier, the owner app and the back office.
+- **Risk.** The library lacks components a back office needs (T13). Keyboard, focus and screen reader behaviour of dialogs, menus and popovers is the team's own code and needs tests (O12). Controls are designed 48 high for touch, which takes room on dense desktop screens (assessment). The Get Started page calls the Back-office "untuk tim internal Lumio", against `CLAUDE.md` (tenant owners and managers), which holds.
+- **Alternative.** None, the design system is Fixed.
 - **Sources.** <https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System>, read on 19 December 2026. From [research/framework-and-build.md](research/framework-and-build.md): <https://registry.npmjs.org/react>.
 
 ### 6. Styling
 
 - **Status.** Default (D1) for the route below. Open (D8) for how the Figma variables reach the code.
-- **Pick.** The Lumio tokens as CSS custom properties with the names the Figma variables already carry: `--lumio-color-*` (semantic colours such as `--lumio-color-text-primary` and `--lumio-color-bg-surface`), `--lumio-space-*` (2, 4, 8, 12, 16, 20, 24, 32, 40, 48 and 64) and `--lumio-radius-*` (8, 12, 16, 24 and `full`). The eight text styles as CSS classes or variables. Component styles in CSS Modules. Primitive colours stay out of component code, because the design system hides them from the colour picker. No CSS-in-JS and no style compiler (assessment).
+- **Pick.** The Lumio tokens as CSS custom properties with the names the Figma variables already carry: `--lumio-color-*` (semantic colours such as `--lumio-color-text-primary`), `--lumio-space-*` and `--lumio-radius-*`. The eight text styles of the Foundation as CSS classes or variables. Component styles in CSS Modules. Primitive colours stay out of component code, because the design system hides them from the colour picker. No CSS-in-JS and no style compiler (assessment).
 - **Version.** Vite's built-in CSS and CSS Modules handling, no extra package (assessment, not checked again on 19 December 2026).
 - **Maturity.** CSS custom properties and CSS Modules are long established (assessment).
 - **Why.** The Figma variables are named as CSS variables already, so code and design use the same names. The palette is locked to orange, warm grey and three status colours, and the design system says new colours are not added in screen files. Assessment: plain CSS keeps the build free of a style compiler now that no library needs one.
 - **Risk.** The tokens are copied from Figma, so code and Figma can drift until D8 sets one way to move them. Only light values were seen on 19 December 2026, and whether the variables have a second mode was not checked (O7).
-- **Alternative.** A style compiler such as StyleX, or a utility CSS framework such as Tailwind, neither researched for the Lumio Design System.
+- **Alternative.** StyleX or Tailwind, not researched.
 - **Sources.** <https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System>, Foundation page, read on 19 December 2026.
 
 ### 7. Fonts and icons
 
 - **Status.** Constraint of the Fixed Lumio Design System, not a separate decision: Plus Jakarta Sans and Phosphor icons. Default: the font files served by the app, not loaded from Google Fonts, and icons from `@phosphor-icons/react` by named import.
-- **Pick.** Plus Jakarta Sans at weights 400, 600 and 700 in the eight text styles (Display 40/48, Headline 28/36, Title/L 22/28, Title/M 18/24, Body/L 16/24, Body/M 14/20, Label 16/20, Caption 12/16). Prices, totals, quantities and times use tabular figures. Phosphor icons in the Regular style at 16 (inside small text), 20 (buttons and inputs) and 24 (navigation and large buttons). The Fill style only for the active navigation item. Icon colour follows the text next to it. An icon is added only when a screen uses it.
+- **Pick.** Plus Jakarta Sans in the eight text styles of the Foundation. Prices, totals, quantities and times use tabular figures. Phosphor icons in the Regular style at 16 (inside small text), 20 (buttons and inputs) and 24 (navigation and large buttons). The Fill style only for the active navigation item. Icon colour follows the text next to it. An icon is added only when a screen uses it.
 - **Version.** @phosphor-icons/react 2.1.10 (2025-05-22, MIT, peer `react` >= 16.8). Plus Jakarta Sans: which font files the app serves and their version were not chosen or checked.
 - **Maturity.** stable (assessment).
 - **Why.** The design system sets the font and the icon set. Served font files request nothing from outside the app (assessment). Indonesian uses Latin letters (assessment).
 - **Risk.** The latest `@phosphor-icons/react` release is from May 2025, so its maintenance needs a check. It sets `sideEffects` to false, which allows tree shaking, but how many icons reach a production bundle was not measured. The font licence and file source were not checked.
-- **Alternative.** None while the Lumio Design System is Fixed.
+- **Alternative.** None.
 - **Sources.** <https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System>, Foundation page (Tipografi, Ikon), read on 19 December 2026. <https://registry.npmjs.org/@phosphor-icons/react>, checked on 19 December 2026.
 
 ### 8. Data fetching and cache
@@ -162,7 +160,7 @@ The Lumio Design System says that its components use no outside library except P
 
 ### 11. Forms and validation
 
-- **Status.** Open (D6, O11). Field errors from the server wait on T2 and the money field on T1.
+- **Status.** Open (D6). Field errors from the server wait on T2 and the money field on T1.
 - **Pick.** Recommendation: TanStack Form with Valibot schemas. The Lumio inputs (TextField, Stepper, Numpad and the ones still to come) take a value and an error, so the form binds to them without an adapter per input (assessment). Server errors map to fields by code. Schemas are written by hand where the form differs from the wire type, for example the 6-digit staff PIN (decided by the owner), and derived from generated schemas where they match. Indonesian messages from `@valibot/i18n`.
 - **Version.** @tanstack/react-form 1.33.6 (2026-11-26). react-hook-form 7.93.0 (2026-12-05) with @hookform/resolvers 7.0.13 (2026-12-09). valibot 1.6.0 with @valibot/i18n 1.4.0 (2026-12-04). zod 4.6.7 (2026-10-12).
 - **Maturity.** stable. React Hook Form 8 and TanStack Form 2 exist only as pre-releases.
@@ -173,18 +171,18 @@ The Lumio Design System says that its components use no outside library except P
 
 ### 12. Tables
 
-- **Status.** Open (T13 for the table component, O11 for a table library). The paging style waits on T3.
-- **Pick.** Recommendation: a Lumio table component, designed in the Figma library first, with server-side sort and server-side paging (a total or `hasMore`) driven by TanStack Query, at 25 to 100 rows a page (assessment). TanStack Table as the unstyled logic under it if O11 allows outside libraries. Details open from a link or button in the main cell. Phone-width pages show a list instead of a wide table (assessment).
+- **Status.** Open (T13). The paging style waits on T3.
+- **Pick.** Recommendation: a Lumio table component, designed in the Figma library first, with server-side sort and server-side paging (a total or `hasMore`) driven by TanStack Query, at 25 to 100 rows a page (assessment). TanStack Table as the unstyled logic under it. Details open from a link or button in the main cell. Phone-width pages show a list instead of a wide table (assessment).
 - **Version.** @tanstack/react-table 9.3.1 (2026-10-12), @tanstack/react-virtual 3.14.34, both from the research of 11 December 2026.
 - **Maturity.** TanStack Table is stable. The Lumio table does not exist yet.
-- **Why.** The Lumio Design System has no table on 19 December 2026, and its rule is that a component is made when a screen uses it. Most back office lists are paged by the server, so client virtualization is rarely needed (assessment).
+- **Why.** The Lumio Design System has no table yet (T13). Most back office lists are paged by the server, so client virtualization is rarely needed (assessment).
 - **Risk.** Sort, paging, selection, sticky columns and keyboard access of a table are the team's own work. Wide tables scroll sideways on phones.
 - **Alternative.** A table built with no library.
 - **Sources.** <https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System>, read on 19 December 2026. From [research/data-auth-and-forms.md](research/data-auth-and-forms.md): <https://registry.npmjs.org/@tanstack/react-table>, <https://registry.npmjs.org/@tanstack/react-virtual>.
 
 ### 13. Charts
 
-- **Status.** Open (T13 for chart colours and looks, O11 for a chart library).
+- **Status.** Open (T13)
 - **Pick.** Recommendation: Recharts 3 drawing SVG, coloured with Lumio tokens, with every axis and tooltip value formatted by the same helpers as the tables (layer 14). Each chart has a table or text equivalent.
 - **Version.** recharts 3.11.3 (2026-11-29).
 - **Maturity.** stable, MIT. `accessibilityLayer` is on by default since 3.0.
@@ -309,9 +307,9 @@ The Lumio Design System says that its components use no outside library except P
 - **Pick.** Recommendation: the Vite 8 default target (Chrome and Edge 111, Firefox 114, Safari 16.4) as the supported floor until a Lumio component needs newer CSS or a newer browser API (assessment). End-to-end runs in Chromium, Firefox and WebKit. Phone layouts checked at 375 px width. The app owns its viewport `<meta>` tag.
 - **Version.** Vite 8 default target: Chrome and Edge 111, Firefox 114, Safari 16.4. Playwright 1.66.0 browsers as in layer 18.
 - **Maturity.** not applicable
-- **Why.** The floor used to follow the Astryx support tiers. With components built in this repository, the floor follows what those components use (assessment). StatCounter shows Indonesia in November 2026 at Chrome 78.1, Safari 9.2, Edge 6.28, Firefox 3.12 and Samsung Internet 1.41 percent, all platforms.
+- **Why.** The floor follows what the components built in this repository use (assessment). StatCounter shows Indonesia in November 2026 at Chrome 78.1, Safari 9.2, Edge 6.28, Firefox 3.12 and Samsung Internet 1.41 percent, all platforms.
 - **Risk.** The StatCounter figures are vendor shares, not versions, and not the owners' own users. The share of Indonesian users on older browser versions was not checked. Samsung Internet floors were not checked.
-- **Alternative.** A newer floor, set when a component needs it.
+- **Alternative.** None.
 - **Sources.** From [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md): <https://vite.dev/config/build-options>, <https://gs.statcounter.com/browser-market-share/all/indonesia>, <https://github.com/microsoft/playwright/releases/tag/v1.66.0>. From [research/framework-and-build.md](research/framework-and-build.md): <https://vite.dev/guide/migration>.
 
 ### 25. Release and deploy

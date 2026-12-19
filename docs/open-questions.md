@@ -1,6 +1,6 @@
 # Open questions
 
-Points that are not decided yet and that affect the web back office. They were checked on 11 December 2026, and the questions about Astryx were removed or rewritten on 19 December 2026, after the owner chose the Lumio Design System (see [CLAUDE.md](../CLAUDE.md#fixed)). How an open question is handled is set in [CONTRIBUTING.md, section Docs](../CONTRIBUTING.md#docs).
+Points that are not decided yet and that affect the web back office. They were checked on 11 December 2026. How an open question is handled is set in [CONTRIBUTING.md, section Docs](../CONTRIBUTING.md#docs).
 
 Questions that concern only the API or the Android apps are kept in their own repositories.
 
@@ -14,7 +14,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - The Vite 8 default target (Chrome and Edge 111, Firefox 114, Safari 16.4).
   - A newer floor, raised when a Lumio component needs newer CSS or a newer browser API.
   - An explicit list of browsers and versions tested end to end.
-- **Recommendation:** Assessment: the Vite 8 default target as the floor, raised only when a component needs it, with Chromium, Firefox and WebKit tested end to end. The earlier recommendation followed the Astryx support tiers, which no longer apply. Confirm once the share of Indonesian users on older browser versions is known. StatCounter gives Chrome 78.1 percent in Indonesia in November 2026, all platforms, but not versions.
+- **Recommendation:** Assessment: the Vite 8 default target as the floor, raised only when a component needs it, with Chromium, Firefox and WebKit tested end to end. Confirm once the share of Indonesian users on older browser versions is known. StatCounter gives Chrome 78.1 percent in Indonesia in November 2026, all platforms, but not versions.
 - **Waits on it:** Vite `build.target`. The end-to-end browser list. The phone layout checks.
 - **Read more:** [stack.md](stack.md), [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 
@@ -25,7 +25,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Indonesian by default, English as a second language.
   - English by default, Indonesian as a second language.
   - Also open: whether numbers always use `id-ID` formatting or follow the UI language, and who writes the Indonesian text (the web developer, the owner or a translator).
-- **Recommendation:** Assessment: Indonesian, as the writing rules of the Lumio Design System already assume: everyday Indonesian, the user addressed as "kamu" in all three apps, buttons as verb plus object, and prices as `Rp 12.500`. Numbers always in `id-ID`. The web developer writes the text and the owner reviews the wording. Whether English is added as a second language is the owner's call. With no outside component library, every string is the app's own, so a second language costs one more catalogue. The same question is open for the Android apps, where the recommendation is Indonesian only, and for the desktop cashier. The owner decides them together.
+- **Recommendation:** Assessment: Indonesian, as the writing rules of the Lumio Design System already assume ([stack.md](stack.md) layer 15). Numbers always in `id-ID`. The web developer writes the text and the owner reviews the wording. Whether English is added as a second language is the owner's call. With no outside component library, every string is the app's own, so a second language costs one more catalogue. The same question is open for the Android apps, where the recommendation is Indonesian only, and for the desktop cashier. The owner decides them together.
 - **Waits on it:** The localisation setup (layer 15), every screen text, the translation of API error codes and the validation messages.
 - **Read more:** [stack.md](stack.md), [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
@@ -77,7 +77,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Light only.
   - Follow the system setting.
   - Follow the system setting by default, with a switch for light, dark or system that the browser remembers.
-- **Recommendation:** Assessment: light only for now. The Lumio Design System shows light values only, read on 19 December 2026, and a dark mode needs a second set of colour values in Figma before code can follow. Whether its variables have a dark mode was not checked. The same question is open for the Android apps, where the recommendation is light only, and for the desktop cashier, where it is light first. The owner decides them together.
+- **Recommendation:** Assessment: light only for now. The Lumio Design System shows light values only, and dark mode needs a second set of colours in Figma first. The same question is open for the Android apps, where the recommendation is light only, and for the desktop cashier, where it is light first. The owner decides them together.
 - **Waits on it:** The colour tokens (layer 6), the screenshot baselines and the chart colour checks.
 - **Read more:** [stack.md](stack.md)
 
@@ -116,7 +116,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Visual components only: no outside component library or theme, while libraries without a look of their own (router, data fetching, forms, validation, localisation, tests) stay allowed.
   - Every runtime library: the app builds routing, data fetching, forms, tables and charts itself.
   - A list the owner approves library by library.
-- **Recommendation:** Assessment: visual components only. The rule on the Get Started page reads "Semua komponen dibuat dari token Lumio. Satu-satunya yang diambil dari luar adalah ikon Phosphor", which speaks of components. Building routing, a data cache and form state by hand would add work and risk with no change to how the app looks. Decide O12 at the same time.
+- **Recommendation:** Assessment: visual components only. The rule on the Get Started page speaks of components. Building routing, a data cache and form state by hand would add work and risk with no change to how the app looks. Decide O12 at the same time.
 - **Waits on it:** The project setup, and the picks of layers 4 (routing), 8 (data fetching), 9 (API client), 11 (forms), 12 (tables), 13 (charts), 15 (localisation) and 17 (tests).
 - **Read more:** [stack.md](stack.md), [Lumio Design System](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System)
 
@@ -125,7 +125,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Options:**
   - No: the team writes focus trapping, keyboard handling, ARIA roles and overlay placement for dialogs, menus, popovers, selects and date inputs by hand.
   - Yes: one unstyled library gives the behaviour, and every pixel still comes from the Lumio tokens.
-- **Recommendation:** Assessment: yes, one unstyled library, chosen by the web developer after a short comparison. It adds no look of its own, so the screens stay the Lumio Design System. Keyboard and screen reader behaviour of overlays is easy to get wrong by hand. No library was researched for this on 19 December 2026. Decide it together with O11.
+- **Recommendation:** Assessment: yes, one unstyled library, chosen by the web developer after a short comparison. It adds no look of its own, so the screens stay the Lumio Design System. Keyboard and screen reader behaviour of overlays is easy to get wrong by hand. No library was researched for this.
 - **Waits on it:** Dialog, Toast, the menus, and the select and date inputs when T13 adds them.
 - **Read more:** [stack.md](stack.md)
 
@@ -134,7 +134,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 ### D1. Which developer defaults does the web developer keep?
 
 - **Options:** Each of these can change: a Vite single page app with no server at runtime, the Lumio tokens as CSS variables with CSS Modules, Node 26 LTS as the runtime of Vite, Vitest and Playwright next to bun, the committed `bun.lock` with the CI install from it (`bun ci`), the bun version pinned in `package.json`, TanStack Query, Recharts, `Intl` with no date library, react-intl, no global state library, Vitest with jsdom, Testing Library and MSW, and Playwright.
-- **Recommendation:** Assessment: keep the defaults unless the web developer has a reason to change them. They are working preferences, not constraints. The owner fixed React and bun as the package manager on 11 December 2026, and the Lumio Design System on 18 December 2026. The owner did not decide the web framework, the build tool or the hosting, so they are defaults of the web developer. The libraries among these defaults hold only if O11 allows them.
+- **Recommendation:** Assessment: keep the defaults unless the web developer has a reason to change them. They are working preferences, not constraints. The owner fixed React and bun as the package manager on 11 December 2026, and the Lumio Design System on 18 December 2026. The owner did not decide the web framework, the build tool or the hosting, so they are defaults of the web developer.
 - **Waits on it:** The first project setup.
 - **Read more:** [stack.md](stack.md), [research/framework-and-build.md](research/framework-and-build.md)
 
@@ -153,7 +153,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Options:**
   - TanStack Router 1.x with file-based routes and automatic code splitting.
   - React Router 8 in data mode, with `lazy` per route.
-- **Recommendation:** Assessment: TanStack Router. It pairs with TanStack Query and splits code without hand work. React Router 8 works as well and needs Node 22.22 and React 19.2.7, which the stack meets. Using a router library at all waits on O11.
+- **Recommendation:** Assessment: TanStack Router. It pairs with TanStack Query and splits code without hand work. React Router 8 works as well and needs Node 22.22 and React 19.2.7, which the stack meets.
 - **Waits on it:** The app shell, the protected route guard, code splitting and the folder layout.
 - **Read more:** [stack.md](stack.md), [research/framework-and-build.md](research/framework-and-build.md)
 
@@ -173,7 +173,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - TanStack Form 1.x.
   - React Hook Form 7 with `@hookform/resolvers`.
   - Valibot 1 or Zod 4 for schemas.
-- **Recommendation:** Assessment: TanStack Form with Valibot, if O11 allows a form library. The Lumio inputs are the team's own code, and TanStack Form takes their value directly, while React Hook Form needs `Controller` for each controlled input. Valibot is the smaller package and ships Indonesian messages, as Zod does. Switch to Zod if the chosen generator's Zod output is clearly better.
+- **Recommendation:** Assessment: TanStack Form with Valibot. The Lumio inputs are the team's own code, and TanStack Form takes their value directly, while React Hook Form needs `Controller` for each controlled input. Valibot is the smaller package and ships Indonesian messages, as Zod does. Switch to Zod if the chosen generator's Zod output is clearly better.
 - **Waits on it:** Every form. The money field waits on T1 and T13, and server field errors on T2.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
@@ -271,7 +271,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - `style-src 'self'`.
   - `style-src 'self' 'unsafe-inline'`.
   - A nonce, with a server step that rewrites the HTML per response.
-- **Recommendation:** Assessment: `style-src 'self'` with a strict `script-src 'self'`, rolled out in Report-Only mode first, with `'unsafe-inline'` as the fallback if the built app creates `<style>` elements at runtime. The earlier recommendation of `'unsafe-inline'` came from Astryx code that adds a `<style>` element for menu placement. With components built in this repository, only the app's own code and the libraries O11 and O12 allow can do that.
+- **Recommendation:** Assessment: `style-src 'self'` with a strict `script-src 'self'`, rolled out in Report-Only mode first, with `'unsafe-inline'` as the fallback if the built app creates `<style>` elements at runtime. With components built in this repository, only the app's own code and the libraries O11 and O12 allow can do that.
 - **Waits on it:** The Caddy header block and the Report-Only rollout.
 - **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 
