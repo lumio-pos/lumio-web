@@ -1,6 +1,6 @@
 # Web stack, checked on 11 December 2026
 
-This file records the stack of the web back office. The owner decided on 11 December 2026 that the web app is part of release 1, that it is the full back office (reports, outlets, catalogue, staff, devices and billing are managed on the web), and that it is built with React. On 18 December 2026 the owner decided that the UI uses the Lumio Design System instead of Meta's Astryx with the Neutral theme. Its facts were read from its Figma file on 19 December 2026. The owner did not decide the web framework, the build tool or how the web app is hosted, so those picks are defaults of the web developer. The versions below were looked up on 11 December 2026. Items marked "not checked" or "not established" were not confirmed. The gaps are listed under [Not established](#not-established).
+This file records the stack of the web back office. The owner decided on 11 December 2026 that the web app is part of release 1, that it is the full back office (reports, outlets, catalogue, staff, devices and billing are managed on the web), and that it is built with React. On 18 December 2026 the owner decided that the UI uses the Lumio Design System instead of Meta's Astryx with the Neutral theme. Its facts were read from its Figma file on 19 December 2026. The owner did not decide the web framework, the build tool or how the web app is hosted, so those picks are defaults of the web developer. The versions below were looked up on 11 December 2026, and those of layers 1, 2, 4 and 19 again on 19 December 2026. Items marked "not checked" or "not established" were not confirmed. The gaps are listed under [Not established](#not-established).
 
 In practice that covers items, modifiers, recipes and stock, staff and roles, enrolling and revoking devices, tender and tax settings, and billing. The back office is online-only and is used by owners and managers in Indonesia on desktop and phone browsers. The backend is a REST API in Rust with axum 0.8 and PostgreSQL 18. Its contract is `openapi.json`, generated with utoipa and served at `GET /openapi.json`. The API, PostgreSQL and Caddy (the TLS and reverse proxy server in front of the API) all run on one virtual machine with 1 vCPU and 1 GB RAM. The API plans opaque server-side sessions for the back office. These facts about the API and the virtual machine were not checked against a web page or the API code. What the web app needs from the API is listed after the layer notes. The questions that hold back a pick are in [open-questions.md](open-questions.md), and the status lines name them by ID.
 
@@ -13,21 +13,21 @@ A sentence marked "assessment" is a judgement, not a sourced fact. Nothing here 
 Every layer has a status. When the parts of a layer differ, the Status bullet names the status of each part.
 
 - **Fixed.** Set by a decision of the owner. A requirement that only follows from a Fixed pick, such as a peer dependency range or a minimum Node version, is called a constraint in the Status bullet. It is not a decision.
-- **Default.** The recommended pick. The web developer may change it and states the reason in the pull request.
+- **Default.** The recommended pick. The web developer may change it and states the reason in the pull request. On 19 December 2026 the web developer kept the defaults of this file and chose TypeScript 7 (layer 1), TanStack Router (layer 4), a token file copied from Figma by hand (layer 6) and bun's own lint, format and type check (layer 19).
 - **Open.** Waits on a question in [open-questions.md](open-questions.md). The pick shown is the recommendation until that question is answered. Do not build feature code on an Open layer before then (see [CONTRIBUTING.md](../CONTRIBUTING.md#docs)), and ask the person who decides it. Every library pick also waits on O11, which asks whether the design system's rule against outside libraries covers more than visual components.
 
 ## The stack at a glance
 
 | # | Layer | Pick in a few words | Version checked | Status |
 |---|---|---|---|---|
-| 1 | Language and runtime | TypeScript, Node 26 LTS for builds | TypeScript 7.0.2 (2026-07-08) and 6.0.3 (2026-04-16), Node 26.15.0 (2026-12-07) | Default (D1), TypeScript line Open (D2) |
-| 2 | Package manager | bun, `bun.lock` committed, `bun ci` in CI | bun 1.4.5 (2026-11-19) | Fixed, committed lockfile and CI install Default (D1) |
-| 3 | Framework and build tool | Client-rendered single page app on Vite, no server at runtime | Vite 8.4.2 (2026-12-08), @vitejs/plugin-react 6.3.1 (2026-12-02) | Default (D1) |
-| 4 | Routing | TanStack Router with file routes, or React Router data mode | @tanstack/react-router 1.171.0 (2026-12-05), react-router 8.5.4 (2026-12-09) | Open (D4, O11) |
-| 5 | UI library | React with Lumio components built in this repository from the Lumio Design System | React 19.3.1 (2026-10-14), Lumio Design System in Figma (read 2026-12-19) | Fixed, React 19 Default (D1), outside libraries Open (O11, O12), missing components Open (T13), dark mode Open (O7) |
-| 6 | Styling | Lumio tokens as CSS variables, component styles in CSS Modules | Vite's built-in CSS handling, no extra package | Default (D1), token source Open (D8) |
+| 1 | Language and runtime | TypeScript 7, type-checked with `bun check`, Node 26 LTS for builds | TypeScript 7.1.2 (2026-12-17), Node 26.15.0 (2026-12-07) | Default |
+| 2 | Package manager | bun 1.5 or later, `bun.lock` committed, `bun ci` in CI | bun 1.5.0 (2026-12-18) | Fixed, version, committed lockfile and CI install Default |
+| 3 | Framework and build tool | Client-rendered single page app on Vite, no server at runtime | Vite 8.4.2 (2026-12-08), @vitejs/plugin-react 6.3.1 (2026-12-02) | Default |
+| 4 | Routing | TanStack Router with file routes | @tanstack/react-router 1.171.0 (2026-12-05) | Default, library Open (O11) |
+| 5 | UI library | React with Lumio components built in this repository from the Lumio Design System | React 19.3.1 (2026-10-14), Lumio Design System in Figma (read 2026-12-19) | Fixed, React 19 Default, outside libraries Open (O11, O12), missing components Open (T13), dark mode Open (O7) |
+| 6 | Styling | Lumio tokens as CSS variables in a file copied from Figma by hand, component styles in CSS Modules | Vite's built-in CSS handling, no extra package | Default |
 | 7 | Fonts and icons | Plus Jakarta Sans and Phosphor, as the Lumio Design System sets them | @phosphor-icons/react 2.1.10 (2025-05-22), Plus Jakarta Sans files not chosen | Constraint of the Fixed Lumio Design System, loading Default |
-| 8 | Data fetching and cache | TanStack Query, no persisted cache | @tanstack/react-query 5.108.7 (2026-12-08) | Default (D1), library Open (O11) |
+| 8 | Data fetching and cache | TanStack Query, no persisted cache | @tanstack/react-query 5.108.7 (2026-12-08) | Default, library Open (O11) |
 | 9 | API client from openapi.json | Generated, pinned and committed | @hey-api/openapi-ts 0.99.0 (2026-06-22), orval 8.52.0 (2026-12-05), openapi-typescript 7.13.0 (2026-02-11) | Open (D5, O6, O11) |
 | 10 | Session and authentication on the client | API cookie session, CSRF header, no tokens in browser storage | browser platform, no library | Default, contract Open (O3, O4, T5), Google sign-in Open (T12) |
 | 11 | Forms and validation | TanStack Form with Valibot, bound to the Lumio inputs | @tanstack/react-form 1.33.6, react-hook-form 7.93.0, valibot 1.6.0, zod 4.6.7 | Open (D6, O11, T1, T2) |
@@ -35,10 +35,10 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 | 13 | Charts | Recharts coloured with Lumio tokens | recharts 3.11.3 (2026-11-29) | Open (T13, O11) |
 | 14 | Dates, money and numbers | `Intl` only, `id-ID` numbers, outlet time zone | browser `Intl`, date-fns 4.4.0 only if needed | Default, wire format Open (T1, T4) |
 | 15 | Localisation | react-intl for every UI string | react-intl 12.2.3 (2026-12-01) | Open (O2), library Open (O11) |
-| 16 | Client state | No global store | not a versioned component | Default (D1) |
-| 17 | Unit and component tests | Vitest, jsdom, Testing Library, MSW | Vitest 5.1.2 (2026-11-25), @testing-library/react 16.3.3, jsdom 31.1.0, msw 3.0.10 | Default (D1), library Open (O11) |
-| 18 | End-to-end tests | Playwright on Linux with axe checks | Playwright 1.66.0 (2026-12-10), @axe-core/playwright 4.14.1 | Default (D1), API source Open (T6) |
-| 19 | Lint and format | ESLint 10 and Prettier | ESLint 10.16.0, Prettier 3.10.2, typescript-eslint 8.75.0, Biome 2.6.10 | Open (D7), line endings Default |
+| 16 | Client state | No global store | not a versioned component | Default |
+| 17 | Unit and component tests | Vitest, jsdom, Testing Library, MSW | Vitest 5.1.2 (2026-11-25), @testing-library/react 16.3.3, jsdom 31.1.0, msw 3.0.10 | Default, library Open (O11) |
+| 18 | End-to-end tests | Playwright on Linux with axe checks | Playwright 1.66.0 (2026-12-10), @axe-core/playwright 4.14.1 | Default, API source Open (T6) |
+| 19 | Lint and format | `bun lint` and `bun fmt`, built into bun | bun 1.5.0 (2026-12-18) | Default |
 | 20 | Continuous integration | GitHub Actions, `check` on Linux and Windows, `e2e` on Linux | actions/checkout v7.0.1, actions/setup-node v7.2.0, oven-sh/setup-bun v2.2.0, actions/upload-artifact v7.0.2 | Default |
 | 21 | Hosting and serving | Caddy serves the build and proxies the API on one origin | Caddy v2.11.9 (2026-11-05) | Default, origin shape Open (O3) |
 | 22 | Security headers and Content Security Policy | Standard headers now, CSP in Report-Only first | not a versioned component | Default, style policy Open (T10), COOP waits on O8 and T12 |
@@ -50,21 +50,21 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 1. Language and runtime
 
-- **Status.** Default (D1) for TypeScript and for Node 26 LTS on every machine and in CI. Open (D2) for the TypeScript line, 6.0 or 7.0.
-- **Pick.** TypeScript in strict mode. TypeScript 6.0.3 until D2 is answered, with 7.0.x tried for the type-check step when it is quick to try. Node 26 LTS on developer machines and in CI, with the Node line recorded in the repository so every machine uses the same one (assessment). Node 24 is the fallback. bun (layer 2) does not replace Node here: by default bun runs a CLI with a Node shebang, such as Vite's, on Node.
-- **Version.** TypeScript 7.0.2 (2026-07-08) and 6.0.3 (2026-04-16). Node 26.15.0 (2026-12-07, LTS since 2026-10-28, supported to 2029-04-30) with npm 11.21.3. Node 24.24.0 (maintenance to 2028-04-30). Node 22.24.0 (maintenance to 2027-04-30).
-- **Maturity.** stable. TypeScript 7.0 is a native compiler that ships no programmatic API. TypeScript 7.1 RC came on 2026-12-04.
-- **Why.** Node 26 meets every engine range read: Vite (^20.19.0 or >=22.12.0), React Router 8 (>=22.22.0), Hey API and Orval (22.18), Lingui (22.19) and jsdom 31 (22.22.2, 24.15.0 or 26 and newer). Node 20 reached end of life on 2026-04-30. Node lists Linux x64 and arm64 and Windows x64 as Tier 1. At the v26.15.0 tag the minimums are kernel 4.18 with glibc 2.28 on Linux and Windows 10 or Server 2016 on Windows, while the main branch lists higher ones (glibc 2.34, Windows 11 or Server 2022). TypeScript 7.0.2 ships compiler packages for win32-x64, win32-arm64, linux-x64 and linux-arm64. Assessment: TypeScript 6 first, because typescript-eslint needs the TypeScript 6 API.
-- **Risk.** The current Vite scaffold already uses TypeScript ~7.0.2, so a TypeScript 6 project departs from the scaffold. typescript-eslint 8.75.0 accepts TypeScript below 6.1.0 only. TypeScript 7.0 removes `baseUrl`, `target: es5` and `moduleResolution: node`, and makes `strict` the default. Playwright lists Windows 11 or later and Windows Server 2019 or later, so a Windows 10 machine meets the Node 26 minimum but is not listed for Playwright (layer 18).
-- **Alternative.** TypeScript 7.0.x for the whole project, with `typescript` aliased to `@typescript/typescript6` (6.0.2) for lint, as the TypeScript 7.0 announcement describes. Node 24.
-- **Sources.** From [research/framework-and-build.md](research/framework-and-build.md): <https://registry.npmjs.org/typescript>, <https://registry.npmjs.org/typescript/7.0.2>, <https://devblogs.microsoft.com/typescript/>, <https://raw.githubusercontent.com/nodejs/Release/main/schedule.json>, <https://nodejs.org/dist/index.json>, <https://github.com/nodejs/node/blob/main/BUILDING.md>, <https://github.com/nodejs/node/blob/v26.15.0/BUILDING.md>, <https://registry.npmjs.org/vite>, <https://registry.npmjs.org/@react-router/dev>, <https://bun.com/docs/runtime>, <https://bun.com/docs/guides/ecosystem/vite>. From [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md): <https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/>, <https://registry.npmjs.org/typescript-eslint/latest>, <https://registry.npmjs.org/jsdom/latest>. From [research/data-auth-and-forms.md](research/data-auth-and-forms.md): <https://heyapi.dev/docs/openapi/typescript/get-started>, <https://orval.dev/docs/versions/v8>, <https://registry.npmjs.org/@lingui/core/6.12.0>.
+- **Status.** Default for TypeScript 7, chosen by the web developer on 19 December 2026, and for Node 26 LTS on every machine and in CI.
+- **Pick.** TypeScript 7 in strict mode. The type-check step runs `bun check` (layer 19). The `typescript` package, which the editor uses, is pinned to the exact version `bun check` matches, so the editor and CI report the same errors. With bun 1.5.0 that is 7.1.2. Node 26 LTS on developer machines and in CI, with the Node line recorded in the repository so every machine uses the same one (assessment). Node 24 is the fallback. bun (layer 2) does not replace Node here: by default bun runs a CLI with a Node shebang, such as Vite's, on Node.
+- **Version.** TypeScript 7.1.2 (2026-12-17), the `latest` tag on npm on 19 December 2026. `bun -p process.versions.typescript` printed 7.1.2 with bun 1.5.0. TypeScript 7.0.2 (2026-07-08) and 6.0.3 (2026-04-16). Node 26.15.0 (2026-12-07, LTS since 2026-10-28, supported to 2029-04-30) with npm 11.21.3. Node 24.24.0 (maintenance to 2028-04-30). Node 22.24.0 (maintenance to 2027-04-30).
+- **Maturity.** stable. TypeScript 7 is a native compiler. 7.0 shipped no programmatic API, and whether 7.1 ships one was not checked.
+- **Why.** Node 26 meets every engine range read: Vite (^20.19.0 or >=22.12.0), React Router 8 (>=22.22.0), Hey API and Orval (22.18), Lingui (22.19) and jsdom 31 (22.22.2, 24.15.0 or 26 and newer). Node 20 reached end of life on 2026-04-30. Node lists Linux x64 and arm64 and Windows x64 as Tier 1. At the v26.15.0 tag the minimums are kernel 4.18 with glibc 2.28 on Linux and Windows 10 or Server 2016 on Windows, while the main branch lists higher ones (glibc 2.34, Windows 11 or Server 2022). TypeScript 7.0.2 ships compiler packages for win32-x64, win32-arm64, linux-x64 and linux-arm64. Lint does not use typescript-eslint (layer 19), so nothing in the stack needs the TypeScript 6 API. The Vite scaffold already uses TypeScript 7. The `bun check` docs say it matches one exact TypeScript version and suggest installing that version.
+- **Risk.** When bun moves to a new TypeScript version, the `typescript` pin has to move in the same pull request, or the editor and CI disagree (assessment). Whether the API client generators (layer 9) run with TypeScript 7 was not checked. TypeScript 7.0 removes `baseUrl`, `target: es5` and `moduleResolution: node`, and makes `strict` the default. Playwright lists Windows 11 or later and Windows Server 2019 or later, so a Windows 10 machine meets the Node 26 minimum but is not listed for Playwright (layer 18).
+- **Alternative.** TypeScript 6.0.3 with `tsc` for the type check, if lint moves to typescript-eslint (layer 19). Node 24.
+- **Sources.** Checked on 19 December 2026: <https://registry.npmjs.org/typescript>, <https://bun.com/docs/runtime/check>, and `bun -p process.versions.typescript` run with bun 1.5.0 outside the repository. From [research/framework-and-build.md](research/framework-and-build.md): <https://registry.npmjs.org/typescript>, <https://registry.npmjs.org/typescript/7.0.2>, <https://devblogs.microsoft.com/typescript/>, <https://raw.githubusercontent.com/nodejs/Release/main/schedule.json>, <https://nodejs.org/dist/index.json>, <https://github.com/nodejs/node/blob/main/BUILDING.md>, <https://github.com/nodejs/node/blob/v26.15.0/BUILDING.md>, <https://registry.npmjs.org/vite>, <https://registry.npmjs.org/@react-router/dev>, <https://bun.com/docs/runtime>, <https://bun.com/docs/guides/ecosystem/vite>. From [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md): <https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/>, <https://registry.npmjs.org/typescript-eslint/latest>, <https://registry.npmjs.org/jsdom/latest>. From [research/data-auth-and-forms.md](research/data-auth-and-forms.md): <https://heyapi.dev/docs/openapi/typescript/get-started>, <https://orval.dev/docs/versions/v8>, <https://registry.npmjs.org/@lingui/core/6.12.0>.
 
 ### 2. Package manager
 
-- **Status.** Fixed: bun is the package manager, for installs and for running scripts, decided by the owner on 11 December 2026. The decision replaces npm only. The owner confirmed on 11 December 2026 that Vite stays the build tool and that bun's own bundler is not used. Vite keeps its status Default (D1) in layer 3. Default (D1): commit `bun.lock` and install from it in CI without changing it, pin the bun version in `package.json`, and keep Node 26 LTS installed as the runtime of Vite, Vitest and Playwright (layer 1).
-- **Pick.** bun 1.4.5 with `bun.lock` committed, `bun install` on developer machines and `bun ci` in CI. Scripts run with `bun run`, package CLIs with `bunx`, and unit tests with `bun run test`, not `bun test`. The bun version goes in the `packageManager` field of `package.json`, which `oven-sh/setup-bun` reads in CI (assessment).
-- **Version.** bun 1.4.5 (2026-11-19). The release before it is 1.4.4 (2026-10-22).
-- **Maturity.** stable. GitHub does not mark 1.4.5 as a pre-release. The text lockfile `bun.lock` is the default since bun 1.2.
+- **Status.** Fixed: bun is the package manager, for installs and for running scripts, decided by the owner on 11 December 2026. The decision replaces npm only. The owner confirmed on 11 December 2026 that Vite stays the build tool and that bun's own bundler is not used. Vite keeps its status Default in layer 3. Default: commit `bun.lock` and install from it in CI without changing it, pin the bun version in `package.json`, and keep Node 26 LTS installed as the runtime of Vite, Vitest and Playwright (layer 1).
+- **Pick.** bun 1.5.0 or later, which `bun lint` needs (layer 19), with `bun.lock` committed, `bun install` on developer machines and `bun ci` in CI. Scripts run with `bun run`, package CLIs with `bunx`, and unit tests with `bun run test`, not `bun test`. The bun version goes in the `packageManager` field of `package.json`, which `oven-sh/setup-bun` reads in CI (assessment).
+- **Version.** bun 1.5.0 (2026-12-18). The releases before it are 1.4.5 (2026-11-19) and 1.4.4 (2026-10-22).
+- **Maturity.** stable. GitHub does not mark 1.5.0 as a pre-release. 1.5.0 was one day old on 19 December 2026. The text lockfile `bun.lock` is the default since bun 1.2.
 - **Why.** Decided by the owner. `bun ci`, the same as `bun install --frozen-lockfile`, fails when a change to `package.json` adds or removes a package or changes a version, and does not update `bun.lock`. bun does not turn this on in CI by itself, so the CI step uses `bun ci`. `bun.lock` is a text file, so its changes show in a pull request diff (assessment). bun needs Windows 10 version 1809 or newer. On x64 it needs a CPU with SSE4.2. A Windows ARM64 download is offered, with no separate minimum stated. On Linux it recommends kernel 5.6 or newer, and its glibc builds need glibc 2.17 or newer. `oven-sh/setup-bun` installs it in CI. Dependabot supports bun for version updates.
 - **Risk.** bun is a second tool next to Node, which stays for Vite, Vitest and Playwright. By default bun runs a CLI with a Node shebang on Node, and its docs do not say what happens when Node is missing. Whether the Vitest and Playwright binaries use a Node shebang was not checked. Running those tools on bun's runtime (`--bun`) was not checked. `actions/setup-node` caches npm, yarn and pnpm and does not mention bun, and `setup-bun` documents caching of the bun executable and its README does not mention a cache for installed packages, so neither action is documented to cache installed packages. bun runs lifecycle scripts of dependencies, such as `postinstall`, only for packages on its allow list, and a `trustedDependencies` field replaces the default list. Which packages of the stack need their scripts was not checked. Dependabot has no security updates for bun. Playwright's intro page gives npm, pnpm or Yarn commands and do not mention bun, and Vitest warns that `bun test` starts bun's own test runner. Whether bun itself enforces the `packageManager` field was not established. What `actions/setup-node` does when `packageManager` names bun was not checked. The `setup-bun` README names no runner operating system, so the Windows leg of CI was not checked. No install or build was run with bun.
 - **Alternative.** npm, which Node bundles (11.21.3 with Node 26.15.0, 12.2.3 on the registry) and which was the recommendation before the owner's decision. `npm ci` also fails when the lockfile does not match `package.json`. pnpm 12.28.0. Both need a new decision of the owner, because bun is Fixed.
@@ -72,7 +72,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 3. Framework and build tool
 
-- **Status.** Default (D1). The owner did not decide the framework or the build tool. The owner confirmed that the move to bun does not replace Vite.
+- **Status.** Default. The owner did not decide the framework or the build tool. The owner confirmed that the move to bun does not replace Vite.
 - **Pick.** A client-rendered single page app built by Vite with `@vitejs/plugin-react`. React renders with `createRoot`, with no server rendering. `vite build` writes plain files to `dist`. The build runs on a developer machine or in CI, never on the VM. A `vite:preloadError` handler reloads the page after a deploy removes old chunks.
 - **Version.** Vite 8.4.2 (2026-12-08), @vitejs/plugin-react 6.3.1 (2026-12-02), create-vite 9.4.0 (2026-11-26)
 - **Maturity.** stable. Vite 8.0.0 came out on 2026-03-12. Vite 8 replaces esbuild and Rollup with Rolldown and Oxc and minifies CSS with Lightning CSS.
@@ -83,9 +83,9 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 4. Routing
 
-- **Status.** Open (D4, O11)
-- **Pick.** Recommendation: TanStack Router with file-based routes and `autoCodeSplitting: true` in `@tanstack/router-plugin/vite`, listed before the React plugin. A protected layout route whose `beforeLoad` redirects to the sign-in page when the session is missing. `defaultPreloadStaleTime: 0` so that TanStack Query decides when to fetch.
-- **Version.** @tanstack/react-router 1.171.0 (2026-12-05), @tanstack/router-plugin 1.170.1 (2026-12-05), react-router 8.5.4 (2026-12-09)
+- **Status.** Default, chosen by the web developer on 19 December 2026. Open (O11) for using a library at all.
+- **Pick.** TanStack Router with file-based routes and `autoCodeSplitting: true` in `@tanstack/router-plugin/vite`, listed before the React plugin. A protected layout route whose `beforeLoad` redirects to the sign-in page when the session is missing. `defaultPreloadStaleTime: 0` so that TanStack Query decides when to fetch.
+- **Version.** @tanstack/react-router 1.171.0 (2026-12-05) and @tanstack/router-plugin 1.170.1 (2026-12-05), both still the latest on 19 December 2026. react-router 8.5.4 (2026-12-09) for the alternative.
 - **Maturity.** stable. TanStack Router 1.0.0 is from 2023-12-23. React Router 8.0.0 is from 2026-06-17.
 - **Why.** Both routers fit the same Vite setup. TanStack Router gives typed file routes, automatic code splitting through its plugin, documented settings for an external cache such as TanStack Query, and an engine floor of Node 20.19. React Router 8 data mode gives loaders, actions and middleware on by default, with code splitting written by hand per route through `lazy`. It needs Node 22.22 and React 19.2.7, which layers 1 and 5 meet. Assessment: TanStack Router, because it pairs with the data layer and splits code without hand work.
 - **Risk.** TanStack's docs warn that a loader returning query data can inflate the inferred route types. Lumio components that render links take the router's link component, which is the app's own code (assessment).
@@ -94,7 +94,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 5. UI library
 
-- **Status.** Fixed: React with the Lumio Design System, decided by the owner at the team meeting on 18 December 2026. It replaces Astryx with the Neutral theme, which the owner had fixed on 11 December 2026. Default (D1): React 19. Open: which outside libraries may be used (O11), an unstyled accessibility library (O12), the components the design system does not have yet (T13), and light and dark mode (O7).
+- **Status.** Fixed: React with the Lumio Design System, decided by the owner at the team meeting on 18 December 2026. It replaces Astryx with the Neutral theme, which the owner had fixed on 11 December 2026. Default: React 19. Open: which outside libraries may be used (O11), an unstyled accessibility library (O12), the components the design system does not have yet (T13), and light and dark mode (O7).
 - **Pick.** Lumio components built in this repository, styled only with the Lumio tokens (layer 6), the eight text styles and Phosphor icons (layer 7). A component is added when a screen uses it, and a pattern becomes a component when it shows on two or more screens, as the design system rules say. Each component keeps the touch sizes of the design system and adds hover, keyboard focus and shortcuts for the web, as its principles ask.
 - **Version.** React 19.3.1 (2026-10-14). The Lumio Design System is a Figma library with no version number. Its components on 19 December 2026: Button, IconButton, TextField, Stepper, Numpad, CategoryTab, NavRail, BottomNav, TopBar, Badge, StatusBanner, Toast, Dialog, EmptyState, and the cashier components.
 - **Maturity.** New. The library and the Patterns page are built around the cashier, and screens live in separate files (Lumio Kasir, Lumio Owner, Lumio Back-office).
@@ -105,13 +105,13 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 6. Styling
 
-- **Status.** Default (D1) for the route below. Open (D8) for how the Figma variables reach the code.
-- **Pick.** The Lumio tokens as CSS custom properties with the names the Figma variables already carry: `--lumio-color-*` (semantic colours such as `--lumio-color-text-primary`), `--lumio-space-*` and `--lumio-radius-*`. The eight text styles of the Foundation as CSS classes or variables. Component styles in CSS Modules. Primitive colours stay out of component code, because the design system hides them from the colour picker. No CSS-in-JS and no style compiler (assessment).
+- **Status.** Default, including the hand-copied token file, which the web developer chose on 19 December 2026.
+- **Pick.** The Lumio tokens as CSS custom properties with the names the Figma variables already carry: `--lumio-color-*` (semantic colours such as `--lumio-color-text-primary`), `--lumio-space-*` and `--lumio-radius-*`. They live in one CSS file, copied from Figma by hand in one pull request whenever the Foundation changes. A script that reads the variables takes over when changes come often enough to make copying error-prone (assessment). The eight text styles of the Foundation as CSS classes or variables. Component styles in CSS Modules. Primitive colours stay out of component code, because the design system hides them from the colour picker. No CSS-in-JS and no style compiler (assessment).
 - **Version.** Vite's built-in CSS and CSS Modules handling, no extra package (assessment, not checked again on 19 December 2026).
 - **Maturity.** CSS custom properties and CSS Modules are long established (assessment).
 - **Why.** The Figma variables are named as CSS variables already, so code and design use the same names. The palette is locked to orange, warm grey and three status colours, and the design system says new colours are not added in screen files. Assessment: plain CSS keeps the build free of a style compiler now that no library needs one.
-- **Risk.** The tokens are copied from Figma, so code and Figma can drift until D8 sets one way to move them. Only light values were seen on 19 December 2026, and whether the variables have a second mode was not checked (O7).
-- **Alternative.** StyleX or Tailwind, not researched.
+- **Risk.** The tokens are copied by hand, so code and Figma can drift between copies. Whether the team's Figma plan allows reading variables through the Figma API was not checked. Only light values were seen on 19 December 2026, and whether the variables have a second mode was not checked (O7).
+- **Alternative.** For the styles, StyleX or Tailwind, not researched. For the tokens, a script that reads the Figma variables, or a file exported with a Figma plugin and turned into CSS by a script.
 - **Sources.** <https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System>, Foundation page, read on 19 December 2026.
 
 ### 7. Fonts and icons
@@ -127,7 +127,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 8. Data fetching and cache
 
-- **Status.** Default (D1). Open (O11) for using a library at all.
+- **Status.** Default. Open (O11) for using a library at all.
 - **Pick.** TanStack Query 5 holds all server data. `retry` off for 4xx responses, because a 401 or 422 does not change on retry. A `staleTime` of a few seconds for lists and longer for settings. Report query keys include the outlet, the range and the time zone. `placeholderData: keepPreviousData` while paging, and `invalidateQueries` after a mutation. No persisted cache. The query options come from the generated client (layer 9). All of this is assessment on top of the documented options.
 - **Version.** @tanstack/react-query 5.108.7 (2026-12-08)
 - **Maturity.** stable
@@ -193,7 +193,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 14. Dates, money and numbers
 
-- **Status.** Default (D1). How money crosses the wire waits on T1. What report endpoints take and return waits on T4.
+- **Status.** Default. How money crosses the wire waits on T1. What report endpoints take and return waits on T4.
 - **Pick.** One `formatRupiah` helper on `Intl.NumberFormat` with locale `id-ID`, currency IDR, and minimum and maximum fraction digits set to 0 by hand, used whatever the UI language (assessment). It feeds tables, charts and the money input. The design system writes prices as `Rp 12.500`: a space, a dot for thousands and no `,00`. No compact currency in reports. Every instant shows in the outlet's IANA time zone, with the zone label (WIB, WITA, WIT) in report headers. Date ranges are plain `YYYY-MM-DD` business dates. No date library at first.
 - **Version.** browser `Intl`, no library. date-fns 4.4.0 with @date-fns/tz 1.5.0 only if the app does date arithmetic in an outlet zone.
 - **Maturity.** `Intl` is a platform API. `Temporal` is marked limited availability on MDN.
@@ -204,7 +204,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 15. Localisation
 
-- **Status.** Open (O2) for the UI languages, the default and who writes the Indonesian text. Default (D1) for react-intl, and Open (O11) for using a library at all.
+- **Status.** Open (O2) for the UI languages, the default and who writes the Indonesian text. Default for react-intl, and Open (O11) for using a library at all.
 - **Pick.** Every UI string through react-intl, the Lumio component strings included. The UI language and the number locale are two settings (assessment). API error codes are translated by the app, because `ErrorBody.message` is English for developers. The text follows the writing rules of the design system: everyday Indonesian, the user addressed as "kamu", buttons as verb plus object ("Simpan pesanan"), a capital at the start of a sentence only, errors that say what happened and what to do, and prices as `Rp 12.500`.
 - **Version.** react-intl 12.2.3 (2026-12-01).
 - **Maturity.** stable. react-intl is BSD-3-Clause.
@@ -215,7 +215,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 16. Client state
 
-- **Status.** Default (D1)
+- **Status.** Default
 - **Pick.** No global state library. Server data lives in TanStack Query (layer 8). Filters, page, sort and the selected outlet live in the URL, so a link reopens the same view (assessment). Form state lives in the form library. Local UI state stays in React components. Only non-secret preferences, such as the light or dark choice, go to `localStorage`.
 - **Version.** not a versioned component
 - **Maturity.** not applicable
@@ -226,7 +226,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 17. Unit and component tests
 
-- **Status.** Default (D1). Open (O11) for using these libraries at all.
+- **Status.** Default. Open (O11) for using these libraries at all.
 - **Pick.** Vitest with jsdom, Testing Library (`@testing-library/react`, `user-event`, `jest-dom`) and MSW for API responses typed from `openapi.json`. Unit tests cover the formatting helpers, form logic and components. A few Vitest Browser Mode or Playwright tests cover overlays, menus and theming, which jsdom cannot show.
 - **Version.** Vitest 5.1.2 (2026-11-25), @testing-library/react 16.3.3 (2026-08-27), @testing-library/user-event 14.6.15 (2026-12-10), @testing-library/jest-dom 8.0.0 (2026-11-19), jsdom 31.1.0 (2026-12-10), msw 3.0.10 (2026-12-08)
 - **Maturity.** stable. Vitest 5.2.0-beta.2 exists.
@@ -237,7 +237,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 18. End-to-end tests
 
-- **Status.** Default (D1) for Playwright. Open (T6) for where the tests get an API.
+- **Status.** Default for Playwright. Open (T6) for where the tests get an API.
 - **Pick.** Playwright against the production build, not the dev server. Chromium on every pull request, Firefox and WebKit on `develop` and `main`, all on Linux (assessment). A setup project signs in once and saves `storageState`. `workers: 1`, `retries` with `trace: 'on-first-retry'`, `forbidOnly` and `globalTimeout` in CI. `@axe-core/playwright` checks the main screens, including the Indonesian text. Screenshot checks of the main screens catch unplanned changes to the Lumio components.
 - **Version.** Playwright 1.66.0 (2026-12-10) with Chromium 160.0.8195.19, Firefox 162.0 and WebKit 27.2. @axe-core/playwright 4.14.1 (2026-11-24, MPL-2.0).
 - **Maturity.** stable
@@ -248,19 +248,19 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 19. Lint and format
 
-- **Status.** Open (D7). Default: a `.gitattributes` with `* text=auto eol=lf` before the first commit, and `package.json` scripts with no shell syntax.
-- **Pick.** Recommendation: ESLint 10 flat config with typescript-eslint and eslint-plugin-react-hooks, and Prettier for format.
-- **Version.** ESLint 10.16.0 (2026-11-27), Prettier 3.10.2 (2026-12-03), typescript-eslint 8.75.0 (2026-12-07), eslint-plugin-react-hooks 7.1.1 (2026-04-17), Biome 2.6.10 (2026-12-03)
-- **Maturity.** stable. ESLint 10 supports flat config only. eslint-plugin-jsx-a11y 6.10.2 is from 2024-10-26.
-- **Why.** Prettier defaults to `lf` line endings and suggests `eol=lf` in `.gitattributes` for Windows users. Assessment: with no style compiler (layer 6), no plugin ties lint to ESLint, so Biome is a fair second choice.
-- **Risk.** typescript-eslint accepts TypeScript below 6.1.0 only, which ties lint to TypeScript 6 (D2). Biome's formatter defaults to tabs and differs from Prettier in some cases.
-- **Alternative.** Biome 2 alone (880 rules, a React domain that turns on its recommended rules when `react` is a dependency, `biome ci` with GitHub annotations).
-- **Sources.** From [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md): <https://github.com/eslint/eslint/releases>, <https://eslint.org/blog/2026/02/eslint-v10.0.0-released/>, <https://registry.npmjs.org/prettier/latest>, <https://prettier.io/docs/options>, <https://registry.npmjs.org/typescript-eslint/latest>, <https://registry.npmjs.org/eslint-plugin-react-hooks/latest>, <https://registry.npmjs.org/eslint-plugin-jsx-a11y/latest>, <https://github.com/biomejs/biome/releases>, <https://biomejs.dev/linter/>, <https://biomejs.dev/linter/rules-sources/>, <https://biomejs.dev/formatter/differences-with-prettier/>, <https://biomejs.dev/recipes/continuous-integration/>.
+- **Status.** Default, chosen by the web developer on 19 December 2026. Default: a `.gitattributes` with `* text=auto eol=lf` before the first commit, and `package.json` scripts with no shell syntax.
+- **Pick.** bun's own tools. `bun lint` for lint with its recommended rules, `bun fmt` for format, run with `--check` in CI, and `bun check` for the type check (layer 1). Their settings go in `bunfig.toml` (`[lint]` and `[fmt]`). No ESLint, Prettier or typescript-eslint package.
+- **Version.** bun 1.5.0 (2026-12-18). `bun lint` shipped in 1.5.0, `bun fmt` in 1.4.4 (2026-10-22) and `bun check` in 1.4.3 (2026-10-10).
+- **Maturity.** New. `bun lint` was one day old on 19 December 2026. The release posts carry no experimental or beta label for the three commands.
+- **Why.** One tool installs, runs scripts, lints, formats and type-checks. Without a config, `bun lint` runs the recommended rules of ESLint and typescript-eslint, and the rules of hooks when `react` is in `package.json`. Its type-aware rules use the checker of `bun check` and need no `typescript` package. With bun 1.5.0, `bun lint --rules` lists 1,048 rules, among them `react-hooks/exhaustive-deps` (on by default as a warning) and 36 `jsx_a11y` rules. `bun fmt` is a port of Prettier: its release post reports 99.1 percent identical output on Prettier's own tests, and it reads `.prettierrc*` and `.editorconfig`. `bun lint` also reads `eslint.config.*`. Prettier defaults to `lf` line endings and suggests `eol=lf` in `.gitattributes` for Windows users.
+- **Risk.** `bun lint` has no track record yet. `bun fmt` differs from Prettier on purpose where Prettier changes what code means. bun has no language server, and editor support for `bun lint` and `bun fmt` was not checked. None of the three commands was run on this project or on Windows.
+- **Alternative.** ESLint 10.16.0 with typescript-eslint 8.75.0 and eslint-plugin-react-hooks 7.1.1, plus Prettier 3.10.2. typescript-eslint accepts TypeScript below 6.1.0 only, so it would move layer 1 to TypeScript 6. Biome 2.6.10 alone, whose formatter defaults to tabs.
+- **Sources.** Checked on 19 December 2026: <https://bun.com/docs/lint>, <https://bun.com/docs/format>, <https://bun.com/docs/runtime/check>, <https://bun.com/blog/bun-v1.5>, <https://bun.com/blog/bun-v1.4.4>, <https://bun.com/blog>, and `bun lint --rules` and `bun lint --explain react/exhaustive-deps` run with bun 1.5.0 outside the repository. From [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md), for the alternatives: <https://github.com/eslint/eslint/releases>, <https://registry.npmjs.org/prettier/latest>, <https://prettier.io/docs/options>, <https://registry.npmjs.org/typescript-eslint/latest>, <https://registry.npmjs.org/eslint-plugin-react-hooks/latest>, <https://github.com/biomejs/biome/releases>, <https://biomejs.dev/formatter/differences-with-prettier/>.
 
 ### 20. Continuous integration
 
 - **Status.** Default. That includes the `windows-latest` leg of the `check` job, which the web developer may drop with a reason. Which job is required on `develop` is set by the owner in the ruleset.
-- **Pick.** One GitHub Actions workflow. Job `check` on `ubuntu-latest` and `windows-latest`: set up Node with `actions/setup-node` and bun with `oven-sh/setup-bun`, install from the lockfile with `bun ci`, lint, format check, type check, unit tests, build. Job `e2e` on `ubuntu-latest`: install Playwright browsers with dependencies, test the built app, upload the report when the run was not cancelled. Job `release` on a tag push (layer 25). Actions pinned by commit SHA with a version comment, `permissions: contents: read`, a timeout per job, and `cancel-in-progress` for pull requests only.
+- **Pick.** One GitHub Actions workflow. Job `check` on `ubuntu-latest` and `windows-latest`: set up Node with `actions/setup-node` and bun with `oven-sh/setup-bun`, install from the lockfile with `bun ci`, lint (`bun lint`), format check (`bun fmt --check`), type check (`bun check`), unit tests, build. Job `e2e` on `ubuntu-latest`: install Playwright browsers with dependencies, test the built app, upload the report when the run was not cancelled. Job `release` on a tag push (layer 25). Actions pinned by commit SHA with a version comment, `permissions: contents: read`, a timeout per job, and `cancel-in-progress` for pull requests only.
 - **Version.** actions/checkout v7.0.1 (2026-07-20), actions/setup-node v7.2.0 (2026-12-02), oven-sh/setup-bun v2.2.0 (2026-03-14), actions/upload-artifact v7.0.2 (2026-10-07), actions/cache v6.1.0 (2026-06-26). The runners page links `ubuntu-latest` to the Ubuntu 24.04 image notes and `windows-latest` to Windows 2025 image notes without stating the mapping in words, and says `-latest` is the latest stable image, not always the newest operating system.
 - **Maturity.** stable
 - **Why.** The API repository already runs a `check` job with SHA-pinned actions, a timeout, cancelled superseded runs and a read-only token (not checked here). GitHub advises SHA pins and a read-only token. The whole toolchain runs natively on both systems, so a Windows leg catches platform problems early (assessment). Service containers need a Linux runner.
@@ -352,7 +352,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 - Whether the Vite setup installs and builds on Windows and on Linux. No install or build was run.
 - Windows-specific problems such as long paths and line endings. Corepack in Node 26 and the `pnpm/action-setup` action were not read. Whether Corepack or `actions/setup-node` accepts `bun@...` in the `packageManager` field was not checked. Whether `setup-bun` works on the `windows-latest` and `ubuntu-latest` runners.
-- Whether the stack installs, builds and tests with bun. No bun command was run. Whether Vite, Vitest and Playwright run on bun's runtime, and what bun does with a CLI that has a Node shebang when Node is missing. Whether the Vitest and Playwright binaries use a Node shebang was not checked. Whether bun itself enforces the `packageManager` field. What `actions/setup-node` does when `packageManager` names bun was not checked. Which dependencies need lifecycle scripts outside bun's default allow list.
+- Whether the stack installs, builds and tests with bun. No bun command was run in this repository. Whether `bun lint`, `bun fmt` and `bun check` pass on the project, on Windows and in editors: only their help, rule list and docs were read, with bun 1.5.0 installed outside the repository. Whether Vite, Vitest and Playwright run on bun's runtime, and what bun does with a CLI that has a Node shebang when Node is missing. Whether the Vitest and Playwright binaries use a Node shebang was not checked. Whether bun itself enforces the `packageManager` field. What `actions/setup-node` does when `packageManager` names bun was not checked. Which dependencies need lifecycle scripts outside bun's default allow list.
 - Whether `bunx` runs `playwright install` without problems. bun documents `bunx` as its equivalent of `npx`, so layer 18 uses the `bunx` form. The Playwright docs give the `npx` form, and the command was not run with `bunx`.
 - The Vite 8.4.2 date on the Vite site.
 - Memory and time of a Vite build, the size of a production bundle, its compressed size, and tree-shaken sizes of the chosen libraries. Only on-disk and whole-package sizes were read.
