@@ -1,6 +1,6 @@
 # Open questions
 
-Points that are not decided yet and that affect the web back office. They were checked on 11 December 2026. How an open question is handled is set in [CONTRIBUTING.md, section Docs](../CONTRIBUTING.md#docs).
+Points that are not decided yet and that affect the web back office. They were checked on 11 December 2026, and the questions about Astryx were removed or rewritten on 19 December 2026, after the owner chose the Lumio Design System (see [CLAUDE.md](../CLAUDE.md#fixed)). How an open question is handled is set in [CONTRIBUTING.md, section Docs](../CONTRIBUTING.md#docs).
 
 Questions that concern only the API or the Android apps are kept in their own repositories.
 
@@ -11,12 +11,12 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 ### O1. Which browsers must the back office support?
 
 - **Options:**
-  - Astryx tier 2 as the floor (Chrome and Edge 114+, Safari 17+, Firefox 125+), with tier 1 as the tested level.
-  - Astryx tier 1 as the floor (Chrome and Edge 125+, Safari 26+, Firefox 147+).
-  - The Vite 8 default target (Chrome and Edge 111, Firefox 114, Safari 16.4), which sits below what Astryx supports.
-- **Recommendation:** Assessment: tier 2 as the floor and tier 1 as the tested level, so owners on an older Android phone still get a working app, with menus and tooltips not always placed beside their trigger. Confirm once the share of Indonesian users on Chrome older than 125 is known. StatCounter gives Chrome 78.1 percent in Indonesia in November 2026, all platforms, but not versions.
+  - The Vite 8 default target (Chrome and Edge 111, Firefox 114, Safari 16.4).
+  - A newer floor, raised when a Lumio component needs newer CSS or a newer browser API.
+  - An explicit list of browsers and versions tested end to end.
+- **Recommendation:** Assessment: the Vite 8 default target as the floor, raised only when a component needs it, with Chromium, Firefox and WebKit tested end to end. The earlier recommendation followed the Astryx support tiers, which no longer apply. Confirm once the share of Indonesian users on older browser versions is known. StatCounter gives Chrome 78.1 percent in Indonesia in November 2026, all platforms, but not versions.
 - **Waits on it:** Vite `build.target`. The end-to-end browser list. The phone layout checks.
-- **Read more:** [stack.md](stack.md), [research/astryx-on-the-web.md](research/astryx-on-the-web.md), [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
+- **Read more:** [stack.md](stack.md), [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 
 ### O2. Which languages does the UI use at launch, which one is the default, and who writes the Indonesian text?
 
@@ -24,10 +24,10 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Indonesian only.
   - Indonesian by default, English as a second language.
   - English by default, Indonesian as a second language.
-  - Also open: whether numbers always use `id-ID` formatting or follow the UI language, who writes the Indonesian catalogue for Astryx's own strings (the web developer, the owner or a translator), and whether it is offered upstream through Crowdin.
-- **Recommendation:** Assessment: Indonesian by default with English as a second language, numbers always in `id-ID`, the web developer writes the Astryx `id` catalogue for the strings the app shows and the owner reviews the wording. Offer the catalogue upstream once it is stable. Astryx ships no Indonesian file, so without a catalogue its pagination, dialogs, table menus and date pickers show in English. That is why English as a second language costs the back office little, while every Indonesian string is extra work. The same question is open for the Android apps, where the recommendation is Indonesian only, and for the desktop cashier. The owner decides them together.
-- **Waits on it:** The localisation setup (layer 15), every screen text, the translation of API error codes, the validation messages, and how `DateInput` reads Indonesian dates.
-- **Read more:** [stack.md](stack.md), [research/astryx-on-the-web.md](research/astryx-on-the-web.md), [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
+  - Also open: whether numbers always use `id-ID` formatting or follow the UI language, and who writes the Indonesian text (the web developer, the owner or a translator).
+- **Recommendation:** Assessment: Indonesian, as the writing rules of the Lumio Design System already assume: everyday Indonesian, the user addressed as "kamu" in all three apps, buttons as verb plus object, and prices as `Rp 12.500`. Numbers always in `id-ID`. The web developer writes the text and the owner reviews the wording. Whether English is added as a second language is the owner's call. With no outside component library, every string is the app's own, so a second language costs one more catalogue. The same question is open for the Android apps, where the recommendation is Indonesian only, and for the desktop cashier. The owner decides them together.
+- **Waits on it:** The localisation setup (layer 15), every screen text, the translation of API error codes and the validation messages.
+- **Read more:** [stack.md](stack.md), [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
 ### O3. Do the web app and the API share one origin, and how are API paths told apart?
 
@@ -77,9 +77,9 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Light only.
   - Follow the system setting.
   - Follow the system setting by default, with a switch for light, dark or system that the browser remembers.
-- **Recommendation:** Assessment: follow the system with a switch. Neutral draws both modes and the Astryx `Theme` follows the system by default, so the extra work is small. Screenshot checks and chart colour checks then run in both modes. The same question is open for the Android apps, where the recommendation is light only, and for the desktop cashier, where it is light first. The owner decides them together. The back office may differ, because Neutral and the Astryx `Theme` draw both modes on the web at small cost, while the Android apps and the desktop cashier re-create the theme by hand.
-- **Waits on it:** The `mode` prop of `Theme`, the screenshot baselines and the chart colour checks.
-- **Read more:** [research/astryx-on-the-web.md](research/astryx-on-the-web.md)
+- **Recommendation:** Assessment: light only for now. The Lumio Design System shows light values only, read on 19 December 2026, and a dark mode needs a second set of colour values in Figma before code can follow. Whether its variables have a dark mode was not checked. The same question is open for the Android apps, where the recommendation is light only, and for the desktop cashier, where it is light first. The owner decides them together.
+- **Waits on it:** The colour tokens (layer 6), the screenshot baselines and the chart colour checks.
+- **Read more:** [stack.md](stack.md)
 
 ### O8. How does a tenant pay for Lumio in the back office?
 
@@ -110,12 +110,31 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Waits on it:** The tax settings screen, which sets the PBJT rate per tenant or per outlet, and the tax lines of the reports.
 - **Read more:** [stack.md](stack.md#what-the-web-app-needs-from-the-api)
 
+### O11. What does "no outside library" in the Lumio Design System cover?
+
+- **Options:**
+  - Visual components only: no outside component library or theme, while libraries without a look of their own (router, data fetching, forms, validation, localisation, tests) stay allowed.
+  - Every runtime library: the app builds routing, data fetching, forms, tables and charts itself.
+  - A list the owner approves library by library.
+- **Recommendation:** Assessment: visual components only. The rule on the Get Started page reads "Semua komponen dibuat dari token Lumio. Satu-satunya yang diambil dari luar adalah ikon Phosphor", which speaks of components. Building routing, a data cache and form state by hand would add work and risk with no change to how the app looks. Decide O12 at the same time.
+- **Waits on it:** The project setup, and the picks of layers 4 (routing), 8 (data fetching), 9 (API client), 11 (forms), 12 (tables), 13 (charts), 15 (localisation) and 17 (tests).
+- **Read more:** [stack.md](stack.md), [Lumio Design System](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System)
+
+### O12. May an unstyled accessibility library sit under the Lumio components?
+
+- **Options:**
+  - No: the team writes focus trapping, keyboard handling, ARIA roles and overlay placement for dialogs, menus, popovers, selects and date inputs by hand.
+  - Yes: one unstyled library gives the behaviour, and every pixel still comes from the Lumio tokens.
+- **Recommendation:** Assessment: yes, one unstyled library, chosen by the web developer after a short comparison. It adds no look of its own, so the screens stay the Lumio Design System. Keyboard and screen reader behaviour of overlays is easy to get wrong by hand. No library was researched for this on 19 December 2026. Decide it together with O11.
+- **Waits on it:** Dialog, Toast, the menus, and the select and date inputs when T13 adds them.
+- **Read more:** [stack.md](stack.md)
+
 ## The web developer decides
 
 ### D1. Which developer defaults does the web developer keep?
 
-- **Options:** Each of these can change: a Vite single page app with no server at runtime, the prebuilt Astryx CSS with CSS Modules, exact Astryx pins with app wrappers, Node 26 LTS as the runtime of Vite, the Astryx CLI, Vitest and Playwright next to bun, the committed `bun.lock` with the CI install from it (`bun ci`), the bun version pinned in `package.json`, TanStack Query, the Astryx Table, Recharts, `Intl` with no date library, react-intl, no global state library, Vitest with jsdom, Testing Library and MSW, and Playwright.
-- **Recommendation:** Assessment: keep the defaults unless the web developer has a reason to change them. They are working preferences, not constraints. The owner fixed React, Astryx and the Neutral theme on 11 December 2026, and bun as the package manager the same day. The owner did not decide the web framework, the build tool or the hosting, so they are defaults of the web developer. Astryx forces React 19 or newer, StyleX 0.19.x and, for its CLI, Node 22.13 or newer.
+- **Options:** Each of these can change: a Vite single page app with no server at runtime, the Lumio tokens as CSS variables with CSS Modules, Node 26 LTS as the runtime of Vite, Vitest and Playwright next to bun, the committed `bun.lock` with the CI install from it (`bun ci`), the bun version pinned in `package.json`, TanStack Query, Recharts, `Intl` with no date library, react-intl, no global state library, Vitest with jsdom, Testing Library and MSW, and Playwright.
+- **Recommendation:** Assessment: keep the defaults unless the web developer has a reason to change them. They are working preferences, not constraints. The owner fixed React and bun as the package manager on 11 December 2026, and the Lumio Design System on 18 December 2026. The owner did not decide the web framework, the build tool or the hosting, so they are defaults of the web developer. The libraries among these defaults hold only if O11 allows them.
 - **Waits on it:** The first project setup.
 - **Read more:** [stack.md](stack.md), [research/framework-and-build.md](research/framework-and-build.md)
 
@@ -125,7 +144,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - TypeScript 6.0.3 for everything.
   - TypeScript 7.0.x for everything, with `typescript` aliased to `@typescript/typescript6` for lint.
   - TypeScript 6 for lint and TypeScript 7 for the type-check step only.
-- **Recommendation:** Assessment: 6.0.3 now, and try 7 for the type-check step when it is quick to try. typescript-eslint accepts TypeScript below 6.1.0 only, and Astryx builds against ^6.0.3. Look again when TypeScript 7.1 ships its new API. The current Vite scaffold already uses 7.0.2.
+- **Recommendation:** Assessment: 6.0.3 now, and try 7 for the type-check step when it is quick to try. typescript-eslint accepts TypeScript below 6.1.0 only. Look again when TypeScript 7.1 ships its new API. The current Vite scaffold already uses 7.0.2.
 - **Waits on it:** `tsconfig.json`, the lint setup (D7) and the type-check step in CI.
 - **Read more:** [research/framework-and-build.md](research/framework-and-build.md), [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 
@@ -134,9 +153,9 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Options:**
   - TanStack Router 1.x with file-based routes and automatic code splitting.
   - React Router 8 in data mode, with `lazy` per route.
-- **Recommendation:** Assessment: TanStack Router, after a short spike that wires Astryx `LinkProvider` to its link. It pairs with TanStack Query and splits code without hand work. React Router 8 works as well and needs Node 22.22 and React 19.2.7, which the stack meets. Astryx documents `LinkProvider` only with the Next.js `Link`.
+- **Recommendation:** Assessment: TanStack Router. It pairs with TanStack Query and splits code without hand work. React Router 8 works as well and needs Node 22.22 and React 19.2.7, which the stack meets. Using a router library at all waits on O11.
 - **Waits on it:** The app shell, the protected route guard, code splitting and the folder layout.
-- **Read more:** [stack.md](stack.md), [research/framework-and-build.md](research/framework-and-build.md), [research/astryx-on-the-web.md](research/astryx-on-the-web.md)
+- **Read more:** [stack.md](stack.md), [research/framework-and-build.md](research/framework-and-build.md)
 
 ### D5. Which tool generates the API client?
 
@@ -154,19 +173,28 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - TanStack Form 1.x.
   - React Hook Form 7 with `@hookform/resolvers`.
   - Valibot 1 or Zod 4 for schemas.
-- **Recommendation:** Assessment: TanStack Form with Valibot. Astryx inputs pass the value first, which TanStack Form takes directly, while React Hook Form needs `Controller` for each input. Valibot is the smaller package and ships Indonesian messages, as Zod does. Switch to Zod if the chosen generator's Zod output is clearly better.
-- **Waits on it:** Every form and the input adapters. The money field waits on T1 and server field errors on T2.
+- **Recommendation:** Assessment: TanStack Form with Valibot, if O11 allows a form library. The Lumio inputs are the team's own code, and TanStack Form takes their value directly, while React Hook Form needs `Controller` for each controlled input. Valibot is the smaller package and ships Indonesian messages, as Zod does. Switch to Zod if the chosen generator's Zod output is clearly better.
+- **Waits on it:** Every form. The money field waits on T1 and T13, and server field errors on T2.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
 ### D7. ESLint and Prettier, or Biome?
 
 - **Options:**
-  - ESLint 10 with typescript-eslint and eslint-plugin-react-hooks, plus Prettier, and the StyleX plugin if app code uses StyleX.
+  - ESLint 10 with typescript-eslint and eslint-plugin-react-hooks, plus Prettier.
   - Biome alone.
-  - Biome, plus ESLint only for the StyleX rules.
-- **Recommendation:** Assessment: ESLint and Prettier, as the Astryx repository uses. With the prebuilt CSS route there are no StyleX rules to miss, so Biome is a fair second choice with one tool and native binaries for Windows and Linux. typescript-eslint ties lint to TypeScript 6 (D2).
+- **Recommendation:** Assessment: ESLint and Prettier. With no style compiler, no plugin ties lint to ESLint, so Biome is a fair second choice with one tool and native binaries for Windows and Linux. typescript-eslint ties lint to TypeScript 6 (D2).
 - **Waits on it:** The lint and format steps in the `check` job.
 - **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
+
+### D8. How do the Figma variables reach the code?
+
+- **Options:**
+  - A CSS file in the repository with the `--lumio-*` variables, copied from Figma by hand in one pull request whenever the Foundation changes.
+  - A script that reads the variables from Figma and writes the CSS file.
+  - A file exported from Figma with a plugin, committed and turned into CSS by a script.
+- **Recommendation:** Assessment: the hand-copied CSS file first. The Figma variables already carry their CSS names (for example `--lumio-color-text-primary`, `--lumio-space-16`, `--lumio-radius-12`), the palette is locked, and the Foundation is small. Move to a script when changes come often enough to make copying error-prone. Whether the Figma plan of the team allows reading variables through the Figma API was not checked.
+- **Waits on it:** The project setup (layer 6) and every component.
+- **Read more:** [stack.md](stack.md), [Lumio Design System](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System)
 
 ## The team decides
 
@@ -194,9 +222,9 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Offset paging with a total.
   - Cursor paging with `hasMore`.
   - Offset for some lists and cursor for others.
-- **Recommendation:** Assessment: offset with a total for bounded lists such as items, staff and devices, and cursor with `hasMore` for long, growing lists such as sales. The Astryx Table supports both. It is team item 20 in `lumio-api`.
+- **Recommendation:** Assessment: offset with a total for bounded lists such as items, staff and devices, and cursor with `hasMore` for long, growing lists such as sales. The Lumio table (T13) must support the style each list uses. It is team item 20 in `lumio-api`.
 - **Waits on it:** Every list screen and its queries.
-- **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md), [research/astryx-on-the-web.md](research/astryx-on-the-web.md)
+- **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
 ### T4. What do report endpoints take and return?
 
@@ -226,26 +254,6 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Waits on it:** The `e2e` job and its fixtures.
 - **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 
-### T7. Who upgrades Astryx, how often, and how is an upgrade checked?
-
-- **Options:**
-  - On every Astryx release.
-  - On a fixed cadence, such as monthly.
-  - Only on minor versions.
-- **Recommendation:** Assessment: the web developer, monthly, as one step: move every Astryx package and the CLI to the same exact version, run `bunx @astryxdesign/cli upgrade --from <old version> --apply`, read the changelog, compare screenshots of the main screens and re-test the CSP. Twenty-three 0.7.x releases came out in eight weeks, and the changelog labels no break as breaking in the part read.
-- **Waits on it:** The pins in `package.json`, the screenshot baselines and the CSP checks.
-- **Read more:** [research/astryx-on-the-web.md](research/astryx-on-the-web.md)
-
-### T8. Does this repository run the Astryx `init` for agent docs?
-
-- **Options:**
-  - Run `bunx @astryxdesign/cli init --features agents` once, review the changes it makes to `CLAUDE.md` and `AGENTS.md`, and commit them.
-  - Do not run it, and call the CLI on demand through a `package.json` script alias.
-  - Also run `init --user`, which writes a skill outside the repository.
-- **Recommendation:** Assessment: run `init` once and review the diff, because Astryx then keeps its rules current on every `upgrade`. Skip `init --user`. The owner agrees the change to `CLAUDE.md`, which every Lumio repository shapes the same way. `init --remove-agents` removes the generated files again.
-- **Waits on it:** The first Astryx install and the `CLAUDE.md` of this repository.
-- **Read more:** [research/astryx-on-the-web.md](research/astryx-on-the-web.md)
-
 ### T9. How does a release reach the server?
 
 - **Options:**
@@ -260,10 +268,10 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 ### T10. Which Content Security Policy rule for styles?
 
 - **Options:**
+  - `style-src 'self'`.
   - `style-src 'self' 'unsafe-inline'`.
-  - Ask Astryx upstream for nonce support, then use a nonce with a server step that rewrites the HTML per response.
-  - Hash sources, which were not confirmed to cover script-created `<style>` elements.
-- **Recommendation:** Assessment: `style-src 'self' 'unsafe-inline'` with a strict `script-src 'self'`, rolled out in Report-Only mode first, and an upstream request for nonce support. The Astryx `Theme` skips style injection for the built Neutral theme, but the Layer code adds a `<style>` element with no nonce for its slide rules, so a stricter rule would likely break the placement of menus and popovers (code read at 0.7.22, not run).
+  - A nonce, with a server step that rewrites the HTML per response.
+- **Recommendation:** Assessment: `style-src 'self'` with a strict `script-src 'self'`, rolled out in Report-Only mode first, with `'unsafe-inline'` as the fallback if the built app creates `<style>` elements at runtime. The earlier recommendation of `'unsafe-inline'` came from Astryx code that adds a `<style>` element for menu placement. With components built in this repository, only the app's own code and the libraries O11 and O12 allow can do that.
 - **Waits on it:** The Caddy header block and the Report-Only rollout.
 - **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 
@@ -287,3 +295,13 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Recommendation:** Assessment: decide it with the API, which holds the sign-in endpoints and plans owner and manager sign-in by password or Google. The same question is open there as team item 28. The owner decided on 10 December 2026 that identity is built in-house, and on 11 December 2026 that owners and managers sign in to the back office with an email. Neither decision covers Google. If Google is offered, the redirect flow keeps the strict `script-src 'self'` and adds no frame source, while the script library needs Google's sources in the CSP and may need a looser Cross-Origin-Opener-Policy (layer 22).
 - **Waits on it:** The sign-in page and the session layer (layer 10). The CSP and Cross-Origin-Opener-Policy (layer 22).
 - **Read more:** [stack.md](stack.md#22-security-headers-and-content-security-policy)
+
+### T13. Where do the table, chart, select, checkbox and date input come from?
+
+- **Options:**
+  - The designer adds each one to the Figma library before the first screen that uses it, and the web developer builds it from there.
+  - The web developer builds it from the screen file, and the designer adds it to the library afterwards.
+  - Behaviour from a library (O11, O12) and the look from the Lumio tokens, designed in Figma first.
+- **Recommendation:** Assessment: the first option, which follows the rule of the design system: "Kalau ada yang kurang, usulkan. Jangan membuat warna, gaya teks, atau komponen baru di file layar." Charts with several series also need colours the locked palette does not have, so the owner decides whether the palette grows for charts. On 19 December 2026 the library has no table, chart, select, checkbox, date input, side navigation or money input.
+- **Waits on it:** The list screens (layer 12), reports and charts (layer 13), forms with a select, checkbox, date or money field (layer 11), and the shell of the back office.
+- **Read more:** [stack.md](stack.md), [Lumio Design System](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System)
