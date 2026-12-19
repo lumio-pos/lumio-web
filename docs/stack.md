@@ -13,7 +13,7 @@ A sentence marked "assessment" is a judgement, not a sourced fact. Nothing here 
 Every layer has a status. When the parts of a layer differ, the Status bullet names the status of each part.
 
 - **Fixed.** Set by a decision of the owner. A requirement that only follows from a Fixed pick, such as a peer dependency range or a minimum Node version, is called a constraint in the Status bullet. It is not a decision.
-- **Default.** The recommended pick. The web developer may change it and states the reason in the pull request. On 19 December 2026 the web developer kept the defaults of this file and chose TypeScript 7 (layer 1), TanStack Router (layer 4), a token file copied from Figma by hand (layer 6) and bun's own lint, format and type check (layer 19).
+- **Default.** The recommended pick. The web developer may change it and states the reason in the pull request.
 - **Open.** Waits on a question in [open-questions.md](open-questions.md). The pick shown is the recommendation until that question is answered. Do not build feature code on an Open layer before then (see [CONTRIBUTING.md](../CONTRIBUTING.md#docs)), and ask the person who decides it. Every library pick also waits on O11, which asks whether the design system's rule against outside libraries covers more than visual components.
 
 ## The stack at a glance
@@ -51,7 +51,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 1. Language and runtime
 
 - **Status.** Default for TypeScript 7, chosen by the web developer on 19 December 2026, and for Node 26 LTS on every machine and in CI.
-- **Pick.** TypeScript 7 in strict mode. The type-check step runs `bun check` (layer 19). The `typescript` package, which the editor uses, is pinned to the exact version `bun check` matches, so the editor and CI report the same errors. With bun 1.5.0 that is 7.1.2. Node 26 LTS on developer machines and in CI, with the Node line recorded in the repository so every machine uses the same one (assessment). Node 24 is the fallback. bun (layer 2) does not replace Node here: by default bun runs a CLI with a Node shebang, such as Vite's, on Node.
+- **Pick.** TypeScript 7 in strict mode. The type-check step runs `bun check` (layer 19). The `typescript` package, which the editor uses, is pinned to the exact version `bun check` matches, 7.1.2 with bun 1.5.0. Node 26 LTS on developer machines and in CI, with the Node line recorded in the repository so every machine uses the same one (assessment). Node 24 is the fallback. bun (layer 2) does not replace Node here: by default bun runs a CLI with a Node shebang, such as Vite's, on Node.
 - **Version.** TypeScript 7.1.2 (2026-12-17), the `latest` tag on npm on 19 December 2026. `bun -p process.versions.typescript` printed 7.1.2 with bun 1.5.0. TypeScript 7.0.2 (2026-07-08) and 6.0.3 (2026-04-16). Node 26.15.0 (2026-12-07, LTS since 2026-10-28, supported to 2029-04-30) with npm 11.21.3. Node 24.24.0 (maintenance to 2028-04-30). Node 22.24.0 (maintenance to 2027-04-30).
 - **Maturity.** stable. TypeScript 7 is a native compiler. 7.0 shipped no programmatic API, and whether 7.1 ships one was not checked.
 - **Why.** Node 26 meets every engine range read: Vite (^20.19.0 or >=22.12.0), React Router 8 (>=22.22.0), Hey API and Orval (22.18), Lingui (22.19) and jsdom 31 (22.22.2, 24.15.0 or 26 and newer). Node 20 reached end of life on 2026-04-30. Node lists Linux x64 and arm64 and Windows x64 as Tier 1. At the v26.15.0 tag the minimums are kernel 4.18 with glibc 2.28 on Linux and Windows 10 or Server 2016 on Windows, while the main branch lists higher ones (glibc 2.34, Windows 11 or Server 2022). TypeScript 7.0.2 ships compiler packages for win32-x64, win32-arm64, linux-x64 and linux-arm64. Lint does not use typescript-eslint (layer 19), so nothing in the stack needs the TypeScript 6 API. The Vite scaffold already uses TypeScript 7. The `bun check` docs say it matches one exact TypeScript version and suggest installing that version.
@@ -105,7 +105,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 6. Styling
 
-- **Status.** Default, including the hand-copied token file, which the web developer chose on 19 December 2026.
+- **Status.** Default, chosen by the web developer on 19 December 2026.
 - **Pick.** The Lumio tokens as CSS custom properties with the names the Figma variables already carry: `--lumio-color-*` (semantic colours such as `--lumio-color-text-primary`), `--lumio-space-*` and `--lumio-radius-*`. They live in one CSS file, copied from Figma by hand in one pull request whenever the Foundation changes. A script that reads the variables takes over when changes come often enough to make copying error-prone (assessment). The eight text styles of the Foundation as CSS classes or variables. Component styles in CSS Modules. Primitive colours stay out of component code, because the design system hides them from the colour picker. No CSS-in-JS and no style compiler (assessment).
 - **Version.** Vite's built-in CSS and CSS Modules handling, no extra package (assessment, not checked again on 19 December 2026).
 - **Maturity.** CSS custom properties and CSS Modules are long established (assessment).
@@ -248,7 +248,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 19. Lint and format
 
-- **Status.** Default, chosen by the web developer on 19 December 2026. Default: a `.gitattributes` with `* text=auto eol=lf` before the first commit, and `package.json` scripts with no shell syntax.
+- **Status.** Default, chosen by the web developer on 19 December 2026. It includes a `.gitattributes` with `* text=auto eol=lf` before the first commit, and `package.json` scripts with no shell syntax.
 - **Pick.** bun's own tools. `bun lint` for lint with its recommended rules, `bun fmt` for format, run with `--check` in CI, and `bun check` for the type check (layer 1). Their settings go in `bunfig.toml` (`[lint]` and `[fmt]`). No ESLint, Prettier or typescript-eslint package.
 - **Version.** bun 1.5.0 (2026-12-18). `bun lint` shipped in 1.5.0, `bun fmt` in 1.4.4 (2026-10-22) and `bun check` in 1.4.3 (2026-10-10).
 - **Maturity.** New. `bun lint` was one day old on 19 December 2026. The release posts carry no experimental or beta label for the three commands.

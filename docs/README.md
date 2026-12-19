@@ -40,7 +40,7 @@ These docs do not cover the device enrolment flow between the back office and th
 
 ## How to read
 
-- Research files date from 11 December 2026. Where they differ from [stack.md](stack.md) or [open-questions.md](open-questions.md), for example on Astryx, ESLint or TypeScript 6, those two files take precedence.
+- Research files date from 11 December 2026. Where they differ from [stack.md](stack.md) or [open-questions.md](open-questions.md), those two files take precedence.
 
 - A sentence marked "assessment" is a judgement, not a sourced fact.
 - The stack and its sources were checked on 11 December 2026. Items marked "not checked" or "not established" were not confirmed. Package sizes were not checked again that day, and the facts about the API and the virtual machine were not checked against a web page or the API code.
