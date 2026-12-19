@@ -14,5 +14,6 @@ You design with what the design system already has.
 
 ## This repository
 
-- Components, tokens and icons: Astryx (`@astryxdesign/core`), themed with the Lumio Foundation tokens. Use the icons Astryx ships, and pass any other icon as a React SVG component taken from the Foundation.
-- Astryx tooling: run `npx @astryxdesign/cli` from the project first. Use the `astryx` MCP server in `.mcp.json` only when commands cannot run. Both work the same on Windows, macOS and Linux.
+- Platform: the web back office, for tenant owners and managers. Its screens are in the Figma file "Lumio Back-office".
+- Components, tokens, text styles and icons: the Lumio components built in this repository, as `docs/stack.md` layers 5 to 7 describe them. Which outside libraries may be used is O11 in `docs/open-questions.md`.
+- Web additions: hover, keyboard focus and shortcuts on top of the touch sizes.

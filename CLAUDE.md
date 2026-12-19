@@ -10,7 +10,7 @@ Decided by the owner on 11 December 2026, unless a line names another date.
 
 - The web app is part of release 1, next to the Android apps.
 - It is the full back office: reports, outlets, catalogue, staff, devices and billing are managed here.
-- UI: React with Meta's Astryx design system and the Neutral theme, used as the library itself.
+- UI: React with the Lumio Design System, built in this repository from its [Figma library](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System). It replaces Astryx. Decided by the owner on 18 December 2026.
 - The package manager is bun, used for installs and scripts. The decision does not change the build tool: Vite stays and bun's own bundler is not used.
 - Billing is web-only. The Android apps show no prices and no purchase links. Decided by the owner on 10 December 2026.
 - The Android owner app is read-only at launch. Decided by the owner on 10 December 2026.

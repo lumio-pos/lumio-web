@@ -1,5 +1,7 @@
 # Astryx in a React web app
 
+> Superseded. The owner chose the Lumio Design System on 18 December 2026 (see [CLAUDE.md](../../CLAUDE.md#fixed)). Kept for reference, not a basis for new work.
+
 This file covers the Astryx design system and its Neutral theme in a React web back office, including Windows and Linux developer machines and desktop browsers. Everything was checked on 11 December 2026. A bullet marked "assessment" is a judgement. All other bullets end with their source.
 
 ## Takeaway
