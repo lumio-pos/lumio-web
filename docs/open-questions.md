@@ -131,39 +131,13 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 
 ## The web developer decides
 
-### D1. Which developer defaults does the web developer keep?
-
-- **Options:** Each of these can change: a Vite single page app with no server at runtime, the Lumio tokens as CSS variables with CSS Modules, Node 26 LTS as the runtime of Vite, Vitest and Playwright next to bun, the committed `bun.lock` with the CI install from it (`bun ci`), the bun version pinned in `package.json`, TanStack Query, Recharts, `Intl` with no date library, react-intl, no global state library, Vitest with jsdom, Testing Library and MSW, and Playwright.
-- **Recommendation:** Assessment: keep the defaults unless the web developer has a reason to change them. They are working preferences, not constraints. The owner fixed React and bun as the package manager on 11 December 2026, and the Lumio Design System on 18 December 2026. The owner did not decide the web framework, the build tool or the hosting, so they are defaults of the web developer.
-- **Waits on it:** The first project setup.
-- **Read more:** [stack.md](stack.md), [research/framework-and-build.md](research/framework-and-build.md)
-
-### D2. Which TypeScript line does the project use?
-
-- **Options:**
-  - TypeScript 6.0.3 for everything.
-  - TypeScript 7.0.x for everything, with `typescript` aliased to `@typescript/typescript6` for lint.
-  - TypeScript 6 for lint and TypeScript 7 for the type-check step only.
-- **Recommendation:** Assessment: 6.0.3 now, and try 7 for the type-check step when it is quick to try. typescript-eslint accepts TypeScript below 6.1.0 only. Look again when TypeScript 7.1 ships its new API. The current Vite scaffold already uses 7.0.2.
-- **Waits on it:** `tsconfig.json`, the lint setup (D7) and the type-check step in CI.
-- **Read more:** [research/framework-and-build.md](research/framework-and-build.md), [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
-
-### D4. Which router: TanStack Router or React Router?
-
-- **Options:**
-  - TanStack Router 1.x with file-based routes and automatic code splitting.
-  - React Router 8 in data mode, with `lazy` per route.
-- **Recommendation:** Assessment: TanStack Router. It pairs with TanStack Query and splits code without hand work. React Router 8 works as well and needs Node 22.22 and React 19.2.7, which the stack meets.
-- **Waits on it:** The app shell, the protected route guard, code splitting and the folder layout.
-- **Read more:** [stack.md](stack.md), [research/framework-and-build.md](research/framework-and-build.md)
-
 ### D5. Which tool generates the API client?
 
 - **Options:**
   - Hey API (`@hey-api/openapi-ts`) 0.99.0.
   - Orval 8.52.0.
   - openapi-typescript 7.13.0 with openapi-fetch 0.17.0.
-- **Recommendation:** Assessment: run Hey API and Orval on a contract with more than the health routes, and keep the one whose output is correct. Check the `x-request-id` parameter, the `examples` arrays, nullable fields, integer formats and `ErrorBody`. Pin the version exactly and commit the output. Hey API is 0.x and has had no release since June. Orval ships a minor about every week. openapi-typescript is in maintenance mode and peers on TypeScript 5.
+- **Recommendation:** Assessment: run Hey API and Orval on a contract with more than the health routes, and keep the one whose output is correct. Check the `x-request-id` parameter, the `examples` arrays, nullable fields, integer formats and `ErrorBody`. Check that the output passes `bun check`, which matches TypeScript 7.1 ([stack.md](stack.md) layer 1). Pin the version exactly and commit the output. Hey API is 0.x and has had no release since June. Orval ships a minor about every week. openapi-typescript is in maintenance mode and peers on TypeScript 5.
 - **Waits on it:** Every API call and the request layer. The spike needs the file (O6) and a contract with real routes.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
@@ -176,25 +150,6 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Recommendation:** Assessment: TanStack Form with Valibot. The Lumio inputs are the team's own code, and TanStack Form takes their value directly, while React Hook Form needs `Controller` for each controlled input. Valibot is the smaller package and ships Indonesian messages, as Zod does. Switch to Zod if the chosen generator's Zod output is clearly better.
 - **Waits on it:** Every form. The money field waits on T1 and T13, and server field errors on T2.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
-
-### D7. ESLint and Prettier, or Biome?
-
-- **Options:**
-  - ESLint 10 with typescript-eslint and eslint-plugin-react-hooks, plus Prettier.
-  - Biome alone.
-- **Recommendation:** Assessment: ESLint and Prettier. With no style compiler, no plugin ties lint to ESLint, so Biome is a fair second choice with one tool and native binaries for Windows and Linux. typescript-eslint ties lint to TypeScript 6 (D2).
-- **Waits on it:** The lint and format steps in the `check` job.
-- **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
-
-### D8. How do the Figma variables reach the code?
-
-- **Options:**
-  - A CSS file in the repository with the `--lumio-*` variables, copied from Figma by hand in one pull request whenever the Foundation changes.
-  - A script that reads the variables from Figma and writes the CSS file.
-  - A file exported from Figma with a plugin, committed and turned into CSS by a script.
-- **Recommendation:** Assessment: the hand-copied CSS file first. The Figma variables already carry their CSS names (for example `--lumio-color-text-primary`, `--lumio-space-16`, `--lumio-radius-12`), the palette is locked, and the Foundation is small. Move to a script when changes come often enough to make copying error-prone. Whether the Figma plan of the team allows reading variables through the Figma API was not checked.
-- **Waits on it:** The project setup (layer 6) and every component.
-- **Read more:** [stack.md](stack.md), [Lumio Design System](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System)
 
 ## The team decides
 

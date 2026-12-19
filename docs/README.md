@@ -11,9 +11,9 @@ Assessment: the order below starts with the work that no open question holds bac
 
 1. Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
 2. Ask the owner O11 (what "no outside library" covers) and O12 (an unstyled accessibility library). The libraries of the setup depend on the answer.
-3. Install Node 26 LTS (layer 1 in [stack.md](stack.md)) and bun (layer 2), and create the Vite React TypeScript project (layer 3). This waits on D2 (TypeScript line). Commit a `.gitattributes` with `eol=lf` first (layer 19). Run one install and build on Windows and on Linux, because neither was tried.
-4. Add the Lumio tokens as CSS variables, the text styles, Plus Jakarta Sans and Phosphor icons (layers 5 to 7). How the tokens come from Figma is D8. Dark mode waits on O7.
-5. Add routing (D4), then lint, format, type check and unit tests, then the CI `check` job (layers 17, 19 and 20). Lint waits on D7.
+3. Install Node 26 LTS (layer 1 in [stack.md](stack.md)) and bun 1.5.0 (layer 2), and create the Vite React TypeScript 7 project (layer 3). Commit a `.gitattributes` with `eol=lf` first (layer 19). Run one install and build on Windows and on Linux, because neither was tried.
+4. Add the Lumio tokens as CSS variables, the text styles, Plus Jakarta Sans and Phosphor icons (layers 5 to 7). The tokens are a CSS file copied from Figma by hand (layer 6). Dark mode waits on O7.
+5. Add TanStack Router (layer 4), then `bun lint`, `bun fmt`, `bun check` and the unit tests, then the CI `check` job (layers 17, 19 and 20).
 6. Build each Lumio component when the first screen needs it. Components the design system lacks wait on T13.
 
 Work that waits on an open question:
@@ -40,7 +40,7 @@ These docs do not cover the device enrolment flow between the back office and th
 
 ## How to read
 
-- Research files date from 11 December 2026. Where they rely on Astryx, [stack.md](stack.md) and [open-questions.md](open-questions.md) take precedence.
+- Research files date from 11 December 2026. Where they differ from [stack.md](stack.md) or [open-questions.md](open-questions.md), those two files take precedence.
 
 - A sentence marked "assessment" is a judgement, not a sourced fact.
 - The stack and its sources were checked on 11 December 2026. Items marked "not checked" or "not established" were not confirmed. Package sizes were not checked again that day, and the facts about the API and the virtual machine were not checked against a web page or the API code.
