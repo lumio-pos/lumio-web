@@ -23,20 +23,20 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 | 1 | Language and runtime | TypeScript, Node 26 LTS for builds | TypeScript 7.0.2 (2026-07-08) and 6.0.3 (2026-04-16), Node 26.15.0 (2026-12-07) | Default (D1), TypeScript line Open (D2) |
 | 2 | Package manager | bun, `bun.lock` committed, `bun ci` in CI | bun 1.4.5 (2026-11-19) | Fixed, committed lockfile and CI install Default (D1) |
 | 3 | Framework and build tool | Client-rendered single page app on Vite, no server at runtime | Vite 8.4.2 (2026-12-08), @vitejs/plugin-react 6.3.1 (2026-12-02) | Default (D1) |
-| 4 | Routing | TanStack Router with file routes, or React Router data mode | @tanstack/react-router 1.171.0 (2026-12-05), react-router 8.5.4 (2026-12-09) | Open (D4) |
+| 4 | Routing | TanStack Router with file routes, or React Router data mode | @tanstack/react-router 1.171.0 (2026-12-05), react-router 8.5.4 (2026-12-09) | Open (D4, O11) |
 | 5 | UI library | React with Lumio components built in this repository from the Lumio Design System | React 19.3.1 (2026-10-14), Lumio Design System in Figma (read 2026-12-19) | Fixed, React 19 Default (D1), outside libraries Open (O11, O12), missing components Open (T13), dark mode Open (O7) |
 | 6 | Styling | Lumio tokens as CSS variables, component styles in CSS Modules | Vite's built-in CSS handling, no extra package | Default (D1), token source Open (D8) |
 | 7 | Fonts and icons | Plus Jakarta Sans and Phosphor, as the Lumio Design System sets them | @phosphor-icons/react 2.1.10 (2025-05-22), Plus Jakarta Sans files not chosen | Constraint of the Fixed Lumio Design System, loading Default |
-| 8 | Data fetching and cache | TanStack Query, no persisted cache | @tanstack/react-query 5.108.7 (2026-12-08) | Default (D1) |
-| 9 | API client from openapi.json | Generated, pinned and committed | @hey-api/openapi-ts 0.99.0 (2026-06-22), orval 8.52.0 (2026-12-05), openapi-typescript 7.13.0 (2026-02-11) | Open (D5, O6) |
+| 8 | Data fetching and cache | TanStack Query, no persisted cache | @tanstack/react-query 5.108.7 (2026-12-08) | Default (D1), library Open (O11) |
+| 9 | API client from openapi.json | Generated, pinned and committed | @hey-api/openapi-ts 0.99.0 (2026-06-22), orval 8.52.0 (2026-12-05), openapi-typescript 7.13.0 (2026-02-11) | Open (D5, O6, O11) |
 | 10 | Session and authentication on the client | API cookie session, CSRF header, no tokens in browser storage | browser platform, no library | Default, contract Open (O3, O4, T5), Google sign-in Open (T12) |
-| 11 | Forms and validation | TanStack Form with Valibot, bound to the Lumio inputs | @tanstack/react-form 1.33.6, react-hook-form 7.93.0, valibot 1.6.0, zod 4.6.7 | Open (D6, T1, T2) |
-| 12 | Tables | A Lumio table with server paging and sort | @tanstack/react-table 9.3.1 (2026-10-12) | Open (T13), paging Open (T3) |
-| 13 | Charts | Recharts coloured with Lumio tokens | recharts 3.11.3 (2026-11-29) | Open (T13) |
+| 11 | Forms and validation | TanStack Form with Valibot, bound to the Lumio inputs | @tanstack/react-form 1.33.6, react-hook-form 7.93.0, valibot 1.6.0, zod 4.6.7 | Open (D6, O11, T1, T2) |
+| 12 | Tables | A Lumio table with server paging and sort | @tanstack/react-table 9.3.1 (2026-10-12) | Open (T13, O11), paging Open (T3) |
+| 13 | Charts | Recharts coloured with Lumio tokens | recharts 3.11.3 (2026-11-29) | Open (T13, O11) |
 | 14 | Dates, money and numbers | `Intl` only, `id-ID` numbers, outlet time zone | browser `Intl`, date-fns 4.4.0 only if needed | Default, wire format Open (T1, T4) |
-| 15 | Localisation | react-intl for every UI string | react-intl 12.2.3 (2026-12-01) | Open (O2), library Default (D1) |
+| 15 | Localisation | react-intl for every UI string | react-intl 12.2.3 (2026-12-01) | Open (O2), library Open (O11) |
 | 16 | Client state | No global store | not a versioned component | Default (D1) |
-| 17 | Unit and component tests | Vitest, jsdom, Testing Library, MSW | Vitest 5.1.2 (2026-11-25), @testing-library/react 16.3.3, jsdom 31.1.0, msw 3.0.10 | Default (D1) |
+| 17 | Unit and component tests | Vitest, jsdom, Testing Library, MSW | Vitest 5.1.2 (2026-11-25), @testing-library/react 16.3.3, jsdom 31.1.0, msw 3.0.10 | Default (D1), library Open (O11) |
 | 18 | End-to-end tests | Playwright on Linux with axe checks | Playwright 1.66.0 (2026-12-10), @axe-core/playwright 4.14.1 | Default (D1), API source Open (T6) |
 | 19 | Lint and format | ESLint 10 and Prettier | ESLint 10.16.0, Prettier 3.10.2, typescript-eslint 8.75.0, Biome 2.6.10 | Open (D7), line endings Default |
 | 20 | Continuous integration | GitHub Actions, `check` on Linux and Windows, `e2e` on Linux | actions/checkout v7.0.1, actions/setup-node v7.2.0, oven-sh/setup-bun v2.2.0, actions/upload-artifact v7.0.2 | Default |
@@ -83,7 +83,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 4. Routing
 
-- **Status.** Open (D4)
+- **Status.** Open (D4, O11)
 - **Pick.** Recommendation: TanStack Router with file-based routes and `autoCodeSplitting: true` in `@tanstack/router-plugin/vite`, listed before the React plugin. A protected layout route whose `beforeLoad` redirects to the sign-in page when the session is missing. `defaultPreloadStaleTime: 0` so that TanStack Query decides when to fetch.
 - **Version.** @tanstack/react-router 1.171.0 (2026-12-05), @tanstack/router-plugin 1.170.1 (2026-12-05), react-router 8.5.4 (2026-12-09)
 - **Maturity.** stable. TanStack Router 1.0.0 is from 2023-12-23. React Router 8.0.0 is from 2026-06-17.
@@ -127,7 +127,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 8. Data fetching and cache
 
-- **Status.** Default (D1)
+- **Status.** Default (D1). Open (O11) for using a library at all.
 - **Pick.** TanStack Query 5 holds all server data. `retry` off for 4xx responses, because a 401 or 422 does not change on retry. A `staleTime` of a few seconds for lists and longer for settings. Report query keys include the outlet, the range and the time zone. `placeholderData: keepPreviousData` while paging, and `invalidateQueries` after a mutation. No persisted cache. The query options come from the generated client (layer 9). All of this is assessment on top of the documented options.
 - **Version.** @tanstack/react-query 5.108.7 (2026-12-08)
 - **Maturity.** stable
@@ -138,7 +138,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 9. API client from openapi.json
 
-- **Status.** Open (D5 for the generator, O6 for how the web developer gets the file). Default: pin the generator to an exact version, commit the generated code, and regenerate with one `package.json` script that calls Node tools.
+- **Status.** Open (D5 for the generator, O6 for how the web developer gets the file, O11 for using a library at all). Default: pin the generator to an exact version, commit the generated code, and regenerate with one `package.json` script that calls Node tools.
 - **Pick.** Recommendation: Hey API (`@hey-api/openapi-ts`) with its fetch client and TanStack Query plugin, with Orval as the second candidate, chosen in a spike once the contract has more than the health routes. One request layer (a Hey API interceptor or an Orval `mutator`) sets credentials, adds the CSRF header and handles a 401 in one place. 64-bit integers stay `number` through the `bigInt: true` option of the Hey API transformers plugin if money is integer rupiah (T1).
 - **Version.** @hey-api/openapi-ts 0.99.0 (2026-06-22). orval 8.52.0 (2026-12-05). openapi-typescript 7.13.0, openapi-fetch 0.17.0 and openapi-react-query 0.5.4 (all 2026-02-11).
 - **Maturity.** Hey API is 0.x and "in initial development", and its docs say to pin an exact version. It has had no npm release since 2026-06-22 while the repository shows commits until 2026-09-30. Orval ships a minor about every week (8.49.0 to 8.52.0 between 2026-11-22 and 2026-12-05). The openapi-typescript project is in maintenance mode, and its last release peers on `typescript` ^5.x.
@@ -160,7 +160,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 11. Forms and validation
 
-- **Status.** Open (D6). Field errors from the server wait on T2 and the money field on T1.
+- **Status.** Open (D6, O11). Field errors from the server wait on T2 and the money field on T1.
 - **Pick.** Recommendation: TanStack Form with Valibot schemas. The Lumio inputs (TextField, Stepper, Numpad and the ones still to come) take a value and an error, so the form binds to them without an adapter per input (assessment). Server errors map to fields by code. Schemas are written by hand where the form differs from the wire type, for example the 6-digit staff PIN (decided by the owner), and derived from generated schemas where they match. Indonesian messages from `@valibot/i18n`.
 - **Version.** @tanstack/react-form 1.33.6 (2026-11-26). react-hook-form 7.93.0 (2026-12-05) with @hookform/resolvers 7.0.13 (2026-12-09). valibot 1.6.0 with @valibot/i18n 1.4.0 (2026-12-04). zod 4.6.7 (2026-10-12).
 - **Maturity.** stable. React Hook Form 8 and TanStack Form 2 exist only as pre-releases.
@@ -171,7 +171,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 12. Tables
 
-- **Status.** Open (T13). The paging style waits on T3.
+- **Status.** Open (T13, O11). The paging style waits on T3.
 - **Pick.** Recommendation: a Lumio table component, designed in the Figma library first, with server-side sort and server-side paging (a total or `hasMore`) driven by TanStack Query, at 25 to 100 rows a page (assessment). TanStack Table as the unstyled logic under it. Details open from a link or button in the main cell. Phone-width pages show a list instead of a wide table (assessment).
 - **Version.** @tanstack/react-table 9.3.1 (2026-10-12), @tanstack/react-virtual 3.14.34, both from the research of 11 December 2026.
 - **Maturity.** TanStack Table is stable. The Lumio table does not exist yet.
@@ -182,7 +182,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 13. Charts
 
-- **Status.** Open (T13)
+- **Status.** Open (T13, O11)
 - **Pick.** Recommendation: Recharts 3 drawing SVG, coloured with Lumio tokens, with every axis and tooltip value formatted by the same helpers as the tables (layer 14). Each chart has a table or text equivalent.
 - **Version.** recharts 3.11.3 (2026-11-29).
 - **Maturity.** stable, MIT. `accessibilityLayer` is on by default since 3.0.
@@ -204,7 +204,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 15. Localisation
 
-- **Status.** Open (O2) for the UI languages, the default and who writes the Indonesian text. Default (D1) for react-intl.
+- **Status.** Open (O2) for the UI languages, the default and who writes the Indonesian text. Default (D1) for react-intl, and Open (O11) for using a library at all.
 - **Pick.** Every UI string through react-intl, the Lumio component strings included. The UI language and the number locale are two settings (assessment). API error codes are translated by the app, because `ErrorBody.message` is English for developers. The text follows the writing rules of the design system: everyday Indonesian, the user addressed as "kamu", buttons as verb plus object ("Simpan pesanan"), a capital at the start of a sentence only, errors that say what happened and what to do, and prices as `Rp 12.500`.
 - **Version.** react-intl 12.2.3 (2026-12-01).
 - **Maturity.** stable. react-intl is BSD-3-Clause.
@@ -226,7 +226,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 17. Unit and component tests
 
-- **Status.** Default (D1)
+- **Status.** Default (D1). Open (O11) for using these libraries at all.
 - **Pick.** Vitest with jsdom, Testing Library (`@testing-library/react`, `user-event`, `jest-dom`) and MSW for API responses typed from `openapi.json`. Unit tests cover the formatting helpers, form logic and components. A few Vitest Browser Mode or Playwright tests cover overlays, menus and theming, which jsdom cannot show.
 - **Version.** Vitest 5.1.2 (2026-11-25), @testing-library/react 16.3.3 (2026-08-27), @testing-library/user-event 14.6.15 (2026-12-10), @testing-library/jest-dom 8.0.0 (2026-11-19), jsdom 31.1.0 (2026-12-10), msw 3.0.10 (2026-12-08)
 - **Maturity.** stable. Vitest 5.2.0-beta.2 exists.
