@@ -11,10 +11,9 @@ Assessment: the order below starts with the work that no open question holds bac
 
 1. Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
 2. Ask the owner O11 (what "no outside library" covers) and O12 (an unstyled accessibility library). The libraries of the setup depend on the answer.
-3. Install Node 26 LTS (layer 1 in [stack.md](stack.md)) and bun 1.5.0 (layer 2), and create the Vite React TypeScript 7 project (layer 3). Commit a `.gitattributes` with `eol=lf` first (layer 19). Run one install and build on Windows and on Linux, because neither was tried.
-4. Add the Lumio tokens as CSS variables, the text styles, Plus Jakarta Sans and Phosphor icons (layers 5 to 7). The tokens are a CSS file copied from Figma by hand (layer 6). Dark mode waits on O7.
-5. Add TanStack Router (layer 4), then `bun lint`, `bun fmt`, `bun check` and the unit tests, then the CI `check` job (layers 17, 19 and 20).
-6. Build each Lumio component when the first screen needs it. Components the design system lacks wait on T13.
+3. Add the Lumio tokens as CSS variables, the text styles, Plus Jakarta Sans and Phosphor icons (layers 5 to 7). The tokens are a CSS file copied from Figma by hand (layer 6). Dark mode waits on O7.
+4. Add TanStack Router (layer 4) and the unit tests (layer 17), with a test step in the CI `check` job. Both wait on O11.
+5. Build each Lumio component when the first screen needs it. Components the design system lacks wait on T13.
 
 Work that waits on an open question:
 

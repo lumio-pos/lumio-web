@@ -1,0 +1,12 @@
+[install]
+# Every dependency is pinned to one version (docs/stack.md).
+exact = true
+
+[lint]
+# Adds the recommended rules that need types, such as no-floating-promises.
+typeAware = true
+denyWarnings = true
+
+[fmt]
+# CONTRIBUTING.md must stay identical in every Lumio repository, and the docs keep their own layout.
+ignorePatterns = ["**/*.md"]

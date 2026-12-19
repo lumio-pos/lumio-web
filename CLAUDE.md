@@ -39,7 +39,18 @@ Not decided yet. It is O2 in [docs/open-questions.md](docs/open-questions.md).
 
 ## Checks
 
-Not set up yet. The change that creates the project adds the commands here, and the gates in `CONTRIBUTING.md` use them.
+CI runs the same commands on Linux and Windows (`.github/workflows/ci.yml`).
+
+```
+bun install
+bun lint
+bun fmt --check
+bun check
+bun run build
+```
+
+- `bun fmt` writes the format and `bun lint --fix` applies the lint fixes. Markdown files are not formatted.
+- Keep `lint`, `fmt` and `check` out of the `package.json` scripts: a script with that name replaces the bun command.
 
 ## Releases
 

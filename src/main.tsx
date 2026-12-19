@@ -1,0 +1,20 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { App } from "./App.tsx";
+
+// A deploy removes the chunks of the previous build, so a tab opened before it
+// reloads to fetch the new ones. The time check stops a reload loop when a
+// chunk is missing for another reason.
+const lastReloadKey = "lumio:preload-reload";
+window.addEventListener("vite:preloadError", () => {
+  const lastReload = Number(sessionStorage.getItem(lastReloadKey));
+  if (Date.now() - lastReload < 10_000) return;
+  sessionStorage.setItem(lastReloadKey, String(Date.now()));
+  window.location.reload();
+});
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
