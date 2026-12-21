@@ -14,7 +14,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 - **Fixed.** Set by a decision of the owner. A requirement that only follows from a Fixed pick, such as a peer dependency range or a minimum Node version, is called a constraint in the Status bullet. It is not a decision.
 - **Default.** The recommended pick. The web developer may change it and states the reason in the pull request.
-- **Open.** Waits on a question in [open-questions.md](open-questions.md). The pick shown is the recommendation until that question is answered. Do not build feature code on an Open layer before then (see [CONTRIBUTING.md](../CONTRIBUTING.md#docs)), and ask the person who decides it. Every library pick also waits on O11, which asks whether the design system's rule against outside libraries covers more than visual components.
+- **Open.** Waits on a question in [open-questions.md](open-questions.md). The pick shown is the recommendation until that question is answered. Do not build feature code on an Open layer before then (see [CONTRIBUTING.md](../CONTRIBUTING.md#docs)), and ask the person who decides it.
 
 ## The stack at a glance
 
@@ -23,20 +23,20 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 | 1 | Language and runtime | TypeScript 7, type-checked with `bun check`, Node 26 LTS for builds | TypeScript 7.1.2 (2026-12-17), Node 26.15.0 (2026-12-07) | Default |
 | 2 | Package manager | bun 1.5.0 pinned, `bun.lock` committed, `bun ci` in CI | bun 1.5.0 (2026-12-18) | Fixed, version, committed lockfile and CI install Default |
 | 3 | Framework and build tool | Client-rendered single page app on Vite, no server at runtime | Vite 8.4.2 (2026-12-08), @vitejs/plugin-react 6.3.1 (2026-12-02) | Default |
-| 4 | Routing | TanStack Router with file routes | @tanstack/react-router 1.171.0 (2026-12-05) | Default, library Open (O11) |
-| 5 | UI library | React with Lumio components built in this repository from the Lumio Design System | React 19.3.1 (2026-10-14), Lumio Design System in Figma (read 2026-12-19) | Fixed, React 19 Default, outside libraries Open (O11, O12), missing components Open (T13), dark mode Open (O7) |
+| 4 | Routing | TanStack Router with file routes | @tanstack/react-router 1.171.0 (2026-12-05) | Default |
+| 5 | UI library | React with Lumio components built in this repository from the Lumio Design System, on React Aria Components | React 19.3.1 (2026-10-14), react-aria-components 1.23.0 (2026-12-02), Lumio Design System in Figma (read 2026-12-19) | Fixed, React 19 Default, missing components Open (T13), dark mode Open (O7) |
 | 6 | Styling | Lumio tokens as CSS variables in a file copied from Figma by hand, component styles in CSS Modules | Vite's built-in CSS handling, no extra package | Default |
 | 7 | Fonts and icons | Plus Jakarta Sans and Phosphor, as the Lumio Design System sets them | @phosphor-icons/react 2.1.10 (2025-05-22), Plus Jakarta Sans files not chosen | Constraint of the Fixed Lumio Design System, loading Default |
-| 8 | Data fetching and cache | TanStack Query, no persisted cache | @tanstack/react-query 5.108.7 (2026-12-08) | Default, library Open (O11) |
-| 9 | API client from openapi.json | Generated, pinned and committed | @hey-api/openapi-ts 0.99.0 (2026-06-22), orval 8.52.0 (2026-12-05), openapi-typescript 7.13.0 (2026-02-11) | Open (D5, O6, O11) |
+| 8 | Data fetching and cache | TanStack Query, no persisted cache | @tanstack/react-query 5.108.7 (2026-12-08) | Default |
+| 9 | API client from openapi.json | Generated, pinned and committed | @hey-api/openapi-ts 0.99.0 (2026-06-22), orval 8.52.0 (2026-12-05), openapi-typescript 7.13.0 (2026-02-11) | Open (D5, O6) |
 | 10 | Session and authentication on the client | API cookie session, CSRF header, no tokens in browser storage | browser platform, no library | Default, contract Open (O3, O4, T5), Google sign-in Open (T12) |
-| 11 | Forms and validation | TanStack Form with Valibot, bound to the Lumio inputs | @tanstack/react-form 1.33.6, react-hook-form 7.93.0, valibot 1.6.0, zod 4.6.7 | Open (D6, O11, T1, T2) |
-| 12 | Tables | A Lumio table with server paging and sort | @tanstack/react-table 9.3.1 (2026-10-12) | Open (T13, O11), paging Open (T3) |
-| 13 | Charts | Recharts coloured with Lumio tokens | recharts 3.11.3 (2026-11-29) | Open (T13, O11) |
+| 11 | Forms and validation | TanStack Form with Valibot, bound to the Lumio inputs | @tanstack/react-form 1.33.6, react-hook-form 7.93.0, valibot 1.6.0, zod 4.6.7 | Open (D6, T1, T2) |
+| 12 | Tables | A Lumio table with server paging and sort | @tanstack/react-table 9.3.1 (2026-10-12) | Open (T13), paging Open (T3) |
+| 13 | Charts | Recharts coloured with Lumio tokens | recharts 3.11.3 (2026-11-29) | Open (T13) |
 | 14 | Dates, money and numbers | `Intl` only, `id-ID` numbers, outlet time zone | browser `Intl`, date-fns 4.4.0 only if needed | Default, wire format Open (T1, T4) |
-| 15 | Localisation | react-intl for every UI string | react-intl 12.2.3 (2026-12-01) | Open (O2), library Open (O11) |
+| 15 | Localisation | react-intl for every UI string | react-intl 12.2.3 (2026-12-01) | Open (O2), library Default |
 | 16 | Client state | No global store | not a versioned component | Default |
-| 17 | Unit and component tests | Vitest, jsdom, Testing Library, MSW | Vitest 5.1.2 (2026-11-25), @testing-library/react 16.3.3, jsdom 31.1.0, msw 3.0.10 | Default, library Open (O11) |
+| 17 | Unit and component tests | Vitest, jsdom, Testing Library, MSW | Vitest 5.1.2 (2026-11-25), @testing-library/react 16.3.3, jsdom 31.1.0, msw 3.0.10 | Default |
 | 18 | End-to-end tests | Playwright on Linux with axe checks | Playwright 1.66.0 (2026-12-10), @axe-core/playwright 4.14.1 | Default, API source Open (T6) |
 | 19 | Lint and format | `bun lint` and `bun fmt`, built into bun | bun 1.5.0 (2026-12-18) | Default |
 | 20 | Continuous integration | GitHub Actions, `check` on Linux and Windows, `e2e` on Linux | actions/checkout v7.0.1, actions/setup-node v7.2.0, oven-sh/setup-bun v2.2.0, actions/upload-artifact v7.0.2 | Default |
@@ -83,7 +83,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 4. Routing
 
-- **Status.** Default, chosen by the web developer on 19 December 2026. Open (O11) for using a library at all.
+- **Status.** Default, chosen by the web developer on 19 December 2026.
 - **Pick.** TanStack Router with file-based routes and `autoCodeSplitting: true` in `@tanstack/router-plugin/vite`, listed before the React plugin. A protected layout route whose `beforeLoad` redirects to the sign-in page when the session is missing. `defaultPreloadStaleTime: 0` so that TanStack Query decides when to fetch.
 - **Version.** @tanstack/react-router 1.171.0 (2026-12-05) and @tanstack/router-plugin 1.170.1 (2026-12-05), both still the latest on 19 December 2026. react-router 8.5.4 (2026-12-09) for the alternative.
 - **Maturity.** stable. TanStack Router 1.0.0 is from 2023-12-23. React Router 8.0.0 is from 2026-06-17.
@@ -94,14 +94,14 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 5. UI library
 
-- **Status.** Fixed: React with the Lumio Design System, decided by the owner at the team meeting on 18 December 2026. It replaces Astryx with the Neutral theme, which the owner had fixed on 11 December 2026. Default: React 19. Open: which outside libraries may be used (O11), an unstyled accessibility library (O12), the components the design system does not have yet (T13), and light and dark mode (O7).
-- **Pick.** Lumio components built in this repository, styled only with the Lumio tokens (layer 6), the eight text styles and Phosphor icons (layer 7). A component is added when a screen uses it, and a pattern becomes a component when it shows on two or more screens, as the design system rules say. Each component keeps the touch sizes of the design system and adds hover, keyboard focus and shortcuts for the web, as its principles ask.
-- **Version.** React 19.3.1 (2026-10-14). The Lumio Design System is a Figma library with no version number. Its components on 19 December 2026: Button, IconButton, TextField, Stepper, Numpad, CategoryTab, NavRail, BottomNav, TopBar, Badge, StatusBanner, Toast, Dialog, EmptyState, and the cashier components.
-- **Maturity.** New. The library and the Patterns page are built around the cashier, and screens live in separate files (Lumio Kasir, Lumio Owner, Lumio Back-office).
-- **Why.** Decided by the owner. One look across the cashier, the owner app and the back office.
-- **Risk.** The library lacks components a back office needs (T13). Keyboard, focus and screen reader behaviour of dialogs, menus and popovers is the team's own code and needs tests (O12). Controls are designed 48 high for touch, which takes room on dense desktop screens (assessment). The Get Started page calls the Back-office "untuk tim internal Lumio", against `CLAUDE.md` (tenant owners and managers), which holds.
-- **Alternative.** None, the design system is Fixed.
-- **Sources.** <https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System>, read on 19 December 2026. From [research/framework-and-build.md](research/framework-and-build.md): <https://registry.npmjs.org/react>.
+- **Status.** Fixed: React with the Lumio Design System, decided by the owner at the team meeting on 18 December 2026. It replaces Astryx with the Neutral theme, which the owner had fixed on 11 December 2026. Fixed: no outside component library or theme, and React Aria Components as the one unstyled library under the Lumio components, both decided by the owner on 22 December 2026. Default: React 19. Open: the components the design system does not have yet (T13), and light and dark mode (O7).
+- **Pick.** Lumio components built in this repository, styled only with the Lumio tokens (layer 6), the eight text styles and Phosphor icons (layer 7). React Aria Components gives focus, keyboard, ARIA and overlay behaviour, and only the Lumio components import it (assessment). A component is added when a screen uses it, and a pattern becomes a component when it shows on two or more screens, as the design system rules say. Each component keeps the touch sizes of the design system and adds hover, keyboard focus and shortcuts for the web, as its principles ask.
+- **Version.** React 19.3.1 (2026-10-14). react-aria-components 1.23.0 (2026-12-02, Apache-2.0, peer `react` up to ^19), checked again on 22 December 2026. The Lumio Design System is a Figma library with no version number. Its components on 19 December 2026: Button, IconButton, TextField, Stepper, Numpad, CategoryTab, NavRail, BottomNav, TopBar, Badge, StatusBanner, Toast, Dialog, EmptyState, and the cashier components.
+- **Maturity.** React Aria Components is stable, except Toast, which is alpha and exported as `UNSTABLE_Toast`. The Lumio Design System is new. The library and the Patterns page are built around the cashier, and screens live in separate files (Lumio Kasir, Lumio Owner, Lumio Back-office).
+- **Why.** Decided by the owner. One look across the cashier, the owner app and the back office. Of the unstyled libraries compared, React Aria Components is the only one with both a date picker and a table, and it rendered `id-ID` dates and rupiah in a test ([research/component-base.md](research/component-base.md)).
+- **Risk.** The library lacks components a back office needs (T13). React Aria Components has not been tested here with a keyboard or a screen reader. It adds `<style>` elements at runtime, which the CSP must allow (layer 22). Dialog and Select add 57 KB gzip to React alone, and the set with DatePicker, Table and NumberField adds 130 KB. Controls are designed 48 high for touch, which takes room on dense desktop screens (assessment). The Get Started page calls the Back-office "untuk tim internal Lumio", against `CLAUDE.md` (tenant owners and managers), which holds.
+- **Alternative.** None, the design system and the library are Fixed. Base UI, Radix, UI SDK and shadcn/ui were compared and not picked.
+- **Sources.** <https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System>, read on 19 December 2026. From [research/framework-and-build.md](research/framework-and-build.md): <https://registry.npmjs.org/react>. From [research/component-base.md](research/component-base.md): <https://registry.npmjs.org/react-aria-components>, <https://react-spectrum.adobe.com/react-aria/styling.html>, <https://react-spectrum.adobe.com/react-aria/Toast.html>.
 
 ### 6. Styling
 
@@ -127,7 +127,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 8. Data fetching and cache
 
-- **Status.** Default. Open (O11) for using a library at all.
+- **Status.** Default.
 - **Pick.** TanStack Query 5 holds all server data. `retry` off for 4xx responses, because a 401 or 422 does not change on retry. A `staleTime` of a few seconds for lists and longer for settings. Report query keys include the outlet, the range and the time zone. `placeholderData: keepPreviousData` while paging, and `invalidateQueries` after a mutation. No persisted cache. The query options come from the generated client (layer 9). All of this is assessment on top of the documented options.
 - **Version.** @tanstack/react-query 5.108.7 (2026-12-08)
 - **Maturity.** stable
@@ -138,7 +138,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 9. API client from openapi.json
 
-- **Status.** Open (D5 for the generator, O6 for how the web developer gets the file, O11 for using a library at all). Default: pin the generator to an exact version, commit the generated code, and regenerate with one `package.json` script that calls Node tools.
+- **Status.** Open (D5 for the generator, O6 for how the web developer gets the file). Default: pin the generator to an exact version, commit the generated code, and regenerate with one `package.json` script that calls Node tools.
 - **Pick.** Recommendation: Hey API (`@hey-api/openapi-ts`) with its fetch client and TanStack Query plugin, with Orval as the second candidate, chosen in a spike once the contract has more than the health routes. One request layer (a Hey API interceptor or an Orval `mutator`) sets credentials, adds the CSRF header and handles a 401 in one place. 64-bit integers stay `number` through the `bigInt: true` option of the Hey API transformers plugin if money is integer rupiah (T1).
 - **Version.** @hey-api/openapi-ts 0.99.0 (2026-06-22). orval 8.52.0 (2026-12-05). openapi-typescript 7.13.0, openapi-fetch 0.17.0 and openapi-react-query 0.5.4 (all 2026-02-11).
 - **Maturity.** Hey API is 0.x and "in initial development", and its docs say to pin an exact version. It has had no npm release since 2026-06-22 while the repository shows commits until 2026-09-30. Orval ships a minor about every week (8.49.0 to 8.52.0 between 2026-11-22 and 2026-12-05). The openapi-typescript project is in maintenance mode, and its last release peers on `typescript` ^5.x.
@@ -160,7 +160,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 11. Forms and validation
 
-- **Status.** Open (D6, O11). Field errors from the server wait on T2 and the money field on T1.
+- **Status.** Open (D6). Field errors from the server wait on T2 and the money field on T1.
 - **Pick.** Recommendation: TanStack Form with Valibot schemas. The Lumio inputs (TextField, Stepper, Numpad and the ones still to come) take a value and an error, so the form binds to them without an adapter per input (assessment). Server errors map to fields by code. Schemas are written by hand where the form differs from the wire type, for example the 6-digit staff PIN (decided by the owner), and derived from generated schemas where they match. Indonesian messages from `@valibot/i18n`.
 - **Version.** @tanstack/react-form 1.33.6 (2026-11-26). react-hook-form 7.93.0 (2026-12-05) with @hookform/resolvers 7.0.13 (2026-12-09). valibot 1.6.0 with @valibot/i18n 1.4.0 (2026-12-04). zod 4.6.7 (2026-10-12).
 - **Maturity.** stable. React Hook Form 8 and TanStack Form 2 exist only as pre-releases.
@@ -171,7 +171,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 12. Tables
 
-- **Status.** Open (T13, O11). The paging style waits on T3.
+- **Status.** Open (T13). The paging style waits on T3.
 - **Pick.** Recommendation: a Lumio table component, designed in the Figma library first, with server-side sort and server-side paging (a total or `hasMore`) driven by TanStack Query, at 25 to 100 rows a page (assessment). TanStack Table as the unstyled logic under it. Details open from a link or button in the main cell. Phone-width pages show a list instead of a wide table (assessment).
 - **Version.** @tanstack/react-table 9.3.1 (2026-10-12), @tanstack/react-virtual 3.14.34, both from the research of 11 December 2026.
 - **Maturity.** TanStack Table is stable. The Lumio table does not exist yet.
@@ -182,7 +182,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 13. Charts
 
-- **Status.** Open (T13, O11)
+- **Status.** Open (T13)
 - **Pick.** Recommendation: Recharts 3 drawing SVG, coloured with Lumio tokens, with every axis and tooltip value formatted by the same helpers as the tables (layer 14). Each chart has a table or text equivalent.
 - **Version.** recharts 3.11.3 (2026-11-29).
 - **Maturity.** stable, MIT. `accessibilityLayer` is on by default since 3.0.
@@ -204,7 +204,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 15. Localisation
 
-- **Status.** Open (O2) for the UI languages, the default and who writes the Indonesian text. Default for react-intl, and Open (O11) for using a library at all.
+- **Status.** Open (O2) for the UI languages, the default and who writes the Indonesian text. Default for react-intl.
 - **Pick.** Every UI string through react-intl, the Lumio component strings included. The UI language and the number locale are two settings (assessment). API error codes are translated by the app, because `ErrorBody.message` is English for developers. The text follows the writing rules of the design system: everyday Indonesian, the user addressed as "kamu", buttons as verb plus object ("Simpan pesanan"), a capital at the start of a sentence only, errors that say what happened and what to do, and prices as `Rp 12.500`.
 - **Version.** react-intl 12.2.3 (2026-12-01).
 - **Maturity.** stable. react-intl is BSD-3-Clause.
@@ -226,7 +226,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 17. Unit and component tests
 
-- **Status.** Default. Open (O11) for using these libraries at all.
+- **Status.** Default.
 - **Pick.** Vitest with jsdom, Testing Library (`@testing-library/react`, `user-event`, `jest-dom`) and MSW for API responses typed from `openapi.json`. Unit tests cover the formatting helpers, form logic and components. A few Vitest Browser Mode or Playwright tests cover overlays, menus and theming, which jsdom cannot show.
 - **Version.** Vitest 5.1.2 (2026-11-25), @testing-library/react 16.3.3 (2026-08-27), @testing-library/user-event 14.6.15 (2026-12-10), @testing-library/jest-dom 8.0.0 (2026-11-19), jsdom 31.1.0 (2026-12-10), msw 3.0.10 (2026-12-08)
 - **Maturity.** stable. Vitest 5.2.0-beta.2 exists.
@@ -282,13 +282,13 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 22. Security headers and Content Security Policy
 
 - **Status.** Default for the headers below and for a Report-Only rollout. Open (T10) for the style policy. Cross-Origin-Opener-Policy waits on the billing flow (O8) and on the Google sign-in flow (T12).
-- **Pick.** Set in the Caddy `header` block: `Strict-Transport-Security` with a one-year max-age first and `preload` later, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off geolocation, camera and microphone. The CSP holds `script-src 'self'`, `object-src 'none'`, `base-uri 'none'` and `frame-ancestors 'none'`. Recommendation for T10: `style-src 'self'` if the built app creates no inline style element, with `'unsafe-inline'` as the fallback. It ships first as `Content-Security-Policy-Report-Only`, with the console watched on every page before it is enforced. Cross-Origin-Embedder-Policy is delayed.
+- **Pick.** Set in the Caddy `header` block: `Strict-Transport-Security` with a one-year max-age first and `preload` later, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off geolocation, camera and microphone. The CSP holds `script-src 'self'`, `object-src 'none'`, `base-uri 'none'` and `frame-ancestors 'none'`. Recommendation for T10: `style-src 'self'` plus the hash of each `<style>` element React Aria Components adds, with `'unsafe-inline'` as the fallback. It ships first as `Content-Security-Policy-Report-Only`, with the console watched on every page before it is enforced. Cross-Origin-Embedder-Policy is delayed.
 - **Version.** not a versioned component
 - **Maturity.** standard headers
-- **Why.** XSS defeats every CSRF defence. Static HTML cannot carry per-response nonces without a server that rewrites it, and MDN says a nonce must be unique for each response. React applies style props through allowed DOM calls. With no outside component library, whether any `<style>` element is created at runtime depends on the app's own code and on the libraries O11 allows (assessment).
-- **Risk.** The script rule needs a build with no inline script, which must be checked on the real output. Vite inlines assets under 4096 bytes as `data:` URIs, so `img-src` and `font-src` need `data:` or `assetsInlineLimit: 0`. A long HSTS max-age can lock users out if the certificate lapses. Re-test the policy after adding any library that injects styles. Whether hash sources or constructable stylesheets are exempt was not confirmed. If T12 chooses Sign In With Google through Google's script library, the policy needs `https://accounts.google.com/gsi/client` in `script-src`, `https://accounts.google.com/gsi/` in `frame-src` and `connect-src`, and `https://accounts.google.com/gsi/style` in `style-src`, and Google says a popup flow without FedCM may need Cross-Origin-Opener-Policy `same-origin-allow-popups`. Assessment: a redirect flow handled by the server loads no Google script or frame, so it needs none of these.
+- **Why.** XSS defeats every CSRF defence. Static HTML cannot carry per-response nonces without a server that rewrites it, and MDN says a nonce must be unique for each response. React applies style props through allowed DOM calls. React Aria Components creates `<style>` elements at runtime. In Chrome 159, `style-src 'self'` blocked the one its buttons add, and `style-src 'self'` with its hash let it through.
+- **Risk.** The script rule needs a build with no inline script, which must be checked on the real output. Vite inlines assets under 4096 bytes as `data:` URIs, so `img-src` and `font-src` need `data:` or `assetsInlineLimit: 0`. A long HSTS max-age can lock users out if the certificate lapses. Re-test the policy after adding any library that injects styles and after each React Aria upgrade, because a changed style text changes the hash. React Aria adds a second `<style>` when an overlay opens in mobile WebKit, which was not tested. Whether constructable stylesheets are exempt was not confirmed. If T12 chooses Sign In With Google through Google's script library, the policy needs `https://accounts.google.com/gsi/client` in `script-src`, `https://accounts.google.com/gsi/` in `frame-src` and `connect-src`, and `https://accounts.google.com/gsi/style` in `style-src`, and Google says a popup flow without FedCM may need Cross-Origin-Opener-Policy `same-origin-allow-popups`. Assessment: a redirect flow handled by the server loads no Google script or frame, so it needs none of these.
 - **Alternative.** A nonce-based policy, which needs a server step per response.
-- **Sources.** From [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md): <https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP>, <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src>, <https://raw.githubusercontent.com/facebook/react/main/packages/react-dom-bindings/src/client/CSSPropertyOperations.js>, <https://vite.dev/guide/features#content-security-policy-csp>, <https://vite.dev/config/build-options#build-assetsinlinelimit>, <https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html>, <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security>, <https://caddyserver.com/docs/caddyfile/directives/header>. Checked on 11 December 2026 for T12: <https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid>.
+- **Sources.** Checked on 22 December 2026 for React Aria Components: [research/component-base.md](research/component-base.md). From [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md): <https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP>, <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src>, <https://raw.githubusercontent.com/facebook/react/main/packages/react-dom-bindings/src/client/CSSPropertyOperations.js>, <https://vite.dev/guide/features#content-security-policy-csp>, <https://vite.dev/config/build-options#build-assetsinlinelimit>, <https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html>, <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security>, <https://caddyserver.com/docs/caddyfile/directives/header>. Checked on 11 December 2026 for T12: <https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid>.
 
 ### 23. Error reporting
 
@@ -363,7 +363,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 - The Lumio Design System: whether its variables have a dark mode, the licence and source of the Plus Jakarta Sans files, and the components the back office needs that it does not have yet (T13). Only the Figma pages named in layer 5 were read, on 19 December 2026.
 - The share of Indonesian users on older browser versions, and Samsung Internet floors.
 - Whether a `SameSite=Strict` cookie works for every sign-in path, such as a link in an email. The 400 day cookie lifetime cap.
-- Whether the built app creates any `<style>` element at runtime. Whether CSP hash sources or constructable stylesheets are exempt. Which React version the main-branch `CSSPropertyOperations.js` belongs to.
+- The CSP with React Aria Components in Firefox and Safari, the second `<style>` element it adds in mobile WebKit included. Whether constructable stylesheets are exempt. Which React version the main-branch `CSSPropertyOperations.js` belongs to.
 - Whether Caddy's `file_server` sends `ETag` and `Last-Modified` and follows symlinks. nginx `add_header` inheritance and the current nginx stable version.
 - Whether GlitchTip supports source map upload for the Sentry browser SDK.
 - Runtime memory of the Next.js server, `@react-router/serve` and the TanStack Start Node build. These matter only for the alternatives in layer 3.

@@ -10,10 +10,9 @@
 Assessment: the order below starts with the work that no open question holds back.
 
 1. Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
-2. Ask the owner O11 (what "no outside library" covers) and O12 (an unstyled accessibility library). The libraries of the setup depend on the answer.
-3. Add the Lumio tokens as CSS variables, the text styles, Plus Jakarta Sans and Phosphor icons (layers 5 to 7). The tokens are a CSS file copied from Figma by hand (layer 6). Dark mode waits on O7.
-4. Add TanStack Router (layer 4) and the unit tests (layer 17), with a test step in the CI `check` job. Both wait on O11.
-5. Build each Lumio component when the first screen needs it. Components the design system lacks wait on T13.
+2. Add the Lumio tokens as CSS variables, the text styles, Plus Jakarta Sans and Phosphor icons (layers 5 to 7). The tokens are a CSS file copied from Figma by hand (layer 6). Dark mode waits on O7.
+3. Add TanStack Router (layer 4) and the unit tests (layer 17), with a test step in the CI `check` job.
+4. Build each Lumio component on React Aria Components (layer 5) when the first screen needs it. Components the design system lacks wait on T13.
 
 Work that waits on an open question:
 
@@ -36,7 +35,7 @@ These docs do not cover the device enrolment flow between the back office and th
 - [research/framework-and-build.md](research/framework-and-build.md): a Vite single page app, React Router framework mode, Next.js and TanStack Start compared, routers, StyleX with each option, React 19 and TypeScript 7, Node and package managers, Windows and Linux, and serving on the shared 1 GB host.
 - [research/data-auth-and-forms.md](research/data-auth-and-forms.md): the contract today, client generators, TanStack Query, cookie sessions, CSRF and CORS, forms and validation with Astryx inputs, tables, charts, rupiah, dates and time zones, and localisation in Indonesian and English.
 - [research/project-structure.md](research/project-structure.md): a feature-based `src/` layout with TanStack Router file routes, compared with bulletproof-react, and import boundaries enforced with `bun lint`. Checked on 21 December 2026.
-- [research/component-base.md](research/component-base.md): shadcn/ui with Tailwind compared with React Aria Components, Base UI and Radix styled with CSS Modules, as the base of the Lumio components. Waits on O11 and O12. Checked on 21 December 2026.
+- [research/component-base.md](research/component-base.md): shadcn/ui with Tailwind compared with React Aria Components, Base UI, Radix and UI SDK styled with CSS Modules, as the base of the Lumio components, and React Aria Components under a Content Security Policy. Checked on 21 and 22 December 2026.
 - [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md): unit, component and end-to-end testing, lint and format, type checking, GitHub Actions, serving the built app with Caddy, axum or nginx, the Content Security Policy and StyleX, other security headers, browser targets, error reporting and the release artefact.
 
 ## How to read

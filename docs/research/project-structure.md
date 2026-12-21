@@ -12,7 +12,7 @@ Covers how to lay out `src/` for a React single page app with TanStack Router fi
 ## Inputs used
 
 - The back office manages reports, outlets, catalogue, staff, devices and billing, plus roles, tenders, taxes and the day-close report ([CLAUDE.md](../../CLAUDE.md), "Fixed").
-- Router: TanStack Router with file routes ([stack.md](../stack.md), layer 4, library still waits on O11). Styling: `--lumio-*` CSS variables and CSS Modules (layer 6). Lint: `bun lint` set in `bunfig.toml` (layer 19).
+- Router: TanStack Router with file routes ([stack.md](../stack.md), layer 4). Styling: `--lumio-*` CSS variables and CSS Modules (layer 6). Lint: `bun lint` set in `bunfig.toml` (layer 19).
 - The repository today holds the Vite scaffold only: `src/main.tsx` and `src/App.tsx`.
 
 ## Reference: bulletproof-react
