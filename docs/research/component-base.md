@@ -4,9 +4,9 @@ Covers what the Lumio components should be built on so that the team does not wr
 
 ## Takeaway
 
-- What costs the most to build by hand is behaviour, not looks: focus trapping, keyboard handling, ARIA roles, overlay placement, date and number input in `id-ID`. The look of every Lumio component is already set in Figma.
+- Assessment: what costs the most to build by hand is behaviour, not looks: focus trapping, keyboard handling, ARIA roles, overlay placement, date and number input in `id-ID`. The look of every component the Figma library holds is already set there.
 - shadcn/ui gives both, but its look is shadcn's, written as Tailwind classes. To match Figma, each component's class strings are rewritten anyway. It also brings Tailwind 4 and replaces layer 6 of [stack.md](../stack.md).
-- Assessment: build the Lumio components on React Aria Components, styled with CSS Modules and the `--lumio-*` variables. It is the only library compared with a date picker, a calendar, a table with sorting and selection, and a number field with `Intl.NumberFormat` options, which the back office needs for rupiah, reports and the day-close report.
+- Assessment: build the Lumio components on React Aria Components, styled with CSS Modules and the `--lumio-*` variables. Of the unstyled libraries compared, it is the only one with a date picker, a calendar, a table with sorting and selection, and a number field with `Intl.NumberFormat` options, which the back office needs for rupiah, reports and the day-close report. shadcn has a Calendar, and a date picker and a data table only as recipes on `react-day-picker`, `date-fns` and `@tanstack/react-table`.
 - Measured: React Aria with Dialog, Select, DatePicker, Table and NumberField adds 130 KB gzip to React alone, and Base UI with Dialog and Select adds 44 KB. Tested: the React Aria DatePicker, Calendar and NumberField render `id-ID` dates and rupiah correctly.
 - Assessment: read shadcn's source, its React Aria variant included, as a reference for how to split a component into parts and name its props. Do not install it.
 - Both paths wait on the owner: O11 (what "no outside library" covers) and O12 (an unstyled library under the Lumio components) in [open-questions.md](../open-questions.md). If O12 is no, shadcn is out as well, because each shadcn component imports one of these libraries.
@@ -112,7 +112,7 @@ Measured on 21 December 2026 in a throwaway Vite 8.4.4 project with React 19.3.1
 Assessment:
 
 - For React Aria: it covers the inputs the back office needs most and the Figma library lacks today, so the dates, tables and rupiah fields do not need a second library. Its state attributes style cleanly from CSS Modules.
-- Against React Aria: Toast is alpha. Dates are `@internationalized/date` objects, so they need conversion to and from the API wire format (T1, T4). It is the largest of the libraries measured. Its API is wordier than Radix or Base UI.
+- Against React Aria: Toast is alpha. Dates are `@internationalized/date` objects, so they need conversion to and from the API wire format (T1, T4). It is the largest of the libraries measured. Assessment: its API is wordier than Radix or Base UI.
 - Base UI would need a second library, or hand-built code, for the date picker and the table. Radix would also need one for the combobox and the number field.
 
 ## Option 3: write every component by hand

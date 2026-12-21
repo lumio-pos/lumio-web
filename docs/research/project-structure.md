@@ -61,7 +61,7 @@ Run with bun 1.5.0 on 21 December 2026, in a throwaway project outside the repos
 - `bunfig.toml` takes per-glob overrides. With `[[lint.overrides]]`, `files = ["src/routes/**"]` and `rules = { "unicorn/filename-case" = "off" }`, `bun lint --print-config` shows the rule off for a route file, and the route files below report nothing.
 - `bun lint --rules` lists `unicorn/filename-case`. Its `--explain` says it requires kebab-case by default and checks the file name only, not its folders. It skips the extension, leading and trailing underscores, index files and files that start with a dot. On the test project, `"unicorn/filename-case" = ["error", { case = "kebabCase" }]` reported `ItemForm.tsx` and passed `item-form.tsx`.
 - Folder names have no rule.
-- Router file names run through the same rule: `__root.tsx`, `_app.tsx`, `login.tsx`, `index.tsx`, `route.tsx`, `items.index.tsx`, `items.$itemId.tsx`, `posts_.$postId.edit.tsx` and `-components.tsx` passed. `$itemId.tsx` was reported. Assessment: the router owns these names, so turn the rule off for `src/routes/**` with an override and keep parameter names such as `$itemId` and `$outletId`.
+- Router file names run through the same rule: `__root.tsx`, `_app.tsx`, `login.tsx`, `index.tsx`, `route.tsx`, `items.index.tsx`, `items.$itemId.tsx`, `posts_.$postId.edit.tsx` and `-components.tsx` passed. `$itemId.tsx` was reported. So a parameter file in folder form failed, and the same parameter in the dotted form passed. Assessment: keep the rule on for `src/routes` and write parameter routes in the dotted form (`items.$itemId.tsx`), as the proposed layout does. Turn the rule off with an override only for a route file that cannot take that form, named in the override.
 
 ## Proposed layout
 
