@@ -35,11 +35,13 @@ These docs do not cover the device enrolment flow between the back office and th
 - [research/astryx-on-the-web.md](research/astryx-on-the-web.md): Astryx research, superseded by the Lumio Design System. Reference only.
 - [research/framework-and-build.md](research/framework-and-build.md): a Vite single page app, React Router framework mode, Next.js and TanStack Start compared, routers, StyleX with each option, React 19 and TypeScript 7, Node and package managers, Windows and Linux, and serving on the shared 1 GB host.
 - [research/data-auth-and-forms.md](research/data-auth-and-forms.md): the contract today, client generators, TanStack Query, cookie sessions, CSRF and CORS, forms and validation with Astryx inputs, tables, charts, rupiah, dates and time zones, and localisation in Indonesian and English.
+- [research/project-structure.md](research/project-structure.md): a feature-based `src/` layout with TanStack Router file routes, compared with bulletproof-react, and import boundaries enforced with `bun lint`. Checked on 21 December 2026.
+- [research/component-base.md](research/component-base.md): shadcn/ui with Tailwind compared with React Aria Components, Base UI and Radix styled with CSS Modules, as the base of the Lumio components. Waits on O11 and O12. Checked on 21 December 2026.
 - [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md): unit, component and end-to-end testing, lint and format, type checking, GitHub Actions, serving the built app with Caddy, axum or nginx, the Content Security Policy and StyleX, other security headers, browser targets, error reporting and the release artefact.
 
 ## How to read
 
-- Research files date from 11 December 2026. Where they differ from [stack.md](stack.md) or [open-questions.md](open-questions.md), those two files take precedence.
+- Research files date from 11 December 2026, except those that name a later date. Where they differ from [stack.md](stack.md) or [open-questions.md](open-questions.md), those two files take precedence.
 
 - A sentence marked "assessment" is a judgement, not a sourced fact.
 - The stack and its sources were checked on 11 December 2026. Items marked "not checked" or "not established" were not confirmed. Package sizes were not checked again that day, and the facts about the API and the virtual machine were not checked against a web page or the API code.
