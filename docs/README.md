@@ -16,18 +16,13 @@ Assessment: the order below starts with the work that no open question holds bac
 
 Work that waits on an open question:
 
-- The generated API client waits on O6 (getting `openapi.json`) and then on the generator spike (D5). The spike also needs a contract with more than the health routes.
-- Sign-in and the session wait on O3 (one origin or two), O4 (timeouts), T5 (cookie and CSRF contract), T12 (Google sign-in) and the session routes in the API.
-- Form fields: money waits on T1 and T13, select, checkbox and date on T13, and server field errors on T2. Other form work can start (layer 11).
-- The release screen for a locked profile waits on T11, and the role editor defaults on O9.
-- List screens wait on T3 and T13. Reports and charts wait on T4, T1 and T13.
-- Screen text waits on O2.
-- The Caddy file, the headers and the deploy wait on O3, T10 and T9. Error reporting waits on O5.
+- The generated API client waits on the generator spike (D5), which can start.
+- Money, select, checkbox and date fields wait on T13. Other form work can start (layer 11).
+- List screens, reports and charts wait on T13.
+- The style policy waits on T10 and the deploy on T9.
 - The build target and the end-to-end browser list wait on O1. The end-to-end API source waits on T6.
-- The billing screens wait on O8.
-- The tax settings screen waits on O10 (PBJT per tenant or per outlet).
 
-These docs do not cover the device enrolment flow between the back office and the cashier devices. Ask the owner before building the device screens.
+These docs do not cover the device enrolment flow between the back office and the cashier devices. It is in `docs/contract/devices.md` of `lumio-api`.
 
 ## Research
 

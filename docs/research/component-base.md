@@ -136,7 +136,7 @@ Measured on 21 December 2026 in a throwaway Vite 8.4.4 project with React 19.3.1
 Assessment:
 
 - For React Aria: it covers the inputs the back office needs most and the Figma library lacks today, so the dates, tables and rupiah fields do not need a second library. Its state attributes style cleanly from CSS Modules.
-- Against React Aria: Toast is alpha. Its built-in labels have no Indonesian version. Dates are `@internationalized/date` objects, so they need conversion to and from the API wire format (T1, T4). It is the largest of the libraries measured. Assessment: its API is wordier than Radix or Base UI.
+- Against React Aria: Toast is alpha. Its built-in labels have no Indonesian version. Dates are `@internationalized/date` objects, so they need conversion to and from the API wire format. It is the largest of the libraries measured. Assessment: its API is wordier than Radix or Base UI.
 - Base UI would need a second library, or hand-built code, for the date picker and the table. Radix would also need one for the combobox and the number field.
 
 ## Option 3: write every component by hand
@@ -150,7 +150,7 @@ Assessment. The owner approved the library in point 2 on 22 December 2026:
 1. Keep layer 6 as it is: `--lumio-*` variables and CSS Modules. No Tailwind.
 2. Build each Lumio component in `src/components/ui/` on React Aria Components, one folder per component with its `.module.css`, when the first screen needs it (see [project-structure.md](project-structure.md)).
 3. Use shadcn's source, the React Aria variant included, as a reference for component anatomy and props. Copy no class strings.
-4. Use `I18nProvider` with the Indonesian locale and `NumberField` `formatOptions` for rupiah, after O2 and T1 are answered. Pass Indonesian labels to every part that takes one.
+4. Use `I18nProvider` with the Indonesian locale and `NumberField` `formatOptions` for rupiah. Pass Indonesian labels to every part that takes one.
 5. Before the first form, run a short spike: one Dialog, one Select and one DatePicker styled from the Figma file, checked in a browser with the keyboard and a screen reader.
 
 ## Not covered

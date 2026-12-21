@@ -119,7 +119,7 @@ Import rules (assessment):
 
 - A screen that needs the data of two modules is composed in its route file, which imports from both features. A query hook or component that three features need moves to `lib` or `components` ("extract shared code at the third use", `.claude/rules/code-quality.md`).
 - The feature list follows the modules in [CLAUDE.md](../../CLAUDE.md), "Fixed". The names of `tenders-and-taxes` and `day-close` are placeholders until the screens exist.
-- Where the generated API client lives waits on D5 and O6 ([open-questions.md](../open-questions.md)). `src/lib/api/` is the assessed default.
+- Where the generated API client lives waits on D5 ([open-questions.md](../open-questions.md)). `src/lib/api/` is the assessed default.
 - `routeTree.gen.ts` and the generated API client are generated files: no hand edits (`.claude/rules/code-quality.md`). Whether they are committed and left out of `bun fmt` and `bun lint` is decided with the router setup.
 
 How it meets the goal (assessment):

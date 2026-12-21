@@ -203,7 +203,7 @@ Covers the typed API client, data fetching, cookie sessions, forms, tables, char
 - Astryx messages are ICU MessageFormat, and its `Translator` interface lets an app inject react-intl, Lingui or i18next. The package depends on `intl-messageformat`. [Translator source](https://raw.githubusercontent.com/meta/astryx/v0.7.22/packages/core/src/i18n/translator.ts), [package.json](https://registry.npmjs.org/@astryxdesign/core/0.7.22)
 - react-intl 12.2.3 (2026-12-01, BSD-3-Clause) is the FormatJS library, the same ICU family as Astryx. Lingui 6.12.0 needs Node 22.19 or newer. i18next 27.2.11 with react-i18next 18.0.3 needs Node 22 or newer. [react-intl](https://registry.npmjs.org/react-intl/12.2.3), [lingui](https://registry.npmjs.org/@lingui/core/6.12.0), [i18next](https://registry.npmjs.org/i18next/27.2.11), [react-i18next](https://registry.npmjs.org/react-i18next/18.0.3)
 - Assessment: the simplest start is react-intl, because the message syntax matches Astryx and the translator adapter is a few lines. Lingui is worth a look for extraction of messages from code. Fix the catalogue key style early, and write the Indonesian text for the Astryx strings the app actually shows first (pagination, dialogs, table menus, date pickers).
-- Assessment: keep the UI language and the number format locale as two settings. The UI language is not decided yet (O2 in [../open-questions.md](../open-questions.md)).
+- Assessment: keep the UI language and the number format locale as two settings. The UI language is Indonesian ([../stack.md](../stack.md), layer 15).
 
 ## Windows and Linux
 

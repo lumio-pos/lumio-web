@@ -1,6 +1,6 @@
 # Open questions
 
-Points that are not decided yet and that affect the web back office. They were checked on 11 December 2026. How an open question is handled is set in [CONTRIBUTING.md, section Docs](../CONTRIBUTING.md#docs).
+Points that are not decided yet and that affect the web back office. They were checked on 11 December 2026, and against the `lumio-api` repository on 22 December 2026. How an open question is handled is set in [CONTRIBUTING.md, section Docs](../CONTRIBUTING.md#docs).
 
 Questions that concern only the API or the Android apps are kept in their own repositories.
 
@@ -18,59 +18,6 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Waits on it:** Vite `build.target`. The end-to-end browser list. The phone layout checks.
 - **Read more:** [stack.md](stack.md), [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 
-### O2. Which languages does the UI use at launch, which one is the default, and who writes the Indonesian text?
-
-- **Options:**
-  - Indonesian only.
-  - Indonesian by default, English as a second language.
-  - English by default, Indonesian as a second language.
-  - Also open: whether numbers always use `id-ID` formatting or follow the UI language, and who writes the Indonesian text (the web developer, the owner or a translator).
-- **Recommendation:** Assessment: Indonesian, as the writing rules of the Lumio Design System already assume ([stack.md](stack.md) layer 15). Numbers always in `id-ID`. The web developer writes the text and the owner reviews the wording. Whether English is added as a second language is the owner's call. The strings are the app's own, so a second language costs one more catalogue. The built-in labels of React Aria Components exist in English but not in Indonesian, so the Indonesian ones are the app's work ([stack.md](stack.md) layer 5). The same question is open for the Android apps, where the recommendation is Indonesian only, and for the desktop cashier. The owner decides them together.
-- **Waits on it:** The localisation setup (layer 15), every screen text, the translation of API error codes and the validation messages.
-- **Read more:** [stack.md](stack.md), [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
-
-### O3. Do the web app and the API share one origin, and how are API paths told apart?
-
-- **Options:**
-  - One origin: Caddy serves the app and proxies the API. API paths get a prefix such as `/api`, or Caddy holds a fixed list of API paths.
-  - Two subdomains, such as `app.` and `api.`: same site but cross-origin, with CORS and credentials.
-  - Two registrable domains.
-- **Recommendation:** Assessment: one origin with a path prefix on the API. It removes CORS and preflight, allows a `__Host-` session cookie and keeps the CSRF checks simple. A list of paths in Caddy must change with every new API route. Two subdomains work but need CORS with credentials, an exact origin check and care with `Sec-Fetch-Site: same-site`, which also matches sibling subdomains. Avoid two registrable domains, where the cookie becomes third party and can be blocked. It is team item 22 in `lumio-api`.
-- **Waits on it:** The Caddy file (layer 21), the cookie name and CSRF checks (T5), the Vite dev proxy, the CSP `connect-src`, and the request layer of the generated client.
-- **Read more:** [stack.md](stack.md), [research/data-auth-and-forms.md](research/data-auth-and-forms.md), [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md), [research/framework-and-build.md](research/framework-and-build.md)
-
-### O4. How long does a back office session last?
-
-- **Options:**
-  - An idle timeout, after which an unused session ends.
-  - An absolute timeout, after which every session ends.
-  - The values of both.
-- **Recommendation:** Assessment: pick both values inside the OWASP ranges. OWASP gives an idle timeout of 2 to 5 minutes for high-value applications and 15 to 30 minutes for low-risk ones, and an absolute timeout of 4 to 8 hours for an office worker who uses the application all day. The back office holds sales and money data for owners and managers, so the owner decides where in the ranges it sits. The server enforces both. The timeouts are part of team item 23 in `lumio-api`.
-- **Waits on it:** The session code in the API, the redirect to sign-in in the web app, and how long the saved sign-in of the end-to-end tests stays valid.
-- **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
-
-### O5. Where do browser errors go, and who holds that data?
-
-- **Options:**
-  - A small first-party endpoint in the API that writes browser errors to the API's logs.
-  - A hosted service with the Sentry React SDK.
-  - Self-hosted Sentry or GlitchTip on the VM.
-- **Recommendation:** Assessment: the first-party endpoint. It keeps the data on the owner's server and can also take CSP reports. It needs API work and gives no grouping. A hosted service gives grouping and source maps, but sales and customer data could leave through error context unless it is scrubbed. Do not self-host on the VM: self-hosted Sentry asks for 4 cores and 16 GB RAM, and GlitchTip recommends 512 MB.
-- **Waits on it:** The error hooks on the React root (layer 23), the CSP report target (layer 22), how source maps are handled, and an API endpoint if the first option is chosen.
-- **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
-
-### O6. How does the web developer get `openapi.json` and hear about changes?
-
-- **Options:**
-  - Read access to the `lumio-api` repository, with a copy of `openapi.json` committed here and refreshed by one script.
-  - `openapi.json` attached to every API GitHub Release, with a committed copy here refreshed from the release.
-  - A copy of the file kept here and updated by hand.
-  - Fetch `GET /openapi.json` from a running API, local or on a test server.
-  - The owner sends each new version of the file.
-- **Recommendation:** Assessment: read access to `lumio-api` and a committed copy here, refreshed by one Node script, so builds and CI need no running API. Contract changes then show up as a diff in a pull request. Once the API makes releases, refresh the copy from the file attached to a release, so each web version names the contract version it targets. The same question is open for the API, the Android apps and the desktop cashier, and the owner decides them together. It is O8 in `lumio-api`. Today the file lists only the health routes and the spec route.
-- **Waits on it:** The generator spike (D5), the generated client, the typed MSW mocks, and the end-to-end API source (T6).
-- **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
-
 ### O7. Does the back office follow the light or dark setting of the system?
 
 - **Options:**
@@ -81,35 +28,6 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Waits on it:** The colour tokens (layer 6), the screenshot baselines and the chart colour checks.
 - **Read more:** [stack.md](stack.md)
 
-### O8. How does a tenant pay for Lumio in the back office?
-
-- **Options:**
-  - The back office sends the owner to a payment provider's page and back.
-  - A payment window or form from a provider inside the back office.
-  - Invoices paid outside the app, with the back office showing the plan state and the invoices.
-- **Recommendation:** Assessment: decide the provider and the flow before the billing screens start. The flow sets the Cross-Origin-Opener-Policy (a popup flow may need `window.opener`), the CSP sources and the API billing endpoints. No billing provider was researched.
-- **Waits on it:** The billing screens, Cross-Origin-Opener-Policy and the CSP (layer 22), and the billing endpoints in the API.
-- **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
-
-### O9. Which actions need a supervisor by default in the role templates?
-
-- **Options:**
-  - Set the default list from a planned interview with the head of the bar at a cafe.
-  - Ship a short generic list now (discounts above the role's ceiling, the employee discount, cash pay-outs, and a shift close with a cash difference) and tune it after the interview.
-- **Recommendation:** Assessment: run the interview before the roles work. If it comes later, ship the short generic list, so release 1 has working defaults. The owner decided that release 1 ships generic role templates (Owner, Manager, Cashier) that a tenant can clone and edit, and that the defaults for a cafe are tuned after that interview. The same question is open for the API, which holds the default permissions, and for the cashiers. The owner decides it once. The role editor shows whatever list the API holds, so the web screens do not change with the answer.
-- **Waits on it:** The default permissions of the three templates as the role editor shows them, and the supervisor settings of the role editor.
-- **Read more:** [stack.md](stack.md)
-
-### O10. Is the tax rule final, and is the PBJT rate set per outlet or once per tenant?
-
-- **Options:**
-  - Confirm the rule decided by the owner on 10 December 2026: the tenant enters its own PBJT rate, and there is no default cash rounding. The owner added the note "samar", meaning not yet confirmed.
-  - The PBJT rate set once per tenant, or per outlet.
-  - Also open: whether PBJT or a service charge is applied first.
-- **Recommendation:** Assessment: confirm the rule, with the rate entered per outlet, because outlets in different regions can have different rates. The same question is open for the API, the Android apps and the desktop cashier, and the owner decides them together.
-- **Waits on it:** The tax settings screen, which sets the PBJT rate per tenant or per outlet, and the tax lines of the reports.
-- **Read more:** [stack.md](stack.md#what-the-web-app-needs-from-the-api)
-
 ## The web developer decides
 
 ### D5. Which tool generates the API client?
@@ -118,58 +36,11 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Hey API (`@hey-api/openapi-ts`) 0.99.0.
   - Orval 8.52.0.
   - openapi-typescript 7.13.0 with openapi-fetch 0.17.0.
-- **Recommendation:** Assessment: run Hey API and Orval on a contract with more than the health routes, and keep the one whose output is correct. Check the `x-request-id` parameter, the `examples` arrays, nullable fields, integer formats and `ErrorBody`. Check the Valibot schemas it writes, because forms use Valibot ([stack.md](stack.md) layer 11). Check that the output passes `bun check`, which matches TypeScript 7.1 ([stack.md](stack.md) layer 1). Pin the version exactly and commit the output. Hey API is 0.x and has had no release since June. Orval ships a minor about every week. openapi-typescript is in maintenance mode and peers on TypeScript 5.
-- **Waits on it:** Every API call and the request layer. The spike needs the file (O6) and a contract with real routes.
+- **Recommendation:** Assessment: run Hey API and Orval on the `openapi.json` of `lumio-api`, which has 92 paths on 22 December 2026, and keep the one whose output is correct. Check the `x-request-id` parameter, the `examples` arrays, nullable fields, integer formats and `ErrorBody`. Check the Valibot schemas it writes, because forms use Valibot ([stack.md](stack.md) layer 11). Check that the output passes `bun check`, which matches TypeScript 7.1 ([stack.md](stack.md) layer 1). Pin the version exactly and commit the output. Hey API is 0.x and has had no release since June. Orval ships a minor about every week. openapi-typescript is in maintenance mode and peers on TypeScript 5.
+- **Waits on it:** Every API call and the request layer. Nothing holds the spike back.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
 ## The team decides
-
-### T1. How does money cross the wire?
-
-- **Options:**
-  - Integer rupiah as a JSON integer with a declared integer format.
-  - A decimal string.
-- **Recommendation:** Assessment: integer rupiah, typed as `number` in the client (with Hey API, `bigInt: true` on its transformers plugin). CLDR gives IDR 0 fraction digits, and totals stay far below 2^53. Check with the API design whether unit costs, such as moving-average cost from recipes, need fractions, which an integer does not hold. Agree the same answer with the Android apps. It is team item 18 in `lumio-api`.
-- **Waits on it:** The money field, the `formatRupiah` helper, the generated types and the charts.
-- **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
-
-### T2. What does a field-level error look like?
-
-- **Options:**
-  - `ErrorBody` gains a list of field errors, each with a field path and a code.
-  - `ErrorBody` keeps `code` and `message` only, and forms show one error for the whole form.
-- **Recommendation:** Assessment: the list of field errors with codes, plus a stable list of codes the web app translates. Today `ErrorBody` has only `code` and `message`, and `message` is English for developers. It is team item 19 in `lumio-api`.
-- **Waits on it:** Server field errors in forms, the error translations and the server checks of the staff PIN rules.
-- **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
-
-### T3. Do lists use offset or cursor paging, and do they return a total?
-
-- **Options:**
-  - Offset paging with a total.
-  - Cursor paging with `hasMore`.
-  - Offset for some lists and cursor for others.
-- **Recommendation:** Assessment: offset with a total for bounded lists such as items, staff and devices, and cursor with `hasMore` for long, growing lists such as sales. The Lumio table (T13) must support the style each list uses. It is team item 20 in `lumio-api`.
-- **Waits on it:** Every list screen and its queries.
-- **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
-
-### T4. What do report endpoints take and return?
-
-- **Options:**
-  - They take plain business dates and the outlet, apply the business day cut-off on the server and return business dates per row.
-  - They take instants and return instants.
-- **Recommendation:** Assessment: the first. Owners may sit in another zone than the outlet, and the server knows the cut-off. The day-close report per outlet and business date with totals per tender, which the owner chose for till close in release 1, fits this shape. It is team item 21 in `lumio-api`.
-- **Waits on it:** The report screens, the charts and the report query keys.
-- **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
-
-### T5. What are the session cookie and the CSRF contract?
-
-- **Options:**
-  - `SameSite=Strict` or `SameSite=Lax`.
-  - A synchroniser token kept in the session row, returned in the sign-in and session responses and sent back in a header. Or a double-submit cookie, which OWASP discourages in its naive form.
-  - The cookie name, with the `__Host-` prefix only on one origin (O3).
-- **Recommendation:** Assessment: `SameSite=Strict` with a test of every sign-in path, `Lax` as the fallback, a synchroniser token in a header, and Fetch Metadata plus an exact `Origin` check on every unsafe method. JSON only and no state change on GET. It is team item 23 in `lumio-api`.
-- **Waits on it:** The session code in the API, the request layer, the security scheme in `openapi.json` and the sign-in step of the end-to-end tests.
-- **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
 ### T6. Where do end-to-end tests get an API?
 
@@ -201,27 +72,6 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Recommendation:** Assessment: `style-src 'self'` plus the hashes, with a strict `script-src 'self'`, rolled out in Report-Only mode first, with `'unsafe-inline'` as the fallback. React Aria Components adds a `<style>` element as soon as a button renders. In Chrome, `style-src 'self'` alone blocks it and its hash lets it through ([research/component-base.md](research/component-base.md)). A hash changes when a React Aria release changes the style text, so an end-to-end test that fails on a policy violation should cover it.
 - **Waits on it:** The Caddy header block and the Report-Only rollout.
 - **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
-
-### T11. How many wrong PINs lock a staff profile, and how is a locked profile released?
-
-- **Options:**
-  - A number of wrong PINs, then a timed lock that lifts by itself.
-  - A number of wrong PINs, then a lock that a manager releases with a PIN on the same till.
-  - A number of wrong PINs, then a hard lock that a manager releases online in the back office, together with a PIN reset.
-  - A timed lock first and a hard lock after more failures.
-- **Recommendation:** Assessment: the cashier devices check PINs offline and count the failures, and the API holds the lock state that syncs between devices and the release action. So the count and the release rule are decided once, by the team with the API and the cashiers, not in the web app. The working default of the API for the build is 5 wrong PINs, then a short timed lock, and 10 in a row, then a hard lock that a manager releases online in the back office with a PIN reset. The owner decided that repeated wrong PINs lock the profile and left the number and the release to the team. The web work is the release screen.
-- **Waits on it:** The lock state and the release action on the staff screens, and the error codes for a locked profile (T2).
-- **Read more:** [stack.md](stack.md)
-
-### T12. Does back-office sign-in also offer Google, and by which flow?
-
-- **Options:**
-  - Email and password only.
-  - Sign In With Google through Google's script library, which hands an ID token to the API.
-  - Sign in with Google through a redirect flow that the API handles on the server.
-- **Recommendation:** Assessment: decide it with the API, which holds the sign-in endpoints and plans owner and manager sign-in by password or Google. The same question is open there as team item 28. The owner decided on 10 December 2026 that identity is built in-house, and on 11 December 2026 that owners and managers sign in to the back office with an email. Neither decision covers Google. If Google is offered, the redirect flow keeps the strict `script-src 'self'` and adds no frame source, while the script library needs Google's sources in the CSP and may need a looser Cross-Origin-Opener-Policy (layer 22).
-- **Waits on it:** The sign-in page and the session layer (layer 10). The CSP and Cross-Origin-Opener-Policy (layer 22).
-- **Read more:** [stack.md](stack.md#22-security-headers-and-content-security-policy)
 
 ### T13. Where do the table, chart, select, checkbox and date input come from?
 

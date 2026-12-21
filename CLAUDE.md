@@ -14,6 +14,11 @@ Decided by the owner on 11 December 2026, unless a line names another date.
 - The design system's rule against outside libraries covers visual components only: no outside component library or theme. Libraries without a look of their own (router, data fetching, forms, validation, localisation, tests) are allowed. Decided by the owner on 22 December 2026.
 - One unstyled accessibility library sits under the Lumio components: React Aria Components (`react-aria-components`). Every pixel still comes from the Lumio tokens. Decided by the owner on 22 December 2026.
 - An outside chart library is allowed, as an exception to the rule on visual components. Decided by the owner on 22 December 2026.
+- The web app and the API share one origin in the browser, with every API route under `/api`. The API may run on another host behind that origin. Decided by the owner on 22 December 2026.
+- Tenants pay the subscription by bank transfer, and Lumio staff mark the invoice paid. The back office shows the plan, the invoices and the bank account. Decided by the owner on 18 December 2026.
+- No action needs a supervisor approval. An action the role lacks is refused. Decided by the owner on 17 December 2026.
+- The PBJT rate is set per tenant, and an outlet can override it. Decided by the owner on 17 December 2026. There is no default cash rounding, decided on 10 December 2026.
+- Sign-in is by email and password only in release 1, without Google. Decided by the owner on 22 December 2026.
 - The package manager is bun, used for installs and scripts. The decision does not change the build tool: Vite stays and bun's own bundler is not used.
 - Billing is web-only. The Android apps show no prices and no purchase links. Decided by the owner on 10 December 2026.
 - The Android owner app is read-only at launch. Decided by the owner on 10 December 2026.
@@ -34,11 +39,11 @@ The index is [docs/README.md](docs/README.md).
 
 ## API contract
 
-The API is REST. Its contract is `openapi.json`, generated from the API code, kept in the `lumio-api` repository and served at `GET /openapi.json`. Requests and models follow that file. When the app needs something the file does not describe, ask the owner for the API change instead of guessing. How the web developer gets the file is O6 in [docs/open-questions.md](docs/open-questions.md).
+The API is REST. Its contract is `openapi.json`, generated from the API code, kept in the `lumio-api` repository and served at `GET /api/openapi.json`. Requests and models follow that file. When the app needs something the file does not describe, ask the owner for the API change instead of guessing. The web developer reads the file from `lumio-api` and commits a copy here. The rules behind it are in `docs/contract/` of `lumio-api`.
 
 ## UI language
 
-Not decided yet. It is O2 in [docs/open-questions.md](docs/open-questions.md).
+Indonesian. Decided by the owner on 22 December 2026. The writing rules are in [docs/stack.md](docs/stack.md), layer 15.
 
 ## Checks
 
