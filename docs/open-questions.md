@@ -118,7 +118,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Hey API (`@hey-api/openapi-ts`) 0.99.0.
   - Orval 8.52.0.
   - openapi-typescript 7.13.0 with openapi-fetch 0.17.0.
-- **Recommendation:** Assessment: run Hey API and Orval on a contract with more than the health routes, and keep the one whose output is correct. Check the `x-request-id` parameter, the `examples` arrays, nullable fields, integer formats and `ErrorBody`. Check that the output passes `bun check`, which matches TypeScript 7.1 ([stack.md](stack.md) layer 1). Pin the version exactly and commit the output. Hey API is 0.x and has had no release since June. Orval ships a minor about every week. openapi-typescript is in maintenance mode and peers on TypeScript 5.
+- **Recommendation:** Assessment: run Hey API and Orval on a contract with more than the health routes, and keep the one whose output is correct. Check the `x-request-id` parameter, the `examples` arrays, nullable fields, integer formats and `ErrorBody`. Check the Valibot schemas it writes, because forms use Valibot ([stack.md](stack.md) layer 11). Check that the output passes `bun check`, which matches TypeScript 7.1 ([stack.md](stack.md) layer 1). Pin the version exactly and commit the output. Hey API is 0.x and has had no release since June. Orval ships a minor about every week. openapi-typescript is in maintenance mode and peers on TypeScript 5.
 - **Waits on it:** Every API call and the request layer. The spike needs the file (O6) and a contract with real routes.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
@@ -139,7 +139,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - `ErrorBody` gains a list of field errors, each with a field path and a code.
   - `ErrorBody` keeps `code` and `message` only, and forms show one error for the whole form.
 - **Recommendation:** Assessment: the list of field errors with codes, plus a stable list of codes the web app translates. Today `ErrorBody` has only `code` and `message`, and `message` is English for developers. It is team item 19 in `lumio-api`.
-- **Waits on it:** Every form, the error translations and the server checks of the staff PIN rules.
+- **Waits on it:** Server field errors in forms, the error translations and the server checks of the staff PIN rules.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
 ### T3. Do lists use offset or cursor paging, and do they return a total?

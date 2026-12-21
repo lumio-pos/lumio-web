@@ -30,7 +30,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 | 8 | Data fetching and cache | TanStack Query, no persisted cache | @tanstack/react-query 5.108.7 (2026-12-08) | Default |
 | 9 | API client from openapi.json | Generated, pinned and committed | @hey-api/openapi-ts 0.99.0 (2026-06-22), orval 8.52.0 (2026-12-05), openapi-typescript 7.13.0 (2026-02-11) | Open (D5, O6) |
 | 10 | Session and authentication on the client | API cookie session, CSRF header, no tokens in browser storage | browser platform, no library | Default, contract Open (O3, O4, T5), Google sign-in Open (T12) |
-| 11 | Forms and validation | TanStack Form with Valibot, bound to the Lumio inputs | @tanstack/react-form 1.33.6, react-hook-form 7.93.0, valibot 1.6.0, zod 4.6.7 | Default, server field errors Open (T2), money field Open (T1, T13) |
+| 11 | Forms and validation | TanStack Form with Valibot, bound to the Lumio inputs | @tanstack/react-form 1.33.6, react-hook-form 7.93.0, valibot 1.6.0, zod 4.6.7 | Default, server field errors Open (T2), money field Open (T1, T13), select, checkbox and date fields Open (T13) |
 | 12 | Tables | A Lumio table with server paging and sort | @tanstack/react-table 9.3.1 (2026-10-12) | Open (T13), paging Open (T3) |
 | 13 | Charts | Recharts coloured with Lumio tokens | recharts 3.11.3 (2026-11-29) | Default, chart design and colours Open (T13) |
 | 14 | Dates, money and numbers | `Intl` for display, `@internationalized/date` in date fields, `id-ID` numbers, outlet time zone | browser `Intl`, @internationalized/date 3.12.4 (2026-09-01) | Default, wire format Open (T1, T4) |
@@ -160,8 +160,8 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 11. Forms and validation
 
-- **Status.** Default, chosen by the web developer on 22 December 2026. Field errors from the server wait on T2 and the money field on T1 and T13.
-- **Pick.** TanStack Form with Valibot schemas. The Lumio inputs (TextField, Stepper, Numpad and the ones still to come) take a value and an error, so the form binds to them without an adapter per input, except date fields, whose value is an `@internationalized/date` object (layer 14) (assessment). Server errors map to fields by code. Schemas are written by hand where the form differs from the wire type, for example the 6-digit staff PIN (decided by the owner), and derived from generated schemas where they match. Indonesian messages from `@valibot/i18n`.
+- **Status.** Default, chosen by the web developer on 22 December 2026. Field errors from the server wait on T2, the money field on T1 and T13, and select, checkbox and date fields on T13.
+- **Pick.** TanStack Form with Valibot schemas. The Lumio inputs (TextField, Stepper, Numpad and the ones still to come) take a value and an error, so the form binds to them without an adapter per input, except date fields, whose value is an `@internationalized/date` object (layer 14) (assessment). Server errors map to fields by code. Schemas are written by hand where the form differs from the wire type, for example the 6-digit staff PIN (decided by the owner), and derived from generated schemas where they match. Indonesian messages from `@valibot/i18n/id`, not the package root, which loads every language.
 - **Version.** @tanstack/react-form 1.33.6 (2026-11-26). react-hook-form 7.93.0 (2026-12-05) with @hookform/resolvers 7.0.13 (2026-12-09). valibot 1.6.0 with @valibot/i18n 1.4.0 (2026-12-04). zod 4.6.7 (2026-10-12).
 - **Maturity.** stable. React Hook Form 8 and TanStack Form 2 exist only as pre-releases.
 - **Why.** The inputs are the team's own code, so either form library can bind to them. TanStack Form takes a value directly, while React Hook Form needs `Controller` for controlled inputs (assessment). Zod and Valibot both ship Indonesian messages, and both generators can emit either. Whole-package sizes, not tree shaken, from a size service and not checked again on 11 December 2026: valibot 14.9 kB gzip, zod 88.9 kB, react-hook-form 16.9 kB. Assessment: Valibot for its size.
@@ -182,7 +182,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 13. Charts
 
-- **Status.** Default for Recharts. The owner allowed an outside chart library on 22 December 2026. The design of the charts and their colours wait on T13.
+- **Status.** Fixed: an outside chart library is allowed, decided by the owner on 22 December 2026. Default for Recharts. Open (T13) for the design of the charts and their colours.
 - **Pick.** Recharts 3 drawing SVG, coloured with Lumio tokens, with every axis and tooltip value formatted by the same helpers as the tables (layer 14). Each chart has a table or text equivalent.
 - **Version.** recharts 3.11.3 (2026-11-29).
 - **Maturity.** stable, MIT. `accessibilityLayer` is on by default since 3.0.
