@@ -13,10 +13,8 @@ Covers what the Lumio components should be built on so that the team does not wr
 
 ## Inputs used
 
-- The Lumio Design System is built in this repository from its Figma library and replaces Astryx ([CLAUDE.md](../../CLAUDE.md), "Fixed").
-- Styling is a hand-copied `--lumio-*` CSS file plus CSS Modules, a Default the web developer may change ([stack.md](../stack.md), layer 6). The web developer allowed this research to propose Tailwind on 21 December 2026.
-- On 19 December 2026 the Figma library had no table, chart, select, checkbox, date input, side navigation or money input (T13 in [open-questions.md](../open-questions.md)).
-- Back office needs: dialogs, toasts, menus, selects, tables with server paging and sort, date and date range input in the outlet time zone, rupiah input, all in Indonesian locale ([stack.md](../stack.md), layers 11 to 15).
+- [stack.md](../stack.md), layers 5 to 7 (UI library, styling, fonts and icons) and 11 to 15 (forms, tables, charts, dates and money, localisation), and T13 in [open-questions.md](../open-questions.md) for the components the Figma library lacks.
+- The web developer allowed this research to propose Tailwind in place of the CSS Modules Default of layer 6 on 21 December 2026.
 
 ## Option 1: shadcn/ui with Tailwind
 
@@ -119,7 +117,7 @@ Assessment:
 
 ## Option 3: write every component by hand
 
-This is the "No" answer to O12 ([open-questions.md](../open-questions.md)). Assessment: rejected. Focus trapping, keyboard handling and screen reader behaviour of overlays and date inputs are where hand-written components fail, and no screen looks different for it.
+The "No" answer to O12 ([open-questions.md](../open-questions.md)), which already names its cost. Assessment: rejected, for the same reason.
 
 ## Recommendation
 

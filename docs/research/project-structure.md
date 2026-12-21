@@ -57,11 +57,11 @@ Run with bun 1.5.0 on 21 December 2026, in a throwaway project outside the repos
 ] }]
 ```
 
-- Each feature needs its own zone, as in bulletproof-react, so a new feature adds one line to `bunfig.toml`.
-- `bun lint --help --all` shows `--config`, `--print-config` and `--allow-unsupported`, and no per-folder override flag. Whether `bunfig.toml` supports ESLint-style `overrides` per file glob was not checked. The zones above do not need it.
+- Each feature needs its own zone, as in bulletproof-react, so a new feature adds one line to `bunfig.toml`. A glob zone (`target = "./src/features/*"`, `from = "./src/features/*"`) reported nothing on a cross-feature import, so it does not replace the per-feature zones. A feature added without its zone has no boundary, and nothing reports it. Assessment: the pull request that adds a feature folder adds its zone, and the reviewer checks it.
+- `bunfig.toml` takes per-glob overrides. With `[[lint.overrides]]`, `files = ["src/routes/**"]` and `rules = { "unicorn/filename-case" = "off" }`, `bun lint --print-config` shows the rule off for a route file, and the route files below report nothing.
 - `bun lint --rules` lists `unicorn/filename-case`. Its `--explain` says it requires kebab-case by default and checks the file name only, not its folders. It skips the extension, leading and trailing underscores, index files and files that start with a dot. On the test project, `"unicorn/filename-case" = ["error", { case = "kebabCase" }]` reported `ItemForm.tsx` and passed `item-form.tsx`.
 - Folder names have no rule.
-- Router file names run through the same rule: `__root.tsx`, `_app.tsx`, `login.tsx`, `index.tsx`, `route.tsx`, `items.index.tsx`, `items.$itemId.tsx`, `posts_.$postId.edit.tsx` and `-components.tsx` passed. `$itemId.tsx` was reported. Assessment: name a parameter file with a one-word lowercase name (`$id.tsx`), so the rule can stay on for `src/routes` too.
+- Router file names run through the same rule: `__root.tsx`, `_app.tsx`, `login.tsx`, `index.tsx`, `route.tsx`, `items.index.tsx`, `items.$itemId.tsx`, `posts_.$postId.edit.tsx` and `-components.tsx` passed. `$itemId.tsx` was reported. Assessment: the router owns these names, so turn the rule off for `src/routes/**` with an override and keep parameter names such as `$itemId` and `$outletId`.
 
 ## Proposed layout
 
@@ -79,7 +79,7 @@ src/
       index.tsx            dashboard
       catalogue/
         items.index.tsx
-        items.$id.tsx
+        items.$itemId.tsx
       outlets/
       staff/
       reports/
@@ -117,7 +117,7 @@ Import rules (assessment):
 | `features/<name>` | its own folder, `components`, `lib`, `styles` |
 | `components`, `lib` | `components`, `lib`, `styles` only |
 
-- Two features that need the same data each call the API through `lib`, or the route composes them. When three features need the same code, it moves to `components` or `lib` ("extract shared code at the third use", `.claude/rules/code-quality.md`).
+- A screen that needs the data of two modules is composed in its route file, which imports from both features. A query hook or component that three features need moves to `lib` or `components` ("extract shared code at the third use", `.claude/rules/code-quality.md`).
 - The feature list follows the modules in [CLAUDE.md](../../CLAUDE.md), "Fixed". The names of `tenders-and-taxes` and `day-close` are placeholders until the screens exist.
 - Where the generated API client lives waits on D5 and O6 ([open-questions.md](../open-questions.md)). `src/lib/api/` is the assessed default.
 - `routeTree.gen.ts` and the generated API client are generated files: no hand edits (`.claude/rules/code-quality.md`). Whether they are committed and left out of `bun fmt` and `bun lint` is decided with the router setup.
@@ -133,7 +133,7 @@ How it meets the goal (assessment):
 
 - Layer folders at the top (`components/`, `hooks/`, `api/` for the whole app). Assessment: easy at first, but one module's code ends up in five folders, and nothing stops modules depending on each other.
 - Colocating everything under `routes/` with the `-` prefix (`routes/_app/catalogue/-components/`). Assessment: works with the router, but ties code to URLs. A screen used by two routes, or a URL that changes, moves code around. Kept as an option for one-off route parts.
-- Feature-Sliced Design, described below. Assessment: more layers than one web developer needs at release 1, and its public API rests on the index files that bulletproof-react advises against.
+- Feature-Sliced Design, see the next section.
 
 ## Reference: Feature-Sliced Design
 
@@ -143,12 +143,11 @@ Read on 21 December 2026.
 - Each layer except app and shared is split into slices, such as `features/aaa`. A file in a slice may only import slices on layers strictly below it. Two entities that depend on each other use a cross-import with the `@x` notation, for example `entities/song/@x/artist.ts` ([layers](https://feature-sliced.design/docs/reference/layers)).
 - Each slice exposes a public API, "usually implemented as an index file with re-exports". The same page says index files "are known to cause problems with certain bundlers", and that an index file is "a clear opportunity to accidentally create a circular import" ([public API](https://feature-sliced.design/docs/reference/public-api)).
 - Its rules are checked by `steiger` 0.11.0, "Universal file structure and project architecture linter", with `@feature-sliced/steiger-plugin` 0.9.0, both published 2026-12-19 ([npm](https://registry.npmjs.org/steiger), [npm](https://registry.npmjs.org/@feature-sliced/steiger-plugin)). Both would be new dependencies. Neither was run.
-- Mapped to Lumio (assessment): `pages` would be the route screens, `features` the user actions (sign in, close the day), and `entities` the business objects (item, outlet, staff). The proposed layout folds pages and features into one folder per module, and keeps entities inside the module that owns them until a third module needs one.
+- Mapped to Lumio (assessment): `pages` would be the route screens, `features` the user actions (sign in, close the day), and `entities` the business objects (item, outlet, staff). That is more layers than one web developer needs at release 1, and its public API rests on the index files that bulletproof-react advises against. The proposed layout folds pages and features into one folder per module, and keeps entities inside the module that owns them until a third module needs one.
 
 ## Not covered
 
 - Steiger was not run.
-- Whether `bunfig.toml` has per-glob overrides.
 - How the router plugin and `bun fmt` treat `routeTree.gen.ts`.
 
 ## Sources
