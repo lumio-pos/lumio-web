@@ -7,7 +7,7 @@ Covers what the Lumio components should be built on so that the team does not wr
 - Assessment: what costs the most to build by hand is behaviour, not looks: focus trapping, keyboard handling, ARIA roles, overlay placement, date and number input in `id-ID`. The look of every component the Figma library holds is already set there.
 - shadcn/ui gives both, but its look is shadcn's, written as Tailwind classes. To match Figma, each component's class strings are rewritten anyway. It also brings Tailwind 4 and replaces layer 6 of [stack.md](../stack.md).
 - Assessment: build the Lumio components on React Aria Components, styled with CSS Modules and the `--lumio-*` variables. Of the unstyled libraries compared, it is the only one that has all of a date picker, a calendar, a table with sorting and selection, and a number field with `Intl.NumberFormat` options, which the back office needs for rupiah, reports and the day-close report. shadcn has a Calendar, and a date picker and a data table only as recipes on `react-day-picker`, `date-fns` and `@tanstack/react-table`.
-- Measured: React Aria with Dialog, Select, DatePicker, Table and NumberField adds 130 KB gzip to React alone, and Base UI with Dialog and Select adds 44 KB. Tested: the React Aria DatePicker, Calendar and NumberField render `id-ID` dates and rupiah correctly.
+- Measured: React Aria with Dialog, Select, DatePicker, Table and NumberField adds 130 KB gzip to React alone, and Base UI with Dialog and Select adds 44 KB. Tested: the React Aria DatePicker, Calendar and NumberField render `id-ID` dates and rupiah, but the library's own labels have no Indonesian version.
 - Assessment: read shadcn's source, its React Aria variant included, as a reference for how to split a component into parts and name its props. Do not install it.
 - The owner decided on 22 December 2026 that the rule against outside libraries covers visual components only, and that React Aria Components sits under the Lumio components ([CLAUDE.md](../../CLAUDE.md), "Fixed"). That rules out shadcn/ui.
 - React Aria Components adds `<style>` elements at runtime. `style-src 'self'` blocks them, and a hash in the policy lets them through.
@@ -66,7 +66,8 @@ Tested with bun 1.5.0, React 19.3.1, `react-aria-components` 1.23.0 and `@intern
 - `DateFormatter("id-ID", { dateStyle: "full" })` gives "Senin, 21 Desember 2026".
 - A DatePicker under `I18nProvider locale="id-ID"` orders its segments day, month, year (`21/12/2026`). Under `en-US` it is `12/21/2026`.
 - A Calendar under `id-ID` has the heading "Desember 2026" and starts the week on Sunday (`M, S, S, R, K, J, S`).
-- A NumberField with `formatOptions={{ style: "currency", currency: "IDR", maximumFractionDigits: 0 }}` and `1500000` renders `Rp1.500.000`. `Intl.NumberFormat` gives the same string.
+- A NumberField with `formatOptions={{ style: "currency", currency: "IDR", maximumFractionDigits: 0 }}` and `1500000` renders `Rp1.500.000`. `Intl.NumberFormat` gives the same string in bun. On 22 December 2026, Node 26.15.1 and Chrome 159 put a no-break space after `Rp`, as the design system writes it, so the space comes from the engine.
+- `react-aria` 3.54.0 has its own labels in 34 locales, and `id-ID` is not one of them. Under `id-ID` the calendar buttons read "Previous" and "Next", an empty Select shows "Select an item" and an empty date segment reads "Empty". Under `de-DE` the same labels are German. Checked on 22 December 2026.
 - `toZoned` of 2026-12-21 16:30 UTC gives 23:30 on 21 December in `Asia/Jakarta`, and 00:30 and 01:30 on 22 December in `Asia/Makassar` and `Asia/Jayapura`. The business date of one sale differs by outlet time zone, so the outlet zone has to reach every date shown or sent.
 - Not tested: typing and parsing in a browser, the keyboard, and a screen reader.
 
@@ -117,7 +118,7 @@ A Vite 8.4.4 production build with a Dialog, a Select and a DatePicker, opened i
 | Number field with `Intl` formatting | yes, tested with IDR | Number Field listed, formatting not checked | no | number input listed, formatting not checked |
 | Date picker, date range picker, calendar | yes, tested with `id-ID` | no | no | yes, `id-ID` not checked |
 | Table with sort and selection | yes | no | no | no |
-| Locale provider | `I18nProvider` | not checked | not checked | not checked |
+| Locale provider | `I18nProvider`, no Indonesian labels | not checked | not checked | not checked |
 
 ### Bundle size
 
@@ -135,7 +136,7 @@ Measured on 21 December 2026 in a throwaway Vite 8.4.4 project with React 19.3.1
 Assessment:
 
 - For React Aria: it covers the inputs the back office needs most and the Figma library lacks today, so the dates, tables and rupiah fields do not need a second library. Its state attributes style cleanly from CSS Modules.
-- Against React Aria: Toast is alpha. Dates are `@internationalized/date` objects, so they need conversion to and from the API wire format (T1, T4). It is the largest of the libraries measured. Assessment: its API is wordier than Radix or Base UI.
+- Against React Aria: Toast is alpha. Its built-in labels have no Indonesian version. Dates are `@internationalized/date` objects, so they need conversion to and from the API wire format (T1, T4). It is the largest of the libraries measured. Assessment: its API is wordier than Radix or Base UI.
 - Base UI would need a second library, or hand-built code, for the date picker and the table. Radix would also need one for the combobox and the number field.
 
 ## Option 3: write every component by hand
@@ -149,7 +150,7 @@ Assessment. The owner approved the library in point 2 on 22 December 2026:
 1. Keep layer 6 as it is: `--lumio-*` variables and CSS Modules. No Tailwind.
 2. Build each Lumio component in `src/components/ui/` on React Aria Components, one folder per component with its `.module.css`, when the first screen needs it (see [project-structure.md](project-structure.md)).
 3. Use shadcn's source, the React Aria variant included, as a reference for component anatomy and props. Copy no class strings.
-4. Use `I18nProvider` with the Indonesian locale and `NumberField` `formatOptions` for rupiah, after O2 and T1 are answered.
+4. Use `I18nProvider` with the Indonesian locale and `NumberField` `formatOptions` for rupiah, after O2 and T1 are answered. Pass Indonesian labels to every part that takes one.
 5. Before the first form, run a short spike: one Dialog, one Select and one DatePicker styled from the Figma file, checked in a browser with the keyboard and a screen reader.
 
 ## Not covered
