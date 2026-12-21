@@ -208,7 +208,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - `style-src 'self'` plus the hash of each `<style>` element React Aria Components adds.
   - `style-src 'self' 'unsafe-inline'`.
   - A nonce, with a server step that rewrites the HTML per response.
-- **Recommendation:** Assessment: `style-src 'self'` plus the hashes, with a strict `script-src 'self'`, rolled out in Report-Only mode first, with `'unsafe-inline'` as the fallback. React Aria Components adds a `<style>` element as soon as a button renders. In Chrome, `style-src 'self'` alone blocks it and its hash lets it through ([research/component-base.md](research/component-base.md)). A hash changes when a React Aria release changes the style text, so an upgrade re-checks it.
+- **Recommendation:** Assessment: `style-src 'self'` plus the hashes, with a strict `script-src 'self'`, rolled out in Report-Only mode first, with `'unsafe-inline'` as the fallback. React Aria Components adds a `<style>` element as soon as a button renders. In Chrome, `style-src 'self'` alone blocks it and its hash lets it through ([research/component-base.md](research/component-base.md)). A hash changes when a React Aria release changes the style text, so an end-to-end test that fails on a policy violation should cover it.
 - **Waits on it:** The Caddy header block and the Report-Only rollout.
 - **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 
@@ -238,7 +238,8 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Options:**
   - The designer adds each one to the Figma library before the first screen that uses it, and the web developer builds it from there.
   - The web developer builds it from the screen file, and the designer adds it to the library afterwards.
-  - Behaviour from React Aria Components ([stack.md](stack.md) layer 5) and the look from the Lumio tokens, designed in Figma first.
-- **Recommendation:** Assessment: the first option, which follows the rule of the design system: "Kalau ada yang kurang, usulkan. Jangan membuat warna, gaya teks, atau komponen baru di file layar." Charts with several series also need colours the locked palette does not have, so the owner decides whether the palette grows for charts. On 19 December 2026 the library has no table, chart, select, checkbox, date input, side navigation or money input.
+  - Also open: whether a chart library that draws its own visuals, such as Recharts, is allowed under the owner's rule against outside visual components ([CLAUDE.md](../CLAUDE.md), "Fixed"). The owner decides.
+  - Also open: whether the Lumio table is built on the React Aria Components `Table` or on TanStack Table. The web developer decides.
+- **Recommendation:** Assessment: the first option, which follows the rule of the design system: "Kalau ada yang kurang, usulkan. Jangan membuat warna, gaya teks, atau komponen baru di file layar." Charts with several series also need colours the locked palette does not have, so the owner decides whether the palette grows for charts. Ask the owner about the chart library at the same time. Try the React Aria `Table` first, because it is already in the stack and brings keyboard access, sorting and selection. On 19 December 2026 the library has no table, chart, select, checkbox, date input, side navigation or money input.
 - **Waits on it:** The list screens (layer 12), reports and charts (layer 13), forms with a select, checkbox, date or money field (layer 11), and the shell of the back office.
 - **Read more:** [stack.md](stack.md), [Lumio Design System](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System)

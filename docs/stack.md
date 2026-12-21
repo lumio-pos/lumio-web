@@ -94,7 +94,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 5. UI library
 
-- **Status.** Fixed: React with the Lumio Design System, decided by the owner at the team meeting on 18 December 2026. It replaces Astryx with the Neutral theme, which the owner had fixed on 11 December 2026. Fixed: no outside component library or theme, and React Aria Components as the one unstyled library under the Lumio components, both decided by the owner on 22 December 2026. Default: React 19. Open: the components the design system does not have yet (T13), and light and dark mode (O7).
+- **Status.** Fixed: React with the Lumio Design System, decided by the owner at the team meeting on 18 December 2026. It replaces Astryx with the Neutral theme, which the owner had fixed on 11 December 2026. Also Fixed, by the owner on 22 December 2026: no outside component library or theme, with React Aria Components as the one unstyled library under the Lumio components. Default: React 19. Open: the components the design system does not have yet (T13), and light and dark mode (O7).
 - **Pick.** Lumio components built in this repository, styled only with the Lumio tokens (layer 6), the eight text styles and Phosphor icons (layer 7). React Aria Components gives focus, keyboard, ARIA and overlay behaviour, and only the Lumio components import it (assessment). A component is added when a screen uses it, and a pattern becomes a component when it shows on two or more screens, as the design system rules say. Each component keeps the touch sizes of the design system and adds hover, keyboard focus and shortcuts for the web, as its principles ask.
 - **Version.** React 19.3.1 (2026-10-14). react-aria-components 1.23.0 (2026-12-02, Apache-2.0, peer `react` up to ^19), checked again on 22 December 2026. The Lumio Design System is a Figma library with no version number. Its components on 19 December 2026: Button, IconButton, TextField, Stepper, Numpad, CategoryTab, NavRail, BottomNav, TopBar, Badge, StatusBanner, Toast, Dialog, EmptyState, and the cashier components.
 - **Maturity.** React Aria Components is stable, except Toast, which is alpha and exported as `UNSTABLE_Toast`. The Lumio Design System is new. The library and the Patterns page are built around the cashier, and screens live in separate files (Lumio Kasir, Lumio Owner, Lumio Back-office).
@@ -171,18 +171,18 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 12. Tables
 
-- **Status.** Open (T13). The paging style waits on T3.
-- **Pick.** Recommendation: a Lumio table component, designed in the Figma library first, with server-side sort and server-side paging (a total or `hasMore`) driven by TanStack Query, at 25 to 100 rows a page (assessment). TanStack Table as the unstyled logic under it. Details open from a link or button in the main cell. Phone-width pages show a list instead of a wide table (assessment).
+- **Status.** Open (T13), the library under the table included. The paging style waits on T3.
+- **Pick.** Recommendation: a Lumio table component, designed in the Figma library first, with server-side sort and server-side paging (a total or `hasMore`) driven by TanStack Query, at 25 to 100 rows a page (assessment). The React Aria Components `Table` or TanStack Table under it (T13). Details open from a link or button in the main cell. Phone-width pages show a list instead of a wide table (assessment).
 - **Version.** @tanstack/react-table 9.3.1 (2026-10-12), @tanstack/react-virtual 3.14.34, both from the research of 11 December 2026.
 - **Maturity.** TanStack Table is stable. The Lumio table does not exist yet.
 - **Why.** The Lumio Design System has no table yet (T13). Most back office lists are paged by the server, so client virtualization is rarely needed (assessment).
-- **Risk.** Sort, paging, selection, sticky columns and keyboard access of a table are the team's own work. Wide tables scroll sideways on phones.
+- **Risk.** Paging and sticky columns are the team's own work, and with TanStack Table keyboard access is too. Wide tables scroll sideways on phones.
 - **Alternative.** A table built with no library.
 - **Sources.** <https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System>, read on 19 December 2026. From [research/data-auth-and-forms.md](research/data-auth-and-forms.md): <https://registry.npmjs.org/@tanstack/react-table>, <https://registry.npmjs.org/@tanstack/react-virtual>.
 
 ### 13. Charts
 
-- **Status.** Open (T13)
+- **Status.** Open (T13), the use of a chart library included: Recharts draws its own visuals, and the owner's rule does not name charts.
 - **Pick.** Recommendation: Recharts 3 drawing SVG, coloured with Lumio tokens, with every axis and tooltip value formatted by the same helpers as the tables (layer 14). Each chart has a table or text equivalent.
 - **Version.** recharts 3.11.3 (2026-11-29).
 - **Maturity.** stable, MIT. `accessibilityLayer` is on by default since 3.0.
