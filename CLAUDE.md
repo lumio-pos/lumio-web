@@ -17,7 +17,7 @@ Decided by the owner on 11 December 2026, unless a line names another date.
 - The web app and the API share one origin in the browser, with every API route under `/api`. The API may run on another host behind that origin. Decided by the owner on 22 December 2026.
 - Tenants pay the subscription by bank transfer, and Lumio staff mark the invoice paid. The back office shows the plan, the invoices and the bank account. Decided by the owner on 18 December 2026.
 - No action needs a supervisor approval. An action the role lacks is refused. Decided by the owner on 17 December 2026.
-- The PBJT rate is set per tenant, and an outlet can override it. Decided by the owner on 17 December 2026. There is no default cash rounding, decided on 10 December 2026.
+- The PBJT rate is set per tenant, and an outlet can override it. Decided by the owner on 17 December 2026.
 - Sign-in is by email and password only in release 1, without Google. Decided by the owner on 22 December 2026.
 - The package manager is bun, used for installs and scripts. The decision does not change the build tool: Vite stays and bun's own bundler is not used.
 - Billing is web-only. The Android apps show no prices and no purchase links. Decided by the owner on 10 December 2026.

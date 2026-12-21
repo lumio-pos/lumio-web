@@ -28,6 +28,15 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Waits on it:** The colour tokens (layer 6), the screenshot baselines and the chart colour checks.
 - **Read more:** [stack.md](stack.md)
 
+### O10. Is there no cash rounding in release 1?
+
+- **Options:**
+  - No cash rounding.
+  - A rounding mode and step that the tenant sets.
+- **Recommendation:** Assessment: confirm no cash rounding. The owner chose no default cash rounding on 10 December 2026 and marked it as not yet confirmed. `lumio-api` builds on no rounding as a proposal (Q21 in its `docs/contract/questions.md`), so its contract has no rounding field.
+- **Waits on it:** A rounding setting on the tax settings screen and a rounding line in the reports, only if the answer is yes.
+- **Read more:** [stack.md](stack.md#what-the-web-app-needs-from-the-api)
+
 ## The web developer decides
 
 ### D5. Which tool generates the API client?
@@ -36,7 +45,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Hey API (`@hey-api/openapi-ts`) 0.99.0.
   - Orval 8.52.0.
   - openapi-typescript 7.13.0 with openapi-fetch 0.17.0.
-- **Recommendation:** Assessment: run Hey API and Orval on the `openapi.json` of `lumio-api`, which has 92 paths on 22 December 2026, and keep the one whose output is correct. Check the `x-request-id` parameter, the `examples` arrays, nullable fields, integer formats and `ErrorBody`. Check the Valibot schemas it writes, because forms use Valibot ([stack.md](stack.md) layer 11). Check that the output passes `bun check`, which matches TypeScript 7.1 ([stack.md](stack.md) layer 1). Pin the version exactly and commit the output. Hey API is 0.x and has had no release since June. Orval ships a minor about every week. openapi-typescript is in maintenance mode and peers on TypeScript 5.
+- **Recommendation:** Assessment: run Hey API and Orval on the `openapi.json` of `lumio-api`, which now holds the real routes, and keep the one whose output is correct. Check the `x-request-id` parameter, the `examples` arrays, nullable fields, integer formats and `ErrorBody`. Check the Valibot schemas it writes, because forms use Valibot ([stack.md](stack.md) layer 11). Check that the output passes `bun check`, which matches TypeScript 7.1 ([stack.md](stack.md) layer 1). Pin the version exactly and commit the output. Hey API is 0.x and has had no release since June. Orval ships a minor about every week. openapi-typescript is in maintenance mode and peers on TypeScript 5.
 - **Waits on it:** Every API call and the request layer. Nothing holds the spike back.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 

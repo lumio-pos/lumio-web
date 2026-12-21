@@ -13,12 +13,13 @@ Assessment: the order below starts with the work that no open question holds bac
 2. Add the Lumio tokens as CSS variables, the text styles, Plus Jakarta Sans and Phosphor icons (layers 5 to 7). The tokens are a CSS file copied from Figma by hand (layer 6). Dark mode waits on O7.
 3. Add TanStack Router (layer 4) and the unit tests (layer 17), with a test step in the CI `check` job.
 4. Build each Lumio component on React Aria Components (layer 5) when the first screen needs it. Components the design system lacks wait on T13.
+5. Run the client generator spike (D5). Every API call, sign-in included, waits on its result.
 
 Work that waits on an open question:
 
-- The generated API client waits on the generator spike (D5), which can start.
 - Money, select, checkbox and date fields wait on T13. Other form work can start (layer 11).
-- List screens, reports and charts wait on T13.
+- List screens, reports, charts and the shell of the back office wait on T13.
+- The rounding of cash totals waits on O10.
 - The style policy waits on T10 and the deploy on T9.
 - The build target and the end-to-end browser list wait on O1. The end-to-end API source waits on T6.
 

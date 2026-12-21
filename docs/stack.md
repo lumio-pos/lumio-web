@@ -2,7 +2,7 @@
 
 This file records the stack of the web back office. The owner decided on 11 December 2026 that the web app is part of release 1, that it is the full back office (reports, outlets, catalogue, staff, devices and billing are managed on the web), and that it is built with React. On 18 December 2026 the owner decided that the UI uses the Lumio Design System instead of Meta's Astryx with the Neutral theme. Its facts were read from its Figma file on 19 December 2026. The owner did not decide the web framework, the build tool or how the web app is hosted, so those picks are defaults of the web developer. The versions below were looked up on 11 December 2026, and those of layers 1, 2, 4 and 19 again on 19 December 2026. Items marked "not checked" or "not established" were not confirmed. The gaps are listed under [Not established](#not-established).
 
-In practice that covers items, modifiers, recipes and stock, staff and roles, enrolling and revoking devices, tender and tax settings, and billing. The back office is online-only and is used by owners and managers in Indonesia on desktop and phone browsers. The backend is a REST API in Rust with axum 0.8 and PostgreSQL 18. Its contract is `openapi.json`, generated with utoipa and served at `GET /api/openapi.json`. The API, PostgreSQL and Caddy (the TLS and reverse proxy server in front of the API) all run on one virtual machine with 1 vCPU and 1 GB RAM. The API plans opaque server-side sessions for the back office. These facts about the API and the virtual machine were not checked against a web page or the API code. What the web app needs from the API is listed after the layer notes. The questions that hold back a pick are in [open-questions.md](open-questions.md), and the status lines name them by ID.
+In practice that covers items, modifiers, recipes and stock, staff and roles, enrolling and revoking devices, tender and tax settings, and billing. The back office is online-only and is used by owners and managers in Indonesia on desktop and phone browsers. The backend is a REST API in Rust with axum 0.8 and PostgreSQL 18. Its contract is `openapi.json`, generated with utoipa and served at `GET /api/openapi.json`. The API, PostgreSQL and Caddy (the TLS and reverse proxy server in front of the API) all run on one virtual machine with 1 vCPU and 1 GB RAM. These facts about the API and the virtual machine were not checked against a web page or the API code. What the web app needs from the API is listed after the layer notes. The questions that hold back a pick are in [open-questions.md](open-questions.md), and the status lines name them by ID.
 
 Windows and Linux are covered here as developer machines, CI runners and desktop browsers. The owner decided that the desktop cashier for Windows and Linux is a separate app built with GPUI, a Rust UI framework, so it does not run this web app. Which browsers the web app supports is O1.
 
@@ -138,24 +138,24 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 9. API client from openapi.json
 
-- **Status.** Open (D5) for the generator. The web developer reads `openapi.json` from the `lumio-api` repository and commits a copy here (row O8 of `CLAUDE.md` there, agreed by the owner on 22 December 2026). Default: pin the generator to an exact version, commit the generated code, and regenerate with one `package.json` script that calls Node tools.
-- **Pick.** Recommendation: Hey API (`@hey-api/openapi-ts`) with its fetch client and TanStack Query plugin, with Orval as the second candidate, chosen in a spike (D5). One request layer (a Hey API interceptor or an Orval `mutator`) sets credentials, adds the CSRF header and handles a 401 in one place. 64-bit integers stay `number` through the `bigInt: true` option of the Hey API transformers plugin because money is whole rupiah as an `int64` (layer 14).
+- **Status.** Open (D5) for the generator. The web developer reads `openapi.json` from the `lumio-api` repository and commits a copy here, agreed by the owner on 22 December 2026. Default: pin the generator to an exact version, commit the generated code, and regenerate with one `package.json` script that calls Node tools.
+- **Pick.** Recommendation: Hey API (`@hey-api/openapi-ts`) with its fetch client and TanStack Query plugin, with Orval as the second candidate, chosen in a spike (D5). One request layer (a Hey API interceptor or an Orval `mutator`) sets credentials, adds the CSRF header and handles a 401 in one place. Leave out Hey API's transformers plugin: money is whole rupiah as an `int64` (layer 14), and in 0.99.0 the plugin by default turns `int64` into `bigint` and `date` strings into `Date` objects. Without it they stay `number` and `string`.
 - **Version.** @hey-api/openapi-ts 0.99.0 (2026-06-22). orval 8.52.0 (2026-12-05). openapi-typescript 7.13.0, openapi-fetch 0.17.0 and openapi-react-query 0.5.4 (all 2026-02-11).
 - **Maturity.** Hey API is 0.x and "in initial development", and its docs say to pin an exact version. It has had no npm release since 2026-06-22 while the repository shows commits until 2026-09-30. Orval ships a minor about every week (8.49.0 to 8.52.0 between 2026-11-22 and 2026-12-05). The openapi-typescript project is in maintenance mode, and its last release peers on `typescript` ^5.x.
 - **Why.** The `openapi.json` of `lumio-api` is OpenAPI 3.1.0 with 92 paths and 242 schemas (commit `e89d19b`, 22 December 2026). All three generators read 3.1. Hey API and Orval both write TanStack Query code and can emit Zod or Valibot schemas. A committed client lets the app build without a running API.
-- **Risk.** No generator was run on a realistic contract. No OpenAPI 3.2 entry was found in Hey API's changelog, while utoipa 6.0.0 can write 3.2.0. Hey API's fetch client page does not show `credentials: 'include'` by name, which one origin does not need. Orval 8 validates every document with the Scalar parser, which turns old warnings into errors. openapi-typescript cannot narrow `oneOf` mixed with sibling `properties`.
+- **Risk.** No generator was run on a realistic contract. No OpenAPI 3.2 entry was found in Hey API's changelog, while utoipa 6.0.0 can write 3.2.0. Orval 8 validates every document with the Scalar parser, which turns old warnings into errors. openapi-typescript cannot narrow `oneOf` mixed with sibling `properties`.
 - **Alternative.** Orval 8. openapi-typescript with openapi-fetch, the lightest option but frozen.
 - **Sources.** From [research/data-auth-and-forms.md](research/data-auth-and-forms.md): <https://registry.npmjs.org/@hey-api/openapi-ts>, <https://heyapi.dev/docs/openapi/typescript/get-started>, <https://heyapi.dev/docs/openapi/typescript/clients/fetch>, <https://heyapi.dev/docs/openapi/typescript/plugins/tanstack-query>, <https://heyapi.dev/docs/openapi/typescript/plugins/transformers>, <https://raw.githubusercontent.com/hey-api/openapi-ts/main/packages/openapi-ts/CHANGELOG.md>, <https://github.com/hey-api/hey-api/commits/main>, <https://github.com/orval-labs/orval/releases>, <https://orval.dev/docs/versions/v8>, <https://orval.dev/docs/guides/custom-client/>, <https://raw.githubusercontent.com/orval-labs/orval/master/README.md>, <https://registry.npmjs.org/openapi-typescript/7.13.0>, <https://raw.githubusercontent.com/openapi-ts/openapi-typescript/main/README.md>, <https://github.com/openapi-ts/openapi-typescript/discussions/2559>, <https://openapi-ts.dev/advanced>, <https://raw.githubusercontent.com/juhaku/utoipa/master/utoipa/CHANGELOG.md>.
 
 ### 10. Session and authentication on the client
 
-- **Status.** Default for the client pattern below. One origin and sign-in without Google are Fixed, by the owner on 22 December 2026. The session belongs to the API, and its contract is `docs/contract/auth.md` of `lumio-api`: a session ends after 30 minutes idle or 12 hours, the cookie is `__Host-lumio_session` with `SameSite=Strict`, and the CSRF token goes in the header `x-csrf-token`.
+- **Status.** Default for the client pattern below. One origin and sign-in without Google are Fixed, by the owner on 22 December 2026. The session belongs to the API. Its cookie, timeouts and CSRF header are in `docs/contract/auth.md` of `lumio-api`, where they are working defaults. The app reads `idleExpiresAt` and `expiresAt` from the `Session` response and hard-codes no timeout.
 - **Pick.** The browser holds only an `HttpOnly` session cookie that the API sets. No token, session id or refresh token goes to `localStorage` or `sessionStorage`. On one origin, `fetch` sends the cookie by default. The request layer adds the CSRF token header on unsafe methods, keeping the token in memory from the sign-in and session responses (assessment), and sends a 401 to the sign-in page. The protected layout route checks the session. Sign-out calls the API so the server ends the session. Only owners and managers sign in here, with an email. The owner decided this on 11 December 2026.
 - **Version.** browser platform, no library
 - **Maturity.** `Sec-Fetch-Site` is Baseline widely available since March 2023.
 - **Why.** OWASP says never to keep session ids or tokens in web storage, to use the synchroniser token pattern for stateful apps, and to treat Fetch Metadata as a primary signal. One origin removes CORS and preflight and allows a `__Host-` cookie (assessment).
 - **Risk.** The in-house session code puts cookie flags, id rotation and CSRF checks in the team's own code, and each needs a test in the API. Whether `SameSite=Strict` works for every sign-in path, such as a link in an email, is untested. The API answers 403 `E-110007` to an unsafe request whose `Origin` is not its `LUMIO_WEB_ORIGIN` or whose `Sec-Fetch-Site` is not `same-origin` or `none`, so the web app cannot call it on a second subdomain, and a development server has to proxy `/api` and be the configured origin. XSS defeats every CSRF defence, so layer 22 matters.
-- **Alternative.** Two subdomains with CORS and credentials, which needs a change in the API.
+- **Alternative.** None, one origin is Fixed.
 - **Sources.** From [research/data-auth-and-forms.md](research/data-auth-and-forms.md): <https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html>, <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html>, <https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS>, <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie>, <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Site>, <https://web.dev/articles/same-site-same-origin>, <https://docs.rs/tower-http/0.7.1/tower_http/cors/struct.CorsLayer.html>, <https://openapi-ts.dev/openapi-fetch/middleware-auth>. From [research/framework-and-build.md](research/framework-and-build.md): <https://github.com/tanstack/router/blob/main/docs/router/guide/authenticated-routes.md>.
 
 ### 11. Forms and validation
@@ -194,7 +194,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 14. Dates, money and numbers
 
 - **Status.** Default. The wire format is set by `docs/contract/conventions.md` of `lumio-api`: money is whole rupiah as a JSON integer (`int64`), unit costs, quantities and percent rates are decimal strings, and reports take and return business dates per outlet.
-- **Pick.** One `formatRupiah` helper on `Intl.NumberFormat` with locale `id-ID`, currency IDR, and minimum and maximum fraction digits set to 0 by hand, used whatever the UI language (assessment). It feeds tables and charts. The money input is a React Aria `NumberField`, which formats by itself, so it gets the same `Intl` options from one shared constant (assessment). The design system writes prices as `Rp 12.500`: a space, a dot for thousands and no `,00`. No compact currency in reports. Every instant shows in the outlet's IANA time zone, with the zone label (WIB, WITA, WIT) in report headers. Date ranges are plain `YYYY-MM-DD` business dates. Date fields use the `@internationalized/date` values of React Aria Components, and the Lumio date fields convert them to and from `YYYY-MM-DD` at their edge (assessment). No other date library at first.
+- **Pick.** One `formatRupiah` helper on `Intl.NumberFormat` with locale `id-ID`, currency IDR, and minimum and maximum fraction digits set to 0 by hand (assessment). It feeds tables and charts. The money input is a React Aria `NumberField`, which formats by itself, so it gets the same `Intl` options from one shared constant (assessment). The design system writes prices as `Rp 12.500`: a space, a dot for thousands and no `,00`. No compact currency in reports. Every instant shows in the outlet's IANA time zone, with the zone label (WIB, WITA, WIT) in report headers. Date ranges are plain `YYYY-MM-DD` business dates. Date fields use the `@internationalized/date` values of React Aria Components, and the Lumio date fields convert them to and from `YYYY-MM-DD` at their edge (assessment). No other date library at first.
 - **Version.** browser `Intl`. @internationalized/date 3.12.4 (2026-09-01), a dependency of react-aria-components.
 - **Maturity.** `Intl` is a platform API. `Temporal` is marked limited availability on MDN.
 - **Why.** The ISO 4217 list gives IDR 2 minor units and CLDR gives 0, so the default differs by source and must be set by hand. In a Node run (Node 24.22.2, ICU 78.3), `id-ID` gave `Rp 1.234.567`, and compact output used `M` for miliar, which reads as million to an English reader. Indonesia has four IANA zones (`Asia/Jakarta`, `Asia/Pontianak`, `Asia/Makassar`, `Asia/Jayapura`) with fixed offsets and no daylight saving. An owner may sit in another zone than the outlet (assessment). The API stores instants as `timestamptz`.
@@ -205,7 +205,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 15. Localisation
 
 - **Status.** Fixed: the UI is in Indonesian, decided by the owner on 22 December 2026. Default for react-intl, and for the web developer writing the text and the owner reviewing it.
-- **Pick.** Every UI string through react-intl, the Lumio component strings included. The UI language and the number locale are two settings (assessment). API error codes are translated by the app, because `ErrorBody.message` is English for developers. The text follows the writing rules of the design system: everyday Indonesian, the user addressed as "kamu", buttons as verb plus object ("Simpan pesanan"), a capital at the start of a sentence only, errors that say what happened and what to do, and prices as `Rp 12.500`.
+- **Pick.** Every UI string through react-intl, the Lumio component strings included. API error codes are translated by the app, because `ErrorBody.message` is English for developers. The text follows the writing rules of the design system: everyday Indonesian, the user addressed as "kamu", buttons as verb plus object ("Simpan pesanan"), a capital at the start of a sentence only, errors that say what happened and what to do, and prices as `Rp 12.500`.
 - **Version.** react-intl 12.2.3 (2026-12-01).
 - **Maturity.** stable. react-intl is BSD-3-Clause.
 - **Why.** The strings are the app's own, except the built-in labels of React Aria Components, which have no Indonesian version (layer 5). One library holds the app's strings and the labels that replace those (assessment). The writing rules come from the Get Started page of the design system.
@@ -275,7 +275,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 - **Version.** Caddy v2.11.9 (2026-11-05)
 - **Maturity.** stable
 - **Why.** No Node process competes with the API and PostgreSQL for 1 GB. One origin removes CORS and keeps the session cookie same-origin (assessment). Vite writes hashed names into `assets/`. Serving from axum instead would answer unknown paths with the app shell and status 200, while the API contract says unknown paths return 404.
-- **Risk.** The Caddy file in `deploy/caddy` of `lumio-api` answers 404 to every path outside `/api/*`, so it needs the block for the web app before the first deploy. If the API runs on another host, the web host proxies `/api/*` to it, and the API then sees one client address for every user, which its limits per address count together (assessment). The Caddy patterns page shows this `handle` layout. A test should still prove that API paths never reach `try_files`, because the `route` page says `try_files` is otherwise sorted before `reverse_proxy` (assessment). Whether `file_server` sends `ETag` and `Last-Modified` or follows symlinks is not stated. Caddy's memory on the VM and the compressed size of the first build were not measured. The operating system of the VM is not stated.
+- **Risk.** The Caddy file in `deploy/caddy` of `lumio-api` answers 404 to every path outside `/api/*`, so it needs the block for the web app before the first deploy. Its runbook also gives two hosts as examples, `api.example.com` for Caddy and `https://app.example.com` for `LUMIO_WEB_ORIGIN`. The two have to be the same host, or every unsafe request, sign-in included, answers 403. If the API runs on another host, the web host proxies `/api/*` to it, and the API then sees one client address for every user, which its limits per address count together (assessment). The Caddy patterns page shows this `handle` layout. A test should still prove that API paths never reach `try_files`, because the `route` page says `try_files` is otherwise sorted before `reverse_proxy` (assessment). Whether `file_server` sends `ETag` and `Last-Modified` or follows symlinks is not stated. Caddy's memory on the VM and the compressed size of the first build were not measured. The operating system of the VM is not stated.
 - **Alternative.** axum with tower-http 0.7.1 `ServeDir`. nginx with `try_files` and `gzip_static`, which needs a separate tool for certificates.
 - **Sources.** From [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md): <https://caddyserver.com/docs/caddyfile/patterns>, <https://caddyserver.com/docs/caddyfile/directives/route>, <https://caddyserver.com/docs/caddyfile/directives/encode>, <https://caddyserver.com/docs/caddyfile/directives/file_server>, <https://caddyserver.com/docs/caddyfile/directives/header>, <https://github.com/caddyserver/caddy/releases>, <https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching>, <https://vite.dev/guide/build>, <https://vite.dev/guide/troubleshooting>, <https://docs.rs/tower-http/0.7.1/tower_http/services/fs/struct.ServeDir.html>, <https://docs.rs/axum/0.8.9/axum/struct.Router.html>, <https://nginx.org/en/docs/http/ngx_http_core_module.html>. From [research/framework-and-build.md](research/framework-and-build.md): <https://vite.dev/guide/static-deploy>.
 
@@ -293,13 +293,13 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 23. Error reporting
 
 - **Status.** Fixed: browser errors go to the API, agreed by the owner on 22 December 2026.
-- **Pick.** `POST /api/browser-errors`, which writes each report to the API's JSON logs and works before sign-in. It takes no CSP reports. React 19 root error callbacks (`onUncaughtError`, `onCaughtError`, `onRecoverableError`) feed it. Reports never carry page contents, form values or session identifiers.
-- **Version.** @sentry/react 11.26.0 (2026-12-10), if a hosted service is chosen
+- **Pick.** `POST /api/browser-errors`, which writes each report to the API's JSON logs and works before sign-in. It takes no CSP reports. The app sends each distinct error once per page load and does not retry a failed report, because the API limits reports per address and in total (assessment). React 19 root error callbacks (`onUncaughtError`, `onCaughtError`, `onRecoverableError`) feed it. Reports never carry page contents, form values or session identifiers.
+- **Version.** not a versioned component
 - **Maturity.** stable
-- **Why.** Self-hosted Sentry asks for 4 cores and 16 GB RAM. GlitchTip recommends 512 MB RAM with 256 MB as the all-in-one minimum, too much next to the API and PostgreSQL on 1 GB (assessment). The API is planned to write JSON logs to journald (not checked here). Assessment: a first-party endpoint keeps the data on the owner's server.
-- **Risk.** The endpoint gives no grouping. Public source maps expose the source. With a hosted service, sales and customer data could leave through error context unless it is scrubbed.
-- **Alternative.** A hosted service with the Sentry React SDK, a tunnel through the app's own origin, and source maps uploaded on production builds only.
-- **Sources.** From [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md): <https://docs.sentry.io/platforms/javascript/guides/react/>, <https://docs.sentry.io/platforms/javascript/guides/react/sourcemaps/>, <https://registry.npmjs.org/@sentry/react/latest>, <https://develop.sentry.dev/self-hosted/>, <https://glitchtip.com/documentation/install>, <https://glitchtip.com/sdkdocs>.
+- **Why.** Self-hosted Sentry asks for 4 cores and 16 GB RAM. GlitchTip recommends 512 MB RAM with 256 MB as the all-in-one minimum, too much next to the API and PostgreSQL on 1 GB (assessment). Assessment: a first-party endpoint keeps the data on the owner's server.
+- **Risk.** The endpoint gives no grouping. Public source maps expose the source.
+- **Alternative.** None, the endpoint is Fixed.
+- **Sources.** From [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md): <https://develop.sentry.dev/self-hosted/>, <https://glitchtip.com/documentation/install>.
 
 ### 24. Browser support
 
@@ -325,21 +325,27 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ## What the web app needs from the API
 
-Checked on 22 December 2026 against `lumio-api` at commit `e89d19b`. The contract covers every need this section listed before. Paths in the table are in that repository. Some answers were settled by the owner's Claude Code sessions and the owner can still change them, so the contract wins over this table.
+Checked on 22 December 2026 against `lumio-api` at commit `e89d19b`. The table shows where the contract covers what the web app needs. Paths in it are in that repository. Some answers were settled by the owner's Claude Code sessions and the owner can still change them, so the contract wins over this table.
 
 | Need | Where the contract has it |
 |---|---|
 | Path prefix, error codes, field errors, paging, sort, money and dates | `docs/contract/conventions.md` |
 | Sign-in, session cookie, CSRF header, origin check | `docs/contract/auth.md` |
-| Staff, the PIN rules and the lock. 5 wrong PINs lock a profile on the till for 15 minutes, and 10 in a row lock it until a manager sets a new PIN with `setStaffPin` | `docs/contract/staff.md` |
+| Staff, the PIN rules and the lock. A manager releases a hard-locked profile by setting a new PIN (`setStaffPin`) | `docs/contract/staff.md` |
 | Role templates and the list of permissions | `docs/contract/roles.md` |
 | Outlets, each with its IANA time zone and business day cut-off | `docs/contract/outlets.md` |
 | Device enrolment codes, the device list and revoke | `docs/contract/devices.md` |
-| Items, recipes and the photo upload (JPEG, PNG or WebP, at most 5 MiB) | `docs/contract/catalogue.md` |
+| Items, recipes and the photo upload with its formats and size limits | `docs/contract/catalogue.md` |
 | Tenders, the PBJT rate per tenant and outlet, discounts, receipt settings with the order ticket switch | `docs/contract/selling-settings.md` |
 | Shifts and day-close reports with totals per tender | `docs/contract/shifts-till-close.md` |
 | Sales reports, CSV export and the browser error endpoint | `docs/contract/reports-owner-app.md` |
 | Plan, subscription, invoices and the bank account to transfer to | `docs/contract/billing.md` |
+
+Not in the contract:
+
+- A new session id when the role of a signed-in user changes, which OWASP session guidance asks for. The new role applies at the next request with the same session. Ask the owner before launch (assessment).
+- An endpoint for CSP reports. The Report-Only rollout of layer 22 relies on the browser console.
+- Cash rounding (O10).
 
 ## Not established
 
@@ -350,7 +356,7 @@ Checked on 22 December 2026 against `lumio-api` at commit `e89d19b`. The contrac
 - The Vite 8.4.2 date on the Vite site.
 - Memory and time of a Vite build, the size of a production bundle, its compressed size, and tree-shaken sizes of the chosen libraries. Only on-disk and whole-package sizes were read.
 - Memory of Caddy on the VM, and the operating system of the VM.
-- How any generator handles a realistic contract. Why Hey API has had no npm release since 2026-06-22, whether it supports OpenAPI 3.2, and whether it documents `credentials: 'include'` by name. The exact text of the openapi-typescript maintenance notice.
+- How any generator handles a realistic contract. Why Hey API has had no npm release since 2026-06-22, and whether it supports OpenAPI 3.2. The exact text of the openapi-typescript maintenance notice.
 - Rupiah, date and time zone output in browsers on Windows and Linux.
 - Whether a CSS variable works as a Recharts `fill` or `stroke`, chart behaviour on phones and screen reader quality.
 - The Lumio Design System: whether its variables have a dark mode, the licence and source of the Plus Jakarta Sans files, and the components the back office needs that it does not have yet (T13). Only the Figma pages named in layer 5 were read, on 19 December 2026.
@@ -358,7 +364,6 @@ Checked on 22 December 2026 against `lumio-api` at commit `e89d19b`. The contrac
 - Whether a `SameSite=Strict` cookie works for every sign-in path, such as a link in an email. The 400 day cookie lifetime cap.
 - The CSP with React Aria Components in Firefox and Safari, the second `<style>` element it adds in mobile WebKit included. Whether constructable stylesheets are exempt. Which React version the main-branch `CSSPropertyOperations.js` belongs to.
 - Whether Caddy's `file_server` sends `ETag` and `Last-Modified` and follows symlinks. nginx `add_header` inheritance and the current nginx stable version.
-- Whether GlitchTip supports source map upload for the Sentry browser SDK.
 - Runtime memory of the Next.js server, `@react-router/serve` and the TanStack Start Node build. These matter only for the alternatives in layer 3.
-- Plan limits and quotas of GitHub-hosted runners, artefact attestations and hosted error tracking.
-- The facts about the API and the virtual machine (axum 0.8, PostgreSQL 18, the `check` job of the API, the plan for server-side sessions and JSON logs). The package sizes from the size service.
+- Plan limits and quotas of GitHub-hosted runners and artefact attestations.
+- The facts about the API and the virtual machine (axum 0.8, PostgreSQL 18, the `check` job of the API). The package sizes from the size service.
