@@ -25,7 +25,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Indonesian by default, English as a second language.
   - English by default, Indonesian as a second language.
   - Also open: whether numbers always use `id-ID` formatting or follow the UI language, and who writes the Indonesian text (the web developer, the owner or a translator).
-- **Recommendation:** Assessment: Indonesian, as the writing rules of the Lumio Design System already assume ([stack.md](stack.md) layer 15). Numbers always in `id-ID`. The web developer writes the text and the owner reviews the wording. Whether English is added as a second language is the owner's call. With no outside component library, every string is the app's own, so a second language costs one more catalogue. The same question is open for the Android apps, where the recommendation is Indonesian only, and for the desktop cashier. The owner decides them together.
+- **Recommendation:** Assessment: Indonesian, as the writing rules of the Lumio Design System already assume ([stack.md](stack.md) layer 15). Numbers always in `id-ID`. The web developer writes the text and the owner reviews the wording. Whether English is added as a second language is the owner's call. The strings are the app's own, so a second language costs one more catalogue. The built-in labels of React Aria Components exist in English but not in Indonesian, so the Indonesian ones are the app's work ([stack.md](stack.md) layer 5). The same question is open for the Android apps, where the recommendation is Indonesian only, and for the desktop cashier. The owner decides them together.
 - **Waits on it:** The localisation setup (layer 15), every screen text, the translation of API error codes and the validation messages.
 - **Read more:** [stack.md](stack.md), [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
@@ -109,25 +109,6 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Recommendation:** Assessment: confirm the rule, with the rate entered per outlet, because outlets in different regions can have different rates. The same question is open for the API, the Android apps and the desktop cashier, and the owner decides them together.
 - **Waits on it:** The tax settings screen, which sets the PBJT rate per tenant or per outlet, and the tax lines of the reports.
 - **Read more:** [stack.md](stack.md#what-the-web-app-needs-from-the-api)
-
-### O11. What does "no outside library" in the Lumio Design System cover?
-
-- **Options:**
-  - Visual components only: no outside component library or theme, while libraries without a look of their own (router, data fetching, forms, validation, localisation, tests) stay allowed.
-  - Every runtime library: the app builds routing, data fetching, forms, tables and charts itself.
-  - A list the owner approves library by library.
-- **Recommendation:** Assessment: visual components only. The rule on the Get Started page speaks of components. Building routing, a data cache and form state by hand would add work and risk with no change to how the app looks. Decide O12 at the same time.
-- **Waits on it:** The project setup, and the picks of layers 4 (routing), 8 (data fetching), 9 (API client), 11 (forms), 12 (tables), 13 (charts), 15 (localisation) and 17 (tests).
-- **Read more:** [stack.md](stack.md), [Lumio Design System](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System)
-
-### O12. May an unstyled accessibility library sit under the Lumio components?
-
-- **Options:**
-  - No: the team writes focus trapping, keyboard handling, ARIA roles and overlay placement for dialogs, menus, popovers, selects and date inputs by hand.
-  - Yes: one unstyled library gives the behaviour, and every pixel still comes from the Lumio tokens.
-- **Recommendation:** Assessment: yes, one unstyled library, chosen by the web developer after a short comparison. It adds no look of its own, so the screens stay the Lumio Design System. Keyboard and screen reader behaviour of overlays is easy to get wrong by hand. No library was researched for this.
-- **Waits on it:** Dialog, Toast, the menus, and the select and date inputs when T13 adds them.
-- **Read more:** [stack.md](stack.md)
 
 ## The web developer decides
 
@@ -224,9 +205,10 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 
 - **Options:**
   - `style-src 'self'`.
+  - `style-src 'self'` plus the hash of each `<style>` element React Aria Components adds.
   - `style-src 'self' 'unsafe-inline'`.
   - A nonce, with a server step that rewrites the HTML per response.
-- **Recommendation:** Assessment: `style-src 'self'` with a strict `script-src 'self'`, rolled out in Report-Only mode first, with `'unsafe-inline'` as the fallback if the built app creates `<style>` elements at runtime. With components built in this repository, only the app's own code and the libraries O11 and O12 allow can do that.
+- **Recommendation:** Assessment: `style-src 'self'` plus the hashes, with a strict `script-src 'self'`, rolled out in Report-Only mode first, with `'unsafe-inline'` as the fallback. React Aria Components adds a `<style>` element as soon as a button renders. In Chrome, `style-src 'self'` alone blocks it and its hash lets it through ([research/component-base.md](research/component-base.md)). A hash changes when a React Aria release changes the style text, so an end-to-end test that fails on a policy violation should cover it.
 - **Waits on it:** The Caddy header block and the Report-Only rollout.
 - **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 
@@ -256,7 +238,8 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Options:**
   - The designer adds each one to the Figma library before the first screen that uses it, and the web developer builds it from there.
   - The web developer builds it from the screen file, and the designer adds it to the library afterwards.
-  - Behaviour from a library (O11, O12) and the look from the Lumio tokens, designed in Figma first.
-- **Recommendation:** Assessment: the first option, which follows the rule of the design system: "Kalau ada yang kurang, usulkan. Jangan membuat warna, gaya teks, atau komponen baru di file layar." Charts with several series also need colours the locked palette does not have, so the owner decides whether the palette grows for charts. On 19 December 2026 the library has no table, chart, select, checkbox, date input, side navigation or money input.
+  - Also open: whether a chart library that draws its own visuals, such as Recharts, is allowed under the owner's rule against outside visual components ([CLAUDE.md](../CLAUDE.md), "Fixed"). The owner decides.
+  - Also open: whether the Lumio table is built on the React Aria Components `Table` or on TanStack Table. The web developer decides.
+- **Recommendation:** Assessment: the first option, which follows the rule of the design system: "Kalau ada yang kurang, usulkan. Jangan membuat warna, gaya teks, atau komponen baru di file layar." Charts with several series also need colours the locked palette does not have, so the owner decides whether the palette grows for charts. Ask the owner about the chart library at the same time. Try the React Aria `Table` first, because it is already in the stack and brings keyboard access, sorting and selection. On 19 December 2026 the library has no table, chart, select, checkbox, date input, side navigation or money input.
 - **Waits on it:** The list screens (layer 12), reports and charts (layer 13), forms with a select, checkbox, date or money field (layer 11), and the shell of the back office.
 - **Read more:** [stack.md](stack.md), [Lumio Design System](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System)
