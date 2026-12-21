@@ -18,7 +18,7 @@ Work that waits on an open question:
 
 - The generated API client waits on O6 (getting `openapi.json`) and then on the generator spike (D5). The spike also needs a contract with more than the health routes.
 - Sign-in and the session wait on O3 (one origin or two), O4 (timeouts), T5 (cookie and CSRF contract), T12 (Google sign-in) and the session routes in the API.
-- Forms wait on D6, money fields on T1 and T13, and server field errors on T2.
+- Forms can start (layer 11). Money fields wait on T1 and T13, and server field errors on T2.
 - The release screen for a locked profile waits on T11, and the role editor defaults on O9.
 - List screens wait on T3 and T13. Reports and charts wait on T4, T1 and T13.
 - Screen text waits on O2.

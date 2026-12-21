@@ -15,5 +15,5 @@ You design with what the design system already has.
 ## This repository
 
 - Platform: the web back office, for tenant owners and managers. Its screens are in the Figma file "Lumio Back-office".
-- Components, tokens, text styles and icons: the Lumio components built in this repository, as `docs/stack.md` layers 5 to 7 describe them. Their behaviour comes from React Aria Components. No other outside component library or theme is used (`CLAUDE.md`, "Fixed").
+- Components, tokens, text styles and icons: the Lumio components built in this repository, as `docs/stack.md` layers 5 to 7 describe them. Their behaviour comes from React Aria Components. Except for a chart library, no other outside component library or theme is used (`CLAUDE.md`, "Fixed").
 - Web additions: hover, keyboard focus and shortcuts on top of the touch sizes.

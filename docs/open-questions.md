@@ -122,16 +122,6 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Waits on it:** Every API call and the request layer. The spike needs the file (O6) and a contract with real routes.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
-### D6. Which form library and which schema library?
-
-- **Options:**
-  - TanStack Form 1.x.
-  - React Hook Form 7 with `@hookform/resolvers`.
-  - Valibot 1 or Zod 4 for schemas.
-- **Recommendation:** Assessment: TanStack Form with Valibot. The Lumio inputs are the team's own code, and TanStack Form takes their value directly, while React Hook Form needs `Controller` for each controlled input. Valibot is the smaller package and ships Indonesian messages, as Zod does. Switch to Zod if the chosen generator's Zod output is clearly better.
-- **Waits on it:** Every form. The money field waits on T1 and T13, and server field errors on T2.
-- **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
-
 ## The team decides
 
 ### T1. How does money cross the wire?
@@ -238,8 +228,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Options:**
   - The designer adds each one to the Figma library before the first screen that uses it, and the web developer builds it from there.
   - The web developer builds it from the screen file, and the designer adds it to the library afterwards.
-  - Also open: whether a chart library that draws its own visuals, such as Recharts, is allowed under the owner's rule against outside visual components ([CLAUDE.md](../CLAUDE.md), "Fixed"). The owner decides.
   - Also open: whether the Lumio table is built on the React Aria Components `Table` or on TanStack Table. The web developer decides.
-- **Recommendation:** Assessment: the first option, which follows the rule of the design system: "Kalau ada yang kurang, usulkan. Jangan membuat warna, gaya teks, atau komponen baru di file layar." Charts with several series also need colours the locked palette does not have, so the owner decides whether the palette grows for charts. Ask the owner about the chart library at the same time. Try the React Aria `Table` first, because it is already in the stack and brings keyboard access, sorting and selection. On 19 December 2026 the library has no table, chart, select, checkbox, date input, side navigation or money input.
+- **Recommendation:** Assessment: the first option, which follows the rule of the design system: "Kalau ada yang kurang, usulkan. Jangan membuat warna, gaya teks, atau komponen baru di file layar." Charts with several series also need colours the locked palette does not have, so the owner decides whether the palette grows for charts. Try the React Aria `Table` first, because it is already in the stack and brings keyboard access, sorting and selection. On 19 December 2026 the library has no table, chart, select, checkbox, date input, side navigation or money input.
 - **Waits on it:** The list screens (layer 12), reports and charts (layer 13), forms with a select, checkbox, date or money field (layer 11), and the shell of the back office.
 - **Read more:** [stack.md](stack.md), [Lumio Design System](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System)
