@@ -30,9 +30,9 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 | 8 | Data fetching and cache | TanStack Query, no persisted cache | @tanstack/react-query 5.108.7 (2026-12-08) | Default |
 | 9 | API client from openapi.json | Generated, pinned and committed | @hey-api/openapi-ts 0.99.0 (2026-06-22), orval 8.52.0 (2026-12-05), openapi-typescript 7.13.0 (2026-02-11) | Open (D5, O6) |
 | 10 | Session and authentication on the client | API cookie session, CSRF header, no tokens in browser storage | browser platform, no library | Default, contract Open (O3, O4, T5), Google sign-in Open (T12) |
-| 11 | Forms and validation | TanStack Form with Valibot, bound to the Lumio inputs | @tanstack/react-form 1.33.6, react-hook-form 7.93.0, valibot 1.6.0, zod 4.6.7 | Open (D6, T1, T2) |
+| 11 | Forms and validation | TanStack Form with Valibot, bound to the Lumio inputs | @tanstack/react-form 1.33.6, react-hook-form 7.93.0, valibot 1.6.0, zod 4.6.7 | Default, server field errors Open (T2), money field Open (T1, T13), select, checkbox and date fields Open (T13) |
 | 12 | Tables | A Lumio table with server paging and sort | @tanstack/react-table 9.3.1 (2026-10-12) | Open (T13), paging Open (T3) |
-| 13 | Charts | Recharts coloured with Lumio tokens | recharts 3.11.3 (2026-11-29) | Open (T13) |
+| 13 | Charts | Recharts coloured with Lumio tokens | recharts 3.11.3 (2026-11-29) | Default, chart design and colours Open (T13) |
 | 14 | Dates, money and numbers | `Intl` for display, `@internationalized/date` in date fields, `id-ID` numbers, outlet time zone | browser `Intl`, @internationalized/date 3.12.4 (2026-09-01) | Default, wire format Open (T1, T4) |
 | 15 | Localisation | react-intl for every UI string | react-intl 12.2.3 (2026-12-01) | Open (O2), library Default |
 | 16 | Client state | No global store | not a versioned component | Default |
@@ -94,7 +94,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 5. UI library
 
-- **Status.** Fixed: React with the Lumio Design System, decided by the owner at the team meeting on 18 December 2026. It replaces Astryx with the Neutral theme, which the owner had fixed on 11 December 2026. Also Fixed, by the owner on 22 December 2026: no outside component library or theme, with React Aria Components as the one unstyled library under the Lumio components. Default: React 19. Open: the components the design system does not have yet (T13), and light and dark mode (O7).
+- **Status.** Fixed: React with the Lumio Design System, decided by the owner at the team meeting on 18 December 2026. It replaces Astryx with the Neutral theme, which the owner had fixed on 11 December 2026. Also Fixed, by the owner on 22 December 2026: no outside component library or theme except a chart library (layer 13), with React Aria Components as the one unstyled library under the Lumio components. Default: React 19. Open: the components the design system does not have yet (T13), and light and dark mode (O7).
 - **Pick.** Lumio components built in this repository, styled only with the Lumio tokens (layer 6), the eight text styles and Phosphor icons (layer 7). React Aria Components gives focus, keyboard, ARIA and overlay behaviour, and only the Lumio components import it (assessment). A component is added when a screen uses it, and a pattern becomes a component when it shows on two or more screens, as the design system rules say. Each component keeps the touch sizes of the design system and adds hover, keyboard focus and shortcuts for the web, as its principles ask.
 - **Version.** React 19.3.1 (2026-10-14). react-aria-components 1.23.0 (2026-12-02, Apache-2.0, peer `react` up to ^19), checked again on 22 December 2026. The Lumio Design System is a Figma library with no version number. Its components on 19 December 2026: Button, IconButton, TextField, Stepper, Numpad, CategoryTab, NavRail, BottomNav, TopBar, Badge, StatusBanner, Toast, Dialog, EmptyState, and the cashier components.
 - **Maturity.** React Aria Components is stable, except Toast, which is alpha and exported as `UNSTABLE_Toast`. The Lumio Design System is new. The library and the Patterns page are built around the cashier, and screens live in separate files (Lumio Kasir, Lumio Owner, Lumio Back-office).
@@ -160,8 +160,8 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 11. Forms and validation
 
-- **Status.** Open (D6). Field errors from the server wait on T2 and the money field on T1.
-- **Pick.** Recommendation: TanStack Form with Valibot schemas. The Lumio inputs (TextField, Stepper, Numpad and the ones still to come) take a value and an error, so the form binds to them without an adapter per input, except date fields, whose value is an `@internationalized/date` object (layer 14) (assessment). Server errors map to fields by code. Schemas are written by hand where the form differs from the wire type, for example the 6-digit staff PIN (decided by the owner), and derived from generated schemas where they match. Indonesian messages from `@valibot/i18n`.
+- **Status.** Default, chosen by the web developer on 22 December 2026. Field errors from the server wait on T2, the money field on T1 and T13, and select, checkbox and date fields on T13.
+- **Pick.** TanStack Form with Valibot schemas. The Lumio inputs (TextField, Stepper, Numpad and the ones still to come) take a value and an error, so the form binds to them without an adapter per input, except date fields, whose value is an `@internationalized/date` object (layer 14) (assessment). Server errors map to fields by code. Schemas are written by hand where the form differs from the wire type, for example the 6-digit staff PIN (decided by the owner), and derived from generated schemas where they match. Indonesian messages from `@valibot/i18n/id`, not the package root, which loads every language.
 - **Version.** @tanstack/react-form 1.33.6 (2026-11-26). react-hook-form 7.93.0 (2026-12-05) with @hookform/resolvers 7.0.13 (2026-12-09). valibot 1.6.0 with @valibot/i18n 1.4.0 (2026-12-04). zod 4.6.7 (2026-10-12).
 - **Maturity.** stable. React Hook Form 8 and TanStack Form 2 exist only as pre-releases.
 - **Why.** The inputs are the team's own code, so either form library can bind to them. TanStack Form takes a value directly, while React Hook Form needs `Controller` for controlled inputs (assessment). Zod and Valibot both ship Indonesian messages, and both generators can emit either. Whole-package sizes, not tree shaken, from a size service and not checked again on 11 December 2026: valibot 14.9 kB gzip, zod 88.9 kB, react-hook-form 16.9 kB. Assessment: Valibot for its size.
@@ -182,8 +182,8 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 
 ### 13. Charts
 
-- **Status.** Open (T13), the use of a chart library included: Recharts draws its own visuals, and the owner's rule does not name charts.
-- **Pick.** Recommendation: Recharts 3 drawing SVG, coloured with Lumio tokens, with every axis and tooltip value formatted by the same helpers as the tables (layer 14). Each chart has a table or text equivalent.
+- **Status.** Fixed: an outside chart library is allowed, decided by the owner on 22 December 2026. Default for Recharts. Open (T13) for the design of the charts and their colours.
+- **Pick.** Recharts 3 drawing SVG, coloured with Lumio tokens, with every axis and tooltip value formatted by the same helpers as the tables (layer 14). Each chart has a table or text equivalent.
 - **Version.** recharts 3.11.3 (2026-11-29).
 - **Maturity.** stable, MIT. `accessibilityLayer` is on by default since 3.0.
 - **Why.** The Lumio Design System has no chart on 19 December 2026. Its palette is locked to orange, warm grey and three status colours, so a chart with several series needs colours the design system does not have (T13). Sales reports are daily or hourly aggregates of a few hundred points, so SVG is enough (assessment).

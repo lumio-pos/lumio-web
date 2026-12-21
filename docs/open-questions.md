@@ -118,18 +118,8 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Hey API (`@hey-api/openapi-ts`) 0.99.0.
   - Orval 8.52.0.
   - openapi-typescript 7.13.0 with openapi-fetch 0.17.0.
-- **Recommendation:** Assessment: run Hey API and Orval on a contract with more than the health routes, and keep the one whose output is correct. Check the `x-request-id` parameter, the `examples` arrays, nullable fields, integer formats and `ErrorBody`. Check that the output passes `bun check`, which matches TypeScript 7.1 ([stack.md](stack.md) layer 1). Pin the version exactly and commit the output. Hey API is 0.x and has had no release since June. Orval ships a minor about every week. openapi-typescript is in maintenance mode and peers on TypeScript 5.
+- **Recommendation:** Assessment: run Hey API and Orval on a contract with more than the health routes, and keep the one whose output is correct. Check the `x-request-id` parameter, the `examples` arrays, nullable fields, integer formats and `ErrorBody`. Check the Valibot schemas it writes, because forms use Valibot ([stack.md](stack.md) layer 11). Check that the output passes `bun check`, which matches TypeScript 7.1 ([stack.md](stack.md) layer 1). Pin the version exactly and commit the output. Hey API is 0.x and has had no release since June. Orval ships a minor about every week. openapi-typescript is in maintenance mode and peers on TypeScript 5.
 - **Waits on it:** Every API call and the request layer. The spike needs the file (O6) and a contract with real routes.
-- **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
-
-### D6. Which form library and which schema library?
-
-- **Options:**
-  - TanStack Form 1.x.
-  - React Hook Form 7 with `@hookform/resolvers`.
-  - Valibot 1 or Zod 4 for schemas.
-- **Recommendation:** Assessment: TanStack Form with Valibot. The Lumio inputs are the team's own code, and TanStack Form takes their value directly, while React Hook Form needs `Controller` for each controlled input. Valibot is the smaller package and ships Indonesian messages, as Zod does. Switch to Zod if the chosen generator's Zod output is clearly better.
-- **Waits on it:** Every form. The money field waits on T1 and T13, and server field errors on T2.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
 ## The team decides
@@ -149,7 +139,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - `ErrorBody` gains a list of field errors, each with a field path and a code.
   - `ErrorBody` keeps `code` and `message` only, and forms show one error for the whole form.
 - **Recommendation:** Assessment: the list of field errors with codes, plus a stable list of codes the web app translates. Today `ErrorBody` has only `code` and `message`, and `message` is English for developers. It is team item 19 in `lumio-api`.
-- **Waits on it:** Every form, the error translations and the server checks of the staff PIN rules.
+- **Waits on it:** Server field errors in forms, the error translations and the server checks of the staff PIN rules.
 - **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
 
 ### T3. Do lists use offset or cursor paging, and do they return a total?
@@ -238,8 +228,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Options:**
   - The designer adds each one to the Figma library before the first screen that uses it, and the web developer builds it from there.
   - The web developer builds it from the screen file, and the designer adds it to the library afterwards.
-  - Also open: whether a chart library that draws its own visuals, such as Recharts, is allowed under the owner's rule against outside visual components ([CLAUDE.md](../CLAUDE.md), "Fixed"). The owner decides.
   - Also open: whether the Lumio table is built on the React Aria Components `Table` or on TanStack Table. The web developer decides.
-- **Recommendation:** Assessment: the first option, which follows the rule of the design system: "Kalau ada yang kurang, usulkan. Jangan membuat warna, gaya teks, atau komponen baru di file layar." Charts with several series also need colours the locked palette does not have, so the owner decides whether the palette grows for charts. Ask the owner about the chart library at the same time. Try the React Aria `Table` first, because it is already in the stack and brings keyboard access, sorting and selection. On 19 December 2026 the library has no table, chart, select, checkbox, date input, side navigation or money input.
+- **Recommendation:** Assessment: the first option, which follows the rule of the design system: "Kalau ada yang kurang, usulkan. Jangan membuat warna, gaya teks, atau komponen baru di file layar." Charts with several series also need colours the locked palette does not have, so the owner decides whether the palette grows for charts. Try the React Aria `Table` first, because it is already in the stack and brings keyboard access, sorting and selection. On 19 December 2026 the library has no table, chart, select, checkbox, date input, side navigation or money input.
 - **Waits on it:** The list screens (layer 12), reports and charts (layer 13), forms with a select, checkbox, date or money field (layer 11), and the shell of the back office.
 - **Read more:** [stack.md](stack.md), [Lumio Design System](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System)
