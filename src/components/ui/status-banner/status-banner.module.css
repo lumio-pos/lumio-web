@@ -1,0 +1,39 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-12);
+  min-height: var(--lumio-control-48);
+  padding: var(--lumio-space-8) var(--lumio-space-16);
+  border-radius: var(--lumio-radius-12);
+  color: var(--lumio-color-text-primary);
+}
+
+.icon {
+  flex: none;
+  width: var(--lumio-icon-24);
+  height: var(--lumio-icon-24);
+}
+
+.error {
+  background-color: var(--lumio-color-status-error-bg);
+}
+
+.error .icon {
+  color: var(--lumio-color-status-error-fg);
+}
+
+.warning {
+  background-color: var(--lumio-color-status-warning-bg);
+}
+
+.warning .icon {
+  color: var(--lumio-color-status-warning-fg);
+}
+
+.success {
+  background-color: var(--lumio-color-status-success-bg);
+}
+
+.success .icon {
+  color: var(--lumio-color-status-success-fg);
+}
