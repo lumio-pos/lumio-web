@@ -3,14 +3,14 @@ import {
   queryOptions,
   useQuery,
 } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import {
   getGetSessionQueryKey,
   getSession,
 } from "../../lib/api/generated/endpoints.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
-import { forgetCsrfToken } from "../../lib/api/request.ts";
+import { ApiError, forgetCsrfToken } from "../../lib/api/request.ts";
 
 export const sessionQuery = queryOptions({
   queryKey: getGetSessionQueryKey(),
@@ -20,7 +20,24 @@ export const sessionQuery = queryOptions({
   refetchOnWindowFocus: "always",
   // One try can wait 30 seconds, and the page offers "Coba lagi" itself.
   retry: false,
+  // The guard has just asked when it sends a signed-out person to a page that
+  // reads the session too.
+  retryOnMount: false,
 });
+
+/** For the `beforeLoad` of the pages behind sign-in. */
+export async function requireSession(
+  queryClient: QueryClient,
+): Promise<Session> {
+  try {
+    return await queryClient.query(sessionQuery);
+  } catch (error) {
+    if (error instanceof ApiError && error.hasCode("E-110006")) {
+      redirect({ to: "/sign-in", throw: true });
+    }
+    throw error;
+  }
+}
 
 export function startSession(queryClient: QueryClient, session: Session): void {
   const [sessionKey] = sessionQuery.queryKey;

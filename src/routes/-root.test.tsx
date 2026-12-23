@@ -1,14 +1,12 @@
 import { screen } from "@testing-library/react";
-import { expect, onTestFinished, test, vi } from "vitest";
+import { http } from "msw";
+import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
+import { apiServer, ok } from "../testing/api-server.ts";
 import { renderApp } from "../testing/render-app.tsx";
+import { session } from "../testing/session.ts";
 
-test("opens the page of the URL with the default title", async () => {
-  renderApp("/");
-
-  expect(
-    await screen.findByRole("heading", { name: "Lumio" }),
-  ).toBeInTheDocument();
-  expect(document.title).toBe("Lumio");
+beforeEach(() => {
+  apiServer.use(http.get("/api/auth/get-session", () => ok(session())));
 });
 
 test("an unknown URL says so and leads back to the main page", async () => {
@@ -21,7 +19,7 @@ test("an unknown URL says so and leads back to the main page", async () => {
   await user.click(screen.getByRole("link", { name: "Ke halaman utama" }));
 
   expect(
-    await screen.findByRole("heading", { name: "Lumio" }),
+    await screen.findByRole("heading", { name: "Kamu sudah masuk" }),
   ).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/");
 });
@@ -29,7 +27,7 @@ test("an unknown URL says so and leads back to the main page", async () => {
 test("a page that fails shows what to do", async () => {
   vi.mocked(console.error).mockImplementation(() => {});
   const { router } = renderApp("/");
-  const route = router.routesById["/"];
+  const route = router.routesById["/_signed-in/"];
   const { component } = route.options;
   onTestFinished(() => {
     route.update({ component });

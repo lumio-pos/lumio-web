@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
+import { PagePending } from "./components/page-pending.tsx";
 import { forgetSession, sessionQuery } from "./features/auth/session.ts";
 import { leaveSignInNotice } from "./features/auth/sign-in-notice.ts";
 import { setSessionEndedHandler } from "./lib/api/request.ts";
@@ -11,6 +12,7 @@ export function createAppRouter(queryClient: QueryClient) {
     context: { queryClient },
     // TanStack Query decides when a preloaded route fetches again.
     defaultPreloadStaleTime: 0,
+    defaultPendingComponent: PagePending,
     scrollRestoration: true,
   });
 

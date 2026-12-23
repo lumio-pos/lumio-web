@@ -6,6 +6,7 @@ import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
 import "./styles/lumio-tokens.css";
 import "./styles/global.css";
+import { ApiError } from "./lib/api/request.ts";
 import { createQueryClient } from "./lib/query-client.ts";
 import { Providers } from "./providers.tsx";
 import { createAppRouter } from "./router.tsx";
@@ -30,7 +31,13 @@ window.addEventListener("vite:preloadError", (event) => {
 const queryClient = createQueryClient();
 const router = createAppRouter(queryClient);
 
-createRoot(document.getElementById("root")!).render(
+createRoot(document.getElementById("root")!, {
+  // React logs every error that an error page catches. A failed request is not
+  // a bug, and its page already says what to do.
+  onCaughtError: (error, { componentStack }) => {
+    if (!(error instanceof ApiError)) console.error(error, componentStack);
+  },
+}).render(
   <StrictMode>
     <Providers queryClient={queryClient}>
       <RouterProvider router={router} />
