@@ -33,10 +33,15 @@ export type ButtonProps = {
   children: ReactNode;
   ref?: Ref<HTMLButtonElement>;
 } & (
-  | { type?: "button"; onPress?: () => void }
+  | { type?: "button"; form?: undefined; onPress?: () => void }
   // A press runs before the submit. One that turns pending on would cancel the
   // submit, so the form does its work in onSubmit.
-  | { type: "submit"; onPress?: undefined }
+  | {
+      type: "submit";
+      /** The id of the form, for a button that does not stand in it. */
+      form?: string;
+      onPress?: undefined;
+    }
 );
 
 export function Button({
@@ -51,6 +56,7 @@ export function Button({
   "aria-disabled": ariaDisabled,
   "aria-describedby": describedBy,
   type,
+  form,
   onPress,
   children,
   ref,
@@ -74,6 +80,7 @@ export function Button({
       <RacButton
         ref={ref}
         type={isUnavailable ? "button" : type}
+        form={form}
         isPending={isPending}
         isDisabled={isDisabled}
         aria-disabled={isUnavailable || ariaDisabled || undefined}
@@ -125,7 +132,7 @@ export function Button({
               one field and no submit button still submits on Enter, and a
               disabled submit button is what stops the browser from doing that. */}
           {(isPending || isUnavailable) && (
-            <button type="submit" disabled hidden />
+            <button type="submit" form={form} disabled hidden />
           )}
         </>
       )}

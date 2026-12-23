@@ -153,6 +153,24 @@ test("only a button of type submit submits its form", async () => {
   expect(onSubmit).toHaveBeenCalledTimes(1);
 });
 
+test("a submit button that stands beside its form submits it", async () => {
+  const onSubmit = vi.fn((event: { preventDefault: () => void }) =>
+    event.preventDefault(),
+  );
+  const user = renderWithIntl(
+    <>
+      <Button type="submit" form="product">
+        Simpan
+      </Button>
+      <form id="product" onSubmit={onSubmit} />
+    </>,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
 test("a submit from a field is announced while the focus stays in the field", async () => {
   const user = renderWithIntl(<PendingAfterSubmit onSubmit={vi.fn()} />);
   const status = screen.getByRole("status");
