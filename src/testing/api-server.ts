@@ -5,6 +5,7 @@ import type {
   EmptySuccessBody,
   ErrorBody,
   OutletListBody,
+  SalesSummaryReportBody,
   SessionBody,
   StaffBody,
   TenantBody,
@@ -13,7 +14,12 @@ import type { ErrorCode } from "../lib/api/request.ts";
 import { tenant } from "./tenant.ts";
 
 type SuccessBody =
-  SessionBody | TenantBody | StaffBody | OutletListBody | EmptySuccessBody;
+  | SessionBody
+  | TenantBody
+  | StaffBody
+  | OutletListBody
+  | SalesSummaryReportBody
+  | EmptySuccessBody;
 
 /**
  * Importing this file starts the server for the tests of the importing file.
