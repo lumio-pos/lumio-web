@@ -50,6 +50,11 @@ const messages = defineMessages({
     defaultMessage:
       "Outlet ini tidak termasuk outlet yang kamu kelola. Pilih outlet lain, atau minta pemilik usaha menambahkannya.",
   },
+  noAccessOnlyOutletDescription: {
+    id: "home.noAccess.onlyOutletDescription",
+    defaultMessage:
+      "Outlet ini tidak termasuk outlet yang kamu kelola. Minta pemilik usaha menambahkannya.",
+  },
   home: { id: "home.noAccess.home", defaultMessage: "Ke Beranda" },
   noOutletTitle: {
     id: "home.noOutlet.title",
@@ -101,6 +106,7 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
       : undefined;
   const activeOutlets = outletList.data?.filter(({ isActive }) => isActive);
   const outletCount = activeOutlets?.length ?? session.outletIds.length;
+  const hasSelect = outletCount > 1;
   // An own outlet that is not active is no choice, and the page shows all.
   const isNoChoice =
     outlets && !activeOutlets?.some(({ id }) => id === outletId);
@@ -124,7 +130,7 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
           now,
         })}
         actions={
-          outletCount > 1 && (
+          hasSelect && (
             <OutletSelect
               outlets={activeOutlets}
               outletId={isNoChoice ? undefined : outletId}
@@ -156,7 +162,11 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
             </ButtonLink>
           }
         >
-          <FormattedMessage {...messages.noAccessDescription} />
+          <FormattedMessage
+            {...(hasSelect
+              ? messages.noAccessDescription
+              : messages.noAccessOnlyOutletDescription)}
+          />
         </StateCard>
       );
     }

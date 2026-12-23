@@ -364,7 +364,13 @@ test("a person with one outlet leaves the one of somebody else by a link", async
     outlets: [kemang],
   });
 
-  const link = await screen.findByRole("link", { name: "Ke Beranda" });
+  // Nothing to choose, so the text does not send the person to a select.
+  expect(
+    await screen.findByText(
+      "Outlet ini tidak termasuk outlet yang kamu kelola. Minta pemilik usaha menambahkannya.",
+    ),
+  ).toBeInTheDocument();
+  const link = screen.getByRole("link", { name: "Ke Beranda" });
   expect(link).not.toHaveAttribute("aria-current");
   await user.click(link);
 
