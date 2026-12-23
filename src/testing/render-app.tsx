@@ -17,5 +17,5 @@ export function renderApp(url: string) {
       />
     </Providers>,
   );
-  return { user, router, queryClient };
+  return { user, router };
 }
