@@ -58,6 +58,11 @@ export function CatalogueHeader({
             to: "/products",
           },
           {
+            id: "ingredients",
+            name: intl.formatMessage(partNames.ingredients),
+            to: "/products/ingredients",
+          },
+          {
             id: "categories",
             name: intl.formatMessage(partNames.categories),
             to: "/products/categories",

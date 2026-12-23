@@ -28,15 +28,25 @@ export type ProductFilters = {
 };
 
 /** One page of the products by name. The ingredients have a list of their own. */
-export function productsQuery({
-  search,
-  categoryId,
-  status,
-  page = 1,
-}: ProductFilters) {
+export function productsQuery(filters: ProductFilters) {
+  return itemsQuery(false, filters);
+}
+
+/** Those of the address of the ingredients. */
+export type IngredientFilters = Pick<ProductFilters, "status" | "page">;
+
+/** One page of the ingredients by name. */
+export function ingredientPageQuery(filters: IngredientFilters) {
+  return itemsQuery(true, filters);
+}
+
+function itemsQuery(
+  isIngredient: boolean,
+  { search, categoryId, status, page = 1 }: ProductFilters,
+) {
   return getListItemsQueryOptions(
     {
-      isIngredient: false,
+      isIngredient,
       search,
       categoryId,
       isActive: status === undefined ? undefined : status === "active",

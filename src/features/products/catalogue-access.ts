@@ -6,6 +6,10 @@ import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 /** The parts of the catalogue, each with a tab of its own. */
 export const partNames = defineMessages({
   products: { id: "products.part.products", defaultMessage: "Produk" },
+  ingredients: {
+    id: "products.part.ingredients",
+    defaultMessage: "Bahan baku",
+  },
   categories: { id: "products.part.categories", defaultMessage: "Kategori" },
   optionGroups: {
     id: "products.part.optionGroups",
