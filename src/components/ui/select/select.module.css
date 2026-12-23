@@ -1,0 +1,124 @@
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  width: 100%;
+  height: var(--lumio-control-40);
+  margin: 0;
+  /* Figma draws the border inside the padding. */
+  padding: 0 calc(var(--lumio-space-12) - 1px);
+  border: 1px solid var(--lumio-color-border-control);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  color: var(--lumio-color-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.field > .icon {
+  color: var(--lumio-color-text-secondary);
+}
+
+.icon {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field[data-hovered] {
+  background-color: var(--lumio-color-action-neutral-hover);
+}
+
+.field[data-pressed] {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+/* React Aria keeps the field pressed for as long as the menu is open. */
+.field[aria-expanded="true"] {
+  background-color: var(--lumio-color-bg-surface);
+}
+
+/* Lies over the border, so its width does not move the text. */
+.field[data-focus-visible],
+.field[aria-expanded="true"] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: -2px;
+}
+
+.field[data-disabled] {
+  border-color: var(--lumio-color-border-default);
+  background-color: var(--lumio-color-bg-subtle);
+  cursor: default;
+}
+
+.field[data-disabled],
+.field[data-disabled] > .icon {
+  color: var(--lumio-color-text-disabled);
+}
+
+.menu {
+  display: flex;
+  width: var(--trigger-width);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  box-shadow: var(--lumio-elevation-overlay);
+}
+
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+  padding: calc(var(--lumio-space-4) - 1px);
+  overflow-y: auto;
+  outline: 0;
+}
+
+.option {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  height: var(--lumio-control-40);
+  padding: 0 var(--lumio-space-12);
+  border-radius: var(--lumio-radius-8);
+  outline: 0;
+  color: var(--lumio-color-text-primary);
+  cursor: pointer;
+}
+
+/* The mouse moves the focus along, so this is the hover look as well. */
+.option[data-focused] {
+  background-color: var(--lumio-color-action-neutral-hover);
+}
+
+.option[data-selected] {
+  background-color: var(--lumio-color-bg-selected);
+  color: var(--lumio-color-text-brand);
+}
+
+.option[data-selected][data-focus-visible] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: -2px;
+}
+
+.option[data-pressed] {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+@media (pointer: coarse) {
+  .field,
+  .option {
+    height: var(--lumio-control-48);
+  }
+}
