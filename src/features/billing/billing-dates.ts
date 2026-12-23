@@ -5,6 +5,8 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 
 const dayMs = 24 * 60 * 60 * 1000;
+// An invoice comes this long before the period that it is for.
+const noticeMs = 14 * dayMs;
 
 const dayMonthYear = {
   day: "numeric",
@@ -12,16 +14,20 @@ const dayMonthYear = {
   year: "numeric",
 } as const;
 
-// Lumio counts the days of a bill in Jakarta, whatever the zone of the browser
-// and of the outlets.
-const inJakarta = { ...dayMonthYear, timeZone: "Asia/Jakarta" } as const;
+/**
+ * Lumio counts the days of a bill in Jakarta, whatever the zone of the browser
+ * and of the outlets.
+ */
+export const billZone = { timeZone: "Asia/Jakarta" };
+
+const billDate = { ...dayMonthYear, ...billZone };
 
 /** "17 Des 2026" */
 export function formatBillDate(
   intl: IntlShape,
   instant: string | number,
 ): string {
-  return intl.formatDate(instant, inJakarta);
+  return intl.formatDate(instant, billDate);
 }
 
 /**
@@ -41,14 +47,11 @@ export function formatBillPeriod(
   return intl.formatDateTimeRange(
     periodStart,
     Date.parse(periodEnd) - 1,
-    inJakarta,
+    billDate,
   );
 }
 
-/**
- * "5 Jan 2027", when the next invoice comes: 14 days before the period that it
- * is for. Undefined from then on.
- */
+/** "5 Jan 2027", when the next invoice comes. Undefined from then on. */
 export function formatNextInvoiceDate(
   intl: IntlShape,
   { trialEndsAt, currentPeriodEnd }: Subscription,
@@ -58,8 +61,13 @@ export function formatNextInvoiceDate(
     Date.parse(trialEndsAt),
     Date.parse(currentPeriodEnd ?? trialEndsAt),
   );
-  const issuedAt = periodStart - 14 * dayMs;
+  const issuedAt = periodStart - noticeMs;
   return now < issuedAt ? formatBillDate(intl, issuedAt) : undefined;
+}
+
+/** Whether the invoice for what follows this end can be there already. */
+export function isBilledAhead(end: string | null, now: number): boolean {
+  return end !== null && now >= Date.parse(end) - noticeMs;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { defineMessages, useIntl } from "react-intl";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
@@ -11,7 +12,11 @@ import {
   useGetSubscription,
   useListInvoices,
 } from "../../lib/api/generated/endpoints.ts";
-import type { Subscription } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  Session,
+  Subscription,
+} from "../../lib/api/generated/model/index.valibot.ts";
+import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import styles from "./billing-page.module.css";
 import { CardSkeleton } from "./card-skeleton.tsx";
@@ -43,13 +48,19 @@ const messages = defineMessages({
 });
 
 type BillingPageProps = {
+  session: Session;
   /** Of the invoice that stands open beside the list. */
   invoiceId: string | undefined;
   onInvoiceClose: () => void;
 };
 
-export function BillingPage({ invoiceId, onInvoiceClose }: BillingPageProps) {
+export function BillingPage({
+  session,
+  invoiceId,
+  onInvoiceClose,
+}: BillingPageProps) {
   const intl = useIntl();
+  const queryClient = useQueryClient();
   const now = Date.now();
   const subscription = useGetSubscription();
   const plan = useGetBillingPlan({ query: { staleTime: 5 * 60_000 } });
@@ -59,6 +70,17 @@ export function BillingPage({ invoiceId, onInvoiceClose }: BillingPageProps) {
     [subscription, plan, invoices].filter(hasFailed),
   );
   const onRetry = () => void retry();
+
+  const isStateOfSessionOld =
+    subscription.isSuccess &&
+    !subscription.isFetching &&
+    subscription.data.result.status.state !== session.subscriptionStatus.state;
+  useEffect(() => {
+    if (!isStateOfSessionOld) return;
+    // A payment has come in, or a time has run out. The banner above the other
+    // pages and what may be changed there follow the session.
+    void invalidateReads(queryClient, "/api/auth/get-session");
+  }, [isStateOfSessionOld, queryClient]);
 
   const shownInvoice = invoices.data?.result.find(({ id }) => id === invoiceId);
   const isUnknown =
@@ -129,7 +151,7 @@ export function BillingPage({ invoiceId, onInvoiceClose }: BillingPageProps) {
         {state && shownInvoice && (
           <InvoiceDrawer
             invoice={shownInvoice}
-            isLate={isPastDue(state)}
+            isLate={isPastDue(state.status)}
             onClose={onInvoiceClose}
             returnFocusTo={titleRef}
           />

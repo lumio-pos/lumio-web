@@ -122,7 +122,7 @@ export function InvoiceCard({
   now,
 }: InvoiceCardProps) {
   const intl = useIntl();
-  const isLate = isPastDue(subscription);
+  const isLate = isPastDue(subscription.status);
   if (openInvoice) {
     return <OpenInvoice invoice={openInvoice} isLate={isLate} />;
   }

@@ -21,7 +21,10 @@ type Billing = {
   timeZone?: string;
 };
 
-/** Opens the page Langganan as the design draws it, with the changes of the test. */
+/**
+ * Opens the page Langganan as the design draws it, or another page of the same
+ * business, with the changes of the test.
+ */
 export function openBilling({
   url = "/billing",
   subscription = subscriptions.active,
@@ -39,7 +42,18 @@ export function openBilling({
   apiServer.use(
     http.get("/api/subscription", () => ok(subscription)),
     http.get("/api/billing/plan", () => ok(planPrice)),
-    http.get("/api/invoices", () => ok(invoices, { total: invoices.length })),
+    http.get("/api/invoices", ({ request }) =>
+      answerInvoices(request, invoices),
+    ),
   );
-  return openPage(url, user);
+  return openPage(url, { subscriptionStatus: subscription.status, ...user });
+}
+
+/** Those of the status that the request asks for, as the API does. */
+export function answerInvoices(request: Request, invoices: Invoice[]) {
+  const status = new URL(request.url).searchParams.get("status");
+  const result = invoices.filter(
+    (invoice) => status === null || invoice.status === status,
+  );
+  return ok(result, { total: result.length });
 }

@@ -2,6 +2,7 @@ import { defineMessages, type IntlShape } from "react-intl";
 import type {
   Invoice,
   Subscription,
+  SubscriptionStatus,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import {
   formatBillDate,
@@ -148,8 +149,8 @@ export type OpenInvoice = Invoice | null | undefined;
  * An invoice that is still open now is late. The days of grace start when it is
  * due, so the clock of the browser does not matter.
  */
-export function isPastDue({ status }: Subscription): boolean {
-  return status.state === "grace" || status.state === "read_only";
+export function isPastDue({ state }: SubscriptionStatus): boolean {
+  return state === "grace" || state === "read_only";
 }
 
 /**

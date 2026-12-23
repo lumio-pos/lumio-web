@@ -12,7 +12,7 @@ import { tenant } from "./tenant.ts";
  * It answers what a page behind sign-in asks for by itself. The sidebar asks
  * for both names. By default the person has none, so that it shows the email of
  * the session. The home page, which opens after a sign-in, finds no outlet and
- * nothing in the other lists.
+ * nothing in the other lists. The banner of the subscription finds no invoice.
  */
 export const apiServer = setupServer(
   http.get("/api/tenant", () => ok(tenant())),
@@ -23,6 +23,7 @@ export const apiServer = setupServer(
   http.get("/api/devices", () => ok([], { total: 0 })),
   http.get("/api/stock-alerts", () => ok([], { total: 0 })),
   http.get("/api/reports/item-sales", () => ok([], { total: 0 })),
+  http.get("/api/invoices", () => ok([], { total: 0 })),
 );
 
 beforeAll(() => apiServer.listen({ onUnhandledFrame: "error" }));
