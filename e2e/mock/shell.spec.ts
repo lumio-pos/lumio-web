@@ -195,3 +195,27 @@ test("keeps the brand and the sign-out in view while eleven items and the page s
     await expect(part).toBeInViewport({ ratio: 1 });
   }
 });
+
+for (const { width, gap } of [
+  { width: 1440, gap: 24 },
+  { width: 768, gap: 24 },
+  { width: 320, gap: 16 },
+]) {
+  test(`puts a banner ${gap} above the title in a window ${width} wide`, async ({
+    page,
+    api,
+  }) => {
+    api.answer("deleteSession", fail(400, "E-100008"));
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/");
+    await expectSignedIn(page, "Rina Wijaya");
+
+    await page.getByRole("button", { name: "Keluar" }).click();
+
+    const banner = (await page.getByRole("alert").boundingBox())!;
+    const title = (await page
+      .getByRole("heading", { level: 1 })
+      .boundingBox())!;
+    expect(title.y - banner.y - banner.height).toBeCloseTo(gap);
+  });
+}
