@@ -5,9 +5,17 @@ function withRp(amount: number, digits: string): string {
   return `${amount < 0 ? "-" : ""}Rp\u00a0${digits}`;
 }
 
-/** "Rp 4.865.000", and "-Rp 54.000" below zero. */
-export function formatRupiah(intl: IntlShape, amount: number): string {
-  return withRp(amount, intl.formatNumber(Math.abs(amount)));
+/**
+ * "Rp 4.865.000", and "-Rp 54.000" below zero. With `hasSign` it is
+ * "+Rp 5.000", for what comes on top of a price.
+ */
+export function formatRupiah(
+  intl: IntlShape,
+  amount: number,
+  { hasSign = false }: { hasSign?: boolean } = {},
+): string {
+  const plus = hasSign && amount > 0 ? "+" : "";
+  return `${plus}${withRp(amount, intl.formatNumber(Math.abs(amount)))}`;
 }
 
 /** "Rp 4,87 jt", for a place that has no room for the whole amount. */
