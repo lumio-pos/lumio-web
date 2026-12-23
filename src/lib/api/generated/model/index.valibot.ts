@@ -720,6 +720,189 @@ export type RegistrationConfirmOutput = v.InferOutput<
   typeof RegistrationConfirm
 >;
 
+export const Device = v.pipe(
+  v.object({
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the device first enrolled."),
+    ),
+    deviceLetter: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^[A-Z]$")),
+      v.description(
+        "One letter, `A` to `Z`, that no other device of the outlet that is not revoked holds. It starts the order numbers of the device. A device keeps its letter when it is enrolled again in the same outlet.",
+      ),
+    ),
+    enrolledAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the current enrolment began."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Device id."),
+    ),
+    lastContactAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "The last call of the device to a sync route. It starts at `enrolledAt`, and the device locks 7 days after it.",
+      ),
+    ),
+    lastSyncAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "The last push that left nothing unsent. Null before the first.",
+        ),
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description(
+        "Label in the back office. Starts as `Till` and the device letter. Not unique.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet the device is enrolled to."),
+    ),
+    revokedAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When the device was revoked. Null unless `state` is `revoked`.",
+        ),
+      ),
+    ),
+    state: v.pipe(
+      v.picklist(["active", "locked", "revoked"]),
+      v.description(
+        "Where a device is, worked out on every read from `revokedAt` and the last contact.\n\n- `active`: the device may sync and sell.\n- `locked`: the last contact was more than 7 days ago. The device still syncs and pushes, and its next contact makes it `active`.\n- `revoked`: a manager revoked it, or it was enrolled again. It is accepted by `pushOperations` only, and gets 403 `E-170005` on every other route.",
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the device last changed."),
+    ),
+  }),
+  v.description(
+    "A cashier device: a till that is enrolled to one outlet. The public key, the epoch and the tokens are never in a response.",
+  ),
+);
+export type Device = v.InferInput<typeof Device>;
+export type DeviceOutput = v.InferOutput<typeof Device>;
+
+export const DeviceListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(Device), v.description("The devices of the page.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of devices.",
+  ),
+);
+export type DeviceListBody = v.InferInput<typeof DeviceListBody>;
+export type DeviceListBodyOutput = v.InferOutput<typeof DeviceListBody>;
+
 export const InvitationAccept = v.pipe(
   v.object({
     password: v.pipe(
@@ -928,6 +1111,166 @@ export const OutletListBody = v.pipe(
 );
 export type OutletListBody = v.InferInput<typeof OutletListBody>;
 export type OutletListBodyOutput = v.InferOutput<typeof OutletListBody>;
+
+export const ItemSalesRow = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The business date, by the cut-off and the time zone the outlet had when the sales were made.",
+      ),
+    ),
+    discountAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah of the discounts on the lines of the item, order discounts included, on the same price basis. A flagged sale can make it negative.",
+      ),
+    ),
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The item. A sale line that names an item the catalogue does not know is counted under its id.",
+      ),
+    ),
+    itemName: v.pipe(
+      v.string(),
+      v.maxCodePoints(1000),
+      v.description(
+        "The name as the till sent it on the latest sale of the item stored that day, so a renamed item keeps its old name on old days. It may be empty, because a till's text is kept as sent.",
+      ),
+    ),
+    itemsAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah before discounts, at the item prices as the tills sent them, on the same price basis as `SalesTotals.itemsAmount`. Refunds are not taken off. A flagged sale can make it negative.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet."),
+    ),
+    quantity: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Units sold, a whole number. A flagged sale can make it 0 or negative.",
+      ),
+    ),
+  }),
+  v.description("What one item sold on one business date at one outlet."),
+);
+export type ItemSalesRow = v.InferInput<typeof ItemSalesRow>;
+export type ItemSalesRowOutput = v.InferOutput<typeof ItemSalesRow>;
+
+export const ItemSalesListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(ItemSalesRow),
+      v.description("The lines of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of item sales.",
+  ),
+);
+export type ItemSalesListBody = v.InferInput<typeof ItemSalesListBody>;
+export type ItemSalesListBodyOutput = v.InferOutput<typeof ItemSalesListBody>;
 
 export const SalesTotals = v.pipe(
   v.object({
@@ -1622,6 +1965,154 @@ export const StaffBody = v.pipe(
 export type StaffBody = v.InferInput<typeof StaffBody>;
 export type StaffBodyOutput = v.InferOutput<typeof StaffBody>;
 
+export const StockAlert = v.pipe(
+  v.object({
+    isLow: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when there is a threshold and `onHand` is at or below it.",
+      ),
+    ),
+    isNegative: v.pipe(
+      v.boolean(),
+      v.description("True when `onHand` is below 0."),
+    ),
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The item or ingredient."),
+    ),
+    itemName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(120),
+      v.description("The name of the item now."),
+    ),
+    lowStockThreshold: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+        v.description(
+          "The quantity at or below which the level counts as low. Null when the item has none, which is the case for a negative level with no threshold.",
+        ),
+      ),
+    ),
+    onHand: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]{1,12}(\\.[0-9]{1,3})?$")),
+      v.description("The quantity on hand in the unit of the item."),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet of the stock."),
+    ),
+  }),
+  v.description("An item that is low or negative in an outlet."),
+);
+export type StockAlert = v.InferInput<typeof StockAlert>;
+export type StockAlertOutput = v.InferOutput<typeof StockAlert>;
+
+export const StockAlertListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(StockAlert), v.description("The stock alerts.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns stock alerts."),
+);
+export type StockAlertListBody = v.InferInput<typeof StockAlertListBody>;
+export type StockAlertListBodyOutput = v.InferOutput<typeof StockAlertListBody>;
+
 export const Tenant = v.pipe(
   v.object({
     createdAt: v.pipe(
@@ -1878,6 +2369,67 @@ export type ConfirmRegistrationHeadersOutput = v.InferOutput<
   typeof ConfirmRegistrationHeaders
 >;
 
+export const ListDevicesParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many devices a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`name`, `enrolledAt` or `lastContactAt`, with `-` in front for descending order. Default `name`.",
+      ),
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the devices of this outlet."),
+    ),
+  ),
+  state: v.optional(
+    v.pipe(
+      v.picklist(["active", "locked", "revoked"]),
+      v.description(
+        "Only the devices in this state at the time of the call. Absent lists every state.",
+      ),
+    ),
+  ),
+});
+export type ListDevicesParams = v.InferInput<typeof ListDevicesParams>;
+export type ListDevicesParamsOutput = v.InferOutput<typeof ListDevicesParams>;
+
+export const ListDevicesHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListDevicesHeaders = v.InferInput<typeof ListDevicesHeaders>;
+export type ListDevicesHeadersOutput = v.InferOutput<typeof ListDevicesHeaders>;
+
 export const AcceptInvitationHeaders = v.object({
   "x-request-id": v.optional(
     v.pipe(
@@ -1958,6 +2510,83 @@ export const ListOutletsHeaders = v.object({
 });
 export type ListOutletsHeaders = v.InferInput<typeof ListOutletsHeaders>;
 export type ListOutletsHeadersOutput = v.InferOutput<typeof ListOutletsHeaders>;
+
+export const ListItemSalesReportParams = v.object({
+  businessDateFrom: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The first business date of the range, included, written `YYYY-MM-DD`.",
+    ),
+  ),
+  businessDateTo: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The last business date of the range, included, written `YYYY-MM-DD`. At most 92 days after `businessDateFrom`, so a range covers at most 93 days.",
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only this outlet. Absent covers every outlet the user works in.",
+      ),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`businessDate`, `quantity` or `itemsAmount`, with `-` in front for descending order. Default `-itemsAmount`.",
+      ),
+    ),
+  ),
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many lines a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+});
+export type ListItemSalesReportParams = v.InferInput<
+  typeof ListItemSalesReportParams
+>;
+export type ListItemSalesReportParamsOutput = v.InferOutput<
+  typeof ListItemSalesReportParams
+>;
+
+export const ListItemSalesReportHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListItemSalesReportHeaders = v.InferInput<
+  typeof ListItemSalesReportHeaders
+>;
+export type ListItemSalesReportHeadersOutput = v.InferOutput<
+  typeof ListItemSalesReportHeaders
+>;
 
 export const GetSalesSummaryReportParams = v.object({
   businessDateFrom: v.pipe(
@@ -2110,6 +2739,57 @@ export const GetStaffHeaders = v.object({
 });
 export type GetStaffHeaders = v.InferInput<typeof GetStaffHeaders>;
 export type GetStaffHeadersOutput = v.InferOutput<typeof GetStaffHeaders>;
+
+export const ListStockAlertsParams = v.object({
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the alerts of this outlet."),
+    ),
+  ),
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many alerts a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+});
+export type ListStockAlertsParams = v.InferInput<typeof ListStockAlertsParams>;
+export type ListStockAlertsParamsOutput = v.InferOutput<
+  typeof ListStockAlertsParams
+>;
+
+export const ListStockAlertsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListStockAlertsHeaders = v.InferInput<
+  typeof ListStockAlertsHeaders
+>;
+export type ListStockAlertsHeadersOutput = v.InferOutput<
+  typeof ListStockAlertsHeaders
+>;
 
 export const GetTenantHeaders = v.object({
   "x-request-id": v.optional(

@@ -1,4 +1,10 @@
+import {
+  type QueryKey,
+  useQuery,
+  type UseQueryOptions,
+} from "@tanstack/react-query";
 import { useRef } from "react";
+import { ApiError } from "../../lib/api/request.ts";
 
 type Query = { data: unknown; errorUpdateCount: number };
 
@@ -16,9 +22,45 @@ export function isLoading({ data, errorUpdateCount }: Query): boolean {
   return data === undefined && errorUpdateCount === 0;
 }
 
+type UndatedQuery<Data> = {
+  /** False when the role lacks the permission, and the part is left out. */
+  canView: boolean;
+  /** Undefined while it loads and after it failed. */
+  data: Data | undefined;
+  /** By the clock of the browser. 0 before the first answer. */
+  dataUpdatedAt: number;
+  errorUpdateCount: number;
+  isFetching: boolean;
+  refetch: () => Promise<{ isSuccess: boolean }>;
+};
+
 /**
- * Asks again for what failed. After a success the button is gone, so the focus
- * moves from it to the title that stands above.
+ * For an answer that has no time beside it. The cache keeps the last one after
+ * a later failure and for a role that has lost the permission, and nobody could
+ * tell that it is old, so it goes here. `enabled` tells whether the role has
+ * the permission.
+ */
+export function useUndatedQuery<Answer, Data, Key extends QueryKey>(
+  options: UseQueryOptions<Answer, Error, Data, Key>,
+): UndatedQuery<Data> {
+  const { data, dataUpdatedAt, error, errorUpdateCount, isFetching, refetch } =
+    useQuery(options);
+  // The role can lose the permission after the session was read.
+  const isForbidden = error instanceof ApiError && error.hasCode("E-110011");
+  const canView = options.enabled !== false && !isForbidden;
+  return {
+    canView,
+    data: canView && !error ? data : undefined,
+    dataUpdatedAt,
+    errorUpdateCount,
+    isFetching,
+    refetch,
+  };
+}
+
+/**
+ * Asks again for what failed. After a success the button can be gone, so the
+ * focus moves from it to the title that stands above.
  */
 export function useRetry(
   queries: { refetch: () => Promise<{ isSuccess: boolean }> }[],
@@ -31,7 +73,7 @@ export function useRetry(
     const { activeElement } = document;
     const isStillThere =
       activeElement === button || activeElement === document.body;
-    if (isStillThere && answers.every(({ isSuccess }) => isSuccess)) {
+    if (isStillThere && answers.some(({ isSuccess }) => isSuccess)) {
       titleRef.current?.focus({ preventScroll: true });
     }
   };

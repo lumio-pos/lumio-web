@@ -1,5 +1,4 @@
 import { StorefrontIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import {
   defineMessage,
@@ -17,7 +16,9 @@ import type {
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../lib/format.ts";
-import { hasFailed, isLoading } from "./failure.ts";
+import { useDevices } from "./devices.ts";
+import { hasFailed, isLoading, useUndatedQuery } from "./failure.ts";
+import { LastSync } from "./last-sync.tsx";
 import { openShiftsQuery } from "./open-shifts.ts";
 import styles from "./outlet-table.module.css";
 import type { HomeOutlet } from "./outlets.ts";
@@ -32,6 +33,10 @@ const messages = defineMessages({
     defaultMessage: "Penjualan bersih",
   },
   salesCount: { id: "home.outlets.salesCount", defaultMessage: "Transaksi" },
+  lastSync: {
+    id: "home.outlets.lastSync",
+    defaultMessage: "Sinkron terakhir",
+  },
 });
 const openShiftsMessage = defineMessage<{ zone: string; count: number }>({
   id: "home.outlets.openShifts",
@@ -45,26 +50,31 @@ const zoneLabels: Record<Outlet["timeZone"], string> = {
   "Asia/Jayapura": "WIT",
 };
 
-type OutletTableProps = SalesProps & { session: Session };
+type OutletTableProps = SalesProps & { serverLead: number; session: Session };
 
-export function OutletTable({ sales, outlets, session }: OutletTableProps) {
+export function OutletTable({
+  sales,
+  outlets,
+  serverLead,
+  session,
+}: OutletTableProps) {
   const titleId = useId();
-  const canViewShifts = session.permissions.includes("shifts.view");
-  const { data, isError } = useQuery({
+  const { data: openShifts } = useUndatedQuery({
     ...openShiftsQuery(session),
-    enabled: canViewShifts,
+    enabled: session.permissions.includes("shifts.view"),
   });
-  // The cache keeps the last count after a failure and for a role that has lost
-  // the permission, and nothing beside a count says how old it is.
-  const openShifts = canViewShifts && !isError ? data : undefined;
+  const devices = useDevices(session, serverLead);
+  const hasLastSync = devices.canView;
+  const isBusy =
+    !outlets || isLoading(sales) || (hasLastSync && isLoading(devices));
   return (
     // No section: the frame of the table is a region of that name already.
-    <div className={styles.block} aria-busy={!outlets || isLoading(sales)}>
+    <div className={styles.block} aria-busy={isBusy}>
       <h2 id={titleId} className={`lumio-text-title-m ${styles.title}`}>
         <FormattedMessage {...messages.title} />
       </h2>
       {/* Leaves 184 for the names. */}
-      <Table aria-labelledby={titleId} minWidth={434}>
+      <Table aria-labelledby={titleId} minWidth={hasLastSync ? 584 : 434}>
         <thead>
           <tr>
             <TableHeaderCell>
@@ -76,6 +86,11 @@ export function OutletTable({ sales, outlets, session }: OutletTableProps) {
             <TableHeaderCell align="right" width={100}>
               <FormattedMessage {...messages.salesCount} />
             </TableHeaderCell>
+            {hasLastSync && (
+              <TableHeaderCell width={150}>
+                <FormattedMessage {...messages.lastSync} />
+              </TableHeaderCell>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -86,9 +101,12 @@ export function OutletTable({ sales, outlets, session }: OutletTableProps) {
                   outlet={outlet}
                   sales={sales}
                   openShifts={openShifts}
+                  devices={devices}
                 />
               ))
-            : session.outletIds.map((id) => <SkeletonRow key={id} />)}
+            : session.outletIds.map((id) => (
+                <SkeletonRow key={id} hasLastSync={hasLastSync} />
+              ))}
         </tbody>
       </Table>
     </div>
@@ -99,9 +117,10 @@ type OutletRowProps = Pick<SalesProps, "sales"> & {
   outlet: HomeOutlet;
   /** By the id of the outlet. Undefined when nobody can say how many. */
   openShifts: Map<string, number> | undefined;
+  devices: ReturnType<typeof useDevices>;
 };
 
-function OutletRow({ outlet, sales, openShifts }: OutletRowProps) {
+function OutletRow({ outlet, sales, openShifts, devices }: OutletRowProps) {
   const intl = useIntl();
   const zone = zoneLabels[outlet.timeZone];
   const today =
@@ -129,11 +148,25 @@ function OutletRow({ outlet, sales, openShifts }: OutletRowProps) {
       <TableCell align="right">
         {today ? intl.formatNumber(today.salesCount) : noFigure}
       </TableCell>
+      {devices.canView && (
+        <TableCell>
+          {/* The sales tell the time of the server. */}
+          {isLoading(sales) || isLoading(devices) ? (
+            <SkeletonBar width={80} />
+          ) : (
+            <LastSync
+              devices={devices.data}
+              outlet={outlet}
+              now={devices.readAt}
+            />
+          )}
+        </TableCell>
+      )}
     </tr>
   );
 }
 
-function SkeletonRow() {
+function SkeletonRow({ hasLastSync }: { hasLastSync: boolean }) {
   return (
     <tr>
       <TableCell icon={StorefrontIcon} secondary={<SkeletonBar width={96} />}>
@@ -145,6 +178,11 @@ function SkeletonRow() {
       <TableCell align="right">
         <SkeletonBar width={64} />
       </TableCell>
+      {hasLastSync && (
+        <TableCell>
+          <SkeletonBar width={80} />
+        </TableCell>
+      )}
     </tr>
   );
 }

@@ -1,5 +1,5 @@
 import { StorefrontIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery } from "@tanstack/react-query";
 import {
   defineMessage,
   defineMessages,
@@ -18,6 +18,7 @@ import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { useDisplayName } from "../../lib/display-name.ts";
 import { formatDateRange, formatTime } from "../../lib/format.ts";
+import { AttentionCard } from "./attention-card.tsx";
 import { hasFailed, isLoading, useRetry } from "./failure.ts";
 import styles from "./home-page.module.css";
 import { KpiTiles } from "./kpi-tiles.tsx";
@@ -31,6 +32,7 @@ import {
 } from "./outlets.ts";
 import { SalesChartCard } from "./sales-chart-card.tsx";
 import { salesSummaryQuery } from "./sales-summary.ts";
+import { TopProductsCard } from "./top-products-card.tsx";
 
 const messages = defineMessages({
   documentTitle: {
@@ -97,6 +99,11 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
   const outletList = useQuery(outletsQuery(session));
   const sales = useQuery(salesSummaryQuery(session, now));
   const { titleRef, retry } = useRetry([outletList]);
+  // Each part asks for what it shows, so only the cache knows when all of it is
+  // there.
+  const loadingCount = useIsFetching({
+    predicate: ({ state }) => isLoading(state),
+  });
 
   const isForeign =
     outletId !== undefined && !session.outletIds.includes(outletId);
@@ -107,6 +114,14 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
   // An empty list is not the last word before the sales are there: an archived
   // outlet joins it when it sold today.
   const outlets = inView?.length === 0 && isLoading(sales) ? undefined : inView;
+  // The clock of a laptop can be wrong, and the sales tell by how many
+  // milliseconds.
+  const serverLead = sales.data
+    ? Date.parse(sales.data.dataAsOf) - sales.dataUpdatedAt
+    : 0;
+  // Which day is today in an outlet is sure when the sales have told the time of
+  // the server, or when nobody can tell it.
+  const datedOutlets = isLoading(sales) ? undefined : outlets;
   const activeOutlets = outletList.data?.filter(({ isActive }) => isActive);
   const outletCount = activeOutlets?.length ?? session.outletIds.length;
   const hasSelect = outletCount > 1;
@@ -200,10 +215,25 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
     }
     return (
       <>
-        <PendingStatus isPending={!outlets || isLoading(sales)} />
+        <PendingStatus isPending={loadingCount > 0} />
         <KpiTiles sales={sales} outlets={outlets} />
-        <SalesChartCard sales={sales} outlets={outlets} />
-        <OutletTable sales={sales} outlets={outlets} session={session} />
+        <div className={styles.columns}>
+          <SalesChartCard sales={sales} outlets={outlets} />
+          <AttentionCard
+            outlets={datedOutlets}
+            serverLead={serverLead}
+            session={session}
+          />
+        </div>
+        <div className={styles.columns}>
+          <OutletTable
+            sales={sales}
+            outlets={outlets}
+            serverLead={serverLead}
+            session={session}
+          />
+          <TopProductsCard outlets={datedOutlets} session={session} />
+        </div>
       </>
     );
   }

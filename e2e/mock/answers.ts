@@ -1,11 +1,14 @@
 import type {
+  Device,
   ErrorBody,
+  ItemSalesRow,
   Outlet,
   OutletListBody,
   SalesSummaryReport,
   Session,
   Shift,
   Staff,
+  StockAlert,
   Tenant,
 } from "../../src/lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../../src/lib/api/request.ts";
@@ -27,7 +30,16 @@ export const proxyPage: Answer<never> = {
 
 export function ok<
   Result extends
-    Session | Tenant | Staff | Outlet[] | SalesSummaryReport | Shift[] | null,
+    | Session
+    | Tenant
+    | Staff
+    | Outlet[]
+    | SalesSummaryReport
+    | Shift[]
+    | ItemSalesRow[]
+    | StockAlert[]
+    | Device[]
+    | null,
 >(result: Result, meta: OutletListBody["meta"] = {}) {
   return {
     status: 200,

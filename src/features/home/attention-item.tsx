@@ -1,0 +1,181 @@
+import {
+  DeviceTabletIcon,
+  type Icon,
+  MoneyIcon,
+  WarningCircleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
+import { defineMessages, type IntlShape, useIntl } from "react-intl";
+import { formatRupiah } from "../../lib/format.ts";
+import styles from "./attention-item.module.css";
+import type { AttentionFinding } from "./attention.ts";
+import { ageOf, waitsSince } from "./devices.ts";
+import type { HomeOutlet } from "./outlets.ts";
+
+const messages = defineMessages<{
+  lowStock: { count: string };
+  negativeStock: { count: string };
+  stockDetail: { item: string; outlet: string };
+  silentForHours: { device: string; count: number };
+  silentForDays: { device: string; count: number };
+  silentDevices: { count: string };
+  cashShort: { amount: string };
+  cashOver: { amount: string };
+  shiftDetail: { name: string; outlet: string };
+  shiftWithoutName: { outlet: string };
+  cashDifferences: { count: string };
+  outlets: { count: string };
+}>({
+  lowStock: {
+    id: "home.attention.lowStock",
+    defaultMessage: "{count} stok menipis",
+  },
+  negativeStock: {
+    id: "home.attention.negativeStock",
+    defaultMessage: "{count} stok minus",
+  },
+  stockDetail: {
+    id: "home.attention.stockDetail",
+    defaultMessage: "{item} di {outlet}",
+  },
+  silentForHours: {
+    id: "home.attention.silentForHours",
+    defaultMessage: "{device} belum sinkron {count, number} jam",
+  },
+  silentForDays: {
+    id: "home.attention.silentForDays",
+    defaultMessage: "{device} belum sinkron {count, number} hari",
+  },
+  silentDevices: {
+    id: "home.attention.silentDevices",
+    defaultMessage: "{count} perangkat belum sinkron",
+  },
+  cashShort: {
+    id: "home.attention.cashShort",
+    defaultMessage: "Kas shift kurang {amount}",
+  },
+  cashOver: {
+    id: "home.attention.cashOver",
+    defaultMessage: "Kas shift lebih {amount}",
+  },
+  shiftDetail: {
+    id: "home.attention.shiftDetail",
+    defaultMessage: "Shift {name}, {outlet}",
+  },
+  shiftWithoutName: {
+    id: "home.attention.shiftWithoutName",
+    defaultMessage: "Shift di {outlet}",
+  },
+  cashDifferences: {
+    id: "home.attention.cashDifferences",
+    defaultMessage: "Selisih kas di {count} shift",
+  },
+  outlets: {
+    id: "home.attention.outlets",
+    defaultMessage: "{count} outlet",
+  },
+});
+
+const looks: Record<
+  AttentionFinding["kind"],
+  { icon: Icon; tone: "warning" | "error" }
+> = {
+  lowStock: { icon: WarningIcon, tone: "warning" },
+  negativeStock: { icon: WarningCircleIcon, tone: "error" },
+  silentDevice: { icon: DeviceTabletIcon, tone: "warning" },
+  cashDifference: { icon: MoneyIcon, tone: "warning" },
+};
+
+type AttentionItemProps = {
+  /** With at least one row. */
+  finding: AttentionFinding;
+  outlets: HomeOutlet[];
+  now: Date;
+};
+
+export function AttentionItem({ finding, outlets, now }: AttentionItemProps) {
+  const intl = useIntl();
+  const { icon: KindIcon, tone } = looks[finding.kind];
+  const { title, detail } = describe(intl, finding, outlets, now);
+  return (
+    <li className={styles.item}>
+      <KindIcon aria-hidden className={`${styles.icon} ${styles[tone]}`} />
+      <div className={styles.text}>
+        <div className="lumio-text-label">{title}</div>
+        <div className={`lumio-text-caption ${styles.detail}`}>{detail}</div>
+      </div>
+    </li>
+  );
+}
+
+function describe(
+  intl: IntlShape,
+  finding: AttentionFinding,
+  outlets: HomeOutlet[],
+  now: Date,
+) {
+  const names = new Map(outlets.map(({ id, name }) => [id, name]));
+  const { rows, isComplete } = finding;
+  const atLeast = (count: number) =>
+    `${intl.formatNumber(count)}${isComplete ? "" : "+"}`;
+  const count = atLeast(rows.length);
+  const outletIds = new Set(rows.map(({ outletId }) => outletId));
+  const outlet = names.get(rows[0].outletId) ?? "";
+  // The rows that were not read can be from other outlets.
+  const isOneOutlet =
+    outletIds.size === 1 && (isComplete || outlets.length === 1);
+  const where = isOneOutlet
+    ? outlet
+    : intl.formatMessage(messages.outlets, { count: atLeast(outletIds.size) });
+  const isOne = rows.length === 1 && isComplete;
+
+  switch (finding.kind) {
+    case "lowStock":
+    case "negativeStock": {
+      const item = finding.rows[0].itemName;
+      return {
+        title: intl.formatMessage(messages[finding.kind], { count }),
+        detail: isOne
+          ? intl.formatMessage(messages.stockDetail, { item, outlet })
+          : where,
+      };
+    }
+    case "silentDevice": {
+      if (!isOne) {
+        const title = intl.formatMessage(messages.silentDevices, { count });
+        return { title, detail: where };
+      }
+      const [device] = finding.rows;
+      const wait = ageOf(waitsSince(device), now);
+      const message =
+        wait.unit === "days" ? messages.silentForDays : messages.silentForHours;
+      return {
+        title: intl.formatMessage(message, {
+          device: device.name,
+          count: wait.count,
+        }),
+        detail: outlet,
+      };
+    }
+    case "cashDifference": {
+      if (!isOne) {
+        const title = intl.formatMessage(messages.cashDifferences, { count });
+        return { title, detail: where };
+      }
+      const [{ cashDifference, openedBy }] = finding.rows;
+      const difference = cashDifference ?? 0;
+      return {
+        title: intl.formatMessage(
+          difference < 0 ? messages.cashShort : messages.cashOver,
+          { amount: formatRupiah(intl, Math.abs(difference)) },
+        ),
+        detail: openedBy.name
+          ? intl.formatMessage(messages.shiftDetail, {
+              name: openedBy.name,
+              outlet,
+            })
+          : intl.formatMessage(messages.shiftWithoutName, { outlet }),
+      };
+    }
+  }
+}

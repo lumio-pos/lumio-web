@@ -8,6 +8,7 @@ import type {
   Shift,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, ok } from "./api-server.ts";
+import { closedShifts, devices, itemsOfToday, stockAlerts } from "./home.ts";
 import { renderApp } from "./render-app.tsx";
 import {
   bintaro,
@@ -35,31 +36,47 @@ export function answerHome({
   user = {},
 }: Answers = {}) {
   const answerSales = vi.fn(() => ok(salesSummary(report)));
-  const answerShifts = vi.fn(() =>
-    ok(
-      openShifts.map(({ id: outletId }) => ({ outletId }) as Shift),
-      { hasMore: false },
-    ),
-  );
   apiServer.use(
     http.get("/api/auth/get-session", () =>
       ok(
         session({
           outletIds: outlets.map(({ id }) => id),
-          permissions: ["reports.view", "outlets.view", "shifts.view"],
+          permissions: [
+            "reports.view",
+            "outlets.view",
+            "shifts.view",
+            "devices.view",
+            "stock.view",
+          ],
           ...user,
         }),
       ),
     ),
     http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
     http.get("/api/reports/sales-summary", answerSales),
-    http.get("/api/shifts", answerShifts),
+    http.get("/api/shifts", ({ request }) =>
+      ok(
+        request.url.includes("status=open")
+          ? openShifts.map(({ id: outletId }) => ({ outletId }) as Shift)
+          : closedShifts,
+        { hasMore: false },
+      ),
+    ),
+    http.get("/api/devices", () => ok(devices, { total: devices.length })),
+    http.get("/api/stock-alerts", () =>
+      ok(stockAlerts, { total: stockAlerts.length }),
+    ),
+    http.get("/api/reports/item-sales", () =>
+      ok(itemsOfToday, { total: itemsOfToday.length }),
+    ),
   );
-  return { answerSales, answerShifts };
+  return { answerSales };
 }
 
 type Home = Answers & {
   url?: string;
+  /** Of the browser. */
+  time?: string;
   /** Of the browser. */
   timeZone?: string;
 };
@@ -67,15 +84,13 @@ type Home = Answers & {
 /** Opens the home page as the design draws it, with the changes of the test. */
 export function openHome({
   url = "/",
+  // An hour after the figures were read.
+  time = "2026-12-20T08:32:00.000Z",
   timeZone = "Asia/Jakarta",
   ...answers
 }: Home = {}) {
   vi.stubEnv("TZ", timeZone);
-  // An hour after the figures were read.
-  vi.useFakeTimers({
-    toFake: ["Date"],
-    now: new Date("2026-12-20T08:32:00.000Z"),
-  });
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(time) });
   /** The address of each request. */
   const asked: string[] = [];
   apiServer.events.on("request:start", ({ request }) => {
