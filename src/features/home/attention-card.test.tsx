@@ -498,3 +498,26 @@ test("says once that the whole list failed and asks for all of it again", async 
   ).toBeInTheDocument();
   expect(asked).toHaveLength(3);
 });
+
+test("keeps the focus in the card when only a part of the list comes back", async () => {
+  const answerFailure = () => fail(400, "E-100008");
+  apiServer.use(
+    http.get("/api/stock-alerts", answerFailure),
+    http.get("/api/devices", answerFailure),
+    http.get("/api/shifts", answerFailure),
+  );
+  const { user } = renderCard();
+  const button = await screen.findByRole("button", { name: "Coba lagi" });
+  apiServer.use(http.get("/api/stock-alerts", () => ok([], { total: 0 })));
+
+  await user.click(button);
+
+  // The rest has a button of its own, in another place.
+  expect(
+    await screen.findByText("Sebagian belum bisa dimuat."),
+  ).toBeInTheDocument();
+  expect(button).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { name: "Perlu dicek" })).toHaveFocus(),
+  );
+});

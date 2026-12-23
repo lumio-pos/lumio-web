@@ -59,8 +59,8 @@ export function useUndatedQuery<Answer, Data, Key extends QueryKey>(
 }
 
 /**
- * Asks again for what failed. After a success the button is gone, so the focus
- * moves from it to the title that stands above.
+ * Asks again for what failed. After a success the button can be gone, so the
+ * focus moves from it to the title that stands above.
  */
 export function useRetry(
   queries: { refetch: () => Promise<{ isSuccess: boolean }> }[],
@@ -73,7 +73,7 @@ export function useRetry(
     const { activeElement } = document;
     const isStillThere =
       activeElement === button || activeElement === document.body;
-    if (isStillThere && answers.every(({ isSuccess }) => isSuccess)) {
+    if (isStillThere && answers.some(({ isSuccess }) => isSuccess)) {
       titleRef.current?.focus({ preventScroll: true });
     }
   };
