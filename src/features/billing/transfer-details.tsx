@@ -1,5 +1,6 @@
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import type { InvoiceTransfer } from "../../lib/api/generated/model/index.valibot.ts";
+import { formatRupiah } from "../../lib/format.ts";
 import { Facts } from "./facts.tsx";
 import styles from "./transfer-details.module.css";
 
@@ -15,10 +16,17 @@ const messages = defineMessages({
     defaultMessage: "Atas nama",
   },
   reference: { id: "billing.transfer.reference", defaultMessage: "Berita" },
+  amount: { id: "billing.transfer.amount", defaultMessage: "Jumlah" },
 });
 
+type TransferDetailsProps = {
+  transfer: InvoiceTransfer;
+  /** Left out where it stands right above. */
+  amount?: number;
+};
+
 /** The bank account and the note of a transfer, each as the API has it. */
-export function TransferDetails({ transfer }: { transfer: InvoiceTransfer }) {
+export function TransferDetails({ transfer, amount }: TransferDetailsProps) {
   const intl = useIntl();
   return (
     <div className={styles.box}>
@@ -44,6 +52,14 @@ export function TransferDetails({ transfer }: { transfer: InvoiceTransfer }) {
             label: intl.formatMessage(messages.reference),
             value: transfer.reference,
           },
+          ...(amount === undefined
+            ? []
+            : [
+                {
+                  label: intl.formatMessage(messages.amount),
+                  value: formatRupiah(intl, amount),
+                },
+              ]),
         ]}
       />
     </div>

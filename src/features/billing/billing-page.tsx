@@ -1,3 +1,4 @@
+import { useEffect, useEffectEvent } from "react";
 import { defineMessages, useIntl } from "react-intl";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
@@ -16,9 +17,10 @@ import styles from "./billing-page.module.css";
 import { CardSkeleton } from "./card-skeleton.tsx";
 import cardStyles from "./card.module.css";
 import { InvoiceCard } from "./invoice-card.tsx";
+import { InvoiceDrawer } from "./invoice-drawer.tsx";
 import { InvoiceTable } from "./invoice-table.tsx";
 import { StatusCard } from "./status-card.tsx";
-import { describeBanner, type OpenInvoice } from "./status-texts.ts";
+import { describeBanner, isPastDue, type OpenInvoice } from "./status-texts.ts";
 
 const messages = defineMessages({
   documentTitle: {
@@ -40,7 +42,13 @@ const messages = defineMessages({
   },
 });
 
-export function BillingPage() {
+type BillingPageProps = {
+  /** Of the invoice that stands open beside the list. */
+  invoiceId: string | undefined;
+  onInvoiceClose: () => void;
+};
+
+export function BillingPage({ invoiceId, onInvoiceClose }: BillingPageProps) {
   const intl = useIntl();
   const now = Date.now();
   const subscription = useGetSubscription();
@@ -51,6 +59,17 @@ export function BillingPage() {
     [subscription, plan, invoices].filter(hasFailed),
   );
   const onRetry = () => void retry();
+
+  const shownInvoice = invoices.data?.result.find(({ id }) => id === invoiceId);
+  const isUnknown =
+    invoiceId !== undefined &&
+    !shownInvoice &&
+    invoices.isSuccess &&
+    !invoices.isFetching;
+  const takeOffUnknown = useEffectEvent(onInvoiceClose);
+  useEffect(() => {
+    if (isUnknown) takeOffUnknown();
+  }, [isUnknown]);
 
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
@@ -107,6 +126,14 @@ export function BillingPage() {
             />
           </div>
         </div>
+        {state && shownInvoice && (
+          <InvoiceDrawer
+            invoice={shownInvoice}
+            isLate={isPastDue(state)}
+            onClose={onInvoiceClose}
+            returnFocusTo={titleRef}
+          />
+        )}
       </>
     );
   }

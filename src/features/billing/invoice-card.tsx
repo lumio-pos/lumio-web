@@ -5,6 +5,7 @@ import {
   type MessageDescriptor,
   useIntl,
 } from "react-intl";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import { useToast } from "../../components/ui/toast/toast.tsx";
@@ -14,8 +15,11 @@ import type {
   Subscription,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../lib/format.ts";
+import { opensRecord } from "../../lib/record-in-address.ts";
 import { formatLastDay, formatNextInvoiceDate } from "./billing-dates.ts";
 import cardStyles from "./card.module.css";
+import styles from "./invoice-card.module.css";
+import { isPastDue } from "./status-texts.ts";
 import { TransferDetails } from "./transfer-details.tsx";
 
 const titles = defineMessages({
@@ -41,6 +45,10 @@ const messages = defineMessages({
     id: "billing.invoiceCard.howToTransfer",
     defaultMessage:
       "Tulis nomor tagihan di berita transfer. Statusnya jadi Lunas setelah tim Lumio menerima transfermu.",
+  },
+  view: {
+    id: "billing.invoiceCard.view",
+    defaultMessage: "Lihat tagihan",
   },
   copy: {
     id: "billing.invoiceCard.copy",
@@ -114,19 +122,11 @@ export function InvoiceCard({
   now,
 }: InvoiceCardProps) {
   const intl = useIntl();
-  const { state } = subscription.status;
+  const isLate = isPastDue(subscription);
   if (openInvoice) {
-    return (
-      <OpenInvoice
-        invoice={openInvoice}
-        // The days of grace start when the payment is due. This way the clock
-        // of the browser does not matter.
-        isPastDue={state === "grace" || state === "read_only"}
-      />
-    );
+    return <OpenInvoice invoice={openInvoice} isLate={isLate} />;
   }
-  const isRunning = state === "trial" || state === "active";
-  if (!isRunning || subscription.billableOutlets === 0) {
+  if (isLate || subscription.billableOutlets === 0) {
     return (
       <Frame
         title={titles.none}
@@ -137,9 +137,9 @@ export function InvoiceCard({
   return <Estimate subscription={subscription} price={price} now={now} />;
 }
 
-type OpenInvoiceProps = { invoice: Invoice; isPastDue: boolean };
+type OpenInvoiceProps = { invoice: Invoice; isLate: boolean };
 
-function OpenInvoice({ invoice, isPastDue }: OpenInvoiceProps) {
+function OpenInvoice({ invoice, isLate }: OpenInvoiceProps) {
   const intl = useIntl();
   const { number, total, dueAt, transfer } = invoice;
   return (
@@ -147,7 +147,7 @@ function OpenInvoice({ invoice, isPastDue }: OpenInvoiceProps) {
       title={titles.open}
       amount={total}
       text={intl.formatMessage(
-        isPastDue ? messagesWithValues.pastDue : messagesWithValues.payBefore,
+        isLate ? messagesWithValues.pastDue : messagesWithValues.payBefore,
         { number, date: formatLastDay(intl, dueAt) },
       )}
     >
@@ -157,19 +157,20 @@ function OpenInvoice({ invoice, isPastDue }: OpenInvoiceProps) {
           <p className={`lumio-text-caption ${cardStyles.secondary}`}>
             <FormattedMessage {...messages.howToTransfer} />
           </p>
-          <CopyAccountNumber accountNumber={transfer.accountNumber} />
         </>
       )}
+      <OpenInvoiceActions invoice={invoice} />
     </Frame>
   );
 }
 
-function CopyAccountNumber({ accountNumber }: { accountNumber: string }) {
+function OpenInvoiceActions({ invoice }: { invoice: Invoice }) {
   const intl = useIntl();
   const showToast = useToast();
   const [hasFailed, setHasFailed] = useState(false);
+  const { id, transfer } = invoice;
 
-  async function copy() {
+  async function copy(accountNumber: string) {
     try {
       // Written with blanks or dashes it is easier to read, but a banking app
       // can refuse them.
@@ -189,9 +190,24 @@ function CopyAccountNumber({ accountNumber }: { accountNumber: string }) {
           <FormattedMessage {...messages.copyFailed} />
         </StatusBanner>
       )}
-      <Button variant="secondary" isFullWidth onPress={() => void copy()}>
-        <FormattedMessage {...messages.copy} />
-      </Button>
+      <div className={styles.actions}>
+        <ButtonLink
+          variant="secondary"
+          to="/billing"
+          search={{ invoiceId: id }}
+          {...opensRecord}
+        >
+          <FormattedMessage {...messages.view} />
+        </ButtonLink>
+        {transfer && (
+          <Button
+            variant="secondary"
+            onPress={() => void copy(transfer.accountNumber)}
+          >
+            <FormattedMessage {...messages.copy} />
+          </Button>
+        )}
+      </div>
     </>
   );
 }

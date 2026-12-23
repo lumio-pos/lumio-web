@@ -1,6 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
+import * as v from "valibot";
 import { BillingPage } from "../../features/billing/billing-page.tsx";
+import { useCloseRecord } from "../../lib/record-in-address.ts";
+import { idParam } from "../../lib/search-params.ts";
 
 export const Route = createFileRoute("/_signed-in/billing")({
-  component: BillingPage,
+  validateSearch: v.object({ invoiceId: idParam }),
+  component: BillingRoute,
 });
+
+function BillingRoute() {
+  const { invoiceId } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const closeInvoice = useCloseRecord(
+    () =>
+      void navigate({
+        search: { invoiceId: undefined },
+        replace: true,
+        resetScroll: false,
+      }),
+  );
+  return <BillingPage invoiceId={invoiceId} onInvoiceClose={closeInvoice} />;
+}

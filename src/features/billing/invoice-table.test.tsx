@@ -13,10 +13,10 @@ function findHistory() {
   return screen.findByRole("table", { name: "Riwayat tagihan" });
 }
 
-/** The texts of each row under the header. */
+/** The texts of each row under the header, without the button at its end. */
 async function findRows(): Promise<string[][]> {
   const [, ...rows] = within(await findHistory()).getAllByRole("row");
-  return rows.map((row) => [...row.children].map(textOf));
+  return rows.map((row) => [...row.children].slice(0, 4).map(textOf));
 }
 
 test("lists the invoices as the API sorts them", async () => {

@@ -5,8 +5,10 @@ import {
   FormattedMessage,
   useIntl,
 } from "react-intl";
+import { RowMenu } from "../../components/ui/menu/row-menu.tsx";
 import {
   Table,
+  TableActionCell,
   TableCell,
   TableHeaderCell,
   TableRow,
@@ -14,6 +16,7 @@ import {
 } from "../../components/ui/table/table.tsx";
 import type { Invoice } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../lib/format.ts";
+import { opensRecord } from "../../lib/record-in-address.ts";
 import { formatBillDate, formatBillPeriod } from "./billing-dates.ts";
 import { InvoiceBadge } from "./invoice-badge.tsx";
 import styles from "./invoice-table.module.css";
@@ -24,6 +27,8 @@ const messages = defineMessages({
   period: { id: "billing.history.period", defaultMessage: "Periode" },
   total: { id: "billing.history.total", defaultMessage: "Total" },
   status: { id: "billing.history.status", defaultMessage: "Status" },
+  actions: { id: "billing.history.actions", defaultMessage: "Aksi" },
+  view: { id: "billing.history.view", defaultMessage: "Lihat tagihan" },
   none: { id: "billing.history.none", defaultMessage: "Belum ada tagihan." },
   failed: {
     id: "billing.history.failed",
@@ -35,7 +40,7 @@ const issuedMessage = defineMessage<{ date: string }>({
   defaultMessage: "Terbit {date}",
 });
 
-const columnCount = 4;
+const columnCount = 5;
 
 type InvoiceTableProps = {
   /** Undefined while they load and when they cannot be read. */
@@ -55,7 +60,7 @@ export function InvoiceTable({ invoices, hasFailed }: InvoiceTableProps) {
       {/* Leaves 138 for the numbers. */}
       <Table
         aria-labelledby={titleId}
-        minWidth={618}
+        minWidth={690}
         isBusy={!invoices && !hasFailed}
       >
         <thead>
@@ -71,6 +76,9 @@ export function InvoiceTable({ invoices, hasFailed }: InvoiceTableProps) {
             </TableHeaderCell>
             <TableHeaderCell width={150}>
               <FormattedMessage {...messages.status} />
+            </TableHeaderCell>
+            <TableHeaderCell width={72} isLabelHidden>
+              <FormattedMessage {...messages.actions} />
             </TableHeaderCell>
           </tr>
         </thead>
@@ -119,6 +127,22 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
       <TableCell>
         <InvoiceBadge status={invoice.status} />
       </TableCell>
+      <TableActionCell>
+        <RowMenu
+          name={invoice.number}
+          actions={[
+            {
+              id: "view",
+              label: intl.formatMessage(messages.view),
+              link: {
+                to: "/billing",
+                search: { invoiceId: invoice.id },
+                ...opensRecord,
+              },
+            },
+          ]}
+        />
+      </TableActionCell>
     </TableRow>
   );
 }

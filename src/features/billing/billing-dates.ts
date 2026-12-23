@@ -61,3 +61,24 @@ export function formatNextInvoiceDate(
   const issuedAt = periodStart - 14 * dayMs;
   return now < issuedAt ? formatBillDate(intl, issuedAt) : undefined;
 }
+
+/**
+ * How long a new outlet was open in a period that was paid already. Both ends
+ * are midnight where the outlet is, and the invoice does not name that zone.
+ * The one furthest east puts all three midnights of Indonesia on the right day.
+ */
+export function describeCoveredDays(
+  intl: IntlShape,
+  coveredFrom: string,
+  coveredTo: string,
+): { count: number; period: string } {
+  const from = Date.parse(coveredFrom);
+  const to = Date.parse(coveredTo);
+  return {
+    count: (to - from) / dayMs,
+    period: intl.formatDateTimeRange(from, to - dayMs, {
+      ...dayMonthYear,
+      timeZone: "Asia/Jayapura",
+    }),
+  };
+}

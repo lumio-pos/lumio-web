@@ -145,6 +145,14 @@ const banner = defineMessages({
 export type OpenInvoice = Invoice | null | undefined;
 
 /**
+ * An invoice that is still open now is late. The days of grace start when it is
+ * due, so the clock of the browser does not matter.
+ */
+export function isPastDue({ status }: Subscription): boolean {
+  return status.state === "grace" || status.state === "read_only";
+}
+
+/**
  * What stands in the card of the state. It says about an invoice only what is
  * certain: a business without an active outlet gets none, and the list of the
  * invoices can fail.

@@ -1,0 +1,10 @@
+/* Side by side as long as both texts have room. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
+}
+
+.actions > * {
+  flex: auto;
+}
