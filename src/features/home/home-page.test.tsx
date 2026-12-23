@@ -3,7 +3,7 @@ import { http } from "msw";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
-import { openHome } from "../../testing/open-home.tsx";
+import { answerHome, openHome } from "../../testing/open-home.tsx";
 import { renderApp } from "../../testing/render-app.tsx";
 import {
   bintaro,
@@ -188,6 +188,10 @@ test("coming back asks again for the figures after a minute, and for the outlets
       .filter((path) => !/auth|tenant/.test(path))
       .sort();
   };
+
+  // The API promises no order of the outlets in a session.
+  const outletIds = [sudirman, kemang, denpasar, bintaro].map(({ id }) => id);
+  answerHome({ user: { outletIds } });
 
   expect(await listsAskedAt("2026-12-20T08:32:59.000Z")).toEqual([]);
   expect(await listsAskedAt("2026-12-20T08:33:00.000Z")).toEqual([

@@ -50,7 +50,7 @@ type OutletTableProps = SalesProps & { session: Session };
 export function OutletTable({ sales, outlets, session }: OutletTableProps) {
   const titleId = useId();
   const { data: openShifts } = useQuery({
-    ...openShiftsQuery,
+    ...openShiftsQuery(session),
     enabled: session.permissions.includes("shifts.view"),
   });
   return (

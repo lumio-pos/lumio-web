@@ -89,8 +89,8 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
   const intl = useIntl();
   const { displayName } = useDisplayName(session);
   const now = new Date();
-  const outletList = useQuery(outletsQuery);
-  const sales = useQuery(salesSummaryQuery(now));
+  const outletList = useQuery(outletsQuery(session));
+  const sales = useQuery(salesSummaryQuery(session, now));
   const { titleRef, retry } = useRetry([outletList]);
 
   const isForeign =

@@ -16,6 +16,7 @@ import {
   salesSummary,
   sudirman,
 } from "../../testing/sales.ts";
+import { session } from "../../testing/session.ts";
 import type { HomeOutlet } from "./outlets.ts";
 import {
   hasSales,
@@ -162,7 +163,7 @@ async function readReport(browserNow: string) {
       return ok(report);
     }),
   );
-  const query = salesSummaryQuery(new Date(browserNow));
+  const query = salesSummaryQuery(session(), new Date(browserNow));
   return { answer: await createQueryClient().fetchQuery(query), asked };
 }
 

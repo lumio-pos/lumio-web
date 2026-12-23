@@ -4,6 +4,7 @@ import { expect, onTestFinished, test, vi } from "vitest";
 import type { Shift } from "../../lib/api/generated/model/index.valibot.ts";
 import { createQueryClient } from "../../lib/query-client.ts";
 import { apiServer, ok } from "../../testing/api-server.ts";
+import { session } from "../../testing/session.ts";
 import { openShiftsQuery } from "./open-shifts.ts";
 
 const openShift = (id: string, outletId: string): Shift => ({
@@ -41,7 +42,10 @@ async function readOpenShifts(meta: { hasMore: boolean; nextCursor?: string }) {
       return ok(shifts, meta);
     }),
   );
-  const observer = new QueryObserver(createQueryClient(), openShiftsQuery);
+  const observer = new QueryObserver(
+    createQueryClient(),
+    openShiftsQuery(session()),
+  );
   onTestFinished(observer.subscribe(() => {}));
   await vi.waitFor(() =>
     expect(observer.getCurrentResult().isSuccess).toBe(true),

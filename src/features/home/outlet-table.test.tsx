@@ -3,7 +3,7 @@ import { http } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
-import { openHome, textOf } from "../../testing/open-home.tsx";
+import { answerHome, openHome, textOf } from "../../testing/open-home.tsx";
 import {
   bintaro,
   denpasar,
@@ -94,6 +94,25 @@ test("shows the names as soon as it knows them, and the figures later", async ()
 
   sales.release();
   expect((await findRows(/^Rp/))[0].slice(1)).toEqual(["Rp 1.684.000", "63"]);
+});
+
+test("an outlet that the person gets has its row and its figures at the next return", async () => {
+  const { comeBackAt } = openHome({
+    outlets: [kemang],
+    report: {},
+    openShifts: [],
+  });
+  await findRows("Rp 0");
+
+  answerHome({ outlets: [kemang, sudirman] });
+  // By their age alone, all answers of before could still stay.
+  await comeBackAt("2026-12-20T08:32:30.000Z");
+
+  await findRows("48");
+  expect(await findRows("WIB · 2 shift buka")).toEqual([
+    ["Kopi Senja · KemangWIB · 2 shift buka", "Rp 1.684.000", "63"],
+    ["Kopi Senja · SudirmanWIB · 1 shift buka", "Rp 1.196.000", "48"],
+  ]);
 });
 
 test("without the sales it shows a dash and no zero", async () => {

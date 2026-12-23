@@ -6,15 +6,16 @@ import {
 import type {
   SalesSummaryReport,
   SalesSummaryRow,
+  Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { addDays, businessDateAt } from "../../lib/business-date.ts";
-import { type HomeOutlet, todayRange } from "./outlets.ts";
+import { type HomeOutlet, outletScope, todayRange } from "./outlets.ts";
 
 /**
  * The sales of every outlet on the days that the page can show. Give it the
  * clock of each render, because the range moves on at midnight.
  */
-export function salesSummaryQuery(now: Date) {
+export function salesSummaryQuery(session: Session, now: Date) {
   const dateInJakarta = businessDateAt(now, {
     timeZone: "Asia/Jakarta",
     businessDayCutoff: "00:00",
@@ -28,7 +29,10 @@ export function salesSummaryQuery(now: Date) {
     businessDateTo: addDays(dateInJakarta, 2),
   };
   return queryOptions({
-    queryKey: getGetSalesSummaryReportQueryKey(params),
+    queryKey: [
+      ...getGetSalesSummaryReportQueryKey(params),
+      outletScope(session),
+    ],
     queryFn: async ({ signal }) =>
       (await getSalesSummaryReport(params, { signal })).result,
     staleTime: 60 * 1000,

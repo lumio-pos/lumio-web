@@ -19,10 +19,7 @@ import {
 } from "./sales.ts";
 import { session } from "./session.ts";
 
-type Home = {
-  url?: string;
-  /** Of the browser. */
-  timeZone?: string;
+type Answers = {
   outlets?: Outlet[];
   report?: Partial<SalesSummaryReport>;
   /** Where the open shifts are, an outlet with two of them twice. */
@@ -30,33 +27,13 @@ type Home = {
   user?: Partial<Session>;
 };
 
-/** Opens the home page as the design draws it, with the changes of the test. */
-export function openHome({
-  url = "/",
-  timeZone = "Asia/Jakarta",
+/** Answers with the data that the design draws, with the changes of the test. */
+export function answerHome({
   outlets = [bintaro, denpasar, kemang, sudirman],
   report = { rows: salesRows },
   openShifts = [bintaro, denpasar, kemang, kemang, sudirman],
   user = {},
-}: Home = {}) {
-  vi.stubEnv("TZ", timeZone);
-  // An hour after the figures were read.
-  vi.useFakeTimers({
-    toFake: ["Date"],
-    now: new Date("2026-12-20T08:32:00.000Z"),
-  });
-  /** The address of each request. */
-  const asked: string[] = [];
-  apiServer.events.on("request:start", ({ request }) => {
-    const { pathname, search } = new URL(request.url);
-    asked.push(`${pathname}${search}`);
-  });
-  onTestFinished(() => {
-    vi.useRealTimers();
-    vi.unstubAllEnvs();
-    apiServer.events.removeAllListeners();
-  });
-
+}: Answers = {}) {
   const answerSales = vi.fn(() => ok(salesSummary(report)));
   const answerShifts = vi.fn(() =>
     ok(
@@ -78,6 +55,40 @@ export function openHome({
     http.get("/api/reports/sales-summary", answerSales),
     http.get("/api/shifts", answerShifts),
   );
+  return { answerSales, answerShifts };
+}
+
+type Home = Answers & {
+  url?: string;
+  /** Of the browser. */
+  timeZone?: string;
+};
+
+/** Opens the home page as the design draws it, with the changes of the test. */
+export function openHome({
+  url = "/",
+  timeZone = "Asia/Jakarta",
+  ...answers
+}: Home = {}) {
+  vi.stubEnv("TZ", timeZone);
+  // An hour after the figures were read.
+  vi.useFakeTimers({
+    toFake: ["Date"],
+    now: new Date("2026-12-20T08:32:00.000Z"),
+  });
+  /** The address of each request. */
+  const asked: string[] = [];
+  apiServer.events.on("request:start", ({ request }) => {
+    const { pathname, search } = new URL(request.url);
+    asked.push(`${pathname}${search}`);
+  });
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    apiServer.events.removeAllListeners();
+  });
+
+  const answered = answerHome(answers);
   const app = renderApp(url);
   const untilIdle = () =>
     waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
@@ -95,7 +106,7 @@ export function openHome({
     await new Promise((done) => setTimeout(done));
     await untilIdle();
   };
-  return { ...app, asked, answerSales, answerShifts, untilIdle, comeBackAt };
+  return { ...app, ...answered, asked, untilIdle, comeBackAt };
 }
 
 /** The text of an element. Intl puts a no-break space into an amount. */

@@ -6,18 +6,31 @@ import {
 import type {
   Outlet,
   SalesSummaryReport,
+  Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { businessDateAt } from "../../lib/business-date.ts";
 
 const pageSize = 200;
 
+/**
+ * Belongs in the key of every answer that covers the outlets of the person.
+ * The session is read more often than the rest, and an answer for the outlets
+ * of before must not stand beside one for those of now.
+ */
+export function outletScope({ outletIds }: Session): string[] {
+  // The API promises no order.
+  return [...outletIds].sort();
+}
+
 /** Every outlet the person works in, by name, the archived ones included. */
-export const outletsQuery = queryOptions({
-  // Not the key of a single page, which holds another answer.
-  queryKey: [...getListOutletsQueryKey(), "all"],
-  queryFn: ({ signal }) => readAllOutlets(signal),
-  staleTime: 5 * 60 * 1000,
-});
+export function outletsQuery(session: Session) {
+  return queryOptions({
+    // Not the key of a single page, which holds another answer.
+    queryKey: [...getListOutletsQueryKey(), "all", outletScope(session)],
+    queryFn: ({ signal }) => readAllOutlets(signal),
+    staleTime: 5 * 60 * 1000,
+  });
+}
 
 async function readAllOutlets(signal: AbortSignal): Promise<Outlet[]> {
   const outlets: Outlet[] = [];

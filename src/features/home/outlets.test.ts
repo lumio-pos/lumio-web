@@ -7,6 +7,7 @@ import type {
 import { createQueryClient } from "../../lib/query-client.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { outlet, salesRow, salesSummary } from "../../testing/sales.ts";
+import { session } from "../../testing/session.ts";
 import { outletsInView, outletsQuery, todayRange } from "./outlets.ts";
 
 /** A report with one row for each outlet and date. */
@@ -37,6 +38,8 @@ function answerOutlets(outlets: Outlet[]) {
   return asked;
 }
 
+const query = outletsQuery(session());
+
 const manyOutlets = (count: number) =>
   Array.from({ length: count }, (_, index) => outlet(`outlet-${index}`));
 
@@ -44,7 +47,7 @@ test("reads the outlets page after page, the archived ones too", async () => {
   const outlets = [...manyOutlets(400), outlet("tutup", { isActive: false })];
   const asked = answerOutlets(outlets);
 
-  expect(await createQueryClient().fetchQuery(outletsQuery)).toEqual(outlets);
+  expect(await createQueryClient().fetchQuery(query)).toEqual(outlets);
   expect(asked).toEqual([
     { page: "1", pageSize: "200" },
     { page: "2", pageSize: "200" },
@@ -55,9 +58,7 @@ test("reads the outlets page after page, the archived ones too", async () => {
 test.each([0, 1, 200])("reads %i outlets with one request", async (count) => {
   const asked = answerOutlets(manyOutlets(count));
 
-  expect(await createQueryClient().fetchQuery(outletsQuery)).toHaveLength(
-    count,
-  );
+  expect(await createQueryClient().fetchQuery(query)).toHaveLength(count);
   expect(asked).toHaveLength(1);
 });
 
@@ -70,8 +71,8 @@ test("a page that fails leaves no half list", async () => {
   );
   const queryClient = createQueryClient();
 
-  await expect(queryClient.fetchQuery(outletsQuery)).rejects.toThrow("403");
-  expect(queryClient.getQueryData(outletsQuery.queryKey)).toBeUndefined();
+  await expect(queryClient.fetchQuery(query)).rejects.toThrow("403");
+  expect(queryClient.getQueryData(query.queryKey)).toBeUndefined();
 });
 
 // 14:32 in Jakarta.
