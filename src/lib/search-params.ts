@@ -27,6 +27,19 @@ export const textParam = param(
   ),
 );
 
+/** A business date such as "2026-12-20". */
+export const dateParam = param(
+  v.pipe(v.string(), v.isoDate(), v.check(isInCalendar)),
+);
+
+/** "2026-02-30" has the right form, and only some browsers refuse it. */
+function isInCalendar(date: string): boolean {
+  const time = Date.parse(date);
+  return (
+    !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === date
+  );
+}
+
 /** One of a few words, such as the status that a list is filtered by. */
 export function choiceParam<const Choice extends string>(...choices: Choice[]) {
   return param(v.picklist(choices));

@@ -1,13 +1,20 @@
 import { defaultParseSearch } from "@tanstack/react-router";
 import * as v from "valibot";
 import { expect, test } from "vitest";
-import { choiceParam, idParam, pageParam, textParam } from "./search-params.ts";
+import {
+  choiceParam,
+  dateParam,
+  idParam,
+  pageParam,
+  textParam,
+} from "./search-params.ts";
 
 const Search = v.object({
   staffId: idParam,
   page: pageParam,
   search: textParam,
   status: choiceParam("active", "archived"),
+  from: dateParam,
 });
 
 const id = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9d";
@@ -34,6 +41,13 @@ test.each([
   { address: "?search=a&search=b", read: {} },
   { address: "?status=archived", read: { status: "archived" } },
   { address: "?status=closed", read: {} },
+  { address: "?from=2026-12-14", read: { from: "2026-12-14" } },
+  { address: "?from=2028-02-29", read: { from: "2028-02-29" } },
+  { address: "?from=2026-02-30", read: {} },
+  { address: "?from=2026-13-01", read: {} },
+  { address: "?from=14/12/2026", read: {} },
+  { address: "?from=2026-12-14T10:00", read: {} },
+  { address: "?from=20261214", read: {} },
   {
     address: "?page=dua&status=active&utm_source=email",
     read: { status: "active" },
