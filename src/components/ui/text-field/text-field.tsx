@@ -1,5 +1,10 @@
 import { WarningCircleIcon } from "@phosphor-icons/react";
-import { type ReactNode, type Ref, useId } from "react";
+import {
+  type KeyboardEventHandler,
+  type ReactNode,
+  type Ref,
+  useId,
+} from "react";
 import {
   FieldError,
   Input,
@@ -10,11 +15,15 @@ import type { FieldProps } from "../../form/field-props.ts";
 import styles from "./text-field.module.css";
 
 export type TextFieldProps = FieldProps<string> & {
-  type?: "text" | "email" | "password";
+  type?: "text" | "email" | "password" | "tel";
+  /** The keyboard that a phone shows. */
+  inputMode?: "numeric" | "decimal";
   /** Shows a password as plain text. */
   isPasswordShown?: boolean;
   placeholder?: string;
   autoComplete?: string;
+  onBlur?: () => void;
+  onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
   "aria-describedby"?: string;
   /** Sits against the right edge of the box, at its full height. */
   trailing?: ReactNode;
@@ -29,6 +38,7 @@ export function TextField({
   description,
   error,
   isReadOnly = false,
+  onKeyDown,
   "aria-describedby": describedBy,
   trailing,
   ref,
@@ -70,6 +80,9 @@ export function TextField({
           ref={ref}
           className={`lumio-text-body-l ${styles.input}`}
           placeholder={placeholder}
+          // On the field above, React Aria would keep every key to itself, and
+          // Escape would not close a drawer.
+          onKeyDown={onKeyDown}
         />
         {trailing}
         <div className={styles.border} />
