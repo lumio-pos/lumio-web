@@ -1,0 +1,21 @@
+.toolbar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-12);
+}
+
+.toolbar > * {
+  max-width: 100%;
+}
+
+.end {
+  margin: 0 0 0 auto;
+  color: var(--lumio-color-text-secondary);
+}
+
+/* Without a text it must not take a line of its own. */
+.end:empty {
+  position: absolute;
+}
