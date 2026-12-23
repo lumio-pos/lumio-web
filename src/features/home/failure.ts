@@ -1,4 +1,10 @@
+import {
+  type QueryKey,
+  useQuery,
+  type UseQueryOptions,
+} from "@tanstack/react-query";
 import { useRef } from "react";
+import { ApiError } from "../../lib/api/request.ts";
 
 type Query = { data: unknown; errorUpdateCount: number };
 
@@ -14,6 +20,39 @@ export function hasFailed({ data, errorUpdateCount }: Query): boolean {
 /** Whether the first answer is still to come. */
 export function isLoading({ data, errorUpdateCount }: Query): boolean {
   return data === undefined && errorUpdateCount === 0;
+}
+
+export type UndatedQuery<Data> = {
+  /** False when the role lacks the permission, and the part is left out. */
+  canView: boolean;
+  /** Undefined while it loads and after it failed. */
+  data: Data | undefined;
+  errorUpdateCount: number;
+  isFetching: boolean;
+  refetch: () => Promise<{ isSuccess: boolean }>;
+};
+
+/**
+ * For an answer that has no time beside it. The cache keeps the last one after
+ * a later failure and for a role that has lost the permission, and nobody could
+ * tell that it is old, so it goes here. `enabled` tells whether the role has
+ * the permission.
+ */
+export function useUndatedQuery<Answer, Data, Key extends QueryKey>(
+  options: UseQueryOptions<Answer, Error, Data, Key>,
+): UndatedQuery<Data> {
+  const { data, error, errorUpdateCount, isFetching, refetch } =
+    useQuery(options);
+  // The role can lose the permission after the session was read.
+  const isForbidden = error instanceof ApiError && error.hasCode("E-110011");
+  const canView = options.enabled !== false && !isForbidden;
+  return {
+    canView,
+    data: canView && !error ? data : undefined,
+    errorUpdateCount,
+    isFetching,
+    refetch,
+  };
 }
 
 /**

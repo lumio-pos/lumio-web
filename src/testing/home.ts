@@ -1,6 +1,7 @@
 import type { HomeOutlet } from "../features/home/outlets.ts";
 import type {
   Device,
+  ItemSalesRow,
   Outlet,
 } from "../lib/api/generated/model/index.valibot.ts";
 import * as sales from "./sales.ts";
@@ -47,6 +48,26 @@ export function device(
     revokedAt: null,
     createdAt: "2026-12-01T02:00:00.000Z",
     updatedAt: "2026-12-01T02:00:00.000Z",
+    ...changes,
+  };
+}
+
+/** The sales of one product at the outlet on its today. */
+export function itemSales(
+  { id: outletId, today = sunday }: OutletOfRow,
+  itemName: string,
+  quantity: number,
+  itemsAmount: number,
+  changes: Partial<ItemSalesRow> = {},
+): ItemSalesRow {
+  return {
+    businessDate: today,
+    outletId,
+    itemId: itemName,
+    itemName,
+    quantity,
+    itemsAmount,
+    discountAmount: 0,
     ...changes,
   };
 }

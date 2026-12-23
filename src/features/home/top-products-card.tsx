@@ -1,0 +1,165 @@
+import { type ReactNode, useId } from "react";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import {
+  Table,
+  TableCell,
+  TableHeaderCell,
+} from "../../components/ui/table/table.tsx";
+import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { formatRupiah } from "../../lib/format.ts";
+import { hasFailed, isLoading, useRetry, useUndatedQuery } from "./failure.ts";
+import { LoadFailed } from "./load-failed.tsx";
+import type { HomeOutlet } from "./outlets.ts";
+import { SkeletonBar } from "./skeleton-bar.tsx";
+import styles from "./top-products-card.module.css";
+import {
+  itemSalesQuery,
+  type TopProduct,
+  topProducts,
+} from "./top-products.ts";
+
+const messages = defineMessages({
+  title: { id: "home.topProducts.title", defaultMessage: "Terlaris hari ini" },
+  product: { id: "home.topProducts.product", defaultMessage: "Produk" },
+  sales: { id: "home.topProducts.sales", defaultMessage: "Penjualan" },
+  unnamed: {
+    id: "home.topProducts.unnamed",
+    defaultMessage: "Produk tanpa nama",
+  },
+  empty: {
+    id: "home.topProducts.empty",
+    defaultMessage: "Belum ada produk terjual hari ini.",
+  },
+  tooMany: {
+    id: "home.topProducts.tooMany",
+    defaultMessage: "Pilih satu outlet untuk melihat produk terlaris.",
+  },
+  failed: {
+    id: "home.topProducts.failed",
+    defaultMessage: "Produk terlaris belum bisa dibuka",
+  },
+});
+const messagesWithValues = defineMessages<{ sold: { quantity: number } }>({
+  sold: {
+    id: "home.topProducts.sold",
+    defaultMessage: "{quantity, number} terjual",
+  },
+});
+
+type TopProductsCardProps = {
+  /** Those in view, at least one. Undefined while they load. */
+  outlets: HomeOutlet[] | undefined;
+  session: Session;
+};
+
+/** Needs `reports.view`, like the whole page. */
+export function TopProductsCard({ outlets, session }: TopProductsCardProps) {
+  const intl = useIntl();
+  const titleId = useId();
+  const query = useUndatedQuery(itemSalesQuery(session, outlets));
+  const { titleRef, retry } = useRetry([query]);
+
+  if (!query.canView) return null;
+  return (
+    <section
+      aria-labelledby={titleId}
+      aria-busy={isLoading(query)}
+      className={styles.section}
+    >
+      <h2
+        ref={titleRef}
+        id={titleId}
+        tabIndex={-1}
+        className={`lumio-text-title-m ${styles.title}`}
+      >
+        <FormattedMessage {...messages.title} />
+      </h2>
+      {hasFailed(query) ? (
+        <div className={styles.failed}>
+          <LoadFailed
+            title={intl.formatMessage(messages.failed)}
+            isRetrying={query.isFetching}
+            onRetry={() => void retry()}
+          />
+        </div>
+      ) : (
+        <Table aria-labelledby={titleId}>
+          <thead>
+            <tr>
+              <TableHeaderCell>
+                <FormattedMessage {...messages.product} />
+              </TableHeaderCell>
+              <TableHeaderCell align="right" width={130}>
+                <FormattedMessage {...messages.sales} />
+              </TableHeaderCell>
+            </tr>
+          </thead>
+          <tbody>{renderRows()}</tbody>
+        </Table>
+      )}
+    </section>
+  );
+
+  function renderRows() {
+    if (!query.data || !outlets) {
+      return [0, 1, 2, 3].map((row) => <SkeletonRow key={row} />);
+    }
+    const { rows, isComplete } = query.data;
+    if (!isComplete) {
+      return (
+        <NoteRow>
+          <FormattedMessage {...messages.tooMany} />
+        </NoteRow>
+      );
+    }
+    const products = topProducts(rows, outlets);
+    if (products.length === 0) {
+      return (
+        <NoteRow>
+          <FormattedMessage {...messages.empty} />
+        </NoteRow>
+      );
+    }
+    return products.map((product) => (
+      <ProductRow key={product.itemId} {...product} />
+    ));
+  }
+}
+
+function ProductRow({ name, quantity, amount }: TopProduct) {
+  const intl = useIntl();
+  return (
+    <tr>
+      <TableCell
+        isRowHeader
+        secondary={intl.formatMessage(messagesWithValues.sold, { quantity })}
+      >
+        {name || intl.formatMessage(messages.unnamed)}
+      </TableCell>
+      <TableCell align="right">{formatRupiah(intl, amount)}</TableCell>
+    </tr>
+  );
+}
+
+function NoteRow({ children }: { children: ReactNode }) {
+  return (
+    <tr>
+      <td colSpan={2} className={`lumio-text-body-m ${styles.note}`}>
+        {children}
+      </td>
+    </tr>
+  );
+}
+
+function SkeletonRow() {
+  return (
+    <tr>
+      <TableCell>
+        <SkeletonBar width={160} />
+      </TableCell>
+      <TableCell align="right">
+        <SkeletonBar width={80} />
+      </TableCell>
+    </tr>
+  );
+}

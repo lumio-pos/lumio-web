@@ -13,5 +13,5 @@ export function renderPart(part: ReactNode) {
       <Providers queryClient={queryClient}>{children}</Providers>
     ),
   });
-  return { user, container, rerender };
+  return { user, queryClient, container, rerender };
 }
