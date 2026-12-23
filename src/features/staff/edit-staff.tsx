@@ -106,7 +106,7 @@ export function EditStaff({
       note={intl.formatMessage(messages.note)}
       isSaving={update.isPending}
       onSave={async (values) => {
-        const changes = changesTo(profile, values);
+        const changes = changesTo(profile, values, update.variables?.data);
         if (Object.keys(changes).length === 0) return onSaved(profile);
         const { result } = await update.mutateAsync({
           staffId: profile.id,

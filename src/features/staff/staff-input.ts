@@ -119,17 +119,25 @@ export function toStaffInput(profile: Staff): StaffInput {
 
 /**
  * What differs from the profile as it was. The rest stays out of the request,
- * or it would undo what somebody else has saved since.
+ * or it would undo what somebody else has saved since. What an earlier try has
+ * sent goes out again, because it can be stored although no answer came.
  */
-export function changesTo(profile: Staff, values: StaffValues): StaffUpdate {
+export function changesTo(
+  profile: Staff,
+  values: StaffValues,
+  sentBefore: StaffUpdate = {},
+): StaffUpdate {
   const { name, roleId, hasAllOutlets, outletIds } = values;
   const hasSameOutlets =
     hasAllOutlets === profile.hasAllOutlets &&
     outletIds.join() === [...profile.outletIds].sort().join();
   return {
-    ...(name !== profile.name && { name }),
-    ...(roleId !== profile.roleId && { roleId }),
+    ...((name !== profile.name || "name" in sentBefore) && { name }),
+    ...((roleId !== profile.roleId || "roleId" in sentBefore) && { roleId }),
     // Both, because the API checks the one against the other.
-    ...(!hasSameOutlets && { hasAllOutlets, outletIds }),
+    ...((!hasSameOutlets || "outletIds" in sentBefore) && {
+      hasAllOutlets,
+      outletIds,
+    }),
   };
 }

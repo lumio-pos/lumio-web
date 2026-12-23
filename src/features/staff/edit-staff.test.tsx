@@ -402,6 +402,36 @@ test("a lost answer keeps the form, and the next try ends it", async () => {
   expect(sent).toHaveLength(2);
 });
 
+test("a change that was stored without an answer can be taken back", async () => {
+  const { user, people, sent, answerSave } = await openEdit(sari);
+  answerSave(() => {
+    people[0] = {
+      ...sari,
+      roleId: managerRole.id,
+      outletIds: [kemang.id, sudirman.id],
+    };
+    return HttpResponse.error();
+  });
+  await user.click(roleField());
+  await user.click(screen.getByRole("option", { name: "Manajer" }));
+  await user.click(box(kemang.name));
+  await user.click(save());
+  await screen.findByRole("alert");
+
+  await user.click(roleField());
+  await user.click(screen.getByRole("option", { name: "Kasir" }));
+  await user.click(box(kemang.name));
+  await user.click(save());
+
+  await screen.findByText("Perubahan disimpan");
+  expect(sent[1]).toEqual({
+    roleId: cashierRole.id,
+    hasAllOutlets: false,
+    outletIds: [sudirman.id],
+  });
+  await screen.findByText("Kasir · Kopi Senja · Sudirman");
+});
+
 test("a manager of some outlets gives no more than they have", async () => {
   const { user, sent } = await openEdit(sari, {
     people: [
@@ -467,7 +497,11 @@ test("an outlet that the manager lost goes, and the rest can be saved", async ()
   await user.click(save());
 
   await screen.findByText("Perubahan disimpan");
-  expect(sent[1]).toEqual({ name: "Sari Dewi S." });
+  expect(sent[1]).toEqual({
+    name: "Sari Dewi S.",
+    hasAllOutlets: false,
+    outletIds: [sudirman.id],
+  });
 });
 
 test("nobody changes a profile while the business may only read", async () => {
