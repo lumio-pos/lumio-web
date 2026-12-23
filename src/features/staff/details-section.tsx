@@ -6,13 +6,16 @@ type DetailsSectionProps = {
   /** For a title that takes the focus when a button below it goes away. */
   titleRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
+  /** Buttons for what can be done about it. */
+  actions?: ReactNode;
 };
 
-/** One part of the details: what is so, and below it what can be done. */
+/** One part of the details. */
 export function DetailsSection({
   title,
   titleRef,
   children,
+  actions,
 }: DetailsSectionProps) {
   return (
     <section className={styles.section}>
@@ -24,6 +27,7 @@ export function DetailsSection({
         {title}
       </h3>
       {children}
+      {actions && <div className={styles.actions}>{actions}</div>}
     </section>
   );
 }

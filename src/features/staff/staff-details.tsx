@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
@@ -22,7 +22,9 @@ import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { AccessSection } from "./access-section.tsx";
 import { DetailsSection, DetailsText } from "./details-section.tsx";
 import { PartlyFailed } from "./partly-failed.tsx";
+import { PinDialog } from "./pin-dialog.tsx";
 import { PinSection } from "./pin-section.tsx";
+import { profileActions, type StartedAction } from "./profile-actions.ts";
 import styles from "./staff-details.module.css";
 import {
   describeOutlets,
@@ -55,17 +57,27 @@ const messages = defineMessages({
     id: "staff.details.lockedTitle",
     defaultMessage: "PIN terkunci",
   },
-  locked: { id: "staff.details.locked", defaultMessage: "Salah 10 kali." },
+  lockedForOthers: {
+    id: "staff.details.lockedForOthers",
+    defaultMessage: "Salah 10 kali.",
+  },
   profile: { id: "staff.details.profile", defaultMessage: "Profil" },
   name: { id: "staff.details.name", defaultMessage: "Nama" },
   role: { id: "staff.details.role", defaultMessage: "Peran" },
   outlets: { id: "staff.details.outlets", defaultMessage: "Outlet" },
 });
-const messagesWithName = defineMessages<{ inactive: { name: string } }>({
+const messagesWithName = defineMessages<
+  Record<"inactive" | "locked", { name: string }>
+>({
   inactive: {
     id: "staff.details.inactive",
     defaultMessage:
       "{name} tidak bisa masuk ke kasir atau back office. Riwayatnya tetap ada.",
+  },
+  locked: {
+    id: "staff.details.locked",
+    defaultMessage:
+      "Salah 10 kali. Atur PIN baru supaya {name} bisa masuk lagi.",
   },
 });
 
@@ -86,6 +98,9 @@ export function StaffDetails({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const toShortName = useShortName();
+  const pinTitleRef = useRef<HTMLHeadingElement>(null);
+  // Here and not in its section, which can go back to loading below it.
+  const [started, setStarted] = useState<StartedAction>();
   const details = useGetStaff(staffId, { query: { staleTime: 60_000 } });
   const { names, areLoading, failed: failedNames } = useStaffNames(session);
 
@@ -116,6 +131,9 @@ export function StaffDetails({
   }
 
   const name = profile ? toShortName(profile.name) : "";
+  const actions = profile
+    ? profileActions(intl, profile, names.roles, session, setStarted)
+    : [];
   const role = profile && roleName(profile, names.roles, session);
   const outlets = profile && outletNames(intl, profile, names.outlets);
   return (
@@ -132,7 +150,13 @@ export function StaffDetails({
     >
       <PendingStatus isPending={!profile && !isUnknown} />
       <div className={styles.sections}>
-        {profile && <StateBanner profile={profile} name={name} />}
+        {profile && (
+          <StateBanner
+            profile={profile}
+            name={name}
+            isEditable={actions.length > 0}
+          />
+        )}
         <DetailsSection
           title={intl.formatMessage(messages.profile)}
           titleRef={titleRef}
@@ -141,11 +165,24 @@ export function StaffDetails({
         </DetailsSection>
         {profile && (
           <>
-            <PinSection profile={profile} />
+            <PinSection
+              profile={profile}
+              name={name}
+              action={actions.find(({ id }) => id === "pin")}
+              titleRef={pinTitleRef}
+            />
             <AccessSection profile={profile} name={name} />
           </>
         )}
       </div>
+      {started && (
+        <PinDialog
+          profile={started.profile}
+          session={session}
+          onClose={() => setStarted(undefined)}
+          returnFocusTo={pinTitleRef}
+        />
+      )}
     </Drawer>
   );
 
@@ -186,10 +223,10 @@ export function StaffDetails({
   }
 }
 
-type StateBannerProps = { profile: Staff; name: string };
+type StateBannerProps = { profile: Staff; name: string; isEditable: boolean };
 
 /** Why the person cannot work now. Who left has no use for a PIN. */
-function StateBanner({ profile, name }: StateBannerProps) {
+function StateBanner({ profile, name, isEditable }: StateBannerProps) {
   const intl = useIntl();
   if (!profile.isActive) {
     return (
@@ -209,7 +246,11 @@ function StateBanner({ profile, name }: StateBannerProps) {
         title={intl.formatMessage(messages.lockedTitle)}
         isStatic
       >
-        <FormattedMessage {...messages.locked} />
+        {isEditable ? (
+          <FormattedMessage {...messagesWithName.locked} values={{ name }} />
+        ) : (
+          <FormattedMessage {...messages.lockedForOthers} />
+        )}
       </StatusBanner>
     );
   }

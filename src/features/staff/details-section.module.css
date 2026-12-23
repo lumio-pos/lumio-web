@@ -9,6 +9,16 @@
   margin: 0;
 }
 
+.title {
+  outline: none;
+}
+
 .text {
   color: var(--lumio-color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
 }
