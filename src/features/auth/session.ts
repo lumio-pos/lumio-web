@@ -15,7 +15,14 @@ import { ApiError, forgetCsrfToken } from "../../lib/api/request.ts";
 
 export const sessionQuery = queryOptions({
   queryKey: getGetSessionQueryKey(),
-  queryFn: async ({ signal }) => (await getSession({ signal })).result,
+  queryFn: async ({ client, signal }) => {
+    const { result } = await getSession({ signal });
+    const last = client.getQueryData<Session>(getGetSessionQueryKey());
+    // All tabs share the cookie, so another account may have signed in in one of
+    // them. The data of the last one goes before the new session shows.
+    if (last && last.accountId !== result.accountId) removeOtherQueries(client);
+    return result;
+  },
   // The focus of the window asks again, not every page that reads the session.
   staleTime: Infinity,
   refetchOnWindowFocus: "always",
@@ -53,16 +60,20 @@ export function ignoreSession(queryClient: QueryClient): void {
 
 export function startSession(queryClient: QueryClient, session: Session): void {
   ignoringClients.delete(queryClient);
-  const [sessionKey] = sessionQuery.queryKey;
-  // Not clear(): a page that already reads the session would stay with the
-  // removed query and never hear of the sign-in.
-  queryClient.removeQueries({
-    predicate: ({ queryKey }) => queryKey[0] !== sessionKey,
-  });
+  removeOtherQueries(queryClient);
   // The answer of a request that still runs would bring back the session of
   // before the sign-in.
   void queryClient.cancelQueries(sessionQuery);
   queryClient.setQueryData(sessionQuery.queryKey, session);
+}
+
+// Not clear(): a page that already reads the session would stay with the
+// removed query and never hear of the next session.
+function removeOtherQueries(queryClient: QueryClient): void {
+  const [sessionKey] = getGetSessionQueryKey();
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) => queryKey[0] !== sessionKey,
+  });
 }
 
 export function forgetSession(queryClient: QueryClient): void {

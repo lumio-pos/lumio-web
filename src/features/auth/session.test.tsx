@@ -181,6 +181,39 @@ test("the focus of the window shows a session that changed, and no outage", asyn
   expect(screen.getByText("budi@warungsiti.example")).toBeInTheDocument();
 });
 
+test("another account leaves nothing of the last one", async () => {
+  const { queryClient } = await openStartPage();
+  queryClient.setQueryData(["reports"], "data of the last account");
+  const lastPage = screen.getByRole("main");
+  const next = session({
+    accountId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c00",
+    email: "budi@kopisenja.example",
+  });
+  answerSession(() => ok(next));
+
+  focusWindow();
+
+  await screen.findByText(next.email);
+  expect(cachedData(queryClient)).toEqual([next]);
+  // The page starts again, so nothing that was opened or typed in it stays.
+  expect(lastPage).not.toBeInTheDocument();
+  expect(screen.getByRole("main")).toBeInTheDocument();
+});
+
+test("a changed role of the same account keeps the page and its data", async () => {
+  const { queryClient } = await openStartPage();
+  queryClient.setQueryData(["reports"], "data of this account");
+  const page = screen.getByRole("main");
+  const role = { ...session().role, name: "Manager" };
+  answerSession(() => ok(session({ role })));
+
+  focusWindow();
+
+  await screen.findByText("Manager");
+  expect(queryClient.getQueryData(["reports"])).toBe("data of this account");
+  expect(page).toBeInTheDocument();
+});
+
 test("a late refusal of an older session does nothing", async () => {
   const { router, queryClient } = await openStartPage();
   const late = held(() => fail(401, "E-110006"));

@@ -40,7 +40,8 @@ function SignedInLayout() {
       }
       banner={<FailureBanner error={error} />}
     >
-      <Outlet />
+      {/* Another account starts with a new page. */}
+      <Outlet key={session.accountId} />
     </AppShell>
   );
 }
