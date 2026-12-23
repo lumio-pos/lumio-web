@@ -5,6 +5,22 @@
   color: var(--lumio-color-text-primary);
 }
 
+.medium {
+  --height: var(--lumio-control-48);
+  --padding-inline: var(--lumio-space-16);
+}
+
+.small {
+  --height: var(--lumio-control-40);
+  --padding-inline: var(--lumio-space-12);
+}
+
+@media (pointer: coarse) {
+  .small {
+    --height: var(--lumio-control-48);
+  }
+}
+
 .label,
 .helper {
   overflow-wrap: anywhere;
@@ -13,7 +29,7 @@
 .box {
   position: relative;
   display: flex;
-  height: var(--lumio-control-48);
+  height: var(--height);
   border-radius: var(--lumio-radius-12);
   background-color: var(--lumio-color-bg-surface);
 }
@@ -38,7 +54,7 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  padding: 0 var(--lumio-space-16);
+  padding: 0 var(--padding-inline);
   border: 0;
   outline: 0;
   background: none;
@@ -53,6 +69,22 @@
 .input::placeholder {
   color: var(--lumio-color-text-secondary);
   opacity: 1;
+}
+
+.suffix {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-4);
+  padding: 0 var(--padding-inline);
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.suffixSpace {
+  visibility: hidden;
 }
 
 /* Browsers force their own colours on a filled-in field with !important. */
@@ -104,7 +136,7 @@
   border: 1px solid var(--lumio-color-border-default);
 }
 
-.field[data-readonly] :is(.input, .helper, .error),
+.field[data-readonly] :is(.input, .suffix, .helper, .error),
 .field[data-readonly] .input::placeholder {
   color: var(--lumio-color-text-disabled);
 }
