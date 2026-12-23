@@ -9,13 +9,14 @@ import {
   vi,
 } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { hold } from "../../testing/hold.ts";
+import { session } from "../../testing/session.ts";
 import {
   createSession,
   deleteSession,
   getGetSessionQueryOptions,
   getSession,
 } from "./generated/endpoints.ts";
-import type { Session } from "./generated/model/index.valibot.ts";
 import {
   ApiError,
   ApiTimeoutError,
@@ -33,28 +34,6 @@ const credentials = {
 };
 const tokenA = "a".repeat(64);
 const tokenB = "b".repeat(64);
-const id = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9d";
-
-function session(csrfToken: string): Session {
-  return {
-    accountId: id,
-    tenantId: id,
-    staffId: id,
-    email: credentials.email,
-    csrfToken,
-    idleExpiresAt: "2026-12-19T09:30:00.000Z",
-    expiresAt: "2026-12-19T21:00:00.000Z",
-    role: { id, name: "Owner" },
-    permissions: ["sales.sell"],
-    outletIds: [id],
-    subscriptionStatus: {
-      state: "trial",
-      sellingAllowed: true,
-      stateEndsAt: null,
-      changedAt: "2026-12-19T09:00:00.000Z",
-    },
-  };
-}
 
 const sessionEnded = vi.fn();
 
@@ -68,7 +47,7 @@ afterEach(() => {
 
 async function signIn(csrfToken: string) {
   apiServer.use(
-    http.post(SIGN_IN, () => ok(session(csrfToken)), { once: true }),
+    http.post(SIGN_IN, () => ok(session({ csrfToken })), { once: true }),
   );
   await createSession(credentials);
 }
@@ -79,10 +58,7 @@ function holdAnswer(
   url: string,
   answer: () => Response,
 ) {
-  let release = () => {};
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const { released, release } = hold();
   apiServer.use(
     http[method](
       url,
@@ -131,14 +107,14 @@ test("a success returns the envelope", async () => {
   apiServer.use(
     http.post(SIGN_IN, async ({ request }) => {
       sent = await request.json();
-      return ok(session(tokenA));
+      return ok(session({ csrfToken: tokenA }));
     }),
   );
 
   const body = await createSession(credentials);
 
   expect(sent).toEqual(credentials);
-  expect(body.result).toEqual(session(tokenA));
+  expect(body.result).toEqual(session({ csrfToken: tokenA }));
 });
 
 test("a refused sign-in is an ApiError and ends no session", async () => {
@@ -288,7 +264,7 @@ test("a request that is already aborted is not sent", async () => {
   apiServer.use(
     http.get(SESSION, () => {
       sent();
-      return ok(session(tokenA));
+      return ok(session({ csrfToken: tokenA }));
     }),
   );
   const signal = AbortSignal.abort();
@@ -302,7 +278,7 @@ test("a query works in a browser without AbortSignal.any", async () => {
     throw new TypeError("AbortSignal.any is not a function");
   });
   onTestFinished(() => any.mockRestore());
-  apiServer.use(http.get(SESSION, () => ok(session(tokenA))));
+  apiServer.use(http.get(SESSION, () => ok(session({ csrfToken: tokenA }))));
 
   const { result } = await new QueryClient().query(getGetSessionQueryOptions());
 
@@ -326,7 +302,7 @@ test("the CSRF token goes with a POST and never with a GET", async () => {
   apiServer.use(
     http.get(SESSION, ({ request }) => {
       getHeader = request.headers.get("x-csrf-token");
-      return ok(session(tokenB));
+      return ok(session({ csrfToken: tokenB }));
     }),
   );
 
@@ -374,7 +350,9 @@ test("a late answer of an old session does not end the new one", async () => {
 
 test("a late session answer does not replace the token of a newer sign-in", async () => {
   await signIn(tokenA);
-  const answer = holdAnswer("get", SESSION, () => ok(session(tokenA)));
+  const answer = holdAnswer("get", SESSION, () =>
+    ok(session({ csrfToken: tokenA })),
+  );
   const late = getSession();
   await signIn(tokenB);
 
@@ -386,7 +364,9 @@ test("a late session answer does not replace the token of a newer sign-in", asyn
 
 test("a late session answer does not bring the token back after a sign-out", async () => {
   await signIn(tokenA);
-  const answer = holdAnswer("get", SESSION, () => ok(session(tokenA)));
+  const answer = holdAnswer("get", SESSION, () =>
+    ok(session({ csrfToken: tokenA })),
+  );
   const late = getSession();
   forgetCsrfToken();
 
@@ -398,8 +378,12 @@ test("a late session answer does not bring the token back after a sign-out", asy
 
 test("a sign-in counts when a session read finished during it", async () => {
   await signIn(tokenA);
-  const answer = holdAnswer("post", SIGN_IN, () => ok(session(tokenB)));
-  apiServer.use(http.get(SESSION, () => ok(session("c".repeat(64)))));
+  const answer = holdAnswer("post", SIGN_IN, () =>
+    ok(session({ csrfToken: tokenB })),
+  );
+  apiServer.use(
+    http.get(SESSION, () => ok(session({ csrfToken: "c".repeat(64) }))),
+  );
   const signingIn = createSession(credentials);
   await getSession();
 

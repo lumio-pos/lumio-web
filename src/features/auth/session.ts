@@ -1,0 +1,53 @@
+import {
+  type QueryClient,
+  queryOptions,
+  useQuery,
+} from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import {
+  getGetSessionQueryKey,
+  getSession,
+} from "../../lib/api/generated/endpoints.ts";
+import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { forgetCsrfToken } from "../../lib/api/request.ts";
+
+export const sessionQuery = queryOptions({
+  queryKey: getGetSessionQueryKey(),
+  queryFn: async ({ signal }) => (await getSession({ signal })).result,
+  // The focus of the window asks again, not every page that reads the session.
+  staleTime: Infinity,
+  refetchOnWindowFocus: "always",
+  // One try can wait 30 seconds, and the page offers "Coba lagi" itself.
+  retry: false,
+});
+
+export function startSession(queryClient: QueryClient, session: Session): void {
+  const [sessionKey] = sessionQuery.queryKey;
+  // Not clear(): a page that already reads the session would stay with the
+  // removed query and never hear of the sign-in.
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) => queryKey[0] !== sessionKey,
+  });
+  // The answer of a request that still runs would bring back the session of
+  // before the sign-in.
+  void queryClient.cancelQueries(sessionQuery);
+  queryClient.setQueryData(sessionQuery.queryKey, session);
+}
+
+export function forgetSession(queryClient: QueryClient): void {
+  queryClient.clear();
+  forgetCsrfToken();
+}
+
+/** Reads the session beside a page for signed-out people and opens `/` when there is one. */
+export function useLeaveWhenSignedIn({ enabled } = { enabled: true }): void {
+  const navigate = useNavigate();
+  // Not `enabled`, which asks again each time a page turns it back on.
+  const { data: session } = useQuery({ ...sessionQuery, subscribed: enabled });
+  const isLeaving = enabled && session !== undefined;
+
+  useEffect(() => {
+    if (isLeaving) void navigate({ to: "/", replace: true });
+  }, [isLeaving, navigate]);
+}

@@ -1,15 +1,29 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
+import { forgetSession, sessionQuery } from "./features/auth/session.ts";
+import { leaveSignInNotice } from "./features/auth/sign-in-notice.ts";
+import { setSessionEndedHandler } from "./lib/api/request.ts";
 import { routeTree } from "./routeTree.gen.ts";
 
 export function createAppRouter(queryClient: QueryClient) {
-  return createRouter({
+  const router = createRouter({
     routeTree,
     context: { queryClient },
     // TanStack Query decides when a preloaded route fetches again.
     defaultPreloadStaleTime: 0,
     scrollRestoration: true,
   });
+
+  setSessionEndedHandler(() => {
+    leaveSignInNotice(queryClient, {
+      kind: "session-ended",
+      email: queryClient.getQueryData(sessionQuery.queryKey)?.email,
+    });
+    forgetSession(queryClient);
+    void router.navigate({ to: "/sign-in", replace: true });
+  });
+
+  return router;
 }
 
 declare module "@tanstack/react-router" {
