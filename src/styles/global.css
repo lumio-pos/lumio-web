@@ -1,0 +1,12 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--lumio-color-bg-app);
+  color: var(--lumio-color-text-primary);
+  font: var(--lumio-font-body-l);
+}
