@@ -5,6 +5,8 @@ import { useFocusOnArrival } from "./use-focus-on-arrival.ts";
 type StateCardProps = {
   illustration: string;
   title: string;
+  /** 2 under a page header, whose title is the heading of the page then. */
+  headingLevel?: 1 | 2;
   action?: ReactNode;
   children: ReactNode;
 };
@@ -13,20 +15,21 @@ type StateCardProps = {
 export function StateCard({
   illustration,
   title,
+  headingLevel = 1,
   action,
   children,
 }: StateCardProps) {
   const titleRef = useFocusOnArrival();
+  const Title = `h${headingLevel}` as const;
   return (
     <div className={styles.card}>
       <img src={illustration} alt="" width={160} height={160} />
-      <h1
-        ref={titleRef}
-        tabIndex={-1}
+      <Title
+        {...(headingLevel === 1 && { ref: titleRef, tabIndex: -1 })}
         className={`lumio-text-title-l ${styles.title}`}
       >
         {title}
-      </h1>
+      </Title>
       <p className={`lumio-text-body-m ${styles.description}`}>{children}</p>
       {action}
     </div>

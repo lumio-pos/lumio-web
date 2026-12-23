@@ -1,5 +1,6 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useMatches } from "@tanstack/react-router";
 import { AppShell } from "../components/layout/app-shell.tsx";
+import { NoAccessPage } from "../components/layout/no-access-page.tsx";
 import { Sidebar } from "../components/layout/sidebar.tsx";
 import { PagePending } from "../components/page-pending.tsx";
 import { FailureBanner } from "../features/auth/components/failure-banner.tsx";
@@ -35,9 +36,14 @@ function Shell({ session }: { session: Session }) {
   const { signOut, isSigningOut, error } = useSignOut();
   const businessName = useBusinessName();
   const { displayName, isLoading } = useDisplayName(session);
+  // Not the location, which changes before the page does.
+  const pathname = useMatches({
+    select: (matches) => matches.at(-1)?.pathname,
+  });
   const items = navigation.filter(({ permissions }) =>
     permissions.every((permission) => session.permissions.includes(permission)),
   );
+  const page = navigation.find(({ to }) => to === pathname);
   return (
     <AppShell
       sidebar={
@@ -53,7 +59,11 @@ function Shell({ session }: { session: Session }) {
       }
       banner={<FailureBanner error={error} />}
     >
-      <Outlet />
+      {page && !items.includes(page) ? (
+        <NoAccessPage name={page.name} />
+      ) : (
+        <Outlet />
+      )}
     </AppShell>
   );
 }

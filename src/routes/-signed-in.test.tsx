@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { lazyRouteComponent } from "@tanstack/react-router";
 import {
   act,
@@ -7,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
+import type { ReactNode } from "react";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { getSession } from "../lib/api/generated/endpoints.ts";
 import type { Session } from "../lib/api/generated/model/index.valibot.ts";
@@ -245,6 +247,77 @@ test.each([
     ).toHaveLength(links);
   },
 );
+
+/** Puts a page in place of Beranda that asks the API for something. */
+function replaceHome(
+  router: ReturnType<typeof createAppRouter>,
+  component: () => ReactNode,
+) {
+  const home = router.routesById["/_signed-in/"];
+  const { component: original } = home.options;
+  onTestFinished(() => {
+    home.update({ component: original });
+  });
+  home.update({ component });
+}
+
+function PageWithData({ ask }: { ask: () => string }) {
+  const { data } = useQuery({ queryKey: ["reports"], queryFn: ask });
+  return <h1>{data}</h1>;
+}
+
+test("a page that the role may not open says so and asks the API for nothing", async () => {
+  apiServer.use(
+    http.get(SESSION, () => ok(session({ permissions: ["reports.view"] }))),
+  );
+  const { user, router, queryClient } = renderApp("/tidak-ada");
+  const ask = vi.fn(() => "Penjualan");
+  replaceHome(router, () => <PageWithData ask={ask} />);
+  await user.click(await screen.findByRole("link", { name: "Ke Beranda" }));
+
+  expect(
+    await screen.findByRole("heading", {
+      level: 2,
+      name: "Kamu tidak punya akses ke Beranda",
+    }),
+  ).toBeInTheDocument();
+  const heading = screen.getByRole("heading", { level: 1 });
+  expect(heading).toHaveTextContent(/^Beranda$/);
+  expect(heading).toHaveFocus();
+  expect(document.title).toBe("Beranda · Lumio");
+  const main = within(screen.getByRole("main"));
+  expect(main.queryByRole("link")).not.toBeInTheDocument();
+  expect(main.queryByRole("button")).not.toBeInTheDocument();
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  expect(ask).not.toHaveBeenCalled();
+});
+
+test("a role that changes while its page is open closes and opens the page", async () => {
+  await openShell();
+  const comeBackWith = (changes?: Partial<Session>) => {
+    apiServer.use(http.get(SESSION, () => ok(session(changes))));
+    window.dispatchEvent(new Event("visibilitychange"));
+  };
+
+  comeBackWith({ permissions: ["outlets.view"] });
+  expect(
+    await screen.findByText("Kamu tidak punya akses ke Beranda"),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: /^Selamat/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("link", { name: "Beranda" }),
+  ).not.toBeInTheDocument();
+
+  comeBackWith();
+  expect(
+    await screen.findByRole("heading", { name: /^Selamat/ }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("Kamu tidak punya akses ke Beranda"),
+  ).not.toBeInTheDocument();
+});
 
 test("after a page load the first Tab reaches the skip link, which leads to the page", async () => {
   const { user } = await openShell();
