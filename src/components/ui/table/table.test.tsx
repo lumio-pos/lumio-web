@@ -1,7 +1,18 @@
 import { StorefrontIcon } from "@phosphor-icons/react";
-import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
-import { Table, TableCell, TableHeaderCell } from "./table.tsx";
+import { render, screen, waitFor } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import { renderInRouter } from "../../../testing/render-in-router.tsx";
+import { RowMenu } from "../menu/row-menu.tsx";
+import {
+  Table,
+  TableActionCell,
+  TableCell,
+  TableHeaderCell,
+  TableLinkCell,
+  TableMessage,
+  TableRow,
+  TableSkeleton,
+} from "./table.tsx";
 
 function OutletTable({ minWidth }: { minWidth?: number }) {
   return (
@@ -63,4 +74,146 @@ test("the keyboard reaches the frame only when the table can scroll in it", () =
   expect(
     screen.getByRole("region", { name: "Per outlet hari ini" }),
   ).toHaveAttribute("tabindex", "0");
+});
+
+const onDelete = vi.fn();
+
+function RoleTable() {
+  return (
+    <>
+      <h1 id="roles">Peran</h1>
+      <Table aria-labelledby="roles">
+        <thead>
+          <tr>
+            <TableHeaderCell>Nama</TableHeaderCell>
+            <TableHeaderCell>Izin</TableHeaderCell>
+            <TableHeaderCell width={72} isLabelHidden>
+              Aksi
+            </TableHeaderCell>
+          </tr>
+        </thead>
+        <tbody>
+          <TableRow>
+            <TableLinkCell to="/sign-in" secondary="Bawaan Lumio">
+              Kasir senior
+            </TableLinkCell>
+            <TableCell>
+              <span>12 izin</span>
+            </TableCell>
+            <TableActionCell>
+              <RowMenu
+                name="Kasir senior"
+                actions={[{ id: "end", label: "Hapus", onAction: onDelete }]}
+              />
+            </TableActionCell>
+          </TableRow>
+        </tbody>
+      </Table>
+    </>
+  );
+}
+
+test("the name of a row is its link, and a hidden column label is still read", async () => {
+  await renderInRouter(<RoleTable />);
+
+  expect(screen.getByRole("rowheader")).toHaveAccessibleName(
+    "Kasir senior Bawaan Lumio",
+  );
+  expect(screen.getByRole("link", { name: "Kasir senior" })).toHaveAttribute(
+    "href",
+    "/sign-in",
+  );
+  expect(
+    screen.getByRole("columnheader", { name: "Aksi" }),
+  ).toBeInTheDocument();
+});
+
+test.each([
+  { place: "the row", find: () => screen.getByText("12 izin") },
+  { place: "the name", find: () => screen.getByRole("link") },
+])("a press on $place opens the link once", async ({ find }) => {
+  const { user, router } = await renderInRouter(<RoleTable />);
+  const entries = router.history.length;
+
+  await user.click(find());
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"));
+  expect(router.history.length).toBe(entries + 1);
+});
+
+test.each(["Control", "Meta"])(
+  "a press on the row with %s opens a new tab",
+  async (key) => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const { user, router } = await renderInRouter(<RoleTable />);
+
+    await user.keyboard(`{${key}>}`);
+    await user.click(screen.getByText("12 izin"));
+    await user.keyboard(`{/${key}}`);
+
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/sign-in$/),
+      "_blank",
+      "noopener",
+    );
+    expect(router.state.location.pathname).toBe("/");
+    open.mockRestore();
+  },
+);
+
+test("a press in the menu of a row does not open the row", async () => {
+  const { user, router } = await renderInRouter(<RoleTable />);
+
+  await user.click(
+    screen.getByRole("button", { name: "Aksi untuk Kasir senior" }),
+  );
+  // Between two items.
+  await user.click(screen.getByRole("menu"));
+  await user.click(screen.getByRole("menuitem", { name: "Hapus" }));
+
+  expect(onDelete).toHaveBeenCalledOnce();
+  expect(router.state.location.pathname).toBe("/");
+});
+
+test("a press that ends a selection of text does not open the row", async () => {
+  const { user, router } = await renderInRouter(<RoleTable />);
+  const text = screen.getByText("12 izin");
+
+  await user.pointer([
+    { keys: "[MouseLeft>]", target: text, offset: 0 },
+    { target: text, offset: 5 },
+    { keys: "[/MouseLeft]" },
+  ]);
+
+  expect(window.getSelection()?.toString()).toBe("12 iz");
+  expect(router.state.location.pathname).toBe("/");
+});
+
+test("while it loads, the table is busy and its bars are not read", () => {
+  render(
+    <Table aria-labelledby="roles" isBusy>
+      <tbody>
+        <TableSkeleton rows={6} columns={3} />
+      </tbody>
+    </Table>,
+  );
+
+  expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
+  expect(screen.queryByRole("row")).not.toBeInTheDocument();
+  expect(screen.getAllByRole("row", { hidden: true })).toHaveLength(6);
+});
+
+test("a message takes all columns", () => {
+  render(
+    <Table aria-labelledby="roles">
+      <tbody>
+        <TableMessage columns={3}>Belum ada peran</TableMessage>
+      </tbody>
+    </Table>,
+  );
+
+  expect(screen.getByRole("cell", { name: "Belum ada peran" })).toHaveAttribute(
+    "colspan",
+    "3",
+  );
 });
