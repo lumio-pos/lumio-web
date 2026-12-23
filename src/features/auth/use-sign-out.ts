@@ -4,6 +4,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
+import { useEffect } from "react";
 import {
   deleteSession,
   getDeleteSessionMutationKey,
@@ -17,7 +18,7 @@ const mutationKey = getDeleteSessionMutationKey();
 export function useSignOut() {
   const queryClient = useQueryClient();
   const router = useRouter();
-  const { mutate, error } = useMutation({
+  const { mutate, error, reset } = useMutation({
     mutationKey,
     mutationFn: endSession,
     onMutate: () => queryClient.getQueryData(sessionQuery.queryKey)?.csrfToken,
@@ -37,6 +38,11 @@ export function useSignOut() {
   });
   // Not isPending of this mutation: a sign-out of an earlier visit may still run.
   const isSigningOut = useIsMutating({ mutationKey }) > 0;
+
+  // The next page does not start with a message about something done before it.
+  useEffect(() => {
+    if (error) return router.subscribe("onBeforeNavigate", reset);
+  }, [error, reset, router]);
 
   function signOut() {
     // The button is pending only after the next render, and a quick second

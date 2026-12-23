@@ -16,6 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SignedInIndexRouteImport } from './routes/_signed-in/index'
+import { Route as SignedInSplatRouteImport } from './routes/_signed-in/$'
 import { Route as ForgotPasswordIndexRouteImport } from './routes/forgot-password.index'
 import { Route as ForgotPasswordSentRouteImport } from './routes/forgot-password.sent'
 import { Route as SignUpIndexRouteImport } from './routes/sign-up.index'
@@ -55,6 +56,11 @@ const SignedInIndexRoute = SignedInIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SignedInRoute,
 } as any)
+const SignedInSplatRoute = SignedInSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => SignedInRoute,
+} as any)
 const ForgotPasswordIndexRoute = ForgotPasswordIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -83,6 +89,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRouteWithChildren
+  '/$': typeof SignedInSplatRoute
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
   '/sign-up/verify': typeof SignUpVerifyRoute
   '/forgot-password/': typeof ForgotPasswordIndexRoute
@@ -92,6 +99,7 @@ export interface FileRoutesByTo {
   '/accept-invitation': typeof AcceptInvitationRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/$': typeof SignedInSplatRoute
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
   '/sign-up/verify': typeof SignUpVerifyRoute
   '/': typeof SignedInIndexRoute
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRouteWithChildren
+  '/_signed-in/$': typeof SignedInSplatRoute
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
   '/sign-up/verify': typeof SignUpVerifyRoute
   '/_signed-in/': typeof SignedInIndexRoute
@@ -121,6 +130,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/sign-up'
+    | '/$'
     | '/forgot-password/sent'
     | '/sign-up/verify'
     | '/forgot-password/'
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
     | '/accept-invitation'
     | '/reset-password'
     | '/sign-in'
+    | '/$'
     | '/forgot-password/sent'
     | '/sign-up/verify'
     | '/'
@@ -143,6 +154,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/sign-up'
+    | '/_signed-in/$'
     | '/forgot-password/sent'
     | '/sign-up/verify'
     | '/_signed-in/'
@@ -210,6 +222,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInIndexRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/$': {
+      id: '/_signed-in/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SignedInSplatRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/forgot-password/': {
       id: '/forgot-password/'
       path: '/'
@@ -242,10 +261,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface SignedInRouteChildren {
+  SignedInSplatRoute: typeof SignedInSplatRoute
   SignedInIndexRoute: typeof SignedInIndexRoute
 }
 
 const SignedInRouteChildren: SignedInRouteChildren = {
+  SignedInSplatRoute: SignedInSplatRoute,
   SignedInIndexRoute: SignedInIndexRoute,
 }
 

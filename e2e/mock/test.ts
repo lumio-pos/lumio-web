@@ -62,7 +62,8 @@ function keyOf(sent: string): string {
 
 export const test = base.extend<{
   api: Api;
-  checkPage: () => Promise<void>;
+  /** A page that broke logs its error, so `isBroken` leaves out the console. */
+  checkPage: (state?: { isBroken: boolean }) => Promise<void>;
   /** The key that moves the focus to the next button, link or field. */
   tab: string;
 }>({
@@ -145,7 +146,7 @@ export const test = base.extend<{
     });
     page.on("pageerror", (error) => problems.push(error.message));
 
-    await use(async () => {
+    await use(async ({ isBroken } = { isBroken: false }) => {
       await page.evaluate(() => document.fonts.ready);
       const { violations } = await new AxeBuilder({ page })
         // React Aria keeps a spoken message here for 7 seconds. It points at a
@@ -162,7 +163,7 @@ export const test = base.extend<{
         }),
         "pixels to scroll sideways",
       ).toBe(0);
-      expect(problems, "console errors").toEqual([]);
+      if (!isBroken) expect(problems, "console errors").toEqual([]);
     });
   },
 

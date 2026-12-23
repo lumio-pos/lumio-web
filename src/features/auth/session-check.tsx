@@ -26,7 +26,7 @@ const messages = defineMessages({
 export function SessionCheckFailed({ error }: ErrorComponentProps) {
   const intl = useIntl();
   const router = useRouter();
-  // A page that broke is not a failed check. The root route shows that one.
+  // A shell that broke is not a failed check. The root route shows that one.
   if (!(error instanceof ApiError)) throw error;
 
   return (

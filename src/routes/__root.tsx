@@ -10,10 +10,7 @@ const messages = defineMessages({
     id: "app.notFound.title",
     defaultMessage: "Halaman tidak ditemukan",
   },
-  notFoundHome: {
-    id: "app.notFound.home",
-    defaultMessage: "Ke halaman utama",
-  },
+  notFoundHome: { id: "app.notFound.home", defaultMessage: "Ke Beranda" },
   errorTitle: {
     id: "app.error.title",
     defaultMessage: "Ada yang tidak beres",
@@ -31,6 +28,7 @@ const messages = defineMessages({
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
+    // For an address that cannot be decoded, like /50%. No route matches it.
     notFoundComponent: NotFoundPage,
     errorComponent: ErrorPage,
   },
