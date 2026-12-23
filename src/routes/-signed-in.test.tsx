@@ -631,6 +631,25 @@ test.each([
   },
 );
 
+test("a sign-out that fails after a change of page says so on the next page", async () => {
+  const { released, release } = hold();
+  apiServer.use(
+    http.get(SESSION, () => ok(session())),
+    http.post(SIGN_OUT, async () => {
+      await released;
+      return fail(503, "E-100003");
+    }),
+  );
+  const { user } = renderApp("/tidak-ada");
+  await user.click(await screen.findByRole("button", { name: "Keluar" }));
+  await user.click(screen.getByRole("link", { name: "Ke Beranda" }));
+  await waitFor(() => expect(document.title).toBe("Beranda · Lumio"));
+
+  release();
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+});
+
 test("the message about a failed sign-out goes away with the page", async () => {
   apiServer.use(
     http.get(SESSION, () => ok(session())),

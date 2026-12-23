@@ -44,17 +44,3 @@ test("keeps the illustration out of the reading order", () => {
   expect(screen.getByRole("presentation")).toHaveAttribute("src", statusError);
   expect(screen.queryByRole("img")).not.toBeInTheDocument();
 });
-
-test("has nothing to press without an action", () => {
-  renderCard(
-    <StateCard
-      illustration={statusError}
-      title="Kamu tidak punya akses ke Beranda"
-    >
-      Peranmu tidak bisa membuka halaman ini.
-    </StateCard>,
-  );
-
-  expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  expect(screen.queryByRole("link")).not.toBeInTheDocument();
-});

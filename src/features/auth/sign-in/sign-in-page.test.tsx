@@ -327,7 +327,7 @@ test("an answer after the person left and came back opens the app", async () => 
 test("an answer after the person left keeps the session and does not move them", async () => {
   const app = await openPage();
   await signIn(app);
-  // The other pages for signed-out people follow a session.
+  // Not /forgot-password: it follows a session.
   app.router.history.push("/reset-password");
   await screen.findByRole("heading", { name: "Link sudah tidak berlaku" });
 
