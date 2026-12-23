@@ -1,4 +1,3 @@
-import { WarningCircleIcon } from "@phosphor-icons/react";
 import {
   type KeyboardEventHandler,
   type ReactNode,
@@ -6,12 +5,12 @@ import {
   useId,
 } from "react";
 import {
-  FieldError,
   Input,
   Label,
   TextField as AriaTextField,
 } from "react-aria-components";
 import type { FieldProps } from "../../form/field-props.ts";
+import { FieldHelp } from "./field-help.tsx";
 import styles from "./text-field.module.css";
 
 export type TextFieldProps = FieldProps<string> & {
@@ -87,15 +86,7 @@ export function TextField({
         {trailing}
         <div className={styles.border} />
       </div>
-      {helper && (
-        <div id={helperId} className={`lumio-text-body-m ${styles.helper}`}>
-          {helper}
-        </div>
-      )}
-      <FieldError className={`lumio-text-body-m ${styles.error}`}>
-        <WarningCircleIcon aria-hidden className={styles.errorIcon} />
-        <span className={styles.errorText}>{error}</span>
-      </FieldError>
+      <FieldHelp helperId={helperId} helper={helper} error={error} />
     </AriaTextField>
   );
 }
