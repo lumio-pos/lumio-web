@@ -62,7 +62,6 @@ export function Sidebar({
             <li key={to}>
               <Link
                 to={to}
-                activeOptions={{ includeSearch: false }}
                 // Firefox keeps :active, and so the pressed look, after a link
                 // is dragged.
                 draggable={false}

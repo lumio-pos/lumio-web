@@ -1,5 +1,11 @@
 import { lazyRouteComponent } from "@tanstack/react-router";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { getSession } from "../lib/api/generated/endpoints.ts";
@@ -286,6 +292,32 @@ test("a sign-out goes on when the person leaves and comes back before the answer
   await waitFor(() => expect(document.title).toBe("Masuk · Lumio"));
   expect(router.state.location.href).toBe("/sign-in");
   expect(sent).toHaveBeenCalledOnce();
+});
+
+test("a sign-out that ends on another page leaves the person there", async () => {
+  apiServer.use(http.get(SESSION, () => ok(session())));
+  const { user, router, queryClient } = renderApp("/reset-password");
+  await screen.findByRole("heading");
+  act(() => router.history.push("/"));
+  const { released, release } = hold();
+  apiServer.use(
+    http.post(SIGN_OUT, async () => {
+      await released;
+      return ok(null);
+    }),
+  );
+  await user.click(await screen.findByRole("button", { name: "Keluar" }));
+  act(() => router.history.back());
+  await waitFor(() =>
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument(),
+  );
+  release();
+
+  await waitFor(() =>
+    expect(queryClient.getQueryData([SESSION])).toBeUndefined(),
+  );
+  await waitFor(() => expect(router.state.status).toBe("idle"));
+  expect(router.state.location.pathname).toBe("/reset-password");
 });
 
 test.each([
