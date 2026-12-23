@@ -6,35 +6,36 @@ import { SkeletonBar } from "../skeleton-bar/skeleton-bar.tsx";
 import styles from "./table.module.css";
 
 type TableProps = {
-  /** The id of the heading that names the table. */
-  "aria-labelledby": string;
   /** Below this width the table scrolls sideways inside its frame. */
   minWidth?: number;
   /** The rows are still to come, or come again. */
   isBusy?: boolean;
   /** A plain thead and tbody, with the cells below in their rows. */
   children: ReactNode;
-};
+} & (
+  | {
+      /** The id of the heading that names the table. */
+      "aria-labelledby": string;
+      "aria-label"?: undefined;
+    }
+  // In a dialog or a drawer, whose title has no id to refer to.
+  | { "aria-label": string; "aria-labelledby"?: undefined }
+);
 
-export function Table({
-  "aria-labelledby": labelledBy,
-  minWidth,
-  isBusy,
-  children,
-}: TableProps) {
+export function Table({ minWidth, isBusy, children, ...name }: TableProps) {
   return (
     <div
       className={styles.frame}
       // Chrome and Firefox let Tab reach a frame that scrolls, Safari does not.
       {...(minWidth !== undefined && {
         role: "region",
-        "aria-labelledby": labelledBy,
+        ...name,
         tabIndex: 0,
       })}
     >
       <table
+        {...name}
         className={styles.table}
-        aria-labelledby={labelledBy}
         aria-busy={isBusy}
         style={{ minWidth }}
       >

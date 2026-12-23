@@ -59,6 +59,22 @@ test("is a table named by its heading, with headers for its columns and rows", (
   expect(screen.getByRole("cell")).toHaveTextContent(/^Rp 1\.120\.000$/);
 });
 
+test("can be named without a heading", () => {
+  render(
+    <Table aria-label="Badan usaha">
+      <tbody>
+        <tr>
+          <TableCell isRowHeader>PT Kopi Senja</TableCell>
+        </tr>
+      </tbody>
+    </Table>,
+  );
+
+  expect(
+    screen.getByRole("table", { name: "Badan usaha" }),
+  ).toBeInTheDocument();
+});
+
 test("a text that may be cut can be read in full with the mouse", () => {
   render(<OutletTable />);
 
