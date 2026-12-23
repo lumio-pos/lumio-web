@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { PagePending } from "./components/page-pending.tsx";
+import { keepLastPage } from "./features/auth/return-path.ts";
 import { forgetSession, sessionQuery } from "./features/auth/session.ts";
 import { leaveSignInNotice } from "./features/auth/sign-in-notice.ts";
 import { getDeleteSessionMutationKey } from "./lib/api/generated/endpoints.ts";
@@ -29,13 +30,22 @@ export function createAppRouter(queryClient: QueryClient) {
     const isSigningOut =
       queryClient.isMutating({ mutationKey: getDeleteSessionMutationKey() }) >
       0;
+    const session = queryClient.getQueryData(sessionQuery.queryKey);
+    // The page that is loading, when there is one.
+    const { pathname, href } = router.state.location;
+    const isBehindSignIn = router
+      .matchRoutes(pathname)
+      .some(({ routeId }) => routeId === "/_signed-in");
+    forgetSession(queryClient);
     if (!isSigningOut) {
       leaveSignInNotice(queryClient, {
         kind: "session-ended",
-        email: queryClient.getQueryData(sessionQuery.queryKey)?.email,
+        email: session?.email,
       });
+      if (session && isBehindSignIn) {
+        keepLastPage(queryClient, { accountId: session.accountId, href });
+      }
     }
-    forgetSession(queryClient);
     void router.navigate({ to: "/sign-in", replace: true });
   });
 

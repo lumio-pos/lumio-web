@@ -23,6 +23,7 @@ import { ApiError } from "../../../lib/api/request.ts";
 import formStyles from "../components/auth-form.module.css";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
+import { startAddress } from "../return-path.ts";
 import { startSession, useLeaveWhenSignedIn } from "../session.ts";
 import { useSignInNotice } from "../sign-in-notice.ts";
 import { emailField, passwordField } from "../validation.ts";
@@ -141,7 +142,10 @@ export function SignInPage() {
         startSession(queryClient, result);
         // Left with the Back button while the request was open.
         if (formRef.current === null) return;
-        await navigate({ to: "/", replace: true });
+        await navigate({
+          href: startAddress(queryClient, result.accountId),
+          replace: true,
+        });
       } catch (error) {
         setFailure(error as Error);
         if (

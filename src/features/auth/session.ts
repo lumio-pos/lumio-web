@@ -12,6 +12,7 @@ import {
 } from "../../lib/api/generated/endpoints.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError, forgetCsrfToken } from "../../lib/api/request.ts";
+import { forgetLastPage, startAddress } from "./return-path.ts";
 
 export const sessionQuery = queryOptions({
   queryKey: getGetSessionQueryKey(),
@@ -81,6 +82,7 @@ export function forgetSession(queryClient: QueryClient): void {
   queryClient.getQueryCache().find(sessionQuery)?.reset();
   queryClient.clear();
   forgetCsrfToken();
+  forgetLastPage(queryClient);
 }
 
 /** For the pages behind sign-in. Undefined from the end of the session on. */
@@ -94,7 +96,7 @@ export function useSession(): Session | undefined {
   return data;
 }
 
-/** Reads the session beside a page for signed-out people and opens `/` when there is one. */
+/** Reads the session beside a page for signed-out people and opens the app when there is one. */
 export function useLeaveWhenSignedIn({ enabled } = { enabled: true }): void {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -104,9 +106,13 @@ export function useLeaveWhenSignedIn({ enabled } = { enabled: true }): void {
     ...sessionQuery,
     subscribed: isFollowing,
   });
-  const isLeaving = isFollowing && session !== undefined;
+  const accountId = isFollowing ? session?.accountId : undefined;
 
   useEffect(() => {
-    if (isLeaving) void navigate({ to: "/", replace: true });
-  }, [isLeaving, navigate]);
+    if (accountId === undefined) return;
+    void navigate({
+      href: startAddress(queryClient, accountId),
+      replace: true,
+    });
+  }, [accountId, navigate, queryClient]);
 }
