@@ -1,5 +1,4 @@
 .toolbar {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -12,12 +11,11 @@
   max-width: 100%;
 }
 
+/* It has its place before its text, or the list below would jump. */
 .end {
+  min-width: 96px;
+  min-height: 1lh;
   margin: 0 0 0 auto;
   color: var(--lumio-color-text-secondary);
-}
-
-/* Without a text it must not take a line of its own. */
-.end:empty {
-  position: absolute;
+  text-align: right;
 }
