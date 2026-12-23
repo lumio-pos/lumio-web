@@ -260,15 +260,15 @@ test("a permission that the person lacks can be taken away and put back", async 
 });
 
 test.each([
-  { typed: " ", error: "Tulis nama peran." },
+  { pasted: " ", error: "Tulis nama peran." },
   {
-    typed: "a".repeat(61),
+    pasted: "a".repeat(61),
     error: "Nama peran terlalu panjang. Pakai maksimal 60 karakter.",
   },
-])("a name such as '$typed' is not sent", async ({ typed, error }) => {
+])("a name such as '$pasted' is not sent", async ({ pasted, error }) => {
   const { user, sent } = await openForm(cashierRole);
   await user.clear(nameField());
-  await user.type(nameField(), typed);
+  await user.paste(pasted);
   await user.click(save());
 
   await waitFor(() => expect(nameField()).toHaveAccessibleDescription(error));
