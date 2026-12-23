@@ -7,6 +7,9 @@ node_modules/
 dist/
 coverage/
 
+# Temporary files of the router plugin
+.tanstack/
+
 # Browser test results
 test-results/
 playwright-report/
