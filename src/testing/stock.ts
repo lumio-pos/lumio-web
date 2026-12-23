@@ -26,32 +26,47 @@ export const pastry: Item = { ...croissant, isStocked: true };
 export { bottledTea, water };
 export const items = [water, beans, pastry, cup, palmSugar, milk, bottledTea];
 
+type Quantities = Pick<
+  StockLevel,
+  "onHand" | "lowStockThreshold" | "averageCostAmount"
+>;
+
+/** With the two marks that the API works out. */
+export function changeLevel(
+  before: Omit<StockLevel, "isLow" | "isNegative">,
+  changes: Partial<Quantities>,
+): StockLevel {
+  const after = { ...before, ...changes };
+  const { lowStockThreshold: limit } = after;
+  const onHand = Number(after.onHand);
+  return {
+    ...after,
+    isLow: limit !== null && onHand <= Number(limit),
+    isNegative: onHand < 0,
+  };
+}
+
 export function level(
   { id: itemId, name: itemName, unit }: Item,
   onHand: string,
   {
     outlet = kemang,
-    lowStockThreshold = null,
-    averageCostAmount = "0",
-  }: {
-    outlet?: Outlet;
-    lowStockThreshold?: string | null;
-    averageCostAmount?: string | null;
-  } = {},
+    ...changes
+  }: Partial<Quantities> & { outlet?: Outlet } = {},
 ): StockLevel {
-  return {
-    outletId: outlet.id,
-    itemId,
-    itemName,
-    unit,
-    onHand,
-    lowStockThreshold,
-    averageCostAmount,
-    isLow:
-      lowStockThreshold !== null && Number(onHand) <= Number(lowStockThreshold),
-    isNegative: Number(onHand) < 0,
-    updatedAt: minutesAgo(30),
-  };
+  return changeLevel(
+    {
+      outletId: outlet.id,
+      itemId,
+      itemName,
+      unit,
+      onHand,
+      lowStockThreshold: null,
+      averageCostAmount: "0",
+      updatedAt: minutesAgo(30),
+    },
+    changes,
+  );
 }
 
 export const levels = [

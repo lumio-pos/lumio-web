@@ -25,6 +25,10 @@ const messages = defineMessages({
     id: "stock.quantity.tooLarge",
     defaultMessage: "Jumlah terlalu besar.",
   },
+  refused: {
+    id: "stock.quantity.refused",
+    defaultMessage: "Jumlah ini tidak bisa dicatat. Periksa lagi angkanya.",
+  },
 });
 
 // A quantity has 3 decimals and a cost 4. They are added and multiplied as
@@ -129,6 +133,11 @@ function readQuantity(text: string): { value: string } | { problem: Problem } {
 
 function problemText(intl: IntlShape, problem: Problem): string {
   return intl.formatMessage(problem === "dot" ? dotMessage : messages[problem]);
+}
+
+/** For a quantity that the API refuses although this page took it. */
+export function quantityRefused(intl: IntlShape): string {
+  return intl.formatMessage(messages.refused);
 }
 
 /** A quantity that has to be there and above zero. */

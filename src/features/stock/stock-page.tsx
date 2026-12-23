@@ -1,6 +1,6 @@
 import { StorefrontIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { defineMessages, useIntl } from "react-intl";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { NoOutletAccess } from "../../components/layout/no-outlet-access.tsx";
@@ -8,8 +8,14 @@ import { Page } from "../../components/layout/page.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
+import type { MenuAction } from "../../components/ui/menu/row-menu.tsx";
 import { Pagination } from "../../components/ui/pagination/pagination.tsx";
-import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { readOnlyReason } from "../../lib/access.ts";
+import type {
+  Outlet,
+  Session,
+  StockLevel,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import emptyProducts from "./assets/empty-products.svg";
 import { StockHeader } from "./stock-header.tsx";
@@ -19,6 +25,7 @@ import {
   levelsQuery,
 } from "./stock-queries.ts";
 import { StockTable } from "./stock-table.tsx";
+import { StockThreshold } from "./stock-threshold.tsx";
 import { StockTiles } from "./stock-tiles.tsx";
 import { StockToolbar } from "./stock-toolbar.tsx";
 import styles from "./stock.module.css";
@@ -28,6 +35,10 @@ const messages = defineMessages({
   documentTitle: {
     id: "stock.page.documentTitle",
     defaultMessage: "Stok · Lumio",
+  },
+  threshold: {
+    id: "stock.page.threshold",
+    defaultMessage: "Ubah batas menipis",
   },
   noun: { id: "stock.page.noun", defaultMessage: "item" },
   failed: {
@@ -69,6 +80,12 @@ type StockPageProps = {
   onFilterChange: (changes: LevelFilters) => void;
 };
 
+/**
+ * What is open above the list. The item and the outlet stay as they were when
+ * it opened, so that a change of the address never sends it somewhere else.
+ */
+type Layer = { level: StockLevel; outlet: Outlet };
+
 export function StockPage({
   session,
   outletId,
@@ -95,6 +112,7 @@ export function StockPage({
   });
   const failed = hasFailed(outletList) ? outletList : levels;
   const { titleRef, retry } = useRetry([failed]);
+  const [layer, setLayer] = useState<Layer>();
 
   const { search, status, page = 1 } = filters;
   const total = levels.data?.meta.total ?? 0;
@@ -116,6 +134,14 @@ export function StockPage({
         onOutletChange={onOutletChange}
       />
       {renderContent()}
+      {layer && (
+        <StockThreshold
+          {...layer}
+          session={session}
+          onClose={() => setLayer(undefined)}
+          returnFocusTo={titleRef}
+        />
+      )}
     </Page>
   );
 
@@ -164,6 +190,7 @@ export function StockPage({
           ingredients={ingredients.data}
           canViewCosts={canViewCosts}
           isBusy={!rows || levels.isPlaceholderData}
+          toActions={can("stock.manage") ? toActions : undefined}
         >
           {isEmpty ? (
             <EmptyState
@@ -194,5 +221,20 @@ export function StockPage({
         )}
       </>
     );
+  }
+
+  function toActions(level: StockLevel): MenuAction[] {
+    // The API refuses every write on it.
+    const isUntracked =
+      ingredients.data?.byId.get(level.itemId)?.isStocked === false;
+    if (!outlet || isUntracked) return [];
+    return [
+      {
+        id: "threshold",
+        label: intl.formatMessage(messages.threshold),
+        unavailableReason: readOnlyReason(intl, session),
+        onAction: () => setLayer({ level, outlet }),
+      },
+    ];
   }
 }
