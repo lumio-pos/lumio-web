@@ -123,6 +123,23 @@ export function staff(changes: Partial<Staff> = {}): Staff {
   };
 }
 
+export function outlet(changes: Partial<Outlet> = {}): Outlet {
+  return {
+    id,
+    name: "Kopi Senja · Kemang",
+    address: null,
+    phone: null,
+    legalEntityId: null,
+    timeZone: "Asia/Jakarta",
+    businessDayCutoff: "00:00",
+    businessDayEffectiveFrom: null,
+    isActive: true,
+    createdAt,
+    updatedAt: createdAt,
+    ...changes,
+  };
+}
+
 export const noSales: SalesTotals = {
   salesCount: 0,
   itemsAmount: 0,
@@ -143,6 +160,30 @@ export function salesSummary(
     rows: [],
     grandTotals: noSales,
     dataAsOf: "2026-12-20T14:32:00+07:00",
+    ...changes,
+  };
+}
+
+export function openShift(changes: Partial<Shift> = {}): Shift {
+  return {
+    id,
+    outletId: id,
+    deviceId: id,
+    deviceName: "Kasir A",
+    status: "open",
+    businessDate: "2026-12-20",
+    openedAt: "2026-12-20T08:00:00+07:00",
+    openReceivedAt: "2026-12-20T08:00:01+07:00",
+    openedBy: { id, name: "Budi Santoso" },
+    openingFloat: 500_000,
+    expectedCash: 500_000,
+    closedAt: null,
+    closeReceivedAt: null,
+    closedBy: null,
+    closeSource: null,
+    countedCash: null,
+    cashDifference: null,
+    flags: [],
     ...changes,
   };
 }
