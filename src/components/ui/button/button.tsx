@@ -9,7 +9,8 @@ const messages = defineMessages({
 });
 
 export type ButtonProps = {
-  variant?: "primary" | "secondary" | "ghost";
+  /** Danger only for what cannot be undone. */
+  variant?: "primary" | "secondary" | "ghost" | "danger";
   size?: "medium" | "small";
   isFullWidth?: boolean;
   icon?: ReactNode;

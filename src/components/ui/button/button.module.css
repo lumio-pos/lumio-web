@@ -45,6 +45,16 @@
   --border-disabled: transparent;
 }
 
+.danger {
+  --background: var(--lumio-color-action-danger);
+  --background-hover: var(--lumio-color-action-danger-hover);
+  --background-pressed: var(--lumio-color-action-danger-pressed);
+  --background-disabled: var(--lumio-color-action-disabled);
+  --border: transparent;
+  --border-disabled: transparent;
+  color: var(--lumio-color-text-on-danger);
+}
+
 .medium {
   --padding-inline: var(--lumio-space-20);
   min-height: var(--lumio-control-48);
