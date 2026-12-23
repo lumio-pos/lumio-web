@@ -129,6 +129,17 @@ test("asks a phone for its number keys and the code of a message", () => {
   expect(getInput()).toHaveAttribute("autocomplete", "one-time-code");
 });
 
+test("keeps a secret out of the memory of the browser", () => {
+  render(
+    <CodeField label="PIN" value="" onChange={onChange} autoComplete="off" />,
+  );
+
+  expect(screen.getByRole("textbox", { name: "PIN" })).toHaveAttribute(
+    "autocomplete",
+    "off",
+  );
+});
+
 test("shows where the next digit goes only while it has the focus", async () => {
   const user = renderPage();
   expect(getLook()).toBe("______");

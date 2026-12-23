@@ -20,6 +20,8 @@ type CodeFieldProps = {
   /** Keeps the look and the focus, for the time the code is being sent. */
   isReadOnly?: boolean;
   autoFocus?: boolean;
+  /** Off for a secret that the browser must not remember. */
+  autoComplete?: "one-time-code" | "off";
   "aria-describedby"?: string;
   ref?: Ref<HTMLInputElement>;
 };
@@ -36,6 +38,7 @@ export function CodeField({
   isInvalid = false,
   isReadOnly = false,
   autoFocus,
+  autoComplete = "one-time-code",
   "aria-describedby": describedBy,
   ref,
 }: CodeFieldProps) {
@@ -190,7 +193,7 @@ export function CodeField({
         aria-describedby={describedBy}
         aria-invalid={isInvalid || undefined}
         inputMode="numeric"
-        autoComplete="one-time-code"
+        autoComplete={autoComplete}
         autoFocus={autoFocus}
         readOnly={isReadOnly}
         value={draft ?? value}
