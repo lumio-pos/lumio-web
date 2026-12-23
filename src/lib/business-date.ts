@@ -20,13 +20,33 @@ type BusinessDay = Pick<Outlet, "timeZone" | "businessDayCutoff">;
  * only the new values. The date can then be a day off in the hours between the
  * old start of a day and the new one.
  */
-export function businessDateAt(
+export function businessDateAt(now: Date, day: BusinessDay): string {
+  return toUtcDate(now.getTime() + aheadOfUtc(day));
+}
+
+/**
+ * The instant from which a new zone or cut-off counts, worked out as the API
+ * does after a save: not before the next start of a business date under the
+ * values in force, and only when the new values start one too.
+ */
+export function businessDayChangeAt(
   now: Date,
-  { timeZone, businessDayCutoff }: BusinessDay,
-): string {
+  inForce: BusinessDay,
+  changed: BusinessDay,
+): Date {
+  const nextStart = firstStartFrom(now.getTime() + 1, inForce);
+  return new Date(firstStartFrom(nextStart, changed));
+}
+
+function firstStartFrom(time: number, day: BusinessDay): number {
+  const ahead = aheadOfUtc(day);
+  return Math.ceil((time + ahead) / dayMs) * dayMs - ahead;
+}
+
+/** By how many milliseconds a business date starts before the same UTC date. */
+function aheadOfUtc({ timeZone, businessDayCutoff }: BusinessDay): number {
   const [hours, minutes] = businessDayCutoff.split(":").map(Number);
-  const minutesFromUtc = (utcOffsetHours[timeZone] - hours) * 60 - minutes;
-  return toUtcDate(now.getTime() + minutesFromUtc * minuteMs);
+  return ((utcOffsetHours[timeZone] - hours) * 60 - minutes) * minuteMs;
 }
 
 export function addDays(date: string, days: number): string {

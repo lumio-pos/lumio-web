@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { addDays, businessDateAt } from "./business-date.ts";
+import {
+  addDays,
+  businessDateAt,
+  businessDayChangeAt,
+} from "./business-date.ts";
 
 // The zone of the browser must not count.
 beforeEach(() => {
@@ -37,6 +41,72 @@ test("at one instant outlets can be on different dates", () => {
   );
 
   expect(dates).toEqual(["2026-12-20", "2026-12-20", "2026-12-21"]);
+});
+
+const day = (
+  timeZone: "Asia/Jakarta" | "Asia/Makassar" | "Asia/Jayapura",
+  businessDayCutoff: string,
+) => ({ timeZone, businessDayCutoff });
+const wib = (cutoff: string) => day("Asia/Jakarta", cutoff);
+const wita = (cutoff: string) => day("Asia/Makassar", cutoff);
+
+test.each([
+  {
+    name: "a later cut-off",
+    now: "2026-12-20T14:32+07:00",
+    inForce: wib("00:00"),
+    changed: wib("03:00"),
+    start: "2026-12-21T03:00+07:00",
+  },
+  {
+    // At 00:00 on the 21st the 20th still runs, until 03:00.
+    name: "an earlier cut-off",
+    now: "2026-12-20T14:32+07:00",
+    inForce: wib("03:00"),
+    changed: wib("00:00"),
+    start: "2026-12-22T00:00+07:00",
+  },
+  {
+    name: "a change before the day has started",
+    now: "2026-12-20T01:00+07:00",
+    inForce: wib("02:00"),
+    changed: wib("04:00"),
+    start: "2026-12-20T04:00+07:00",
+  },
+  {
+    name: "a change at the very start of a day",
+    now: "2026-12-20T02:00+07:00",
+    inForce: wib("02:00"),
+    changed: wib("04:00"),
+    start: "2026-12-21T04:00+07:00",
+  },
+  {
+    // In Makassar midnight is over when it comes to Jakarta.
+    name: "a zone further east",
+    now: "2026-12-20T14:32+07:00",
+    inForce: wib("00:00"),
+    changed: wita("00:00"),
+    start: "2026-12-22T00:00+08:00",
+  },
+  {
+    name: "a zone further west",
+    now: "2026-12-20T15:32+08:00",
+    inForce: wita("00:00"),
+    changed: wib("00:00"),
+    start: "2026-12-21T00:00+07:00",
+  },
+  {
+    // 02:00 in Makassar is 01:00 in Jakarta.
+    name: "zone and cut-off that start the day at the same instant",
+    now: "2026-12-20T14:32+07:00",
+    inForce: wib("01:00"),
+    changed: wita("02:00"),
+    start: "2026-12-21T02:00+08:00",
+  },
+])("$name counts from $start", ({ now, inForce, changed, start }) => {
+  expect(businessDayChangeAt(new Date(now), inForce, changed)).toEqual(
+    new Date(start),
+  );
 });
 
 test.each([
