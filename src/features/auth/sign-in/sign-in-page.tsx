@@ -12,14 +12,15 @@ import { StatusBanner } from "../../../components/ui/status-banner/status-banner
 import { TextField } from "../../../components/ui/text-field/text-field.tsx";
 import { createSession } from "../../../lib/api/generated/endpoints.ts";
 import { ApiError } from "../../../lib/api/request.ts";
+import formStyles from "../components/auth-form.module.css";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
 import { FailureBanner } from "../components/failure-banner.tsx";
+import { fieldProps } from "../field-props.ts";
 import { focusFirstInvalidField } from "../focus-field.ts";
 import { startSession, useLeaveWhenSignedIn } from "../session.ts";
 import { useSignInNotice } from "../sign-in-notice.ts";
 import { emailField, passwordField } from "../validation.ts";
-import styles from "./sign-in-page.module.css";
 
 const messages = defineMessages({
   documentTitle: {
@@ -183,7 +184,7 @@ export function SignInPage() {
       </AuthHeading>
       <form
         ref={formRef}
-        className={styles.form}
+        className={formStyles.form}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -193,7 +194,7 @@ export function SignInPage() {
           void form.handleSubmit();
         }}
       >
-        <div className={styles.fields}>
+        <div className={formStyles.fields}>
           <form.Field name="email">
             {(field) => (
               <TextField
@@ -203,10 +204,7 @@ export function SignInPage() {
                 placeholder={intl.formatMessage(messages.emailPlaceholder)}
                 autoFocus={notice !== undefined && !isEmailKnown}
                 aria-describedby={isEmailKnown ? undefined : describedByNotice}
-                name={field.name}
-                value={field.state.value}
-                onChange={field.handleChange}
-                error={field.state.meta.errors[0]?.message}
+                {...fieldProps(field)}
                 isReadOnly={isSending}
               />
             )}
@@ -221,10 +219,7 @@ export function SignInPage() {
                 placeholder={intl.formatMessage(messages.passwordPlaceholder)}
                 autoFocus={isEmailKnown}
                 aria-describedby={isEmailKnown ? describedByNotice : undefined}
-                name={field.name}
-                value={field.state.value}
-                onChange={field.handleChange}
-                error={field.state.meta.errors[0]?.message}
+                {...fieldProps(field)}
                 isReadOnly={isSending}
               />
             )}
@@ -234,8 +229,8 @@ export function SignInPage() {
           <FormattedMessage {...messages.submit} />
         </Button>
       </form>
-      <div className={styles.signUp}>
-        <span className={`lumio-text-body-m ${styles.signUpQuestion}`}>
+      <div className={formStyles.row}>
+        <span className={`lumio-text-body-m ${formStyles.question}`}>
           <FormattedMessage {...signUpMessages.question} />
         </span>
         <ButtonLink
