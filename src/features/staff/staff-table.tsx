@@ -5,6 +5,7 @@ import {
   Table,
   TableCell,
   TableHeaderCell,
+  TableLinkCell,
   TableMessage,
   TableRow,
   TableSkeleton,
@@ -13,6 +14,7 @@ import type {
   Session,
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { opensRecord } from "../../lib/record-in-address.ts";
 import { AccessBadge, PinBadge } from "./staff-badges.tsx";
 import { describeOutlets, outletNames, roleName } from "./staff-names.ts";
 import type { StaffNames } from "./staff-queries.ts";
@@ -102,8 +104,10 @@ function PersonRow({ person, names, session }: PersonRowProps) {
   const outlets = outletNames(intl, person, names.outlets);
   return (
     <TableRow>
-      <TableCell
-        isRowHeader
+      <TableLinkCell
+        to="/staff"
+        search={(last) => ({ ...last, staffId: person.id })}
+        {...opensRecord}
         avatar={<Avatar name={person.name} size={32} />}
         secondary={
           person.id === session.staffId && (
@@ -112,7 +116,7 @@ function PersonRow({ person, names, session }: PersonRowProps) {
         }
       >
         {person.name}
-      </TableCell>
+      </TableLinkCell>
       <TableCell>{roleName(person, names.roles, session) ?? "–"}</TableCell>
       <TableCell>
         {/* The text is cut when the column is too narrow, or only counts. */}

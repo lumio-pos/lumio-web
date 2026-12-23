@@ -13,7 +13,6 @@ import { Page } from "../../components/layout/page.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { OutletSelect } from "../../components/outlet-select.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
-import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import { Pagination } from "../../components/ui/pagination/pagination.tsx";
@@ -22,6 +21,8 @@ import { useWorksInAllOutlets } from "../../lib/access.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import emptyStaff from "./assets/empty-staff.svg";
+import { PartlyFailed } from "./partly-failed.tsx";
+import { StaffDetails } from "./staff-details.tsx";
 import styles from "./staff-page.module.css";
 import {
   type StaffFilters,
@@ -52,11 +53,6 @@ const messages = defineMessages({
     id: "staff.page.failed",
     defaultMessage: "Daftar staf belum bisa dibuka",
   },
-  partlyFailed: {
-    id: "staff.page.partlyFailed",
-    defaultMessage: "Sebagian belum bisa dimuat.",
-  },
-  retry: { id: "staff.page.retry", defaultMessage: "Coba lagi" },
   noInactiveTitle: {
     id: "staff.page.noInactiveTitle",
     defaultMessage: "Belum ada staf nonaktif",
@@ -88,6 +84,9 @@ type StaffPageProps = {
   /** From 1 on. */
   page: number;
   onPageChange: (page: number) => void;
+  /** The person whose details are open. */
+  staffId: string | undefined;
+  onDetailsClose: () => void;
 };
 
 export function StaffPage({
@@ -96,6 +95,8 @@ export function StaffPage({
   onFilterChange,
   page,
   onPageChange,
+  staffId,
+  onDetailsClose,
 }: StaffPageProps) {
   const intl = useIntl();
   const titleId = useId();
@@ -179,6 +180,16 @@ export function StaffPage({
         </div>
       </Toolbar>
       {renderList()}
+      {staffId !== undefined && (
+        <StaffDetails
+          key={staffId}
+          staffId={staffId}
+          row={people.find(({ id }) => id === staffId)}
+          session={session}
+          onClose={onDetailsClose}
+          returnFocusTo={titleRef}
+        />
+      )}
     </Page>
   );
 
@@ -199,19 +210,7 @@ export function StaffPage({
     return (
       <>
         {failed.length > 0 && (
-          <div role="status" className={styles.partlyFailed}>
-            <span className="lumio-text-body-m">
-              <FormattedMessage {...messages.partlyFailed} />
-            </span>
-            <Button
-              variant="ghost"
-              size="small"
-              isPending={isRetrying}
-              onPress={onRetry}
-            >
-              <FormattedMessage {...messages.retry} />
-            </Button>
-          </div>
+          <PartlyFailed isRetrying={isRetrying} onRetry={onRetry} />
         )}
         <StaffTable
           aria-labelledby={titleId}

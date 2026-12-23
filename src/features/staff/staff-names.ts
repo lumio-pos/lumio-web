@@ -5,6 +5,7 @@ import type {
   Session,
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { shortName, useBusinessName } from "../../lib/display-name.ts";
 
 const messages = defineMessages({
   allOutlets: { id: "staff.outlets.all", defaultMessage: "Semua outlet" },
@@ -50,4 +51,13 @@ export function describeOutlets(
   if (hasAllOutlets) return intl.formatMessage(messages.allOutlets);
   if (names && names.length <= 2) return names.join(", ");
   return intl.formatMessage(countMessage, { count: outletIds.length });
+}
+
+/**
+ * What to call a person in a sentence. Sign-up names the profile of the owner
+ * after the business, and the first word of that is no name.
+ */
+export function useShortName(): (name: string) => string {
+  const businessName = useBusinessName();
+  return (name) => (name === businessName ? name : shortName(name));
 }
