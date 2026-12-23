@@ -7,6 +7,10 @@ node_modules/
 dist/
 coverage/
 
+# Browser test results
+test-results/
+playwright-report/
+
 # Local environment files, never commit secrets
 .env
 .env.*

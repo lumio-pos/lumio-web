@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "gen:api": "orval && bun fmt src/lib/api/generated"
+    "gen:api": "orval && bun fmt src/lib/api/generated",
+    "test:e2e": "bun run build && playwright test -c e2e"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "5.3.1",
