@@ -6,24 +6,23 @@ import {
   FormattedMessage,
   useIntl,
 } from "react-intl";
+import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import {
   Table,
   TableCell,
   TableHeaderCell,
 } from "../../components/ui/table/table.tsx";
-import type {
-  Outlet,
-  Session,
-} from "../../lib/api/generated/model/index.valibot.ts";
+import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../lib/format.ts";
+import { zoneLabels } from "../../lib/outlets.ts";
+import { hasFailed, isLoading } from "../../lib/query-state.ts";
 import { useDevices } from "./devices.ts";
-import { hasFailed, isLoading, useUndatedQuery } from "./failure.ts";
 import { LastSync } from "./last-sync.tsx";
 import { openShiftsQuery } from "./open-shifts.ts";
 import styles from "./outlet-table.module.css";
 import type { HomeOutlet } from "./outlets.ts";
 import { type SalesProps, sumSales } from "./sales-summary.ts";
-import { SkeletonBar } from "./skeleton-bar.tsx";
+import { useUndatedQuery } from "./use-undated-query.ts";
 
 const messages = defineMessages({
   title: { id: "home.outlets.title", defaultMessage: "Per outlet hari ini" },
@@ -43,12 +42,6 @@ const openShiftsMessage = defineMessage<{ zone: string; count: number }>({
   defaultMessage:
     "{zone} · {count, plural, =0 {Tidak ada shift buka} other {# shift buka}}",
 });
-
-const zoneLabels: Record<Outlet["timeZone"], string> = {
-  "Asia/Jakarta": "WIB",
-  "Asia/Makassar": "WITA",
-  "Asia/Jayapura": "WIT",
-};
 
 type OutletTableProps = SalesProps & { serverLead: number; session: Session };
 

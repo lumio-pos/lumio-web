@@ -5,13 +5,13 @@ import {
   FormattedMessage,
   useIntl,
 } from "react-intl";
+import { LoadFailed } from "../../components/layout/load-failed.tsx";
+import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import { formatRupiah } from "../../lib/format.ts";
-import { hasFailed, isLoading, useRetry } from "./failure.ts";
-import { LoadFailed } from "./load-failed.tsx";
+import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import styles from "./sales-chart-card.module.css";
 import { SalesChart, SalesChartSkeleton } from "./sales-chart.tsx";
 import { type SalesProps, sumLastSevenDays } from "./sales-summary.ts";
-import { SkeletonBar } from "./skeleton-bar.tsx";
 
 const messages = defineMessages({
   title: {

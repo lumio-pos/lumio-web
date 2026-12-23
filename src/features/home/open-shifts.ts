@@ -7,7 +7,7 @@ import type {
   Session,
   ShiftListBody,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { outletScope } from "./outlets.ts";
+import { outletScope } from "../../lib/outlets.ts";
 
 const params = { status: "open", limit: 200 } as const;
 

@@ -12,24 +12,20 @@ import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { StateCard } from "../../components/layout/state-card.tsx";
+import { OutletSelect } from "../../components/outlet-select.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
 import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { useDisplayName } from "../../lib/display-name.ts";
 import { formatDateRange, formatTime } from "../../lib/format.ts";
+import { outletsQuery } from "../../lib/outlets.ts";
+import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { AttentionCard } from "./attention-card.tsx";
-import { hasFailed, isLoading, useRetry } from "./failure.ts";
 import styles from "./home-page.module.css";
 import { KpiTiles } from "./kpi-tiles.tsx";
-import { OutletSelect } from "./outlet-select.tsx";
 import { OutletTable } from "./outlet-table.tsx";
-import {
-  type HomeOutlet,
-  outletsInView,
-  outletsQuery,
-  todayRange,
-} from "./outlets.ts";
+import { type HomeOutlet, outletsInView, todayRange } from "./outlets.ts";
 import { SalesChartCard } from "./sales-chart-card.tsx";
 import { salesSummaryQuery } from "./sales-summary.ts";
 import { TopProductsCard } from "./top-products-card.tsx";

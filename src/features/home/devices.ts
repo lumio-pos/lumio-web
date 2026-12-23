@@ -8,8 +8,8 @@ import type {
   Device,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { useUndatedQuery } from "./failure.ts";
-import { outletScope } from "./outlets.ts";
+import { outletScope } from "../../lib/outlets.ts";
+import { useUndatedQuery } from "./use-undated-query.ts";
 
 /** The tills of every outlet, the revoked ones included. */
 function devicesQuery(session: Session) {

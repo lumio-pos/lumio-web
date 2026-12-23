@@ -9,7 +9,8 @@ import type {
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { addDays, businessDateAt } from "../../lib/business-date.ts";
-import { type HomeOutlet, outletScope, todayRange } from "./outlets.ts";
+import { outletScope } from "../../lib/outlets.ts";
+import { type HomeOutlet, todayRange } from "./outlets.ts";
 
 /**
  * The sales of every outlet on the days that the page can show. Give it the

@@ -1,5 +1,7 @@
 import { type ReactNode, useId } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import { LoadFailed } from "../../components/layout/load-failed.tsx";
+import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import {
   Table,
   TableCell,
@@ -7,16 +9,15 @@ import {
 } from "../../components/ui/table/table.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../lib/format.ts";
-import { hasFailed, isLoading, useRetry, useUndatedQuery } from "./failure.ts";
-import { LoadFailed } from "./load-failed.tsx";
+import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import type { HomeOutlet } from "./outlets.ts";
-import { SkeletonBar } from "./skeleton-bar.tsx";
 import styles from "./top-products-card.module.css";
 import {
   itemSalesQuery,
   type TopProduct,
   topProducts,
 } from "./top-products.ts";
+import { useUndatedQuery } from "./use-undated-query.ts";
 
 const messages = defineMessages({
   title: { id: "home.topProducts.title", defaultMessage: "Terlaris hari ini" },
