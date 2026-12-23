@@ -7,7 +7,7 @@ import {
 import { ApiError } from "../lib/api/request.ts";
 import { StatusBanner } from "./ui/status-banner/status-banner.tsx";
 
-type RateLimitMessage = TypedMessageDescriptor<{ minutes: number }>;
+export type RateLimitMessage = TypedMessageDescriptor<{ minutes: number }>;
 
 const messages = defineMessages({
   noAnswer: {

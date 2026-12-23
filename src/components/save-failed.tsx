@@ -7,7 +7,7 @@ import {
 import { readOnlyReason } from "../lib/access.ts";
 import type { Session } from "../lib/api/generated/model/index.valibot.ts";
 import { ApiError, type ErrorCode } from "../lib/api/request.ts";
-import { FailureBanner } from "./failure-banner.tsx";
+import { FailureBanner, type RateLimitMessage } from "./failure-banner.tsx";
 import { StatusBanner } from "./ui/status-banner/status-banner.tsx";
 
 const texts = defineMessages({
@@ -66,6 +66,7 @@ type SaveFailedProps = {
   title: string;
   /** What only this form knows about a code. */
   messages?: Partial<Record<ErrorCode, string>>;
+  rateLimitMessage?: RateLimitMessage;
 };
 
 /** Why a write failed. First in its form or question. */
@@ -74,6 +75,7 @@ export function SaveFailed({
   session,
   title,
   messages = {},
+  rateLimitMessage,
 }: SaveFailedProps) {
   const intl = useIntl();
   const codes =
@@ -82,7 +84,9 @@ export function SaveFailed({
     .map((code) => messages[code] ?? sharedText(intl, session, code))
     .find((found) => found !== undefined);
 
-  if (text === undefined) return <FailureBanner error={error} />;
+  if (text === undefined) {
+    return <FailureBanner error={error} rateLimitMessage={rateLimitMessage} />;
+  }
   return (
     <StatusBanner
       tone="error"

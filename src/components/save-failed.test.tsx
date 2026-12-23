@@ -1,13 +1,18 @@
 import { screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
+import { defineMessage } from "react-intl";
 import { expect, test } from "vitest";
 import { ApiError, type ErrorCode } from "../lib/api/request.ts";
 import { renderPart } from "../testing/render-part.tsx";
 import { session } from "../testing/session.ts";
 import { SaveFailed } from "./save-failed.tsx";
 
-const refusal = (status: number, code: ErrorCode) =>
-  new ApiError(status, [{ code, field: "_root", message: "Not for people." }]);
+const refusal = (status: number, code: ErrorCode, retryAfterSeconds?: number) =>
+  new ApiError(
+    status,
+    [{ code, field: "_root", message: "Not for people." }],
+    retryAfterSeconds,
+  );
 
 function renderBanner(props: Partial<ComponentProps<typeof SaveFailed>>) {
   renderPart(
@@ -93,6 +98,22 @@ test.each<[string, Error, string]>([
   ],
 ])("%s is told as everywhere", (_failure, error, text) => {
   expect(renderBanner({ error })?.textContent).toBe(text);
+});
+
+test("a form can say in its own words how long to wait", () => {
+  const rateLimitMessage = defineMessage<{ minutes: number }>({
+    id: "test.tooMany",
+    defaultMessage: "Terlalu banyak percobaan. Tunggu {minutes} menit.",
+  });
+
+  const banner = renderBanner({
+    error: refusal(429, "E-100007", 700),
+    rateLimitMessage,
+  });
+
+  expect(banner?.textContent).toBe(
+    "Terlalu banyak percobaan. Tunggu 12 menit.",
+  );
 });
 
 test("says nothing before a failure", () => {
