@@ -9,10 +9,10 @@ import {
   ListBox,
   ListBoxItem,
   Popover,
-  VisuallyHidden,
 } from "react-aria-components";
 import { defineMessages, useIntl } from "react-intl";
 import type { CompactProps, FieldProps } from "../../form/field-props.ts";
+import { speak } from "../../speak.ts";
 import menuStyles from "../menu/menu.module.css";
 import { FieldHelp } from "../text-field/field-help.tsx";
 import fieldStyles from "../text-field/text-field.module.css";
@@ -110,7 +110,6 @@ export function ComboBox({
         setTyped(text);
         if (text === "") onChange(null);
       }}
-      onBlur={() => setTyped(undefined)}
       // The text also changes when a search ends, and the menu must stay closed
       // then.
       menuTrigger={typed === undefined ? "manual" : "input"}
@@ -153,22 +152,20 @@ export function ComboBox({
       >
         <ListBox<ComboBoxOption>
           className={menuStyles.list}
-          renderEmptyState={() => (
-            <div className={`lumio-text-body-m ${styles.message}`}>
-              {message}
-            </div>
-          )}
+          renderEmptyState={() => <Message text={message} />}
         >
           {(option) => <Option {...option} />}
         </ListBox>
-        {/* The focus stays in the field, so nobody hears what the list says. */}
-        <VisuallyHidden role="status">
-          {options.length === 0 && message}
-        </VisuallyHidden>
       </Popover>
       <FieldHelp helperId={helperId} helper={helper} error={error} />
     </AriaComboBox>
   );
+}
+
+/** The focus stays in the field, so nobody hears what the menu says. */
+function Message({ text }: { text: string }) {
+  useEffect(() => speak(text), [text]);
+  return <div className={`lumio-text-body-m ${styles.message}`}>{text}</div>;
 }
 
 function Option({ id, name, secondary }: ComboBoxOption) {

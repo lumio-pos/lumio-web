@@ -133,17 +133,20 @@ test("the menu stays closed after Escape when the server left the chosen option 
 
 test("the menu says that nothing fits or that the options did not come", async () => {
   const { user, rerender } = renderPart(<Item />);
+  // A screen reader hears only a region that was there before its text.
+  const spoken = screen.getByRole("status");
+  const expectMessage = (message: string) => {
+    expect(screen.getByRole("listbox")).toHaveTextContent(message);
+    expect(
+      within(spoken).getByRole("img", { name: message }),
+    ).toBeInTheDocument();
+  };
 
   await user.type(field(), "teh");
-  expect(screen.getByRole("listbox")).toHaveTextContent("Item tidak ditemukan");
+  expectMessage("Item tidak ditemukan");
 
   rerender(<Item options={[]} failure="Item belum bisa dimuat." />);
-  expect(screen.getByRole("listbox")).toHaveTextContent(
-    "Item belum bisa dimuat.",
-  );
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "Item belum bisa dimuat.",
-  );
+  expectMessage("Item belum bisa dimuat.");
 });
 
 test("reads the helper text, then the error in its place", () => {
@@ -171,4 +174,13 @@ test("a locked field keeps the focus and does not open", async () => {
 
   expect(field()).toHaveValue("Susu UHT");
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+});
+
+test("a form finds the field, and a locked one says that it is disabled", () => {
+  renderPart(<Item name="itemId" isReadOnly />);
+
+  expect(field().closest("[data-field=itemId]")).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
 });
