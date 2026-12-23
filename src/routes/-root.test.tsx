@@ -1,18 +1,14 @@
 import { screen, waitFor } from "@testing-library/react";
 import { delay, http } from "msw";
-import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 import { apiServer, fail, ok } from "../testing/api-server.ts";
 import { renderApp } from "../testing/render-app.tsx";
 import { session } from "../testing/session.ts";
 
-beforeEach(() => {
-  apiServer.use(http.get("/api/auth/get-session", () => ok(session())));
-});
-
-test("a page that fails shows what to do", async () => {
+test("a page outside the shell that fails shows what to do", async () => {
   vi.mocked(console.error).mockImplementation(() => {});
-  const { router } = renderApp("/");
-  const route = router.routesById["/_signed-in/"];
+  const { router } = renderApp("/reset-password");
+  const route = router.routesById["/reset-password"];
   const { component } = route.options;
   onTestFinished(() => {
     route.update({ component });

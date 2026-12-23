@@ -1,6 +1,12 @@
-import { createFileRoute, Outlet, useMatches } from "@tanstack/react-router";
+import {
+  CatchBoundary,
+  createFileRoute,
+  Outlet,
+  useMatches,
+} from "@tanstack/react-router";
 import { AppShell } from "../components/layout/app-shell.tsx";
 import { NoAccessPage } from "../components/layout/no-access-page.tsx";
+import { PageCrashed } from "../components/layout/page-crashed.tsx";
 import { Sidebar } from "../components/layout/sidebar.tsx";
 import { PagePending } from "../components/page-pending.tsx";
 import { FailureBanner } from "../features/auth/components/failure-banner.tsx";
@@ -37,13 +43,11 @@ function Shell({ session }: { session: Session }) {
   const businessName = useBusinessName();
   const { displayName, isLoading } = useDisplayName(session);
   // Not the location, which changes before the page does.
-  const pathname = useMatches({
-    select: (matches) => matches.at(-1)?.pathname,
-  });
+  const match = useMatches({ select: (matches) => matches.at(-1) });
   const items = navigation.filter(({ permissions }) =>
     permissions.every((permission) => session.permissions.includes(permission)),
   );
-  const page = navigation.find(({ to }) => to === pathname);
+  const page = navigation.find(({ to }) => to === match?.pathname);
   return (
     <AppShell
       sidebar={
@@ -62,7 +66,14 @@ function Shell({ session }: { session: Session }) {
       {page && !items.includes(page) ? (
         <NoAccessPage name={page.name} />
       ) : (
-        <Outlet />
+        <CatchBoundary
+          // New at each navigation, also at one to the same page, which loads
+          // code that is missing once more.
+          getResetKey={() => match}
+          errorComponent={PageCrashed}
+        >
+          <Outlet />
+        </CatchBoundary>
       )}
     </AppShell>
   );

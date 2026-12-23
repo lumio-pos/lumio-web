@@ -1,5 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { lazyRouteComponent } from "@tanstack/react-router";
+import {
+  lazyRouteComponent,
+  type RouteComponent,
+} from "@tanstack/react-router";
 import {
   act,
   fireEvent,
@@ -8,11 +11,10 @@ import {
   within,
 } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
-import type { ReactNode } from "react";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { getSession } from "../lib/api/generated/endpoints.ts";
 import type { Session } from "../lib/api/generated/model/index.valibot.ts";
-import { forgetCsrfToken } from "../lib/api/request.ts";
+import { ApiError, forgetCsrfToken } from "../lib/api/request.ts";
 import type { createAppRouter } from "../router.tsx";
 import { apiServer, fail, ok } from "../testing/api-server.ts";
 import { hold } from "../testing/hold.ts";
@@ -251,7 +253,7 @@ test.each([
 /** Puts a page in place of Beranda that asks the API for something. */
 function replaceHome(
   router: ReturnType<typeof createAppRouter>,
-  component: () => ReactNode,
+  component: RouteComponent,
 ) {
   const home = router.routesById["/_signed-in/"];
   const { component: original } = home.options;
@@ -317,6 +319,65 @@ test("a role that changes while its page is open closes and opens the page", asy
   expect(
     screen.queryByText("Kamu tidak punya akses ke Beranda"),
   ).not.toBeInTheDocument();
+});
+
+test.each([
+  { name: "an error of its own", error: new Error("broken page") },
+  {
+    name: "a failed request",
+    error: new ApiError(503),
+  },
+])(
+  "a page that breaks with $name keeps the shell, and the next page opens",
+  async ({ error }) => {
+    vi.mocked(console.error).mockImplementation(() => {});
+    apiServer.use(http.get(SESSION, () => ok(session())));
+    const { user, router } = renderApp("/tidak-ada");
+    replaceHome(router, () => {
+      throw error;
+    });
+    await user.click(await screen.findByRole("link", { name: "Ke Beranda" }));
+
+    const heading = { name: "Ada yang tidak beres" };
+    expect(await screen.findByRole("heading", heading)).toHaveFocus();
+    expect(
+      screen.getByRole("button", { name: "Muat ulang halaman" }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe("Lumio");
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(
+      within(await findShell()).getByRole("link", { name: "Beranda" }),
+    ).toBeInTheDocument();
+
+    router.history.back();
+    expect(
+      await screen.findByRole("heading", { name: "Halaman tidak ditemukan" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", heading)).not.toBeInTheDocument();
+    expect(console.error).toHaveBeenCalled();
+    vi.mocked(console.error).mockClear();
+  },
+);
+
+test("a page whose code did not load opens at a second press on its link", async () => {
+  vi.mocked(console.error).mockImplementation(() => {});
+  apiServer.use(http.get(SESSION, () => ok(session())));
+  const { user, router } = renderApp("/tidak-ada");
+  const load = vi
+    .fn(() => Promise.resolve({ default: () => <h1>Home page</h1> }))
+    .mockRejectedValueOnce(new Error("no connection"));
+  replaceHome(router, lazyRouteComponent(load));
+  await user.click(await screen.findByRole("link", { name: "Ke Beranda" }));
+  await screen.findByRole("heading", { name: "Ada yang tidak beres" });
+
+  await user.click(screen.getByRole("link", { name: "Beranda" }));
+
+  expect(
+    await screen.findByRole("heading", { name: "Home page" }),
+  ).toBeInTheDocument();
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(console.error).toHaveBeenCalled();
+  vi.mocked(console.error).mockClear();
 });
 
 test("after a page load the first Tab reaches the skip link, which leads to the page", async () => {
