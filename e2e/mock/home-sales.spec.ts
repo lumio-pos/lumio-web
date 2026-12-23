@@ -420,3 +420,24 @@ test("holds the place of the figures while they load", async ({
   await expect(page.getByText("Memuat")).toHaveCount(0);
   expect(await table.boundingBox()).toEqual(place);
 });
+
+test("on a phone the chart is as high while it loads", async ({
+  page,
+  api,
+}) => {
+  const sales = held(ok(summary));
+  api.answer("getSalesSummaryReport", sales);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const chart = page.getByRole("region", {
+    name: "Penjualan bersih 7 hari terakhir",
+  });
+  await expect(chart).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const loading = await chart.boundingBox();
+
+  sales.release();
+  await expect(chart.getByText("Total Rp 27.585.000")).toBeVisible();
+  const loaded = await chart.boundingBox();
+  expect(loaded!.height).toBe(loading!.height);
+});

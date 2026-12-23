@@ -11,6 +11,7 @@ import { LoadFailed } from "./load-failed.tsx";
 import styles from "./sales-chart-card.module.css";
 import { SalesChart, SalesChartSkeleton } from "./sales-chart.tsx";
 import { type SalesProps, sumLastSevenDays } from "./sales-summary.ts";
+import { SkeletonBar } from "./skeleton-bar.tsx";
 
 const messages = defineMessages({
   title: {
@@ -65,12 +66,16 @@ export function SalesChartCard({ sales, outlets }: SalesProps) {
         >
           <FormattedMessage {...messages.title} />
         </h2>
-        {week && (
+        {!hasFailed(sales) && (
           <p className={`lumio-text-body-m ${styles.secondary}`}>
-            <FormattedMessage
-              {...totalMessage}
-              values={{ amount: formatRupiah(intl, week.totalAmount) }}
-            />
+            {week ? (
+              <FormattedMessage
+                {...totalMessage}
+                values={{ amount: formatRupiah(intl, week.totalAmount) }}
+              />
+            ) : (
+              <SkeletonBar width={136} />
+            )}
           </p>
         )}
       </div>

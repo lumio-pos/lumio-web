@@ -133,10 +133,14 @@
 }
 
 /* A bar has less room than the texts around it. Today's value stands in the
-   first tile too, and the days take two lines. */
+   first tile too, and the days take two lines, also before they are there. */
 @container (max-width: 448px) {
   .value {
     display: none;
+  }
+
+  .days {
+    min-height: var(--lumio-space-32);
   }
 
   .days > span {
