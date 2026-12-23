@@ -92,7 +92,7 @@ function describeFailure(error: Error) {
   if (error.hasCode("E-110009")) {
     return { tone: "warning", message: messages.busy } as const;
   }
-  if (error.status >= 500 || error.errors.length === 0) {
+  if (error.isWithoutClearAnswer) {
     return { tone: "warning", message: messages.outage } as const;
   }
   return { tone: "error", message: messages.brokenPage } as const;

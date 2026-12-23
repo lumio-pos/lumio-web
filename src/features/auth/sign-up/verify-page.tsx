@@ -162,7 +162,8 @@ function VerifyForm({ details }: { details: SignUpDetails }) {
       showRefusal();
       return;
     }
-    if (!isRepeat && !isWithoutClearAnswer(error)) {
+    const isClear = !(error instanceof ApiError && error.isWithoutClearAnswer);
+    if (!isRepeat && isClear) {
       spentCodesRef.current.delete(code);
     }
     if (hasLeft()) return;
@@ -314,13 +315,5 @@ function VerifyForm({ details }: { details: SignUpDetails }) {
         </ButtonLink>
       </div>
     </AuthLayout>
-  );
-}
-
-// The server may have made the account all the same.
-function isWithoutClearAnswer(error: Error) {
-  return (
-    error instanceof ApiError &&
-    (error.status === null || error.status >= 500 || error.errors.length === 0)
   );
 }

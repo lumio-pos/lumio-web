@@ -26,6 +26,13 @@ export class ApiError extends Error {
     this.retryAfterSeconds = retryAfterSeconds;
   }
 
+  /** The server may have done what the request asked all the same. */
+  get isWithoutClearAnswer(): boolean {
+    return (
+      this.status === null || this.status >= 500 || this.errors.length === 0
+    );
+  }
+
   hasCode(code: ErrorCode): boolean {
     return this.errors.some((error) => error.code === code);
   }
