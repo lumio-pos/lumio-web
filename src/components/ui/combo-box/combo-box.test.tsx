@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { type ComponentProps, useState } from "react";
 import { expect, test, vi } from "vitest";
+import { openLayer, pressOutside } from "../../../testing/open-layer.tsx";
 import { renderPart } from "../../../testing/render-part.tsx";
+import { Drawer } from "../drawer/drawer.tsx";
 import { ComboBox, type ComboBoxOption } from "./combo-box.tsx";
 
 const milk = { id: "milk", name: "Susu UHT", secondary: "ml" };
@@ -183,4 +185,21 @@ test("a form finds the field, and a locked one says that it is disabled", () => 
     "aria-disabled",
     "true",
   );
+});
+
+test("a press beside the drawer closes the menu, and the next one the drawer", async () => {
+  const { user } = await openLayer((page) => (
+    <Drawer {...page} title="Barang masuk">
+      <Item />
+    </Drawer>
+  ));
+  await user.type(field(), "su");
+  expect(screen.getByRole("listbox")).toBeInTheDocument();
+
+  await pressOutside(user);
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+  await pressOutside(user);
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
