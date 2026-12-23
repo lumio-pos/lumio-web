@@ -1,14 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
-import {
-  createRootRouteWithContext,
-  HeadContent,
-  Link,
-  Outlet,
-} from "@tanstack/react-router";
-import { defineMessages, FormattedMessage } from "react-intl";
+import { createRootRouteWithContext, Link } from "@tanstack/react-router";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import { DocumentTitle } from "../components/document-title.tsx";
 import styles from "./__root.module.css";
 
 const messages = defineMessages({
+  documentTitle: { id: "app.documentTitle", defaultMessage: "Lumio" },
   notFoundTitle: {
     id: "app.notFound.title",
     defaultMessage: "Halaman tidak ditemukan",
@@ -34,26 +31,18 @@ const messages = defineMessages({
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
-    // index.html has no title, because the browser would use it over this one.
-    head: () => ({ meta: [{ title: "Lumio" }] }),
-    component: RootLayout,
     notFoundComponent: NotFoundPage,
     errorComponent: ErrorPage,
   },
 );
 
-function RootLayout() {
-  return (
-    <>
-      <HeadContent />
-      <Outlet />
-    </>
-  );
-}
-
 function NotFoundPage() {
+  const intl = useIntl();
   return (
     <main className={styles.page}>
+      <DocumentTitle>
+        {intl.formatMessage(messages.documentTitle)}
+      </DocumentTitle>
       <h1 className="lumio-text-headline">
         <FormattedMessage {...messages.notFoundTitle} />
       </h1>
@@ -64,11 +53,13 @@ function NotFoundPage() {
   );
 }
 
-// The error page replaces RootLayout, so it renders the document title itself.
 function ErrorPage() {
+  const intl = useIntl();
   return (
     <main className={styles.page}>
-      <HeadContent />
+      <DocumentTitle>
+        {intl.formatMessage(messages.documentTitle)}
+      </DocumentTitle>
       <h1 className="lumio-text-headline">
         <FormattedMessage {...messages.errorTitle} />
       </h1>

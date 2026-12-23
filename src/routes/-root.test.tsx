@@ -17,6 +17,7 @@ test("an unknown URL says so and leads back to the main page", async () => {
   expect(
     await screen.findByRole("heading", { name: "Halaman tidak ditemukan" }),
   ).toBeInTheDocument();
+  expect(document.title).toBe("Lumio");
   await user.click(screen.getByRole("link", { name: "Ke halaman utama" }));
 
   expect(
