@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { ApiError } from "./api/request.ts";
 
 const maxRetries = 2;
 
@@ -17,8 +18,8 @@ export function createQueryClient() {
 // delays the message to the user.
 function isClientError(error: Error) {
   return (
-    "status" in error &&
-    typeof error.status === "number" &&
+    error instanceof ApiError &&
+    error.status !== null &&
     error.status >= 400 &&
     error.status < 500
   );

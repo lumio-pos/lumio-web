@@ -1,20 +1,13 @@
 import { MutationObserver } from "@tanstack/react-query";
 import { expect, test, vi } from "vitest";
+import { ApiError } from "./api/request.ts";
 import { createQueryClient } from "./query-client.ts";
 
-function httpError(status: number) {
-  return Object.assign(new Error(`HTTP ${status}`), { status });
-}
-
 test.each([
-  { name: "a 401", error: httpError(401), calls: 1 },
-  { name: "a 429", error: httpError(429), calls: 1 },
-  { name: "a 503", error: httpError(503), calls: 3 },
-  {
-    name: "a network error",
-    error: new TypeError("Failed to fetch"),
-    calls: 3,
-  },
+  { name: "a 401", error: new ApiError(401), calls: 1 },
+  { name: "a 429", error: new ApiError(429), calls: 1 },
+  { name: "a 503", error: new ApiError(503), calls: 3 },
+  { name: "no answer", error: new ApiError(null), calls: 3 },
 ])(
   "a query that fails with $name runs $calls time(s)",
   async ({ error, calls }) => {
@@ -33,7 +26,7 @@ test.each([
 );
 
 test("a mutation never runs again after a failure", async () => {
-  const error = httpError(503);
+  const error = new ApiError(503);
   const mutationFn = vi.fn(() => Promise.reject(error));
   const mutation = new MutationObserver(createQueryClient(), {
     mutationFn,
