@@ -114,10 +114,13 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
   // An empty list is not the last word before the sales are there: an archived
   // outlet joins it when it sold today.
   const outlets = inView?.length === 0 && isLoading(sales) ? undefined : inView;
-  // The clock of the server, because the one of a laptop can be wrong.
-  const clock = sales.data ? new Date(sales.data.dataAsOf) : now;
-  // Which day is today in an outlet is sure when that clock is there, or when
-  // nobody can tell it.
+  // The clock of a laptop can be wrong, and the sales tell by how many
+  // milliseconds.
+  const serverLead = sales.data
+    ? Date.parse(sales.data.dataAsOf) - sales.dataUpdatedAt
+    : 0;
+  // Which day is today in an outlet is sure when the sales have told the time of
+  // the server, or when nobody can tell it.
   const datedOutlets = isLoading(sales) ? undefined : outlets;
   const activeOutlets = outletList.data?.filter(({ isActive }) => isActive);
   const outletCount = activeOutlets?.length ?? session.outletIds.length;
@@ -216,13 +219,17 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
         <KpiTiles sales={sales} outlets={outlets} />
         <div className={styles.columns}>
           <SalesChartCard sales={sales} outlets={outlets} />
-          <AttentionCard outlets={datedOutlets} now={clock} session={session} />
+          <AttentionCard
+            outlets={datedOutlets}
+            serverLead={serverLead}
+            session={session}
+          />
         </div>
         <div className={styles.columns}>
           <OutletTable
             sales={sales}
             outlets={outlets}
-            now={clock}
+            serverLead={serverLead}
             session={session}
           />
           <TopProductsCard outlets={datedOutlets} session={session} />

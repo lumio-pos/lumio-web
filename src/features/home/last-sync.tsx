@@ -29,6 +29,7 @@ type LastSyncProps = {
   /** Of every outlet. Undefined when they could not be read. */
   devices: List<Device> | undefined;
   outlet: HomeOutlet;
+  /** When they were read, by the clock of the server. */
   now: Date;
 };
 

@@ -14,7 +14,7 @@ import {
   findAttention,
   stockAlertsQuery,
 } from "./attention.ts";
-import { devicesQuery } from "./devices.ts";
+import { useDevices } from "./devices.ts";
 import { hasFailed, isLoading, useRetry, useUndatedQuery } from "./failure.ts";
 import { LoadFailed } from "./load-failed.tsx";
 import type { HomeOutlet } from "./outlets.ts";
@@ -40,11 +40,15 @@ const messages = defineMessages({
 type AttentionCardProps = {
   /** Those in view, at least one. Undefined while they load. */
   outlets: HomeOutlet[] | undefined;
-  now: Date;
+  serverLead: number;
   session: Session;
 };
 
-export function AttentionCard({ outlets, now, session }: AttentionCardProps) {
+export function AttentionCard({
+  outlets,
+  serverLead,
+  session,
+}: AttentionCardProps) {
   const intl = useIntl();
   const titleId = useId();
   const may = (permission: Permission) =>
@@ -53,10 +57,7 @@ export function AttentionCard({ outlets, now, session }: AttentionCardProps) {
     ...stockAlertsQuery(session),
     enabled: may("stock.view"),
   });
-  const devices = useUndatedQuery({
-    ...devicesQuery(session),
-    enabled: may("devices.view"),
-  });
+  const devices = useDevices(session, serverLead);
   const shifts = useUndatedQuery({
     ...closedShiftsQuery(session, outlets),
     enabled: may("shifts.view"),
@@ -104,7 +105,7 @@ export function AttentionCard({ outlets, now, session }: AttentionCardProps) {
     const findings = findAttention(
       { alerts: alerts.data, devices: devices.data, shifts: shifts.data },
       inView,
-      now,
+      devices.readAt,
     );
     const found = findings.filter(({ rows }) => rows.length > 0);
     // Nothing in the part of a list that was read does not mean nothing at all.
@@ -130,7 +131,7 @@ export function AttentionCard({ outlets, now, session }: AttentionCardProps) {
                 key={finding.kind}
                 finding={finding}
                 outlets={inView}
-                now={now}
+                now={devices.readAt}
               />
             ))}
           </ul>

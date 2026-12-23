@@ -39,7 +39,7 @@ const day = 24 * hour;
 test.each([
   [0, "Baru saja", "neutral"],
   [0.9, "Baru saja", "neutral"],
-  // The till synced after the moment that the page goes by.
+  // The time of the server is not known to the second.
   [-3, "Baru saja", "neutral"],
   [1, "1 menit lalu", "neutral"],
   [59.9, "59 menit lalu", "neutral"],

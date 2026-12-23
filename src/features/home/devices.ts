@@ -8,10 +8,11 @@ import type {
   Device,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { useUndatedQuery } from "./failure.ts";
 import { outletScope } from "./outlets.ts";
 
 /** The tills of every outlet, the revoked ones included. */
-export function devicesQuery(session: Session) {
+function devicesQuery(session: Session) {
   return queryOptions({
     // Not the key of a single page, which holds another answer.
     queryKey: [...getListDevicesQueryKey(), "all", outletScope(session)],
@@ -19,6 +20,23 @@ export function devicesQuery(session: Session) {
       readAllPages((page) => listDevices(page, { signal })),
     staleTime: 60 * 1000,
   });
+}
+
+/**
+ * The tills, and the time of the server when they were read, which their ages go
+ * by. The sales can be of another time: when the person comes back, one of the
+ * two can fail or arrive later.
+ */
+export function useDevices(
+  session: Session,
+  /** The milliseconds that the server is ahead of the clock of the browser. */
+  serverLead: number,
+) {
+  const devices = useUndatedQuery({
+    ...devicesQuery(session),
+    enabled: session.permissions.includes("devices.view"),
+  });
+  return { ...devices, readAt: new Date(devices.dataUpdatedAt + serverLead) };
 }
 
 /**
@@ -48,7 +66,8 @@ export type Wait = {
 
 /** How long the server has waited for a sync of the till, rounded down. */
 export function waitOf(device: Device, now: Date): Wait {
-  // The till can have synced after the moment that the page goes by.
+  // The time of the server is known to a few seconds only, so a sync can seem
+  // to be still to come.
   const minutes = Math.max(
     0,
     Math.floor((now.getTime() - waitsSince(device)) / 60_000),

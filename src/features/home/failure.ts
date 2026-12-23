@@ -22,11 +22,13 @@ export function isLoading({ data, errorUpdateCount }: Query): boolean {
   return data === undefined && errorUpdateCount === 0;
 }
 
-export type UndatedQuery<Data> = {
+type UndatedQuery<Data> = {
   /** False when the role lacks the permission, and the part is left out. */
   canView: boolean;
   /** Undefined while it loads and after it failed. */
   data: Data | undefined;
+  /** By the clock of the browser. 0 before the first answer. */
+  dataUpdatedAt: number;
   errorUpdateCount: number;
   isFetching: boolean;
   refetch: () => Promise<{ isSuccess: boolean }>;
@@ -41,7 +43,7 @@ export type UndatedQuery<Data> = {
 export function useUndatedQuery<Answer, Data, Key extends QueryKey>(
   options: UseQueryOptions<Answer, Error, Data, Key>,
 ): UndatedQuery<Data> {
-  const { data, error, errorUpdateCount, isFetching, refetch } =
+  const { data, dataUpdatedAt, error, errorUpdateCount, isFetching, refetch } =
     useQuery(options);
   // The role can lose the permission after the session was read.
   const isForbidden = error instanceof ApiError && error.hasCode("E-110011");
@@ -49,6 +51,7 @@ export function useUndatedQuery<Answer, Data, Key extends QueryKey>(
   return {
     canView,
     data: canView && !error ? data : undefined,
+    dataUpdatedAt,
     errorUpdateCount,
     isFetching,
     refetch,

@@ -28,6 +28,9 @@ import { session } from "../../testing/session.ts";
 import { AttentionCard } from "./attention-card.tsx";
 import type { HomeOutlet } from "./outlets.ts";
 
+// The server is at the time of the design, whatever the clock here says.
+const serverLead = now.getTime() - Date.now();
+
 const silentTill = device(sudirman, {
   name: "Kasir B",
   lastSyncAt: minutesAgo(26 * 60),
@@ -83,7 +86,7 @@ function renderCard({
   return renderPart(
     <AttentionCard
       outlets={inView}
-      now={now}
+      serverLead={serverLead}
       session={session({ permissions })}
     />,
   );
@@ -308,7 +311,7 @@ test.each([
     renderPart(
       <AttentionCard
         outlets={undefined}
-        now={now}
+        serverLead={serverLead}
         session={session({ permissions })}
       />,
     );
@@ -333,7 +336,7 @@ test("forgets what it has read when the role loses the permission", async () => 
   const card = (permissions: Permission[]) => (
     <AttentionCard
       outlets={outlets}
-      now={now}
+      serverLead={serverLead}
       session={session({ permissions })}
     />
   );

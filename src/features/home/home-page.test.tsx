@@ -3,6 +3,7 @@ import { http } from "msw";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
+import { device } from "../../testing/home.ts";
 import { answerHome, openHome, textOf } from "../../testing/open-home.tsx";
 import { renderApp } from "../../testing/render-app.tsx";
 import {
@@ -465,6 +466,55 @@ test("keeps the figures when a later request for them fails, until new ones come
   window.dispatchEvent(new Event("visibilitychange"));
 
   expect(await screen.findByText(/Data per 15\.33\./)).toBeInTheDocument();
+});
+
+test("no till seems silent while the new sales stand beside the tills of the day before", async () => {
+  const { answerSales, untilIdle } = openHome({ outlets: [kemang] });
+  await screen.findByText("Baru saja");
+  await untilIdle();
+  const { released, release } = hold();
+  apiServer.use(
+    http.get(DEVICES, async () => {
+      await released;
+      return ok([device(kemang, { lastSyncAt: "2026-12-21T07:30:00.000Z" })], {
+        total: 1,
+      });
+    }),
+  );
+  answerSales.mockImplementation(() =>
+    ok(salesSummary({ dataAsOf: "2026-12-21T07:32:00.000Z" })),
+  );
+
+  vi.setSystemTime("2026-12-21T08:32:00.000Z");
+  window.dispatchEvent(new Event("visibilitychange"));
+
+  await screen.findByText(/^Senin, 21 Des 2026 · Data per 14\.32\./);
+  expect(screen.getByText("Baru saja")).toBeInTheDocument();
+
+  release();
+
+  expect(await screen.findByText("2 menit lalu")).toBeInTheDocument();
+});
+
+test("a till that fell silent shows although the new sales failed", async () => {
+  const { comeBackAt } = openHome({ outlets: [kemang] });
+  apiServer.use(
+    http.get(DEVICES, () =>
+      ok([device(kemang, { lastSyncAt: "2026-12-19T12:32:00.000Z" })], {
+        total: 1,
+      }),
+    ),
+  );
+  await screen.findByText("19 jam lalu");
+  apiServer.use(http.get(SALES, () => fail(400, "E-100008")));
+
+  await comeBackAt("2026-12-20T15:32:00.000Z");
+
+  expect(screen.getByText(/Data per 14\.32\./)).toBeInTheDocument();
+  expect(screen.getByText("26 jam lalu")).toBeInTheDocument();
+  expect(await findChecks()).toContain(
+    "Kasir A belum sinkron 26 jamKopi Senja · Kemang",
+  );
 });
 
 const outletField = () => screen.getByRole("button", { name: /Outlet$/ });

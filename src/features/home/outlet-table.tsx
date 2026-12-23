@@ -11,20 +11,13 @@ import {
   TableCell,
   TableHeaderCell,
 } from "../../components/ui/table/table.tsx";
-import type { List } from "../../lib/api/all-pages.ts";
 import type {
-  Device,
   Outlet,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../lib/format.ts";
-import { devicesQuery } from "./devices.ts";
-import {
-  hasFailed,
-  isLoading,
-  type UndatedQuery,
-  useUndatedQuery,
-} from "./failure.ts";
+import { useDevices } from "./devices.ts";
+import { hasFailed, isLoading, useUndatedQuery } from "./failure.ts";
 import { LastSync } from "./last-sync.tsx";
 import { openShiftsQuery } from "./open-shifts.ts";
 import styles from "./outlet-table.module.css";
@@ -57,12 +50,12 @@ const zoneLabels: Record<Outlet["timeZone"], string> = {
   "Asia/Jayapura": "WIT",
 };
 
-type OutletTableProps = SalesProps & { now: Date; session: Session };
+type OutletTableProps = SalesProps & { serverLead: number; session: Session };
 
 export function OutletTable({
   sales,
   outlets,
-  now,
+  serverLead,
   session,
 }: OutletTableProps) {
   const titleId = useId();
@@ -70,10 +63,7 @@ export function OutletTable({
     ...openShiftsQuery(session),
     enabled: session.permissions.includes("shifts.view"),
   });
-  const devices = useUndatedQuery({
-    ...devicesQuery(session),
-    enabled: session.permissions.includes("devices.view"),
-  });
+  const devices = useDevices(session, serverLead);
   const hasLastSync = devices.canView;
   const isBusy =
     !outlets || isLoading(sales) || (hasLastSync && isLoading(devices));
@@ -112,7 +102,6 @@ export function OutletTable({
                   sales={sales}
                   openShifts={openShifts}
                   devices={devices}
-                  now={now}
                 />
               ))
             : session.outletIds.map((id) => (
@@ -128,17 +117,10 @@ type OutletRowProps = Pick<SalesProps, "sales"> & {
   outlet: HomeOutlet;
   /** By the id of the outlet. Undefined when nobody can say how many. */
   openShifts: Map<string, number> | undefined;
-  devices: UndatedQuery<List<Device>>;
-  now: Date;
+  devices: ReturnType<typeof useDevices>;
 };
 
-function OutletRow({
-  outlet,
-  sales,
-  openShifts,
-  devices,
-  now,
-}: OutletRowProps) {
+function OutletRow({ outlet, sales, openShifts, devices }: OutletRowProps) {
   const intl = useIntl();
   const zone = zoneLabels[outlet.timeZone];
   const today =
@@ -168,11 +150,15 @@ function OutletRow({
       </TableCell>
       {devices.canView && (
         <TableCell>
-          {/* It counts from the time that comes with the sales. */}
+          {/* The sales tell the time of the server. */}
           {isLoading(sales) || isLoading(devices) ? (
             <SkeletonBar width={80} />
           ) : (
-            <LastSync devices={devices.data} outlet={outlet} now={now} />
+            <LastSync
+              devices={devices.data}
+              outlet={outlet}
+              now={devices.readAt}
+            />
           )}
         </TableCell>
       )}
