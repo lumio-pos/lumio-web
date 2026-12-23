@@ -5,6 +5,7 @@ import type {
   Outlet,
   SalesSummaryReport,
   Session,
+  Shift,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, ok } from "./api-server.ts";
 import { renderApp } from "./render-app.tsx";
@@ -24,6 +25,8 @@ type Home = {
   timeZone?: string;
   outlets?: Outlet[];
   report?: Partial<SalesSummaryReport>;
+  /** Where the open shifts are, an outlet with two of them twice. */
+  openShifts?: Outlet[];
   user?: Partial<Session>;
 };
 
@@ -33,6 +36,7 @@ export function openHome({
   timeZone = "Asia/Jakarta",
   outlets = [bintaro, denpasar, kemang, sudirman],
   report = { rows: salesRows },
+  openShifts = [bintaro, denpasar, kemang, kemang, sudirman],
   user = {},
 }: Home = {}) {
   vi.stubEnv("TZ", timeZone);
@@ -47,20 +51,27 @@ export function openHome({
   });
 
   const answerSales = vi.fn(() => ok(salesSummary(report)));
+  const answerShifts = vi.fn(() =>
+    ok(
+      openShifts.map(({ id: outletId }) => ({ outletId }) as Shift),
+      { hasMore: false },
+    ),
+  );
   apiServer.use(
     http.get("/api/auth/get-session", () =>
       ok(
         session({
           outletIds: outlets.map(({ id }) => id),
-          permissions: ["reports.view", "outlets.view"],
+          permissions: ["reports.view", "outlets.view", "shifts.view"],
           ...user,
         }),
       ),
     ),
     http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
     http.get("/api/reports/sales-summary", answerSales),
+    http.get("/api/shifts", answerShifts),
   );
-  return { ...renderApp(url), answerSales };
+  return { ...renderApp(url), answerSales, answerShifts };
 }
 
 /** The text of an element. Intl puts a no-break space into an amount. */
