@@ -100,7 +100,7 @@
   background-color: var(--lumio-color-bg-subtle);
 }
 
-.field[data-readonly] .border {
+.field[data-readonly] .input:not(:focus) ~ .border {
   border: 1px solid var(--lumio-color-border-default);
 }
 
