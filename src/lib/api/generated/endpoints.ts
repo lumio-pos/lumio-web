@@ -34,6 +34,8 @@ import type {
   RegistrationStart,
   SessionBody,
   SessionCreate,
+  StaffBody,
+  TenantBody,
 } from "./model/index.valibot.ts";
 
 import { request } from "../request.ts";
@@ -1065,3 +1067,352 @@ export const useAcceptInvitation = <
 > => {
   return useMutation(getAcceptInvitationMutationOptions(options), queryClient);
 };
+
+export const getGetStaffUrl = (staffId: string) => {
+  return `/api/staff/${staffId}`;
+};
+
+/**
+ * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`.
+ * @summary Get a staff profile
+ */
+export const getStaff = async (
+  staffId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<StaffBody> => {
+  return request<StaffBody>(getGetStaffUrl(staffId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStaffQueryKey = (staffId: string) => {
+  return [`/api/staff/${staffId}`] as const;
+};
+
+export const getGetStaffQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  staffId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStaff>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetStaffQueryKey(staffId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStaff>>> = ({
+    signal,
+  }) => getStaff(staffId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: staffId !== null && staffId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getStaff>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetStaffQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStaff>>
+>;
+export type GetStaffQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`.
+ * @summary Get a staff profile
+ */
+export function useGetStaff<
+  TData = Awaited<ReturnType<typeof getStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  staffId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStaff>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStaff>>,
+          TError,
+          Awaited<ReturnType<typeof getStaff>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`.
+ * @summary Get a staff profile
+ */
+export function useGetStaff<
+  TData = Awaited<ReturnType<typeof getStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  staffId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStaff>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStaff>>,
+          TError,
+          Awaited<ReturnType<typeof getStaff>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`.
+ * @summary Get a staff profile
+ */
+export function useGetStaff<
+  TData = Awaited<ReturnType<typeof getStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  staffId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStaff>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`.
+ * @summary Get a staff profile
+ */
+export function useGetStaff<
+  TData = Awaited<ReturnType<typeof getStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  staffId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStaff>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetStaffQueryOptions(staffId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetTenantUrl = () => {
+  return `/api/tenant`;
+};
+
+/**
+ * Returns the business of the signed-in user. It needs no permission beyond a live session.
+ * @summary Get the tenant
+ */
+export const getTenant = async (
+  options?: Parameters<typeof request>[1],
+): Promise<TenantBody> => {
+  return request<TenantBody>(getGetTenantUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTenantQueryKey = () => {
+  return [`/api/tenant`] as const;
+};
+
+export const getGetTenantQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTenant>>,
+  TError = ErrorType<
+    NotSignedInResponse | InternalResponse | DatabaseUnavailableResponse
+  >,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getTenant>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof request>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTenantQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTenant>>> = ({
+    signal,
+  }) => getTenant({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTenant>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetTenantQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTenant>>
+>;
+export type GetTenantQueryError = ErrorType<
+  NotSignedInResponse | InternalResponse | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns the business of the signed-in user. It needs no permission beyond a live session.
+ * @summary Get the tenant
+ */
+export function useGetTenant<
+  TData = Awaited<ReturnType<typeof getTenant>>,
+  TError = ErrorType<
+    NotSignedInResponse | InternalResponse | DatabaseUnavailableResponse
+  >,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getTenant>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTenant>>,
+          TError,
+          Awaited<ReturnType<typeof getTenant>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the business of the signed-in user. It needs no permission beyond a live session.
+ * @summary Get the tenant
+ */
+export function useGetTenant<
+  TData = Awaited<ReturnType<typeof getTenant>>,
+  TError = ErrorType<
+    NotSignedInResponse | InternalResponse | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getTenant>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTenant>>,
+          TError,
+          Awaited<ReturnType<typeof getTenant>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the business of the signed-in user. It needs no permission beyond a live session.
+ * @summary Get the tenant
+ */
+export function useGetTenant<
+  TData = Awaited<ReturnType<typeof getTenant>>,
+  TError = ErrorType<
+    NotSignedInResponse | InternalResponse | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getTenant>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the business of the signed-in user. It needs no permission beyond a live session.
+ * @summary Get the tenant
+ */
+export function useGetTenant<
+  TData = Awaited<ReturnType<typeof getTenant>>,
+  TError = ErrorType<
+    NotSignedInResponse | InternalResponse | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getTenant>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetTenantQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

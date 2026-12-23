@@ -1,6 +1,6 @@
 import { lazyRouteComponent } from "@tanstack/react-router";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { getSession } from "../lib/api/generated/endpoints.ts";
 import type { Session } from "../lib/api/generated/model/index.valibot.ts";
@@ -11,9 +11,13 @@ import { hold } from "../testing/hold.ts";
 import { renderApp } from "../testing/render-app.tsx";
 import { session } from "../testing/session.ts";
 import { findShell } from "../testing/signed-in.ts";
+import { staff, tenant } from "../testing/tenant.ts";
 
 const SESSION = "/api/auth/get-session";
 const SIGN_OUT = "/api/auth/sign-out";
+const TENANT = "/api/tenant";
+const STAFF = "/api/staff/:staffId";
+const email = session().email;
 
 async function openShell(changes?: Partial<Session>) {
   apiServer.use(http.get(SESSION, () => ok(session(changes))));
@@ -43,10 +47,131 @@ test("shows who is signed in beside the page", async () => {
   await openShell();
 
   const sidebar = within(screen.getByRole("banner"));
-  expect(sidebar.getByText("siti@warungsiti.example")).toBeInTheDocument();
+  expect(sidebar.getByText(email)).toBeInTheDocument();
   expect(sidebar.getByText("Owner")).toBeInTheDocument();
   expect(screen.getAllByRole("main")).toHaveLength(1);
   expect(document.title).toBe("Beranda · Lumio");
+});
+
+test("shows the names of the business and the person", async () => {
+  apiServer.use(http.get(STAFF, () => ok(staff())));
+  await openShell();
+
+  const sidebar = within(screen.getByRole("banner"));
+  expect(await sidebar.findByText("Rina Wijaya")).toBeInTheDocument();
+  expect(sidebar.getByText("RW")).toBeInTheDocument();
+  expect(sidebar.getByText("Kopi Senja")).toBeInTheDocument();
+  expect(sidebar.queryByText(email)).not.toBeInTheDocument();
+});
+
+test.each([
+  {
+    name: "a profile named after the business",
+    answer: () => ok(staff({ name: "Kopi Senja" })),
+  },
+  {
+    name: "a profile that the person cannot see",
+    answer: () => fail(404, "E-160001"),
+  },
+])("$name leaves the email in the sidebar", async ({ answer }) => {
+  apiServer.use(http.get(STAFF, answer));
+  const { queryClient } = await openShell();
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+
+  const sidebar = within(screen.getByRole("banner"));
+  expect(sidebar.getByText(email)).toBeInTheDocument();
+  expect(sidebar.getByText("S")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    /^Selamat \w+$/,
+  );
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("a role that may not read staff does not ask for the profile", async () => {
+  const asked = vi.fn(() => ok(staff()));
+  apiServer.use(http.get(STAFF, asked));
+  const { queryClient } = await openShell({ permissions: ["reports.view"] });
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+
+  expect(screen.getByText("Kopi Senja")).toBeInTheDocument();
+  expect(screen.getByText(email)).toBeInTheDocument();
+  expect(asked).not.toHaveBeenCalled();
+});
+
+test("as long as the business has no name, the person has none and nothing complains", async () => {
+  const refused = vi.fn(() => fail(503, "E-100004"));
+  apiServer.use(
+    http.get(TENANT, refused),
+    http.get(STAFF, () => ok(staff())),
+  );
+  const { queryClient } = await openShell();
+  await waitFor(() => {
+    expect(refused).toHaveBeenCalled();
+    expect(
+      queryClient.getQueryData([`/api/staff/${session().staffId}`]),
+    ).toBeDefined();
+  });
+
+  const sidebar = within(screen.getByRole("banner"));
+  expect(sidebar.getByText("Lumio")).toBeInTheDocument();
+  expect(sidebar.getByText(email)).toBeInTheDocument();
+  expect(screen.queryByText("Rina Wijaya")).not.toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("after a change of the account nothing of the last one shows, at any moment", async () => {
+  apiServer.use(http.get(STAFF, () => ok(staff())));
+  const { queryClient } = await openShell();
+  await screen.findByText("Rina Wijaya");
+  const lastAccount = /Kopi Senja|Rina|RW|Owner|siti@/;
+  const page = () => document.documentElement.innerHTML;
+  expect(page()).toMatch(lastAccount);
+
+  const next = session({
+    accountId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c00",
+    staffId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c01",
+    email: "budi@warungbudi.example",
+    role: { ...session().role, name: "Manager" },
+  });
+  // Late names cannot cover up the old ones.
+  const { released, release } = hold();
+  apiServer.use(
+    http.get(SESSION, () => ok(next)),
+    http.get(TENANT, async () => {
+      await released;
+      return ok(tenant({ name: "Warung Budi" }));
+    }),
+    http.get(STAFF, async () => {
+      await released;
+      return ok(staff({ name: "Budi Santoso" }));
+    }),
+  );
+  const mixedPages: string[] = [];
+  const observer = new MutationObserver(() => {
+    if (page().includes(next.email) && lastAccount.test(page())) {
+      mixedPages.push(page());
+    }
+  });
+  onTestFinished(() => observer.disconnect());
+  observer.observe(document, {
+    attributes: true,
+    characterData: true,
+    childList: true,
+    subtree: true,
+  });
+
+  window.dispatchEvent(new Event("visibilitychange"));
+
+  await screen.findByText(next.email);
+  expect(page()).not.toMatch(lastAccount);
+  const cached = queryClient.getQueryCache().getAll();
+  expect(JSON.stringify(cached.map(({ state }) => state.data))).not.toMatch(
+    lastAccount,
+  );
+  release();
+  expect(await screen.findByText("Budi Santoso")).toBeInTheDocument();
+  expect(screen.getByText("Warung Budi")).toBeInTheDocument();
+  expect(mixedPages).toEqual([]);
 });
 
 test.each([
@@ -175,11 +300,19 @@ test.each([
 ])(
   "$name takes the shell away before the sign-in page shows",
   async ({ end }) => {
-    const { router } = await openShell();
+    const { router, queryClient } = await openShell();
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     const release = holdSignInPage(router);
+    const askedAfterEnd = vi.fn(() => fail(401, "E-110006"));
     apiServer.use(
-      http.post(SIGN_OUT, () => ok(null)),
+      http.post(SIGN_OUT, async () => {
+        // No real answer is there before the button shows that it waits.
+        await delay(20);
+        return ok(null);
+      }),
       http.get(SESSION, () => fail(401, "E-110006")),
+      http.get(TENANT, askedAfterEnd),
+      http.get(STAFF, askedAfterEnd),
     );
 
     end();
@@ -187,14 +320,13 @@ test.each([
     await waitFor(() =>
       expect(screen.queryByRole("navigation")).not.toBeInTheDocument(),
     );
-    expect(
-      screen.queryByText("siti@warungsiti.example"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(email)).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Memuat" })).toBeInTheDocument();
     release();
     expect(
       await screen.findByRole("heading", { name: "Sign-in page" }),
     ).toBeInTheDocument();
+    expect(askedAfterEnd).not.toHaveBeenCalled();
   },
 );
 
@@ -235,7 +367,7 @@ test.each([
     expect(banner).toHaveTextContent(text);
     expect(screen.getByRole("main")).not.toContainElement(banner);
     expect(router.state.location.pathname).toBe("/");
-    expect(screen.getByText("siti@warungsiti.example")).toBeInTheDocument();
+    expect(screen.getByText(email)).toBeInTheDocument();
 
     apiServer.use(
       http.post(SIGN_OUT, () => ok(null)),

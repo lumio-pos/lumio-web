@@ -1,6 +1,8 @@
 import type {
   ErrorBody,
   Session,
+  Staff,
+  Tenant,
 } from "../../src/lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../../src/lib/api/request.ts";
 
@@ -19,7 +21,9 @@ export const proxyPage: Answer<never> = {
   body: "<!doctype html><title>502 Bad Gateway</title><h1>502 Bad Gateway</h1>",
 };
 
-export function ok<Result extends Session | null>(result: Result) {
+export function ok<Result extends Session | Tenant | Staff | null>(
+  result: Result,
+) {
   return {
     status: 200,
     body: {
@@ -61,8 +65,10 @@ export function held<Body>(answer: Answer<Body>) {
   return { ...answer, released, release };
 }
 
+const id = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9d";
+const createdAt = "2026-12-23T09:00:00.000Z";
+
 export function session(changes: Partial<Session> = {}): Session {
-  const id = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9d";
   return {
     accountId: id,
     tenantId: id,
@@ -72,7 +78,7 @@ export function session(changes: Partial<Session> = {}): Session {
     idleExpiresAt: "2026-12-23T09:30:00.000Z",
     expiresAt: "2026-12-23T21:00:00.000Z",
     role: { id, name: "Owner" },
-    permissions: ["reports.view", "outlets.view"],
+    permissions: ["reports.view", "outlets.view", "staff.view"],
     outletIds: [id],
     subscriptionStatus: {
       state: "trial",
@@ -80,6 +86,33 @@ export function session(changes: Partial<Session> = {}): Session {
       stateEndsAt: null,
       changedAt: "2026-12-23T09:00:00.000Z",
     },
+    ...changes,
+  };
+}
+
+export function tenant(changes: Partial<Tenant> = {}): Tenant {
+  return {
+    id,
+    name: "Kopi Senja",
+    createdAt,
+    updatedAt: createdAt,
+    ...changes,
+  };
+}
+
+export function staff(changes: Partial<Staff> = {}): Staff {
+  return {
+    id,
+    name: "Rina Wijaya",
+    roleId: id,
+    hasAllOutlets: true,
+    outletIds: [],
+    isActive: true,
+    hasBackOfficeAccess: true,
+    isPinSet: false,
+    lockState: "none",
+    createdAt,
+    updatedAt: createdAt,
     ...changes,
   };
 }

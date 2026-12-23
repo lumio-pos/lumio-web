@@ -3,7 +3,7 @@ import { test as base, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import type * as endpoints from "../../src/lib/api/generated/endpoints.ts";
 import type { ErrorBody } from "../../src/lib/api/generated/model/index.valibot.ts";
-import { fail } from "./answers.ts";
+import { fail, ok, tenant } from "./answers.ts";
 import type { Answer } from "./answers.ts";
 
 export { expect };
@@ -17,6 +17,8 @@ const operations = {
   requestPasswordReset: "POST /api/auth/request-password-reset",
   confirmPasswordReset: "POST /api/auth/reset-password",
   acceptInvitation: "POST /api/invitations/accept",
+  getTenant: "GET /api/tenant",
+  getStaff: "GET /api/staff/{staffId}",
 } as const;
 
 type Operation = keyof typeof operations;
@@ -25,7 +27,12 @@ type AnswerOf<O extends Operation> = Answer<
   Awaited<ReturnType<Client<O>>> | ErrorBody
 >;
 type SentRequest<O extends Operation> = {
-  body: Parameters<Client<O>> extends [infer Body, ...unknown[]] ? Body : null;
+  // The parameters of a GET go into its address.
+  body: (typeof operations)[O] extends `GET ${string}`
+    ? null
+    : Parameters<Client<O>> extends [infer Body, ...unknown[]]
+      ? Body
+      : null;
   headers: Record<string, string>;
 };
 
@@ -42,6 +49,14 @@ type Api = {
   requests<O extends Operation>(operationId: O): SentRequest<O>[];
 };
 
+/** The entry of `operations` for a request, whatever its path parameters are. */
+function keyOf(sent: string): string {
+  const key = Object.values(operations).find((route) =>
+    new RegExp(`^${route.replaceAll(/\{\w+\}/g, "[^/]+")}$`).test(sent),
+  );
+  return key ?? sent;
+}
+
 export const test = base.extend<{
   api: Api;
   checkPage: () => Promise<void>;
@@ -52,9 +67,13 @@ export const test = base.extend<{
   // happens to run on this machine.
   api: [
     async ({ context }, use) => {
-      // Every auth page asks for the session beside its form.
       const answers = new Map<string, Answer<unknown> | Answer<unknown>[]>([
+        // Every auth page asks for the session beside its form.
         [operations.getSession, fail(401, "E-110006")],
+        // The sidebar asks for both names on every page behind sign-in. The
+        // person has none here, so that it shows the email of the session.
+        [operations.getTenant, ok(tenant())],
+        [operations.getStaff, fail(403, "E-110011")],
       ]);
       const sent: { key: string; body: unknown; headers: object }[] = [];
       const unanswered: string[] = [];
@@ -67,7 +86,8 @@ export const test = base.extend<{
         (url) => url.pathname.startsWith("/api/"),
         async (route) => {
           const request = route.request();
-          const key = `${request.method()} ${new URL(request.url()).pathname}`;
+          const { pathname } = new URL(request.url());
+          const key = keyOf(`${request.method()} ${pathname}`);
           sent.push({
             key,
             body: request.postDataJSON(),

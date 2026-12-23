@@ -11,10 +11,18 @@
 }
 
 .brand {
+  display: flex;
+  flex-direction: column;
   grid-area: brand;
   align-self: center;
-  margin: 0;
+  gap: var(--lumio-space-4);
+  min-width: 0;
   padding: var(--lumio-space-4) var(--lumio-space-12);
+}
+
+/* Keeps its line while the name loads, so that the items do not move. */
+.businessName {
+  min-height: var(--lumio-space-16);
 }
 
 /* Only the items scroll in a low window. The padding leaves room for their

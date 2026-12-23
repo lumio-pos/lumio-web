@@ -24,7 +24,11 @@ const names = [
   "Langganan",
 ];
 
-async function renderSidebar({ url = "/", userName = "Rina Wijaya" } = {}) {
+async function renderSidebar({
+  url = "/",
+  businessName = "Kopi Senja",
+  userName = "Rina Wijaya",
+} = {}) {
   const items = names.map((name, index) => ({
     // Most of these pages do not exist yet, so the types refuse their address.
     to: (index === 0 ? "/" : `/${name.toLowerCase()}`) as "/",
@@ -36,6 +40,7 @@ async function renderSidebar({ url = "/", userName = "Rina Wijaya" } = {}) {
       component: () => (
         <Sidebar
           items={items}
+          businessName={businessName}
           userName={userName}
           roleName="Pemilik"
           isSigningOut={false}
@@ -81,9 +86,26 @@ test.each([
   ).toEqual(selected);
 });
 
-test("a name that is cut off can be read in full", async () => {
+test("names that are cut off can be read in full", async () => {
+  const businessName = "Kopi Senja Nusantara Cabang Jakarta Selatan dan Depok";
   const userName = "raden.ajeng.kartini.djojohadikoesoemo@kopisenja.example";
-  await renderSidebar({ userName });
+  await renderSidebar({ businessName, userName });
 
-  expect(screen.getByText(userName)).toHaveAttribute("title", userName);
+  for (const name of [businessName, userName]) {
+    expect(screen.getByText(name)).toHaveAttribute("title", name);
+  }
 });
+
+test.each([
+  { userName: "Rina Wijaya", initials: "RW" },
+  { userName: "raden ajeng kartini", initials: "RK" },
+  { userName: "Rina", initials: "R" },
+  { userName: "siti@warungsiti.example", initials: "S" },
+])(
+  "the avatar of $userName shows $initials",
+  async ({ userName, initials }) => {
+    await renderSidebar({ userName });
+
+    expect(screen.getByText(initials)).toBeInTheDocument();
+  },
+);

@@ -194,7 +194,7 @@ test("another account leaves nothing of the last one", async () => {
   focusWindow();
 
   await screen.findByText(next.email);
-  expect(cachedData(queryClient)).toEqual([next]);
+  expect(queryClient.getQueryData(["reports"])).toBeUndefined();
   // The page starts again, so nothing that was opened or typed in it stays.
   expect(lastPage).not.toBeInTheDocument();
   expect(screen.getByRole("main")).toBeInTheDocument();
@@ -245,7 +245,7 @@ test("a page that is open during a sign-in shows the new session", async () => {
   await signIn(queryClient, next);
 
   expect(await screen.findByText(next.email)).toBeInTheDocument();
-  expect(cachedData(queryClient)).toEqual([next]);
+  expect(queryClient.getQueryData(["reports"])).toBeUndefined();
 });
 
 test("a session request that runs during sign-in brings nothing old back", async () => {

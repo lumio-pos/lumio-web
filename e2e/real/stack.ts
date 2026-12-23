@@ -78,12 +78,13 @@ export async function signIn(
   await page.getByRole("button", { name: "Masuk" }).click();
 }
 
-// The sidebar, which only a person with a session gets to see.
-export async function expectSignedIn(page: Page, email: string) {
+// The sidebar, which only a person with a session gets to see. It shows the name of the person, and
+// the email of an owner, whose profile has the name of the business.
+export async function expectSignedIn(page: Page, nameOrEmail: string) {
   await expect(
     page.getByRole("navigation", { name: "Menu utama" }),
   ).toBeVisible();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(nameOrEmail)).toBeVisible();
 }
 
 // Invites a new manager as the owner who is signed in on the page. Pass `page.request`, which

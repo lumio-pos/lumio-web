@@ -23,6 +23,8 @@ export type SidebarItem = {
 
 type SidebarProps = {
   items: SidebarItem[];
+  businessName: string | undefined;
+  /** The name of the person, or the email when there is none. */
   userName: string;
   roleName: string;
   isSigningOut: boolean;
@@ -31,6 +33,7 @@ type SidebarProps = {
 
 export function Sidebar({
   items,
+  businessName,
   userName,
   roleName,
   isSigningOut,
@@ -39,9 +42,17 @@ export function Sidebar({
   const intl = useIntl();
   return (
     <header className={styles.sidebar}>
-      <p className={`lumio-text-title-l ${styles.brand}`}>
-        <FormattedMessage {...messages.brand} />
-      </p>
+      <div className={styles.brand}>
+        <p className={`lumio-text-title-l ${styles.singleLine}`}>
+          <FormattedMessage {...messages.brand} />
+        </p>
+        <p
+          title={businessName}
+          className={`lumio-text-caption ${styles.singleLine} ${styles.secondary} ${styles.businessName}`}
+        >
+          {businessName}
+        </p>
+      </div>
       <nav
         aria-label={intl.formatMessage(messages.navigation)}
         className={styles.navigation}
@@ -66,7 +77,7 @@ export function Sidebar({
       </nav>
       <div className={styles.user}>
         <span aria-hidden className={`lumio-text-caption ${styles.avatar}`}>
-          {userName.charAt(0).toUpperCase()}
+          {initials(userName)}
         </span>
         <div className={styles.who}>
           <p
@@ -95,4 +106,14 @@ export function Sidebar({
       </div>
     </header>
   );
+}
+
+/** Of the first and the last word. An email is one word and gives one letter. */
+function initials(name: string): string {
+  const words = name.split(" ");
+  const ends = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  return ends
+    .map((word) => [...word][0])
+    .join("")
+    .toUpperCase();
 }

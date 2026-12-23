@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { fail, held, noConnection, ok, session } from "./answers.ts";
+import { fail, held, noConnection, ok, session, staff } from "./answers.ts";
 import { expect, expectSignedIn, test } from "./test.ts";
 
 test("opens the start page without errors", async ({
@@ -9,6 +9,7 @@ test("opens the start page without errors", async ({
   checkPage,
 }) => {
   api.answer("getSession", ok(session()));
+  api.answer("getStaff", ok(staff()));
   const problems: string[] = [];
   page.on("request", (request) => {
     if (new URL(request.url()).origin !== baseURL)

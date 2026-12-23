@@ -6,6 +6,8 @@ import { FailureBanner } from "../features/auth/components/failure-banner.tsx";
 import { SessionCheckFailed } from "../features/auth/session-check.tsx";
 import { requireSession, useSession } from "../features/auth/session.ts";
 import { useSignOut } from "../features/auth/use-sign-out.ts";
+import type { Session } from "../lib/api/generated/model/index.valibot.ts";
+import { useBusinessName, useDisplayName } from "../lib/display-name.ts";
 import { navigation } from "./-navigation.ts";
 
 export const Route = createFileRoute("/_signed-in")({
@@ -19,11 +21,15 @@ export const Route = createFileRoute("/_signed-in")({
 
 function SignedInLayout() {
   const session = useSession();
-  const { signOut, isSigningOut, error } = useSignOut();
-  // Until the sign-in page shows. The open page goes away too, because each of
-  // its parts would ask the API again at the next render, without a session.
-  if (session === undefined) return <PagePending />;
+  // From the end of the session until the sign-in page shows, nothing that
+  // reads the API may stay: it would ask again at its next render.
+  return session ? <Shell session={session} /> : <PagePending />;
+}
 
+function Shell({ session }: { session: Session }) {
+  const { signOut, isSigningOut, error } = useSignOut();
+  const businessName = useBusinessName();
+  const displayName = useDisplayName(session);
   const items = navigation.filter(({ permissions }) =>
     permissions.every((permission) => session.permissions.includes(permission)),
   );
@@ -32,7 +38,8 @@ function SignedInLayout() {
       sidebar={
         <Sidebar
           items={items}
-          userName={session.email}
+          businessName={businessName}
+          userName={displayName ?? session.email}
           roleName={session.role.name}
           isSigningOut={isSigningOut}
           onSignOut={signOut}
