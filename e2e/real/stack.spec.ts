@@ -1,9 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
+  createOwner,
   invitationLink,
   inviteManager,
   resetLink,
-  signUpCode,
   uniqueEmail,
 } from "./stack.ts";
 
@@ -54,25 +54,13 @@ async function openLink(page: Page, link: string) {
   return new URL(link).hash.replace("#token=", "");
 }
 
-test("the page reaches the released API and the mails", async ({ page }) => {
-  const owner = uniqueEmail("owner");
-  const firstPassword = "kopi-susu-7-gelas-pagi";
+test("the page reaches the released API and the mails", async ({
+  page,
+  request,
+}) => {
+  const { email: owner, password: firstPassword } = await createOwner(request);
   const newPassword = "teh-tarik-9-cangkir-sore";
-
-  await test.step("sign up with the mailed code, sign in and out", async () => {
-    await page.goto("/");
-    const signUp = await call(page, "/auth/sign-up/email", { email: owner });
-    expect(signUp.status).toBe(200);
-    const verified = await call(page, "/auth/verify-email", {
-      email: owner,
-      code: await signUpCode(owner),
-      password: firstPassword,
-      businessName: "Warung Uji",
-    });
-    expect(verified.status).toBe(200);
-    await signIn(page, owner, firstPassword);
-    await signOut(page);
-  });
+  await page.goto("/");
 
   await test.step("a reset link works once", async () => {
     const asked = await call(page, "/auth/request-password-reset", {

@@ -9,7 +9,7 @@ Two Playwright suites. Both test the production build.
 
 ## The real API
 
-`bun run test:e2e:real` builds the app, starts an empty stack, runs the tests in Chromium and removes the stack, also after a failed test or Ctrl+C. The next run removes what a killed run left. For another browser add `--project=firefox` or `--project=webkit`.
+`bun run test:e2e:real` builds the app, starts an empty stack, runs the tests in Chromium and removes the stack, also after a failed test or Ctrl+C. The next run removes what a killed run left. For another browser add `--project=firefox` or `--project=webkit`, one browser per run: the limits of the API count over the whole run.
 
 It needs:
 
@@ -37,5 +37,5 @@ To look at them, run `bun run test:e2e:real --debug`, which stops at each step, 
 ### Writing a test
 
 - Use only what a user or an API client can see: the pages, the mails and the routes of `openapi.json`.
-- Create few accounts. The API limits the requests of one address, and every run starts from zero.
+- Create few accounts. The API takes 20 sign-up requests an hour from one client, `createOwner` sends two of them, and every run starts from zero.
 - Take each address from `uniqueEmail`, so that tests do not share an account.
