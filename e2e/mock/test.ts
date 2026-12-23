@@ -48,7 +48,11 @@ const operations = Object.entries(paths).flatMap(([path, methods]) =>
   Object.entries(methods).map(([method, { operationId }]) => ({
     operationId,
     method: method.toUpperCase(),
-    path: new RegExp(`^/api${path.replaceAll(/\{\w+\}/g, "[^/]+")}$`),
+    // Every parameter named after an id is a UUID in the contract. A page that
+    // sends "undefined" in its place gets no answer.
+    path: new RegExp(
+      `^/api${path.replaceAll(/\{\w+Id\}/g, "[\\da-f-]{36}").replaceAll(/\{\w+\}/g, "[^/]+")}$`,
+    ),
   })),
 );
 
