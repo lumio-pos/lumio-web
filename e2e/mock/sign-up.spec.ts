@@ -1119,6 +1119,7 @@ test.describe("Code page", () => {
     page,
   }) => {
     await page.goto("/sign-in");
+    await expect(page).toHaveTitle("Masuk · Lumio");
     await page.goto("/sign-up/verify");
     await expect(message(page)).toBeVisible();
     await page.goBack();
