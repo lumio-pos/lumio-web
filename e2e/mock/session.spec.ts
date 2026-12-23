@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { fail, held, noConnection, ok, session } from "./answers.ts";
-import { expect, test } from "./test.ts";
+import { expect, keptInBrowser, test } from "./test.ts";
 
 const email = "budi@kopi.example";
 const signedOut = fail(401, "E-110006");
@@ -24,17 +24,6 @@ async function comeBackToTab(page: Page, sessionChecks: () => unknown[]) {
       return sessionChecks().length;
     })
     .toBeGreaterThan(before);
-}
-
-function keptInBrowser(page: Page) {
-  return page.evaluate(() =>
-    JSON.stringify([
-      location.href,
-      history.state,
-      { ...localStorage },
-      { ...sessionStorage },
-    ]),
-  );
 }
 
 async function expectFreshSignIn(page: Page) {

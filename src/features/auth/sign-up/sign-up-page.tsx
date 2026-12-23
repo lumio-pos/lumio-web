@@ -10,19 +10,20 @@ import { PasswordField } from "../../../components/ui/password-field/password-fi
 import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
 import { TextField } from "../../../components/ui/text-field/text-field.tsx";
 import { ApiError } from "../../../lib/api/request.ts";
+import formStyles from "../components/auth-form.module.css";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
 import { FailureBanner } from "../components/failure-banner.tsx";
+import { fieldProps } from "../field-props.ts";
 import { focusFirstInvalidField } from "../focus-field.ts";
+import { showRefusedField } from "../refused-field.ts";
 import { useLeaveWhenSignedIn } from "../session.ts";
 import {
   businessNameField,
   emailField,
   newPasswordField,
-  refusedFieldMessages,
 } from "../validation.ts";
-import { askForCode, useSignUpFlow } from "./sign-up-flow.tsx";
-import styles from "./sign-up.module.css";
+import { codeRequests, useSignUpFlow } from "./sign-up-flow.tsx";
 
 const messages = defineMessages({
   documentTitle: {
@@ -73,12 +74,6 @@ const messages = defineMessages({
   signIn: { id: "auth.signUp.signIn", defaultMessage: "Masuk" },
 });
 
-const refusedFields = {
-  "E-110001": "email",
-  "E-110002": "password",
-  "E-110003": "businessName",
-} as const;
-
 export function SignUpPage() {
   const intl = useIntl();
   const navigate = useNavigate();
@@ -111,18 +106,14 @@ export function SignUpPage() {
       setIsSending(true);
       try {
         const details = v.parse(schema, value);
-        await askForCode(details.email);
+        await codeRequests.ask(details.email);
         // Left with the Back button while the request was open.
         if (formRef.current === null) return;
         setFlow({ details });
         await navigate({ to: "/sign-up/verify" });
       } catch (error) {
         if (error instanceof ApiError && error.hasCode("E-110001")) {
-          const message = intl.formatMessage(refusedFieldMessages["E-110001"]);
-          formApi.setErrorMap({
-            onDynamic: { fields: { email: [{ message }] } },
-          });
-          focusFirstInvalidField(formRef.current, formApi);
+          showRefusedField(formRef.current, formApi, intl, "E-110001");
         } else {
           setFailure(error as Error);
         }
@@ -136,11 +127,7 @@ export function SignUpPage() {
 
   useEffect(() => {
     if (!refusal) return;
-    const message = intl.formatMessage(refusedFieldMessages[refusal]);
-    form.setErrorMap({
-      onDynamic: { fields: { [refusedFields[refusal]]: [{ message }] } },
-    });
-    focusFirstInvalidField(formRef.current, form);
+    showRefusedField(formRef.current, form, intl, refusal);
   }, [form, intl, refusal]);
 
   return (
@@ -164,7 +151,7 @@ export function SignUpPage() {
       </AuthHeading>
       <form
         ref={formRef}
-        className={styles.form}
+        className={formStyles.form}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -174,7 +161,7 @@ export function SignUpPage() {
           void form.handleSubmit();
         }}
       >
-        <div className={styles.fields}>
+        <div className={formStyles.fields}>
           <form.Field name="businessName">
             {(field) => (
               <TextField
@@ -183,10 +170,7 @@ export function SignUpPage() {
                   messages.businessNamePlaceholder,
                 )}
                 autoComplete="organization"
-                name={field.name}
-                value={field.state.value}
-                onChange={field.handleChange}
-                error={field.state.meta.errors[0]?.message}
+                {...fieldProps(field)}
                 isReadOnly={isSending}
               />
             )}
@@ -198,10 +182,7 @@ export function SignUpPage() {
                 type="email"
                 placeholder={intl.formatMessage(messages.emailPlaceholder)}
                 autoComplete="username"
-                name={field.name}
-                value={field.state.value}
-                onChange={field.handleChange}
-                error={field.state.meta.errors[0]?.message}
+                {...fieldProps(field)}
                 isReadOnly={isSending}
               />
             )}
@@ -214,10 +195,7 @@ export function SignUpPage() {
                 placeholder={intl.formatMessage(messages.passwordPlaceholder)}
                 description={intl.formatMessage(messages.passwordHelper)}
                 autoComplete="new-password"
-                name={field.name}
-                value={field.state.value}
-                onChange={field.handleChange}
-                error={field.state.meta.errors[0]?.message}
+                {...fieldProps(field)}
                 isReadOnly={isSending}
               />
             )}
@@ -227,8 +205,8 @@ export function SignUpPage() {
           <FormattedMessage {...messages.submit} />
         </Button>
       </form>
-      <div className={styles.row}>
-        <span className={`lumio-text-body-m ${styles.question}`}>
+      <div className={formStyles.row}>
+        <span className={`lumio-text-body-m ${formStyles.question}`}>
           <FormattedMessage {...messages.hasAccount} />
         </span>
         <ButtonLink

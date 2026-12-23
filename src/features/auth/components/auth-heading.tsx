@@ -1,4 +1,10 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+} from "react";
 import styles from "./auth-heading.module.css";
 
 type AuthHeadingProps = {
@@ -6,6 +12,7 @@ type AuthHeadingProps = {
   introId?: string;
   banner?: ReactNode;
   children: ReactNode;
+  ref?: Ref<HTMLHeadingElement>;
 };
 
 export function AuthHeading({
@@ -13,16 +20,19 @@ export function AuthHeading({
   introId,
   banner,
   children,
+  ref,
 }: AuthHeadingProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  useImperativeHandle<HTMLHeadingElement | null, HTMLHeadingElement | null>(
+    ref,
+    () => headingRef.current,
+  );
 
-  // Runs again for a new title: a page that swaps its form for a dead-link
-  // message keeps this component mounted, and the form took the focus with it.
   useEffect(() => {
     if (document.activeElement === document.body) {
       headingRef.current?.focus({ preventScroll: true });
     }
-  }, [title]);
+  }, []);
 
   return (
     <div className={styles.heading}>

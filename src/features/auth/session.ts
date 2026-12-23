@@ -2,6 +2,7 @@ import {
   type QueryClient,
   queryOptions,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 import { redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -40,7 +41,21 @@ export async function requireSession(
   }
 }
 
+// In memory only, so a reload follows the session again.
+const ignoringClients = new WeakSet<QueryClient>();
+
+/**
+ * For the end of a mailed link. The browser may still hold the session of
+ * somebody else, and the pages for signed-out people must not open it. Holds
+ * until the next sign-in.
+ */
+export function ignoreSession(queryClient: QueryClient): void {
+  ignoringClients.add(queryClient);
+  forgetSession(queryClient);
+}
+
 export function startSession(queryClient: QueryClient, session: Session): void {
+  ignoringClients.delete(queryClient);
   const [sessionKey] = sessionQuery.queryKey;
   // Not clear(): a page that already reads the session would stay with the
   // removed query and never hear of the sign-in.
@@ -70,9 +85,14 @@ export async function signOut(): Promise<void> {
 /** Reads the session beside a page for signed-out people and opens `/` when there is one. */
 export function useLeaveWhenSignedIn({ enabled } = { enabled: true }): void {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const isFollowing = enabled && !ignoringClients.has(queryClient);
   // Not `enabled`, which asks again each time a page turns it back on.
-  const { data: session } = useQuery({ ...sessionQuery, subscribed: enabled });
-  const isLeaving = enabled && session !== undefined;
+  const { data: session } = useQuery({
+    ...sessionQuery,
+    subscribed: isFollowing,
+  });
+  const isLeaving = isFollowing && session !== undefined;
 
   useEffect(() => {
     if (isLeaving) void navigate({ to: "/", replace: true });

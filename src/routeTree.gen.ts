@@ -10,14 +10,28 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SignedInRouteImport } from './routes/_signed-in'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SignedInIndexRouteImport } from './routes/_signed-in/index'
+import { Route as ForgotPasswordIndexRouteImport } from './routes/forgot-password.index'
+import { Route as ForgotPasswordSentRouteImport } from './routes/forgot-password.sent'
 import { Route as SignUpIndexRouteImport } from './routes/sign-up.index'
 import { Route as SignUpVerifyRouteImport } from './routes/sign-up.verify'
 
 const SignedInRoute = SignedInRouteImport.update({
   id: '/_signed-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -35,6 +49,16 @@ const SignedInIndexRoute = SignedInIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SignedInRoute,
 } as any)
+const ForgotPasswordIndexRoute = ForgotPasswordIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ForgotPasswordRoute,
+} as any)
+const ForgotPasswordSentRoute = ForgotPasswordSentRouteImport.update({
+  id: '/sent',
+  path: '/sent',
+  getParentRoute: () => ForgotPasswordRoute,
+} as any)
 const SignUpIndexRoute = SignUpIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -48,43 +72,76 @@ const SignUpVerifyRoute = SignUpVerifyRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof SignedInIndexRoute
+  '/forgot-password': typeof ForgotPasswordRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRouteWithChildren
+  '/forgot-password/sent': typeof ForgotPasswordSentRoute
   '/sign-up/verify': typeof SignUpVerifyRoute
+  '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/sign-up/': typeof SignUpIndexRoute
 }
 export interface FileRoutesByTo {
+  '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/forgot-password/sent': typeof ForgotPasswordSentRoute
   '/sign-up/verify': typeof SignUpVerifyRoute
   '/': typeof SignedInIndexRoute
+  '/forgot-password': typeof ForgotPasswordIndexRoute
   '/sign-up': typeof SignUpIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_signed-in': typeof SignedInRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRouteWithChildren
+  '/forgot-password/sent': typeof ForgotPasswordSentRoute
   '/sign-up/verify': typeof SignUpVerifyRoute
   '/_signed-in/': typeof SignedInIndexRoute
+  '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/sign-up/': typeof SignUpIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in' | '/sign-up' | '/sign-up/verify' | '/sign-up/'
+  fullPaths:
+    | '/'
+    | '/forgot-password'
+    | '/reset-password'
+    | '/sign-in'
+    | '/sign-up'
+    | '/forgot-password/sent'
+    | '/sign-up/verify'
+    | '/forgot-password/'
+    | '/sign-up/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/sign-in' | '/sign-up/verify' | '/' | '/sign-up'
+  to:
+    | '/reset-password'
+    | '/sign-in'
+    | '/forgot-password/sent'
+    | '/sign-up/verify'
+    | '/'
+    | '/forgot-password'
+    | '/sign-up'
   id:
     | '__root__'
     | '/_signed-in'
+    | '/forgot-password'
+    | '/reset-password'
     | '/sign-in'
     | '/sign-up'
+    | '/forgot-password/sent'
     | '/sign-up/verify'
     | '/_signed-in/'
+    | '/forgot-password/'
     | '/sign-up/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   SignedInRoute: typeof SignedInRouteWithChildren
+  ForgotPasswordRoute: typeof ForgotPasswordRouteWithChildren
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRouteWithChildren
 }
@@ -96,6 +153,20 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof SignedInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -118,6 +189,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof SignedInIndexRouteImport
       parentRoute: typeof SignedInRoute
+    }
+    '/forgot-password/': {
+      id: '/forgot-password/'
+      path: '/'
+      fullPath: '/forgot-password/'
+      preLoaderRoute: typeof ForgotPasswordIndexRouteImport
+      parentRoute: typeof ForgotPasswordRoute
+    }
+    '/forgot-password/sent': {
+      id: '/forgot-password/sent'
+      path: '/sent'
+      fullPath: '/forgot-password/sent'
+      preLoaderRoute: typeof ForgotPasswordSentRouteImport
+      parentRoute: typeof ForgotPasswordRoute
     }
     '/sign-up/': {
       id: '/sign-up/'
@@ -148,6 +233,20 @@ const SignedInRouteWithChildren = SignedInRoute._addFileChildren(
   SignedInRouteChildren,
 )
 
+interface ForgotPasswordRouteChildren {
+  ForgotPasswordSentRoute: typeof ForgotPasswordSentRoute
+  ForgotPasswordIndexRoute: typeof ForgotPasswordIndexRoute
+}
+
+const ForgotPasswordRouteChildren: ForgotPasswordRouteChildren = {
+  ForgotPasswordSentRoute: ForgotPasswordSentRoute,
+  ForgotPasswordIndexRoute: ForgotPasswordIndexRoute,
+}
+
+const ForgotPasswordRouteWithChildren = ForgotPasswordRoute._addFileChildren(
+  ForgotPasswordRouteChildren,
+)
+
 interface SignUpRouteChildren {
   SignUpVerifyRoute: typeof SignUpVerifyRoute
   SignUpIndexRoute: typeof SignUpIndexRoute
@@ -163,6 +262,8 @@ const SignUpRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   SignedInRoute: SignedInRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRouteWithChildren,
+  ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRouteWithChildren,
 }

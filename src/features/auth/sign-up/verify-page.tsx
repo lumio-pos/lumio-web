@@ -13,6 +13,7 @@ import {
   createSession,
 } from "../../../lib/api/generated/endpoints.ts";
 import { ApiError } from "../../../lib/api/request.ts";
+import formStyles from "../components/auth-form.module.css";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
 import { FailureBanner } from "../components/failure-banner.tsx";
@@ -20,7 +21,6 @@ import { startSession } from "../session.ts";
 import { leaveSignInNotice } from "../sign-in-notice.ts";
 import { formatCountdown, useCountdown } from "../use-countdown.ts";
 import {
-  askForCode,
   codeRequests,
   type SignUpDetails,
   useSignUpFlow,
@@ -206,7 +206,7 @@ function VerifyForm({ details }: { details: SignUpDetails }) {
     setOutcome(null);
     setSending("resend");
     try {
-      await askForCode(email);
+      await codeRequests.ask(email);
       setCode("");
       setRefusedCode(null);
       setOutcome("resent");
@@ -245,7 +245,7 @@ function VerifyForm({ details }: { details: SignUpDetails }) {
       </AuthHeading>
       <form
         ref={formRef}
-        className={styles.form}
+        className={formStyles.form}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -274,8 +274,8 @@ function VerifyForm({ details }: { details: SignUpDetails }) {
           <FormattedMessage {...messages.submit} />
         </Button>
       </form>
-      <div className={styles.row}>
-        <span className={`lumio-text-body-m ${styles.question}`}>
+      <div className={formStyles.row}>
+        <span className={`lumio-text-body-m ${formStyles.question}`}>
           <FormattedMessage {...messages.noCode} />
         </span>
         <Button
@@ -302,7 +302,7 @@ function VerifyForm({ details }: { details: SignUpDetails }) {
       <p className={`lumio-text-caption ${styles.caption}`}>
         <FormattedMessage {...messages.limit} />
       </p>
-      <div className={styles.row}>
+      <div className={formStyles.row}>
         <ButtonLink
           to="/sign-up"
           variant="ghost"

@@ -2,7 +2,12 @@ import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
-import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  useIntl,
+} from "react-intl";
 import * as v from "valibot";
 import { DocumentTitle } from "../../../components/document-title.tsx";
 import { ButtonLink } from "../../../components/ui/button/button-link.tsx";
@@ -12,9 +17,11 @@ import { StatusBanner } from "../../../components/ui/status-banner/status-banner
 import { TextField } from "../../../components/ui/text-field/text-field.tsx";
 import { createSession } from "../../../lib/api/generated/endpoints.ts";
 import { ApiError } from "../../../lib/api/request.ts";
+import formStyles from "../components/auth-form.module.css";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
 import { FailureBanner } from "../components/failure-banner.tsx";
+import { fieldProps } from "../field-props.ts";
 import { focusFirstInvalidField } from "../focus-field.ts";
 import { startSession, useLeaveWhenSignedIn } from "../session.ts";
 import { useSignInNotice } from "../sign-in-notice.ts";
@@ -76,6 +83,10 @@ const noticeMessages = defineMessages({
     id: "auth.signIn.notice.accountMayExist",
     defaultMessage: "Akun kamu mungkin sudah jadi. Coba masuk dulu.",
   },
+});
+const forgotPasswordMessage = defineMessage({
+  id: "auth.signIn.forgotPassword",
+  defaultMessage: "Lupa kata sandi?",
 });
 const signUpMessages = defineMessages({
   question: {
@@ -183,7 +194,7 @@ export function SignInPage() {
       </AuthHeading>
       <form
         ref={formRef}
-        className={styles.form}
+        className={formStyles.form}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -193,7 +204,7 @@ export function SignInPage() {
           void form.handleSubmit();
         }}
       >
-        <div className={styles.fields}>
+        <div className={formStyles.fields}>
           <form.Field name="email">
             {(field) => (
               <TextField
@@ -203,10 +214,7 @@ export function SignInPage() {
                 placeholder={intl.formatMessage(messages.emailPlaceholder)}
                 autoFocus={notice !== undefined && !isEmailKnown}
                 aria-describedby={isEmailKnown ? undefined : describedByNotice}
-                name={field.name}
-                value={field.state.value}
-                onChange={field.handleChange}
-                error={field.state.meta.errors[0]?.message}
+                {...fieldProps(field)}
                 isReadOnly={isSending}
               />
             )}
@@ -221,21 +229,28 @@ export function SignInPage() {
                 placeholder={intl.formatMessage(messages.passwordPlaceholder)}
                 autoFocus={isEmailKnown}
                 aria-describedby={isEmailKnown ? describedByNotice : undefined}
-                name={field.name}
-                value={field.state.value}
-                onChange={field.handleChange}
-                error={field.state.meta.errors[0]?.message}
+                {...fieldProps(field)}
                 isReadOnly={isSending}
               />
             )}
           </form.Field>
+          <div className={styles.forgotPassword}>
+            <ButtonLink
+              to="/forgot-password"
+              variant="ghost"
+              size="small"
+              isDisabled={isSending}
+            >
+              <FormattedMessage {...forgotPasswordMessage} />
+            </ButtonLink>
+          </div>
         </div>
         <Button type="submit" isFullWidth isPending={isSending}>
           <FormattedMessage {...messages.submit} />
         </Button>
       </form>
-      <div className={styles.signUp}>
-        <span className={`lumio-text-body-m ${styles.signUpQuestion}`}>
+      <div className={formStyles.row}>
+        <span className={`lumio-text-body-m ${formStyles.question}`}>
           <FormattedMessage {...signUpMessages.question} />
         </span>
         <ButtonLink
