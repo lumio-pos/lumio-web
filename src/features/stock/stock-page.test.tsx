@@ -264,7 +264,7 @@ test("nobody sees a cost without the right to it", async () => {
 
   expect(
     screen.getAllByRole("columnheader").map(({ textContent }) => textContent),
-  ).toEqual(["Item", "Di tangan", "Batas menipis", "Status"]);
+  ).toEqual(["Item", "Di tangan", "Batas menipis", "Status", "Aksi"]);
   expect(readTiles()).toEqual([
     "Menipis | 2 item | Di bawah batas menipis",
     "Minus | 1 item | Terjual melebihi stok tercatat",

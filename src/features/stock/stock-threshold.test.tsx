@@ -43,7 +43,7 @@ const thresholdOf = async (name: string) => {
 };
 
 test("changes from how much on the stock counts as low", async () => {
-  const { user, sent } = openStock(atKemang);
+  const { user, written } = openStock(atKemang);
   const { dialog, field } = await openThreshold(user);
 
   expect(dialog).toHaveAccessibleDescription(
@@ -60,7 +60,7 @@ test("changes from how much on the stock counts as low", async () => {
 
   expect(await screen.findByText("Batas menipis disimpan")).toBeInTheDocument();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(sent).toEqual([
+  expect(written).toEqual([
     { path: address, body: { lowStockThreshold: "1500.5" } },
   ]);
   await waitFor(async () =>
@@ -75,18 +75,20 @@ test("changes from how much on the stock counts as low", async () => {
 });
 
 test("an empty field turns the reminder off", async () => {
-  const { user, sent } = openStock(atKemang);
+  const { user, written } = openStock(atKemang);
   const { field } = await openThreshold(user);
 
   await user.clear(field);
   await user.click(screen.getByRole("button", { name: "Simpan" }));
 
   await screen.findByText("Batas menipis disimpan");
-  expect(sent).toEqual([{ path: address, body: { lowStockThreshold: null } }]);
+  expect(written).toEqual([
+    { path: address, body: { lowStockThreshold: null } },
+  ]);
 });
 
 test("a limit that did not change is not sent", async () => {
-  const { user, sent } = openStock(atKemang);
+  const { user, written } = openStock(atKemang);
   const { field } = await openThreshold(user, pastry.name);
   expect(field).toHaveValue("");
 
@@ -95,12 +97,12 @@ test("a limit that did not change is not sent", async () => {
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
-  expect(sent).toEqual([]);
+  expect(written).toEqual([]);
   expect(screen.queryByText("Batas menipis disimpan")).toBeNull();
 });
 
 test("a point is never read as a decimal comma", async () => {
-  const { user, sent } = openStock(atKemang);
+  const { user, written } = openStock(atKemang);
   const { field } = await openThreshold(user);
 
   await user.clear(field);
@@ -110,11 +112,11 @@ test("a point is never read as a decimal comma", async () => {
     "Pakai koma untuk desimal, misalnya 1,5.",
   );
   expect(field).toHaveFocus();
-  expect(sent).toEqual([]);
+  expect(written).toEqual([]);
 });
 
 test("goes to the outlet it was opened for, whatever the address says", async () => {
-  const { user, router, sent } = openStock(atKemang);
+  const { user, router, written } = openStock(atKemang);
   const { field } = await openThreshold(user);
 
   await router.navigate({
@@ -126,7 +128,9 @@ test("goes to the outlet it was opened for, whatever the address says", async ()
   await user.type(field, "100{Enter}");
 
   await screen.findByText("Batas menipis disimpan");
-  expect(sent).toEqual([{ path: address, body: { lowStockThreshold: "100" } }]);
+  expect(written).toEqual([
+    { path: address, body: { lowStockThreshold: "100" } },
+  ]);
 });
 
 test("a refused limit stays in the field, which says so", async () => {
@@ -237,7 +241,7 @@ test("an untracked ingredient has no actions", async () => {
 });
 
 test("in a business that does not pay the menu says why", async () => {
-  const { user, sent } = openStock(atKemang, { isReadOnly: true });
+  const { user, written } = openStock(atKemang, { isReadOnly: true });
 
   await user.click(
     await screen.findByRole("button", { name: `Aksi untuk ${milk.name}` }),
@@ -253,5 +257,5 @@ test("in a business that does not pay the menu says why", async () => {
   expect(
     screen.queryByRole("dialog", { name: /^Batas menipis/ }),
   ).not.toBeInTheDocument();
-  expect(sent).toEqual([]);
+  expect(written).toEqual([]);
 });

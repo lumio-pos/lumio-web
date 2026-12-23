@@ -1,9 +1,10 @@
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import type {
   Item,
   LowStockThresholdUpdate,
   Outlet,
   Session,
+  StockAdjustmentCreate,
   StockLevel,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "./api-server.ts";
@@ -17,8 +18,10 @@ import {
   changeLevel,
   listAlerts,
   listLevels,
+  movement,
   outlets as allOutlets,
 } from "./stock.ts";
+import type { SuccessBody } from "./success-body.ts";
 
 type Stock = {
   outlets?: Outlet[];
@@ -49,8 +52,34 @@ export function openStock(
   );
   const at = (outletId: unknown) =>
     stored.filter((level) => level.outletId === outletId);
+  const change = (before: StockLevel, changes: Partial<StockLevel>) => {
+    const after = changeLevel(before, changes);
+    stored = stored.map((level) => (level === before ? after : level));
+    return after;
+  };
+
   /** The writes that were stored, oldest first. */
-  const sent: { path: string; body: unknown }[] = [];
+  const written: { path: string; body: unknown }[] = [];
+  const answers = new Map<string, { sent: string; result: Result }>();
+  let isAnswerLost = false;
+  /** Stores a body once, by the id that the page gave it. */
+  const create = async <Body extends { id: string }>(
+    request: Request,
+    store: (body: Body) => Result,
+  ) => {
+    const sent = await request.text();
+    const body = JSON.parse(sent) as Body;
+    const known = answers.get(body.id);
+    if (known && known.sent !== sent) return fail(409, "E-100009");
+    const result = known?.result ?? store(body);
+    if (!known) {
+      written.push({ path: new URL(request.url).pathname, body });
+      answers.set(body.id, { sent, result });
+    }
+    if (!isAnswerLost) return ok(result);
+    isAnswerLost = false;
+    return HttpResponse.error();
+  };
 
   apiServer.use(
     http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
@@ -79,11 +108,26 @@ export function openStock(
         const body = await request.json();
         const before = at(outletId).find((level) => level.itemId === itemId);
         if (!before) return fail(404, "E-220001", { field: "itemId" });
-        const after = changeLevel(before, body);
-        stored = stored.map((level) => (level === before ? after : level));
-        sent.push({ path: new URL(request.url).pathname, body });
-        return ok(after);
+        written.push({ path: new URL(request.url).pathname, body });
+        return ok(change(before, body));
       },
+    ),
+    http.post(
+      "/api/outlets/:outletId/stock-adjustments",
+      ({ request, params: { outletId } }) =>
+        create<StockAdjustmentCreate>(
+          request,
+          ({ id, itemId, quantityDelta, reason, note }) => {
+            const before = at(outletId).find(
+              (level) => level.itemId === itemId,
+            );
+            if (!before) throw new Error(`No stock of ${itemId} in the test.`);
+            change(before, {
+              onHand: String(Number(before.onHand) + Number(quantityDelta)),
+            });
+            return movement(before, { id, quantityDelta, reason, note });
+          },
+        ),
     ),
   );
   const page = openPage(url, {
@@ -95,5 +139,14 @@ export function openStock(
     permissions,
     ...user,
   });
-  return { ...page, sent };
+  return {
+    ...page,
+    written,
+    /** The next write is stored, and the page never learns of it. */
+    loseNextAnswer: () => {
+      isAnswerLost = true;
+    },
+  };
 }
+
+type Result = SuccessBody["result"];

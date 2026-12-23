@@ -18,6 +18,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import emptyProducts from "./assets/empty-products.svg";
+import { StockCorrection } from "./stock-correction.tsx";
 import { StockHeader } from "./stock-header.tsx";
 import {
   ingredientsQuery,
@@ -39,6 +40,10 @@ const messages = defineMessages({
   threshold: {
     id: "stock.page.threshold",
     defaultMessage: "Ubah batas menipis",
+  },
+  correction: {
+    id: "stock.page.correction",
+    defaultMessage: "Koreksi stok",
   },
   noun: { id: "stock.page.noun", defaultMessage: "item" },
   failed: {
@@ -84,7 +89,11 @@ type StockPageProps = {
  * What is open above the list. The item and the outlet stay as they were when
  * it opened, so that a change of the address never sends it somewhere else.
  */
-type Layer = { level: StockLevel; outlet: Outlet };
+type Layer = {
+  part: typeof StockThreshold | typeof StockCorrection;
+  level: StockLevel;
+  outlet: Outlet;
+};
 
 export function StockPage({
   session,
@@ -135,9 +144,10 @@ export function StockPage({
       />
       {renderContent()}
       {layer && (
-        <StockThreshold
-          {...layer}
+        <layer.part
           session={session}
+          level={layer.level}
+          outlet={layer.outlet}
           onClose={() => setLayer(undefined)}
           returnFocusTo={titleRef}
         />
@@ -228,12 +238,20 @@ export function StockPage({
     const isUntracked =
       ingredients.data?.byId.get(level.itemId)?.isStocked === false;
     if (!outlet || isUntracked) return [];
+    const open = (part: Layer["part"]) => ({
+      unavailableReason: readOnlyReason(intl, session),
+      onAction: () => setLayer({ part, level, outlet }),
+    });
     return [
       {
         id: "threshold",
         label: intl.formatMessage(messages.threshold),
-        unavailableReason: readOnlyReason(intl, session),
-        onAction: () => setLayer({ level, outlet }),
+        ...open(StockThreshold),
+      },
+      {
+        id: "correction",
+        label: intl.formatMessage(messages.correction),
+        ...open(StockCorrection),
       },
     ];
   }

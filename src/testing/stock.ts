@@ -3,8 +3,9 @@ import type {
   Outlet,
   StockAlert,
   StockLevel,
+  StockMovement,
 } from "../lib/api/generated/model/index.valibot.ts";
-import { minutesAgo } from "./now.ts";
+import { minutesAgo, now, sunday } from "./now.ts";
 import { bintaro, kemang, sudirman } from "./outlets.ts";
 import { bottledTea, croissant, product, water } from "./products.ts";
 
@@ -84,6 +85,39 @@ export const levels = [
     averageCostAmount: "5200",
   }),
 ];
+
+/** One line of the history: by default a correction that adds one. */
+export function movement(
+  { itemId, itemName, outletId }: StockLevel,
+  changes: Partial<StockMovement> = {},
+): StockMovement {
+  return {
+    id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8a01",
+    outletId,
+    itemId,
+    itemName,
+    type: "adjustment",
+    quantityDelta: "1",
+    wastedQuantity: null,
+    unitCostAmount: null,
+    totalCostAmount: null,
+    averageCostAfterAmount: null,
+    isNegativeAfter: false,
+    reason: "correction",
+    note: null,
+    reference: null,
+    documentId: null,
+    saleId: null,
+    saleLineId: null,
+    recipeVersionId: null,
+    staffId: null,
+    refundId: null,
+    occurredAt: now.toISOString(),
+    businessDate: sunday,
+    createdAt: now.toISOString(),
+    ...changes,
+  };
+}
 
 /** What the API answers at the address of the levels: one page of what fits. */
 export function listLevels(stored: StockLevel[], { searchParams }: URL) {
