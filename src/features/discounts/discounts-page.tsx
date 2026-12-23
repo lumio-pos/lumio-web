@@ -1,19 +1,30 @@
+import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useId } from "react";
-import { defineMessage, defineMessages, useIntl } from "react-intl";
+import { useId, useState } from "react";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  useIntl,
+} from "react-intl";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
+import { readOnlyReason, useWorksInAllOutlets } from "../../lib/access.ts";
+import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import emptyDiscounts from "./assets/empty-discounts.svg";
+import { CreateDiscount } from "./create-discount.tsx";
 import styles from "./discounts-page.module.css";
 import { discountsQuery } from "./discounts-query.ts";
 import { DiscountsTable } from "./discounts-table.tsx";
+import { everyOutletMessage } from "./every-outlet-message.ts";
 
 const messages = defineMessages({
   documentTitle: {
@@ -53,10 +64,16 @@ const messages = defineMessages({
     id: "discounts.page.noneTitle",
     defaultMessage: "Belum ada diskon",
   },
+  createFirst: {
+    id: "discounts.page.createFirst",
+    defaultMessage:
+      "Buat diskon yang sering dipakai, seperti diskon karyawan atau member, supaya kasir tinggal memilih.",
+  },
   noneYet: {
     id: "discounts.page.noneYet",
     defaultMessage: "Diskon yang bisa dipilih kasir tampil di sini.",
   },
+  create: { id: "discounts.page.create", defaultMessage: "Buat diskon" },
 });
 const countMessage = defineMessage<{ count: number }>({
   id: "discounts.page.count",
@@ -69,6 +86,7 @@ type Filters = {
 };
 
 type DiscountsPageProps = {
+  session: Session;
   /** Of the address. */
   filters: Filters;
   onFilterChange: (changes: Filters) => void;
@@ -76,11 +94,21 @@ type DiscountsPageProps = {
 
 const all = "all";
 
-export function DiscountsPage({ filters, onFilterChange }: DiscountsPageProps) {
+export function DiscountsPage({
+  session,
+  filters,
+  onFilterChange,
+}: DiscountsPageProps) {
   const intl = useIntl();
   const titleId = useId();
   const discountList = useQuery(discountsQuery);
   const { titleRef, retry } = useRetry([discountList]);
+  const [isCreating, setIsCreating] = useState(false);
+  const hasRight = session.permissions.includes("discounts.manage");
+  // While nobody can tell, the API decides.
+  const worksInSome = useWorksInAllOutlets(session) === false;
+  const canManage = hasRight && !worksInSome;
+  const locked = readOnlyReason(intl, session);
   const discounts = discountList.data;
   const rows = discounts?.filter(
     ({ kind, isActive }) =>
@@ -94,15 +122,46 @@ export function DiscountsPage({ filters, onFilterChange }: DiscountsPageProps) {
         ref={titleRef}
         title={intl.formatMessage(messages.title)}
         titleId={titleId}
-        subtitle={intl.formatMessage(messages.subtitle)}
+        subtitle={intl.formatMessage(
+          hasRight && worksInSome ? everyOutletMessage : messages.subtitle,
+        )}
+        actions={canManage && renderCreateButton("primary")}
       />
       <PendingStatus isPending={isLoading(discountList)} />
       {renderContent()}
+      {/* Not tied to the rights of now: a form that is open stays, with all that
+          is typed in it, when the person loses the right. */}
+      {isCreating && (
+        <CreateDiscount
+          session={session}
+          discounts={discounts}
+          onCreated={() => {
+            setIsCreating(false);
+            // They could hide the new discount.
+            if (filters.kind || filters.status) clearFilters();
+          }}
+          onClose={() => setIsCreating(false)}
+          returnFocusTo={titleRef}
+        />
+      )}
     </Page>
   );
 
   function clearFilters() {
     onFilterChange({ kind: undefined, status: undefined });
+  }
+
+  function renderCreateButton(variant: "primary" | "secondary") {
+    return (
+      <Button
+        variant={variant}
+        icon={<PlusIcon />}
+        unavailableReason={locked}
+        onPress={() => setIsCreating(true)}
+      >
+        <FormattedMessage {...messages.create} />
+      </Button>
+    );
   }
 
   function renderContent() {
@@ -125,7 +184,10 @@ export function DiscountsPage({ filters, onFilterChange }: DiscountsPageProps) {
               illustration={emptyDiscounts}
               title={intl.formatMessage(messages.noneTitle)}
               headingLevel={2}
-              description={intl.formatMessage(messages.noneYet)}
+              description={intl.formatMessage(
+                canManage ? messages.createFirst : messages.noneYet,
+              )}
+              action={canManage && renderCreateButton("secondary")}
             />
           ) : (
             <NoResults

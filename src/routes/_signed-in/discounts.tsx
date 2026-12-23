@@ -19,12 +19,16 @@ function DiscountsRoute() {
   return (
     session && (
       <DiscountsPage
+        session={session}
         filters={filters}
         onFilterChange={(changes) =>
           void navigate({
             search: (last) => ({ ...last, ...changes }),
             replace: true,
             resetScroll: false,
+            // A form that has just been saved is still there when this clears
+            // the filters, and would ask whether to lose its input.
+            ignoreBlocker: true,
           })
         }
       />

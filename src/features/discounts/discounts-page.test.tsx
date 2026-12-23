@@ -12,7 +12,7 @@ import {
 } from "../../testing/discounts.ts";
 import { hold } from "../../testing/hold.ts";
 import { openDiscounts } from "../../testing/open-discounts.ts";
-import { without } from "../../testing/permissions.ts";
+import { allPermissions, without } from "../../testing/permissions.ts";
 
 const DISCOUNTS = "/api/discounts";
 
@@ -217,6 +217,85 @@ test("a business without a discount says so under the head of the table", async 
   ).toBeInTheDocument();
   expect(screen.getByText("0 diskon")).toBeInTheDocument();
 });
+
+test("a role that may not change discounts sees the list alone", async () => {
+  openDiscounts({
+    discounts: [],
+    user: { permissions: without("discounts.manage") },
+  });
+
+  expect(
+    await screen.findByText("Diskon yang bisa dipilih kasir tampil di sini."),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /Buat/ }),
+  ).not.toBeInTheDocument();
+});
+
+test("a person of some outlets reads why nothing can be changed", async () => {
+  openDiscounts({ hasAllOutlets: false });
+
+  expect(
+    await screen.findByText(
+      "Diskon berlaku di semua outlet, jadi hanya bisa diubah oleh orang yang mengelola semua outlet.",
+    ),
+  ).toBeInTheDocument();
+  expect(await findRows()).toHaveLength(5);
+  expect(
+    screen.queryByRole("button", { name: /Buat/ }),
+  ).not.toBeInTheDocument();
+});
+
+test("when nobody can tell in how many outlets the person works, the API decides", async () => {
+  const { untilIdle } = openDiscounts({
+    user: { permissions: without("staff.view") },
+  });
+  await findRows();
+  await untilIdle();
+
+  expect(screen.getByRole("button", { name: "Buat diskon" })).toBeEnabled();
+  expect(
+    screen.getByText(
+      "Diskon yang bisa dipilih kasir saat jualan. Berlaku di semua outlet.",
+    ),
+  ).toBeInTheDocument();
+});
+
+test.each([
+  {
+    who: "who sees the bills",
+    permissions: allPermissions,
+    reason: "Langganan berhenti. Bayar tagihan untuk mengubah data.",
+  },
+  {
+    who: "who does not see the bills",
+    permissions: without("billing.view"),
+    reason: "Minta pemilik membayar langganan.",
+  },
+])(
+  "after the subscription ended a person $who reads why nothing can be changed",
+  async ({ permissions, reason }) => {
+    const { user } = openDiscounts({
+      user: {
+        permissions,
+        subscriptionStatus: {
+          state: "read_only",
+          sellingAllowed: false,
+          stateEndsAt: null,
+          changedAt: "2027-01-08T02:00:00.000Z",
+        },
+      },
+    });
+    await findRows();
+    expect(filter(/Jenis$/)).toBeEnabled();
+
+    const create = screen.getByRole("button", { name: "Buat diskon" });
+    await user.click(create);
+
+    expect(create).toHaveAccessibleDescription(reason);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  },
+);
 
 test("a role without selling-settings.view sees no page and asks for no discount", async () => {
   const { asked, untilIdle } = openDiscounts({
