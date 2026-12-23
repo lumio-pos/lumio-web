@@ -12,6 +12,7 @@ import {
 } from "../../lib/api/generated/endpoints.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError, forgetCsrfToken } from "../../lib/api/request.ts";
+import { forgetDrafts } from "../../lib/drafts.ts";
 import { forgetLastPage, startAddress } from "./return-path.ts";
 
 export const sessionQuery = queryOptions({
@@ -85,6 +86,7 @@ export function forgetSession(queryClient: QueryClient): void {
   queryClient.clear();
   forgetCsrfToken();
   forgetLastPage(queryClient);
+  forgetDrafts(queryClient);
 }
 
 /** For the pages behind sign-in. Undefined from the end of the session on. */

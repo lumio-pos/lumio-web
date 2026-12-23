@@ -1,17 +1,17 @@
 import { lazyRouteComponent } from "@tanstack/react-router";
 import { act, screen, waitFor } from "@testing-library/react";
-import { http } from "msw";
 import { expect, onTestFinished, test } from "vitest";
-import { getSession } from "../../lib/api/generated/endpoints.ts";
-import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { renderApp } from "../../testing/render-app.tsx";
 import { session } from "../../testing/session.ts";
-import { findShell } from "../../testing/signed-in.ts";
-
-const SESSION = "/api/auth/get-session";
-const SIGN_IN = "/api/auth/sign-in/email";
-const SIGN_OUT = "/api/auth/sign-out";
+import {
+  answerSession,
+  endSession,
+  findShell,
+  signIn,
+  signOut,
+} from "../../testing/signed-in.ts";
 
 const siti = session();
 // Works in the same outlet, so that nothing but the account differs.
@@ -22,9 +22,6 @@ const budi = session({
 
 const [outletId] = siti.outletIds;
 const lastPage = `/?outletId=${outletId}`;
-
-const answerSession = (answer: () => Response) =>
-  apiServer.use(http.get(SESSION, answer));
 
 type App = ReturnType<typeof openApp>;
 
@@ -44,36 +41,6 @@ async function openSignedIn(url: string) {
   await findShell();
   await waitFor(() => expect(app.router.state.status).toBe("idle"));
   return app;
-}
-
-/** Lets a request find out that the session is over. */
-async function endSession() {
-  answerSession(() => fail(401, "E-110006"));
-  await expect(getSession()).rejects.toThrow();
-  await screen.findByRole("heading", { name: "Masuk ke Lumio" });
-}
-
-async function signOut({ user }: App, answer = () => ok(null)) {
-  apiServer.use(http.post(SIGN_OUT, answer));
-  answerSession(() => fail(401, "E-110006"));
-  await user.click(screen.getByRole("button", { name: "Keluar" }));
-  await screen.findByRole("heading", { name: "Masuk ke Lumio" });
-}
-
-/** Signs in and resolves to the address that the app has opened then. */
-async function signIn({ user, router }: App, person: typeof siti) {
-  apiServer.use(http.post(SIGN_IN, () => ok(person)));
-  const email = screen.getByRole("textbox", { name: "Email" });
-  await user.clear(email);
-  await user.click(email);
-  await user.paste(person.email);
-  await user.click(screen.getByLabelText("Kata sandi"));
-  await user.paste("kopi-tubruk-pagi");
-  answerSession(() => ok(person));
-  await user.keyboard("{Enter}");
-  await findShell();
-  await waitFor(() => expect(router.state.status).toBe("idle"));
-  return router.state.location.href;
 }
 
 test.each([lastPage, "/tidak-ada/50?cari=es+kopi#isi"])(
