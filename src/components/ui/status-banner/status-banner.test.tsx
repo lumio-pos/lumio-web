@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
+import { renderPart } from "../../../testing/render-part.tsx";
 import { StatusBanner } from "./status-banner.tsx";
 
 test("is an alert with its text", () => {
@@ -63,4 +64,17 @@ test("a static banner is part of the page: no alert, and no scrolling to it", ()
   expect(screen.getByText(text)).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(scrollIntoView).toHaveBeenCalledOnce();
+});
+
+test("a message can have a button that puts it away", async () => {
+  const onClose = vi.fn();
+  const { user } = renderPart(
+    <StatusBanner tone="success" onClose={onClose}>
+      Kata sandi baru tersimpan.
+    </StatusBanner>,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Tutup" }));
+
+  expect(onClose).toHaveBeenCalledOnce();
 });

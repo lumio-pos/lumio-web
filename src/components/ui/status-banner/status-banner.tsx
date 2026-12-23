@@ -3,9 +3,17 @@ import {
   InfoIcon,
   WarningCircleIcon,
   WarningIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef } from "react";
+import { defineMessage, FormattedMessage } from "react-intl";
+import { Button } from "../button/button.tsx";
 import styles from "./status-banner.module.css";
+
+const closeMessage = defineMessage({
+  id: "ui.statusBanner.close",
+  defaultMessage: "Tutup",
+});
 
 const icons = {
   error: WarningCircleIcon,
@@ -21,6 +29,11 @@ type StatusBannerProps = {
   action?: ReactNode;
   /** Part of the page from the start, so nothing announces it. */
   isStatic?: boolean;
+  /**
+   * For a message that the person can put away. The button goes with it, so the
+   * parent moves the focus.
+   */
+  onClose?: () => void;
   id?: string;
   children: ReactNode;
 };
@@ -30,6 +43,7 @@ export function StatusBanner({
   title,
   action,
   isStatic = false,
+  onClose,
   id,
   children,
 }: StatusBannerProps) {
@@ -58,6 +72,11 @@ export function StatusBanner({
         </div>
         {action}
       </div>
+      {onClose && (
+        <Button variant="ghost" icon={<XIcon />} isIconOnly onPress={onClose}>
+          <FormattedMessage {...closeMessage} />
+        </Button>
+      )}
     </div>
   );
 }
