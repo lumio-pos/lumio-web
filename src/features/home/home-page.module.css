@@ -12,6 +12,13 @@
   background-color: var(--lumio-color-bg-surface);
 }
 
+@media (min-width: 600px) {
+  .outletSelect {
+    flex: none;
+    width: 220px;
+  }
+}
+
 @media (min-width: 1280px) {
   /* The second part brings its own column, and the first one takes the whole
      width when there is no second. */

@@ -128,11 +128,13 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
         })}
         actions={
           hasSelect && (
-            <OutletSelect
-              outlets={activeOutlets}
-              outletId={isNoChoice ? undefined : outletId}
-              onChange={onOutletChange}
-            />
+            <div className={styles.outletSelect}>
+              <OutletSelect
+                outlets={activeOutlets}
+                outletId={isNoChoice ? undefined : outletId}
+                onChange={onOutletChange}
+              />
+            </div>
           )
         }
       />
