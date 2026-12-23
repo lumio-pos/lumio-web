@@ -50,11 +50,30 @@ test("lists every discount with its value, what it applies to and its status", a
       "Per pesanan",
       "30%",
       "Aktif",
+      "Aksi untuk Diskon karyawan",
     ],
-    ["Gratis croissant ulang tahun", "Per produk", "100%", "Aktif"],
-    ["Happy hour", "Per produk", "20%", "Aktif"],
-    ["Member Kopi Senja", "Per pesanan", "Rp\u00a05.000", "Aktif"],
-    ["Promo pembukaan Kemang", "Per pesanan", "15%", "Nonaktif"],
+    [
+      "Gratis croissant ulang tahun",
+      "Per produk",
+      "100%",
+      "Aktif",
+      "Aksi untuk Gratis croissant ulang tahun",
+    ],
+    ["Happy hour", "Per produk", "20%", "Aktif", "Aksi untuk Happy hour"],
+    [
+      "Member Kopi Senja",
+      "Per pesanan",
+      "Rp\u00a05.000",
+      "Aktif",
+      "Aksi untuk Member Kopi Senja",
+    ],
+    [
+      "Promo pembukaan Kemang",
+      "Per pesanan",
+      "15%",
+      "Nonaktif",
+      "Aksi untuk Promo pembukaan Kemang",
+    ],
   ]);
   expect(screen.getByText("5 diskon")).toBeInTheDocument();
   expect(document.title).toBe("Diskon · Lumio");
@@ -177,7 +196,7 @@ test("while the list loads its head stands there and nothing can be chosen", asy
     within(table)
       .getAllByRole("columnheader")
       .map((cell) => cell.textContent),
-  ).toEqual(["Nama", "Berlaku untuk", "Nilai", "Status"]);
+  ).toEqual(["Nama", "Berlaku untuk", "Nilai", "Status", "Aksi"]);
   expect(filter(/Jenis$/)).toBeDisabled();
   expect(filter(/Status$/)).toBeDisabled();
   expect(screen.queryByText(/\d diskon/)).not.toBeInTheDocument();
@@ -293,7 +312,23 @@ test.each([
     await user.click(create);
 
     expect(create).toHaveAccessibleDescription(reason);
+
+    for (const [name, action] of [
+      [happyHour.name, "Nonaktifkan"],
+      [openingDiscount.name, "Aktifkan lagi"],
+    ]) {
+      await user.click(
+        screen.getByRole("button", { name: `Aksi untuk ${name}` }),
+      );
+      for (const item of ["Ubah diskon", action]) {
+        const menuItem = screen.getByRole("menuitem", { name: item });
+        expect(menuItem).toHaveAccessibleDescription(reason);
+        await user.click(menuItem);
+      }
+      await user.keyboard("{Escape}");
+    }
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   },
 );
 

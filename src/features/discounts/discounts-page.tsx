@@ -1,5 +1,5 @@
 import { PlusIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import {
   defineMessage,
@@ -12,19 +12,29 @@ import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { SaveFailed } from "../../components/save-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
+import type { MenuAction } from "../../components/ui/menu/row-menu.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
+import { useToast } from "../../components/ui/toast/toast.tsx";
 import { readOnlyReason, useWorksInAllOutlets } from "../../lib/access.ts";
-import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { useUpdateDiscount } from "../../lib/api/generated/endpoints.ts";
+import type {
+  Discount,
+  Session,
+} from "../../lib/api/generated/model/index.valibot.ts";
+import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import emptyDiscounts from "./assets/empty-discounts.svg";
 import { CreateDiscount } from "./create-discount.tsx";
 import styles from "./discounts-page.module.css";
 import { discountsQuery } from "./discounts-query.ts";
 import { DiscountsTable } from "./discounts-table.tsx";
+import { EditDiscount } from "./edit-discount.tsx";
 import { everyOutletMessage } from "./every-outlet-message.ts";
+import { TurnOffDiscount } from "./turn-off-discount.tsx";
 
 const messages = defineMessages({
   documentTitle: {
@@ -74,6 +84,22 @@ const messages = defineMessages({
     defaultMessage: "Diskon yang bisa dipilih kasir tampil di sini.",
   },
   create: { id: "discounts.page.create", defaultMessage: "Buat diskon" },
+  edit: { id: "discounts.page.edit", defaultMessage: "Ubah diskon" },
+  turnOff: { id: "discounts.page.turnOff", defaultMessage: "Nonaktifkan" },
+  turnOn: { id: "discounts.page.turnOn", defaultMessage: "Aktifkan lagi" },
+});
+const turnOnMessages = defineMessages<{
+  done: { name: string };
+  failed: { name: string };
+}>({
+  done: {
+    id: "discounts.page.turnedOn",
+    defaultMessage: "{name} aktif lagi",
+  },
+  failed: {
+    id: "discounts.page.notTurnedOn",
+    defaultMessage: "{name} belum aktif lagi",
+  },
 });
 const countMessage = defineMessage<{ count: number }>({
   id: "discounts.page.count",
@@ -92,6 +118,12 @@ type DiscountsPageProps = {
   onFilterChange: (changes: Filters) => void;
 };
 
+/** The form or question above the list. */
+type Layer =
+  | { kind: "create" }
+  // The discount stays as it was when the form opened, whatever the list reads.
+  | { kind: "edit" | "turnOff"; discount: Discount };
+
 const all = "all";
 
 export function DiscountsPage({
@@ -103,12 +135,25 @@ export function DiscountsPage({
   const titleId = useId();
   const discountList = useQuery(discountsQuery);
   const { titleRef, retry } = useRetry([discountList]);
-  const [isCreating, setIsCreating] = useState(false);
+  const focusTitle = () => titleRef.current?.focus({ preventScroll: true });
+  const [layer, setLayer] = useState<Layer>();
+  const closeLayer = () => setLayer(undefined);
+  const [turnOnFailure, setTurnOnFailure] = useState<{
+    name: string;
+    error: Error;
+  }>();
   const hasRight = session.permissions.includes("discounts.manage");
   // While nobody can tell, the API decides.
   const worksInSome = useWorksInAllOutlets(session) === false;
   const canManage = hasRight && !worksInSome;
   const locked = readOnlyReason(intl, session);
+  const queryClient = useQueryClient();
+  const showToast = useToast();
+  const update = useUpdateDiscount({
+    mutation: {
+      onSettled: () => void invalidateReads(queryClient, "/api/discounts"),
+    },
+  });
   const discounts = discountList.data;
   const rows = discounts?.filter(
     ({ kind, isActive }) =>
@@ -129,23 +174,98 @@ export function DiscountsPage({
       />
       <PendingStatus isPending={isLoading(discountList)} />
       {renderContent()}
-      {/* Not tied to the rights of now: a form that is open stays, with all that
-          is typed in it, when the person loses the right. */}
-      {isCreating && (
+      {renderLayer()}
+    </Page>
+  );
+
+  // Not tied to the rights of now: a form that is open stays, with all that is
+  // typed in it, when the person loses the right.
+  function renderLayer() {
+    if (!layer) return null;
+    if (layer.kind === "create") {
+      return (
         <CreateDiscount
           session={session}
           discounts={discounts}
           onCreated={() => {
-            setIsCreating(false);
+            closeLayer();
             // They could hide the new discount.
             if (filters.kind || filters.status) clearFilters();
           }}
-          onClose={() => setIsCreating(false)}
+          onClose={closeLayer}
           returnFocusTo={titleRef}
         />
-      )}
-    </Page>
-  );
+      );
+    }
+    const { discount } = layer;
+    if (layer.kind === "turnOff") {
+      return (
+        <TurnOffDiscount
+          session={session}
+          discount={discount}
+          onTurnedOff={closeLayer}
+          onClose={closeLayer}
+          returnFocusTo={titleRef}
+        />
+      );
+    }
+    return (
+      <EditDiscount
+        session={session}
+        discount={discount}
+        discounts={discounts}
+        onTurnOn={() => {
+          closeLayer();
+          void turnOn(discount);
+        }}
+        onClose={closeLayer}
+        returnFocusTo={titleRef}
+      />
+    );
+  }
+
+  /** Asks nothing first, and says above the list why it failed. */
+  async function turnOn({ id, name }: Discount) {
+    setTurnOnFailure(undefined);
+    try {
+      await update.mutateAsync({ discountId: id, data: { isActive: true } });
+    } catch (error) {
+      setTurnOnFailure({ name, error: error as Error });
+      return;
+    }
+    showToast(intl.formatMessage(turnOnMessages.done, { name }));
+    // The filter hides the row now, and the focus would go with it.
+    if (
+      filters.status === "inactive" &&
+      document.activeElement?.closest("table")
+    ) {
+      focusTitle();
+    }
+  }
+
+  function toActions(discount: Discount): MenuAction[] {
+    return [
+      {
+        id: "edit",
+        label: intl.formatMessage(messages.edit),
+        unavailableReason: locked,
+        onAction: () => setLayer({ kind: "edit", discount }),
+      },
+      discount.isActive
+        ? {
+            id: "turnOff",
+            label: intl.formatMessage(messages.turnOff),
+            unavailableReason: locked,
+            onAction: () => setLayer({ kind: "turnOff", discount }),
+          }
+        : {
+            id: "turnOn",
+            label: intl.formatMessage(messages.turnOn),
+            unavailableReason: locked,
+            onAction: () => void turnOn(discount),
+          },
+    ];
+  }
 
   function clearFilters() {
     onFilterChange({ kind: undefined, status: undefined });
@@ -157,7 +277,7 @@ export function DiscountsPage({
         variant={variant}
         icon={<PlusIcon />}
         unavailableReason={locked}
-        onPress={() => setIsCreating(true)}
+        onPress={() => setLayer({ kind: "create" })}
       >
         <FormattedMessage {...messages.create} />
       </Button>
@@ -178,7 +298,19 @@ export function DiscountsPage({
     return (
       <>
         {renderToolbar()}
-        <DiscountsTable aria-labelledby={titleId} discounts={rows}>
+        {turnOnFailure && (
+          <SaveFailed
+            error={turnOnFailure.error}
+            session={session}
+            title={intl.formatMessage(turnOnMessages.failed, turnOnFailure)}
+            messages={{ "E-180002": intl.formatMessage(everyOutletMessage) }}
+          />
+        )}
+        <DiscountsTable
+          aria-labelledby={titleId}
+          discounts={rows}
+          toActions={canManage ? toActions : undefined}
+        >
           {discounts?.length === 0 ? (
             <EmptyState
               illustration={emptyDiscounts}
@@ -196,7 +328,7 @@ export function DiscountsPage({
               onClear={() => {
                 clearFilters();
                 // The button that was pressed goes away.
-                titleRef.current?.focus({ preventScroll: true });
+                focusTitle();
               }}
             />
           )}

@@ -1,5 +1,5 @@
 import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import {
   defineMessages,
   FormattedMessage,
@@ -35,6 +35,7 @@ import {
   discountSchema,
   type DiscountValues,
   newDiscountInput,
+  toDiscountInput,
   wrongAmountMessage,
   wrongPercentMessage,
 } from "./discount-input.ts";
@@ -56,6 +57,11 @@ const messages = defineMessages({
       "Nama ini sudah dipakai diskon lain. Diskon itu sedang nonaktif.",
   },
   kind: { id: "discounts.drawer.kind", defaultMessage: "Jenis" },
+  kindIsFixed: {
+    id: "discounts.drawer.kindIsFixed",
+    defaultMessage:
+      "Jenis tidak bisa diubah. Buat diskon baru kalau perlu jenis lain.",
+  },
   percent: { id: "discounts.drawer.percent", defaultMessage: "Persen" },
   percentDescription: {
     id: "discounts.drawer.percentDescription",
@@ -130,6 +136,8 @@ const refusedFieldMessages: Partial<Record<string, MessageDescriptor>> = {
 type DiscountDrawerProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
   title: string;
+  /** The discount to change. Without it the form is for a new one. */
+  discount?: Discount;
   /** Those of the list. Undefined while they load. */
   discounts: Discount[] | undefined;
   submitLabel: string;
@@ -137,24 +145,34 @@ type DiscountDrawerProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   /** Rejects with the error of the API, and the form shows it. */
   onSave: (values: DiscountValues) => Promise<void>;
   failureMessages: Partial<Record<ErrorCode, string>>;
+  /** What the form can do besides saving. */
+  footerStart?: (isDirty: boolean) => ReactNode;
+  /** A question above the drawer. */
+  children?: ReactNode;
 };
 
 export function DiscountDrawer({
   session,
   title,
+  discount,
   discounts,
   submitLabel,
   isSaving,
   onSave,
   failureMessages,
+  footerStart,
+  children,
   ...layerProps
 }: DiscountDrawerProps) {
   const intl = useIntl();
   const formRef = useRef<HTMLFormElement>(null);
   const [failure, setFailure] = useState<Error | null>(null);
+  const [defaultValues] = useState(() =>
+    discount ? toDiscountInput(discount) : newDiscountInput,
+  );
   const schema = discountSchema(intl);
   const form = useForm({
-    defaultValues: newDiscountInput,
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: { onDynamic: schema },
     onSubmitInvalid: ({ formApi }) =>
@@ -218,6 +236,7 @@ export function DiscountDrawer({
         setFailure(null);
         void form.handleSubmit();
       }}
+      footerStart={footerStart?.(isDirty)}
       footer={
         <>
           <CloseButton>
@@ -233,45 +252,58 @@ export function DiscountDrawer({
         {(field) => (
           <TextField
             label={intl.formatMessage(messages.name)}
-            description={intl.formatMessage(messages.nameHelper)}
+            description={!discount && intl.formatMessage(messages.nameHelper)}
             autoFocus
             {...fieldProps(field)}
             isReadOnly={isSaving}
           />
         )}
       </form.Field>
-      <form.Field name="kind">
-        {(field) => (
-          <OptionCards
-            label={intl.formatMessage(messages.kind)}
-            // The figures are examples, whatever stands in the field below.
-            options={[
-              {
-                id: "percent",
-                title: intl.formatMessage(messages.percent),
-                figure: "10%",
-                description: intl.formatMessage(messages.percentDescription),
-              },
-              {
-                id: "amount",
-                title: intl.formatMessage(messages.amount),
-                figure: formatRupiah(intl, 5000),
-                description: intl.formatMessage(messages.amountDescription),
-              },
-            ]}
-            {...fieldProps(field)}
-            isReadOnly={isSaving}
-          />
-        )}
-      </form.Field>
+      {discount ? (
+        <TextField
+          label={intl.formatMessage(messages.kind)}
+          value={intl.formatMessage(messages[discount.kind])}
+          onChange={() => {}}
+          description={intl.formatMessage(messages.kindIsFixed)}
+          isReadOnly
+        />
+      ) : (
+        <form.Field name="kind">
+          {(field) => (
+            <OptionCards
+              label={intl.formatMessage(messages.kind)}
+              // The figures are examples, whatever stands in the field below.
+              options={[
+                {
+                  id: "percent",
+                  title: intl.formatMessage(messages.percent),
+                  figure: "10%",
+                  description: intl.formatMessage(messages.percentDescription),
+                },
+                {
+                  id: "amount",
+                  title: intl.formatMessage(messages.amount),
+                  figure: formatRupiah(intl, 5000),
+                  description: intl.formatMessage(messages.amountDescription),
+                },
+              ]}
+              {...fieldProps(field)}
+              isReadOnly={isSaving}
+            />
+          )}
+        </form.Field>
+      )}
       {kind === "percent" ? (
         <form.Field name="percent">
           {(field) => (
             <DecimalField
               label={intl.formatMessage(messages.percentValue)}
-              description={intl.formatMessage(
-                scope === "order" ? messages.freeOrder : messages.freeItem,
-              )}
+              description={
+                !discount &&
+                intl.formatMessage(
+                  scope === "order" ? messages.freeOrder : messages.freeItem,
+                )
+              }
               {...fieldProps(field)}
               isReadOnly={isSaving}
             />
@@ -322,9 +354,12 @@ export function DiscountDrawer({
           />
         )}
       </form.Field>
-      <p className={`lumio-text-caption ${styles.note}`}>
-        <FormattedMessage {...messages.note} />
-      </p>
+      {!discount && (
+        <p className={`lumio-text-caption ${styles.note}`}>
+          <FormattedMessage {...messages.note} />
+        </p>
+      )}
+      {children}
     </Drawer>
   );
 }

@@ -1,5 +1,6 @@
 import { defineMessage, defineMessages, type IntlShape } from "react-intl";
 import * as v from "valibot";
+import type { Discount } from "../../lib/api/generated/model/index.valibot.ts";
 import { parseDecimal } from "../../lib/decimal.ts";
 
 const messages = defineMessages({
@@ -43,8 +44,9 @@ export type DiscountInput = {
 };
 
 /**
- * Turns the input into what the API takes. Only the value of the chosen kind is
- * checked. The other one stays as it was typed, and nobody sends it.
+ * Turns the input into the values of a discount. Only the value of the chosen
+ * kind counts. The other one stays in the form as it was typed, and is null here
+ * as in every discount.
  */
 export function discountSchema(intl: IntlShape) {
   const shared = {
@@ -62,12 +64,18 @@ export function discountSchema(intl: IntlShape) {
       ...shared,
       kind: v.literal("percent"),
       percent: percentSchema(intl),
-      amount: v.nullable(v.number()),
+      amount: v.pipe(
+        v.nullable(v.number()),
+        v.transform(() => null),
+      ),
     }),
     v.object({
       ...shared,
       kind: v.literal("amount"),
-      percent: v.string(),
+      percent: v.pipe(
+        v.string(),
+        v.transform(() => null),
+      ),
       amount: v.pipe(
         v.nullable(v.number()),
         v.check(
@@ -113,3 +121,29 @@ export const newDiscountInput: DiscountInput = {
   scope: "line",
   requiresBeneficiary: false,
 };
+
+export function toDiscountInput(discount: Discount): DiscountInput {
+  return {
+    name: discount.name,
+    kind: discount.kind,
+    percent: discount.percent?.replace(".", ",") ?? "",
+    amount: discount.amount,
+    scope: discount.scope,
+    requiresBeneficiary: discount.requiresBeneficiary,
+  };
+}
+
+/**
+ * What differs from the discount as it was. The rest stays out of the request,
+ * or it would undo what somebody else has saved since.
+ */
+export function changesTo(
+  discount: Discount,
+  values: DiscountValues,
+): Partial<DiscountValues> {
+  const changes: Partial<DiscountValues> = { ...values };
+  for (const key of Object.keys(values) as (keyof DiscountValues)[]) {
+    if (values[key] === discount[key]) delete changes[key];
+  }
+  return changes;
+}

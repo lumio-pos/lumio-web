@@ -2,7 +2,12 @@ import type { ReactNode } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { Badge } from "../../components/ui/badge/badge.tsx";
 import {
+  type MenuAction,
+  RowMenu,
+} from "../../components/ui/menu/row-menu.tsx";
+import {
   Table,
+  TableActionCell,
   TableCell,
   TableHeaderCell,
   TableMessage,
@@ -25,6 +30,7 @@ const messages = defineMessages({
   order: { id: "discounts.table.order", defaultMessage: "Per pesanan" },
   active: { id: "discounts.table.active", defaultMessage: "Aktif" },
   inactive: { id: "discounts.table.inactive", defaultMessage: "Nonaktif" },
+  actions: { id: "discounts.table.actions", defaultMessage: "Aksi" },
 });
 
 type DiscountsTableProps = {
@@ -32,6 +38,8 @@ type DiscountsTableProps = {
   "aria-labelledby": string;
   /** Undefined while they load. */
   discounts: Discount[] | undefined;
+  /** What the person can do with a discount. Undefined without the right. */
+  toActions?: (discount: Discount) => MenuAction[];
   /** Takes the place of the rows when there is none. */
   children: ReactNode;
 };
@@ -39,9 +47,10 @@ type DiscountsTableProps = {
 export function DiscountsTable({
   "aria-labelledby": labelledBy,
   discounts,
+  toActions,
   children,
 }: DiscountsTableProps) {
-  const columns = 4;
+  const columns = toActions ? 5 : 4;
   return (
     <Table aria-labelledby={labelledBy} minWidth={900} isBusy={!discounts}>
       <thead>
@@ -58,6 +67,11 @@ export function DiscountsTable({
           <TableHeaderCell width={150}>
             <FormattedMessage {...messages.status} />
           </TableHeaderCell>
+          {toActions && (
+            <TableHeaderCell width={72} isLabelHidden>
+              <FormattedMessage {...messages.actions} />
+            </TableHeaderCell>
+          )}
         </tr>
       </thead>
       <tbody>
@@ -66,14 +80,24 @@ export function DiscountsTable({
           <TableMessage columns={columns}>{children}</TableMessage>
         )}
         {discounts?.map((discount) => (
-          <DiscountRow key={discount.id} discount={discount} />
+          <DiscountRow
+            key={discount.id}
+            discount={discount}
+            actions={toActions?.(discount)}
+          />
         ))}
       </tbody>
     </Table>
   );
 }
 
-function DiscountRow({ discount }: { discount: Discount }) {
+type DiscountRowProps = {
+  discount: Discount;
+  /** Undefined when the table has no column for them. */
+  actions: MenuAction[] | undefined;
+};
+
+function DiscountRow({ discount, actions }: DiscountRowProps) {
   const intl = useIntl();
   const { name, percent, amount, scope, requiresBeneficiary, isActive } =
     discount;
@@ -102,6 +126,11 @@ function DiscountRow({ discount }: { discount: Discount }) {
           />
         </Badge>
       </TableCell>
+      {actions && (
+        <TableActionCell>
+          <RowMenu name={name} actions={actions} />
+        </TableActionCell>
+      )}
     </tr>
   );
 }
