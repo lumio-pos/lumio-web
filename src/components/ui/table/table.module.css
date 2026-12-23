@@ -52,6 +52,11 @@ tr:last-child > .cell {
   border-bottom: 0;
 }
 
+/* The rows above end without a line. */
+tfoot .cell {
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
 .row:has(.link) {
   cursor: pointer;
 }

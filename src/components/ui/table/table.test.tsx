@@ -82,6 +82,26 @@ test("a text that may be cut can be read in full with the mouse", () => {
   expect(screen.getByTitle("WIB · 1 shift buka")).toBeInTheDocument();
 });
 
+test("a total stands out from the rows that it adds up", () => {
+  render(
+    <Table aria-labelledby="none">
+      <tbody>
+        <tr>
+          <TableCell>Rp 5.240.000</TableCell>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <TableCell isTotal>Rp 27.585.000</TableCell>
+        </tr>
+      </tfoot>
+    </Table>,
+  );
+
+  expect(screen.getByText("Rp 5.240.000")).toHaveClass("lumio-text-body-m");
+  expect(screen.getByText("Rp 27.585.000")).toHaveClass("lumio-text-label");
+});
+
 test("the keyboard reaches the frame only when the table can scroll in it", () => {
   const { rerender } = render(<OutletTable />);
   expect(screen.queryByRole("region")).not.toBeInTheDocument();

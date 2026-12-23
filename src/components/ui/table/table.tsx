@@ -144,6 +144,8 @@ type TableCellProps = CellContentProps & {
   /** Right for numbers and money. */
   align?: "left" | "right";
   isMuted?: boolean;
+  /** Of the row in a tfoot that adds up the others. */
+  isTotal?: boolean;
   children: ReactNode;
 };
 
@@ -151,6 +153,7 @@ export function TableCell({
   isRowHeader = false,
   align = "left",
   isMuted = false,
+  isTotal = false,
   children,
   ...content
 }: TableCellProps) {
@@ -162,7 +165,7 @@ export function TableCell({
     >
       <CellContent {...content}>
         <div
-          className={`lumio-text-body-m ${styles.line} ${isMuted ? styles.secondary : ""}`}
+          className={`${isTotal ? "lumio-text-label" : "lumio-text-body-m"} ${styles.line} ${isMuted ? styles.secondary : ""}`}
           title={fullText(children)}
         >
           {children}
