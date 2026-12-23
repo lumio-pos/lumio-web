@@ -258,12 +258,49 @@ test("after a page load the first Tab reaches the skip link, which leads to the 
 
 test("a page opened from another page gives its heading the focus", async () => {
   apiServer.use(http.get(SESSION, () => ok(session())));
-  const { user } = renderApp("/tidak-ada");
+  const { user, router } = renderApp("/tidak-ada");
+  await user.click(await screen.findByRole("link", { name: "Ke Beranda" }));
 
-  await user.click(await screen.findByRole("link"));
-  await findShell();
+  const home = await screen.findByRole("heading", { name: /^Selamat/ });
+  expect(home).toHaveFocus();
 
-  expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  router.history.back();
+  expect(
+    await screen.findByRole("heading", { name: "Halaman tidak ditemukan" }),
+  ).toHaveFocus();
+});
+
+test.each(["/tidak-ada", "/a/b", "/sign-up/tidak-ada"])(
+  "%s is an address without a page, and the shell stays around that message",
+  async (url) => {
+    apiServer.use(http.get(SESSION, () => ok(session())));
+    const { user, router } = renderApp(url);
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      /^Halaman tidak ditemukan$/,
+    );
+    expect(document.title).toBe("Halaman tidak ditemukan · Lumio");
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    const navigation = within(await findShell());
+    expect(
+      navigation.getByRole("link", { name: "Beranda" }),
+    ).not.toHaveAttribute("aria-current");
+    // After a page load the first Tab goes to the skip link.
+    expect(document.body).toHaveFocus();
+
+    await user.click(screen.getByRole("link", { name: "Ke Beranda" }));
+    await waitFor(() => expect(document.title).toBe("Beranda · Lumio"));
+    expect(router.state.location.pathname).toBe("/");
+  },
+);
+
+test("a signed-out person with an unknown address gets the sign-in page", async () => {
+  apiServer.use(http.get(SESSION, () => fail(401, "E-110006")));
+  const { router } = renderApp("/tidak-ada");
+
+  await screen.findByRole("heading", { name: "Masuk ke Lumio" });
+  expect(router.state.location.href).toBe("/sign-in");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 test.each([
@@ -316,11 +353,10 @@ test("two quick presses sign out once", async () => {
   expect(sent).toHaveBeenCalledOnce();
 });
 
-test("a sign-out goes on when the person leaves and comes back before the answer", async () => {
+test("a sign-out goes on while the person opens another page", async () => {
   apiServer.use(http.get(SESSION, () => ok(session())));
   const { user, router } = renderApp("/tidak-ada");
-  const homeLink = { name: "Ke halaman utama" };
-  await user.click(await screen.findByRole("link", homeLink));
+  const signOut = await screen.findByRole("button", { name: "Keluar" });
   const { released, release } = hold();
   const sent = vi.fn();
   apiServer.use(
@@ -332,11 +368,10 @@ test("a sign-out goes on when the person leaves and comes back before the answer
     // The sign-in page opens although nobody can check the session now.
     http.get(SESSION, () => fail(503, "E-100003")),
   );
-  await user.click(await screen.findByRole("button", { name: "Keluar" }));
-  router.history.back();
-  await user.click(await screen.findByRole("link", homeLink));
+  await user.click(signOut);
+  await user.click(screen.getByRole("link", { name: "Ke Beranda" }));
+  await waitFor(() => expect(document.title).toBe("Beranda · Lumio"));
 
-  const signOut = await screen.findByRole("button", { name: /Keluar/ });
   expect(signOut).toHaveAccessibleName(/Memuat/);
   await user.click(signOut);
   release();

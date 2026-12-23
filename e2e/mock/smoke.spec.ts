@@ -108,7 +108,7 @@ test("a next page whose code takes long says that it loads", async ({
 }) => {
   api.answer("getSession", ok(session()));
   await page.goto("/tidak-ada");
-  const link = page.getByRole("link", { name: "Ke halaman utama" });
+  const link = page.getByRole("link", { name: "Ke Beranda" });
   await expect(link).toBeVisible();
   const release = await holdPageCode(page);
   await link.focus();
@@ -116,6 +116,7 @@ test("a next page whose code takes long says that it loads", async ({
 
   await expect(page.getByRole("status").getByLabel("Memuat")).toBeVisible();
   await expect(link).toHaveCount(0);
+  await expectSignedIn(page);
   await expect(page).toHaveTitle("Lumio");
   await checkPage();
   release();

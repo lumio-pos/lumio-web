@@ -26,7 +26,7 @@ test("Back from another page does not show who was signed in before", async ({
     });
   });
   await page.goto("/tidak-ada");
-  await page.getByRole("link", { name: "Ke halaman utama" }).click();
+  await page.getByRole("link", { name: "Ke Beranda" }).click();
   api.answer("deleteSession", [ok(null)]);
   api.answer("getSession", fail(401, "E-110006"));
   await page.getByRole("button", { name: "Keluar" }).click();

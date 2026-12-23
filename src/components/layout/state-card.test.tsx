@@ -1,10 +1,21 @@
+import {
+  createRootRoute,
+  createRouter,
+  RouterContextProvider,
+} from "@tanstack/react-router";
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { expect, test } from "vitest";
 import statusError from "../../assets/status-error.svg";
 import { StateCard } from "./state-card.tsx";
 
+function renderCard(card: ReactNode) {
+  const router = createRouter({ routeTree: createRootRoute() });
+  render(<RouterContextProvider router={router}>{card}</RouterContextProvider>);
+}
+
 test("shows the title as the heading of the page, the text and the action", () => {
-  render(
+  renderCard(
     <StateCard
       illustration={statusError}
       title="Daftar staf belum bisa dibuka"
@@ -24,7 +35,7 @@ test("shows the title as the heading of the page, the text and the action", () =
 });
 
 test("keeps the illustration out of the reading order", () => {
-  render(
+  renderCard(
     <StateCard illustration={statusError} title="Halaman tidak ditemukan">
       Tidak ada halaman di alamat ini.
     </StateCard>,
@@ -35,7 +46,7 @@ test("keeps the illustration out of the reading order", () => {
 });
 
 test("has nothing to press without an action", () => {
-  render(
+  renderCard(
     <StateCard
       illustration={statusError}
       title="Kamu tidak punya akses ke Beranda"
