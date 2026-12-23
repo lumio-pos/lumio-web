@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { apiServer, fail } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { findChart, openHome, textOf } from "../../testing/open-home.tsx";
-import { denpasar, kemang, salesRow } from "../../testing/sales.ts";
+import { bintaro, denpasar, kemang, salesRow } from "../../testing/sales.ts";
 
 const SALES = "/api/reports/sales-summary";
 
@@ -57,6 +57,22 @@ test("a refund of an older sale can bring the day below zero", async () => {
     ["Rata-rata per transaksi", "Rp 0", "Senin lalu Rp 16.667"],
     ["Refund", "Rp 54.000", "Senin lalu Rp 0"],
   ]);
+});
+
+test("names the weekday of the outlet that is furthest behind", async () => {
+  openHome({
+    outlets: [bintaro, denpasar],
+    report: {
+      // Still Sunday in Jakarta, already Monday in Makassar.
+      dataAsOf: "2026-12-20T16:30:00.000Z",
+      rows: [
+        salesRow(bintaro, "2026-12-13", { totalAmount: 1_000 }),
+        salesRow(denpasar, "2026-12-14", { totalAmount: 20 }),
+      ],
+    },
+  });
+
+  expect((await findTiles())[0].at(-1)).toBe("Minggu lalu Rp 1.020");
 });
 
 test("an outlet without any sale in the report has nothing to compare with", async () => {
