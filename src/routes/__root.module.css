@@ -1,0 +1,19 @@
+.page {
+  display: grid;
+  justify-items: start;
+  gap: var(--lumio-space-16);
+  padding: var(--lumio-space-24);
+}
+
+.page > * {
+  margin: 0;
+}
+
+.action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lumio-color-text-brand);
+  text-decoration: underline;
+  cursor: pointer;
+}
