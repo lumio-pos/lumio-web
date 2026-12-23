@@ -9,7 +9,7 @@ import { defineMessages, type IntlShape, useIntl } from "react-intl";
 import { formatRupiah } from "../../lib/format.ts";
 import styles from "./attention-item.module.css";
 import type { AttentionFinding } from "./attention.ts";
-import { waitOf } from "./devices.ts";
+import { ageOf, waitsSince } from "./devices.ts";
 import type { HomeOutlet } from "./outlets.ts";
 
 const messages = defineMessages<{
@@ -146,7 +146,7 @@ function describe(
         return { title, detail: where };
       }
       const [device] = finding.rows;
-      const wait = waitOf(device, now);
+      const wait = ageOf(waitsSince(device), now);
       const message =
         wait.unit === "days" ? messages.silentForDays : messages.silentForHours;
       return {

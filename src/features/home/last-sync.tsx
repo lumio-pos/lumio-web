@@ -2,7 +2,7 @@ import { defineMessages, FormattedMessage } from "react-intl";
 import { Badge } from "../../components/ui/badge/badge.tsx";
 import type { List } from "../../lib/api/all-pages.ts";
 import type { Device } from "../../lib/api/generated/model/index.valibot.ts";
-import { hasSynced, longestWaiting, type Wait, waitOf } from "./devices.ts";
+import { type Age, ageOf, isSilent, longestWaiting } from "./devices.ts";
 import type { HomeOutlet } from "./outlets.ts";
 
 const messages = defineMessages({
@@ -10,7 +10,7 @@ const messages = defineMessages({
   never: { id: "home.lastSync.never", defaultMessage: "Belum pernah" },
   justNow: { id: "home.lastSync.justNow", defaultMessage: "Baru saja" },
 });
-const waitMessages = defineMessages<Record<Wait["unit"], { count: number }>>({
+const ageMessages = defineMessages<Record<Age["unit"], { count: number }>>({
   minutes: {
     id: "home.lastSync.minutes",
     defaultMessage: "{count, number} menit lalu",
@@ -46,21 +46,21 @@ export function LastSync({ devices, outlet, now }: LastSyncProps) {
       </Badge>
     );
   }
-  const wait = waitOf(device, now);
+  const { lastSyncAt } = device;
   return (
-    <Badge tone={wait.isSilent ? "warning" : "neutral"}>
-      {hasSynced(device) ? (
-        <TimeAgo {...wait} />
-      ) : (
+    <Badge tone={isSilent(device, now) ? "warning" : "neutral"}>
+      {lastSyncAt === null ? (
         <FormattedMessage {...messages.never} />
+      ) : (
+        <TimeAgo {...ageOf(Date.parse(lastSyncAt), now)} />
       )}
     </Badge>
   );
 }
 
-function TimeAgo({ unit, count }: Wait) {
+function TimeAgo({ unit, count }: Age) {
   if (unit === "minutes" && count === 0) {
     return <FormattedMessage {...messages.justNow} />;
   }
-  return <FormattedMessage {...waitMessages[unit]} values={{ count }} />;
+  return <FormattedMessage {...ageMessages[unit]} values={{ count }} />;
 }

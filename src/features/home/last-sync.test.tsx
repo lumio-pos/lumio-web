@@ -94,21 +94,22 @@ test("each outlet goes by its own tills", () => {
 });
 
 test.each([
-  ["never synced", { lastSyncAt: null }],
-  [
-    "was enrolled again and has not synced since",
-    { lastSyncAt: minutesAgo(3 * day) },
-  ],
-])("says so when a till %s", (_case, changes) => {
+  { till: "never synced", lastSyncAt: null, text: "Belum pernah" },
+  {
+    till: "was enrolled again after its last sync",
+    lastSyncAt: minutesAgo(3 * day),
+    text: "3 hari lalu",
+  },
+])("a till that $till has a day to sync", ({ lastSyncAt, text }) => {
   renderLastSync(
     [
-      device(kemang, { enrolledAt: minutesAgo(hour), ...changes }),
-      device(sudirman, { enrolledAt: minutesAgo(day), lastSyncAt: null }),
+      device(kemang, { enrolledAt: minutesAgo(day - 1), lastSyncAt }),
+      device(sudirman, { enrolledAt: minutesAgo(day), lastSyncAt }),
     ],
     [kemang, sudirman],
   );
 
-  const [fresh, silent] = screen.getAllByText("Belum pernah");
+  const [fresh, silent] = screen.getAllByText(text);
 
   expect(fresh.querySelector("svg")).not.toBeInTheDocument();
   expect(silent.querySelector("svg")).toBeInTheDocument();

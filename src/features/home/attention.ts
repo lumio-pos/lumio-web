@@ -15,7 +15,7 @@ import type {
   StockAlert,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { addDays } from "../../lib/business-date.ts";
-import { waitOf } from "./devices.ts";
+import { isSilent } from "./devices.ts";
 import { type HomeOutlet, outletScope, todayRange } from "./outlets.ts";
 
 export function stockAlertsQuery(session: Session) {
@@ -109,7 +109,7 @@ export function findAttention(
         (device) =>
           todays.has(device.outletId) &&
           device.state !== "revoked" &&
-          waitOf(device, now).isSilent,
+          isSilent(device, now),
       ),
       isComplete: devices.isComplete,
     });

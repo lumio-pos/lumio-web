@@ -43,42 +43,29 @@ export function useDevices(
  * Since when the server waits for a sync of the till. A till that was enrolled
  * again has the time to start that a new one has.
  */
-function waitsSince({ lastSyncAt, enrolledAt }: Device): number {
+export function waitsSince({ lastSyncAt, enrolledAt }: Device): number {
   const enrolled = Date.parse(enrolledAt);
   return lastSyncAt === null
     ? enrolled
     : Math.max(enrolled, Date.parse(lastSyncAt));
 }
 
-/** False for a till that was enrolled again and has not synced since. */
-export function hasSynced({ lastSyncAt, enrolledAt }: Device): boolean {
-  return (
-    lastSyncAt !== null && Date.parse(lastSyncAt) >= Date.parse(enrolledAt)
-  );
+/** Whether the server waits for a day or longer, so that sales may be missing. */
+export function isSilent(device: Device, now: Date): boolean {
+  return now.getTime() - waitsSince(device) >= 24 * 60 * 60_000;
 }
 
-export type Wait = {
-  unit: "minutes" | "hours" | "days";
-  count: number;
-  /** A day or longer, so that sales may be missing from the figures. */
-  isSilent: boolean;
-};
+export type Age = { unit: "minutes" | "hours" | "days"; count: number };
 
-/** How long the server has waited for a sync of the till, rounded down. */
-export function waitOf(device: Device, now: Date): Wait {
+/** How long ago it was, rounded down. */
+export function ageOf(time: number, now: Date): Age {
   // The time of the server is known to a few seconds only, so a sync can seem
   // to be still to come.
-  const minutes = Math.max(
-    0,
-    Math.floor((now.getTime() - waitsSince(device)) / 60_000),
-  );
+  const minutes = Math.max(0, Math.floor((now.getTime() - time) / 60_000));
   const hours = Math.floor(minutes / 60);
-  const isSilent = hours >= 24;
-  if (hours >= 48) {
-    return { unit: "days", count: Math.floor(hours / 24), isSilent };
-  }
-  if (hours >= 1) return { unit: "hours", count: hours, isSilent };
-  return { unit: "minutes", count: minutes, isSilent };
+  if (hours >= 48) return { unit: "days", count: Math.floor(hours / 24) };
+  if (hours >= 1) return { unit: "hours", count: hours };
+  return { unit: "minutes", count: minutes };
 }
 
 /**
