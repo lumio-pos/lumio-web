@@ -7,6 +7,7 @@ import type {
 import { apiServer, fail, ok } from "./api-server.ts";
 import { openPage } from "./open-page.tsx";
 import { kemang, sudirman } from "./outlets.ts";
+import { listed } from "./people.ts";
 import { everybody } from "./people.ts";
 import { ownerRole, roles } from "./roles.ts";
 import { session } from "./session.ts";
@@ -37,19 +38,8 @@ export function openStaff({
 }: StaffPage = {}) {
   apiServer.use(
     http.get("/api/staff", ({ request }) => {
-      const params = new URL(request.url).searchParams;
-      const outletId = params.get("outletId");
-      const isActive = params.get("isActive");
-      const found = people.filter(
-        (person) =>
-          (isActive === null || String(person.isActive) === isActive) &&
-          (outletId === null ||
-            person.hasAllOutlets ||
-            person.outletIds.includes(outletId)),
-      );
-      const pageSize = Number(params.get("pageSize"));
-      const start = (Number(params.get("page")) - 1) * pageSize;
-      return ok(found.slice(start, start + pageSize), { total: found.length });
+      const { rows, total } = listed(people, new URL(request.url).searchParams);
+      return ok(rows, { total });
     }),
     http.get("/api/staff/:staffId", ({ params }) => {
       const person = people.find(({ id }) => id === params.staffId);

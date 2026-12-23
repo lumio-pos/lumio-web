@@ -45,3 +45,19 @@ export const maya = worker("d7", "Maya Anggraini", {
   isActive: false,
 });
 export const everybody = [andi, budi, dewi, fajar, maya, rina, sari, yoga];
+
+/** The page of these people that a request for the list asks for. */
+export function listed(people: Staff[], asked: URLSearchParams) {
+  const outletId = asked.get("outletId");
+  const isActive = asked.get("isActive");
+  const found = people.filter(
+    (person) =>
+      (isActive === null || String(person.isActive) === isActive) &&
+      (outletId === null ||
+        person.hasAllOutlets ||
+        person.outletIds.includes(outletId)),
+  );
+  const pageSize = Number(asked.get("pageSize"));
+  const start = (Number(asked.get("page")) - 1) * pageSize;
+  return { rows: found.slice(start, start + pageSize), total: found.length };
+}
