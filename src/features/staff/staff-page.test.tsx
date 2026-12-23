@@ -37,7 +37,7 @@ test("shows who works where, with which role", async () => {
   openStaff();
 
   await findRow(
-    "Rina Wijaya Kamu Pemilik Semua outlet Sudah diatur Punya akses",
+    "Rina Wijaya Kamu Pemilik Semua outlet Sudah diatur Punya akses Aksi untuk Rina Wijaya",
   );
   expect(names()).toEqual([
     "Andi Pratama",
@@ -48,10 +48,10 @@ test("shows who works where, with which role", async () => {
     "Yoga Saputra",
   ]);
   for (const row of [
-    "Andi Pratama Kasir Kopi Senja · Kemang, Kopi Senja · Sudirman Terkunci —",
-    "Budi Santoso Manajer Kopi Senja · Sudirman Sudah diatur —",
-    "Dewi Lestari Kasir Kopi Senja · Kemang Belum diatur —",
-    "Yoga Saputra Kasir senior Kopi Senja · Kemang Sudah diatur —",
+    /^Andi Pratama Kasir Kopi Senja · Kemang, Kopi Senja · Sudirman Terkunci —/,
+    /^Budi Santoso Manajer Kopi Senja · Sudirman Sudah diatur —/,
+    /^Dewi Lestari Kasir Kopi Senja · Kemang Belum diatur —/,
+    /^Yoga Saputra Kasir senior Kopi Senja · Kemang Sudah diatur —/,
   ]) {
     expect(screen.getByRole("row", { name: row })).toBeVisible();
   }
@@ -70,7 +70,7 @@ test("shows those who left, and that their access has stopped", async () => {
 
   await choose(user, "Status", "Nonaktif");
 
-  await findRow(/^Maya Anggraini Manajer .* Sudah diatur Akses berhenti$/);
+  await findRow(/^Maya Anggraini Manajer .* Sudah diatur Akses berhenti/);
   expect(names()).toEqual(["Fajar Nugroho", "Maya Anggraini"]);
   expect(screen.getByText("2 staf")).toBeVisible();
   expect(router.state.location.search).toEqual({ status: "inactive" });

@@ -102,7 +102,7 @@ test("adds a person who sells, and offers a PIN at once", async () => {
   await user.click(screen.getByRole("button", { name: "Nanti saja" }));
 
   await screen.findByRole("row", {
-    name: /^Bayu Aji Kasir .* Belum diatur —$/,
+    name: /^Bayu Aji Kasir .* Belum diatur —/,
   });
   await waitFor(() => expect(title()).toHaveFocus());
 });

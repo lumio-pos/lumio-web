@@ -287,6 +287,7 @@ export function StaffPage({
           isBusy={isWaiting || list.isPlaceholderData}
           names={names}
           session={session}
+          onStart={setStarted}
         >
           {!isWaiting && renderMessage()}
         </StaffTable>

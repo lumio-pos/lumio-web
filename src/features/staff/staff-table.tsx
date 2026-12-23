@@ -1,8 +1,11 @@
+import { linkOptions } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { Avatar } from "../../components/ui/avatar/avatar.tsx";
+import { RowMenu } from "../../components/ui/menu/row-menu.tsx";
 import {
   Table,
+  TableActionCell,
   TableCell,
   TableHeaderCell,
   TableLinkCell,
@@ -15,6 +18,7 @@ import type {
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { opensRecord } from "../../lib/record-in-address.ts";
+import { profileActions, type StartedAction } from "./profile-actions.ts";
 import { AccessBadge, PinBadge } from "./staff-badges.tsx";
 import { describeOutlets, outletNames, roleName } from "./staff-names.ts";
 import type { StaffNames } from "./staff-queries.ts";
@@ -25,10 +29,12 @@ const messages = defineMessages({
   outlets: { id: "staff.table.outlets", defaultMessage: "Outlet" },
   pin: { id: "staff.table.pin", defaultMessage: "PIN" },
   access: { id: "staff.table.access", defaultMessage: "Back office" },
+  actions: { id: "staff.table.actions", defaultMessage: "Aksi" },
   you: { id: "staff.table.you", defaultMessage: "Kamu" },
+  details: { id: "staff.table.details", defaultMessage: "Lihat detail" },
 });
 
-const columns = 5;
+const columns = 6;
 
 type StaffTableProps = {
   /** The id of the heading that names the table. */
@@ -39,6 +45,7 @@ type StaffTableProps = {
   isBusy: boolean;
   names: StaffNames;
   session: Session;
+  onStart: (action: StartedAction) => void;
   /** What to say below the rows, or in place of them. */
   children?: ReactNode;
 };
@@ -49,6 +56,7 @@ export function StaffTable({
   isBusy,
   names,
   session,
+  onStart,
   children,
 }: StaffTableProps) {
   return (
@@ -70,6 +78,9 @@ export function StaffTable({
           <TableHeaderCell width={176}>
             <FormattedMessage {...messages.access} />
           </TableHeaderCell>
+          <TableHeaderCell width={72} isLabelHidden>
+            <FormattedMessage {...messages.actions} />
+          </TableHeaderCell>
         </tr>
       </thead>
       <tbody>
@@ -80,6 +91,7 @@ export function StaffTable({
               person={person}
               names={names}
               session={session}
+              onStart={onStart}
             />
           ))
         ) : (
@@ -91,21 +103,22 @@ export function StaffTable({
   );
 }
 
-type PersonRowProps = {
+type PersonRowProps = Pick<StaffTableProps, "names" | "session" | "onStart"> & {
   person: Staff;
-  names: StaffNames;
-  session: Session;
 };
 
-function PersonRow({ person, names, session }: PersonRowProps) {
+function PersonRow({ person, names, session, onStart }: PersonRowProps) {
   const intl = useIntl();
   const outlets = outletNames(intl, person, names.outlets);
+  const details = linkOptions({
+    to: ".",
+    search: (last) => ({ ...last, staffId: person.id }),
+    ...opensRecord,
+  });
   return (
     <TableRow>
       <TableLinkCell
-        to="/staff"
-        search={(last) => ({ ...last, staffId: person.id })}
-        {...opensRecord}
+        {...details}
         avatar={<Avatar name={person.name} size={32} />}
         secondary={
           person.id === session.staffId && (
@@ -128,6 +141,19 @@ function PersonRow({ person, names, session }: PersonRowProps) {
       <TableCell isMuted={!person.hasBackOfficeAccess}>
         {person.hasBackOfficeAccess ? <AccessBadge profile={person} /> : "—"}
       </TableCell>
+      <TableActionCell>
+        <RowMenu
+          name={person.name}
+          actions={[
+            {
+              id: "details",
+              label: intl.formatMessage(messages.details),
+              link: details,
+            },
+            ...profileActions(intl, person, names, session, onStart),
+          ]}
+        />
+      </TableActionCell>
     </TableRow>
   );
 }
