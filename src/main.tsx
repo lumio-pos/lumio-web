@@ -17,6 +17,7 @@ import { createAppRouter } from "./router.tsx";
 // that stayed open longer reloads to fetch the new ones. The time check stops a
 // reload loop when a chunk is missing for another reason.
 const lastReloadKey = "lumio:preload-reload";
+let isReloading = false;
 window.addEventListener("vite:preloadError", (event) => {
   if (!navigator.onLine) {
     // A reload would swap the app for the offline page of the browser. The
@@ -28,6 +29,7 @@ window.addEventListener("vite:preloadError", (event) => {
   const lastReload = Number(sessionStorage.getItem(lastReloadKey));
   if (Date.now() - lastReload < 10_000) return;
   sessionStorage.setItem(lastReloadKey, String(Date.now()));
+  isReloading = true;
   window.location.reload();
 });
 
@@ -54,8 +56,12 @@ createRoot(document.getElementById("root")!, {
   // a bug, and its page already says what to do.
   onCaughtError: (error, { componentStack }) => {
     if (!(error instanceof ApiError)) console.error(error, componentStack);
-    reportBrowserError(error);
+    // The page that breaks for a missing chunk is about to come back whole.
+    if (!isReloading) reportBrowserError(error);
   },
+  // React puts its own error around the one that says what broke.
+  onRecoverableError: (error) =>
+    window.reportError(error instanceof Error ? (error.cause ?? error) : error),
 }).render(
   <StrictMode>
     <Providers queryClient={queryClient}>

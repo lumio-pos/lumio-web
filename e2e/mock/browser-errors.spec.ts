@@ -73,3 +73,50 @@ test("an error that nothing caught is told without the address, and a report tha
     page.getByRole("heading", { level: 1, name: "Halaman tidak ditemukan" }),
   ).toBeVisible();
 });
+
+test("an error that React repairs is told with its own words", async ({
+  page,
+  api,
+}) => {
+  api.answer("createBrowserError", ok(null));
+  // The first render of the greeting fails in the code of the app.
+  await page.addInitScript(() => {
+    const own = Object.getOwnPropertyDescriptor(Date.prototype, "getHours")!;
+    Object.defineProperty(Date.prototype, "getHours", {
+      configurable: true,
+      value: () => {
+        Object.defineProperty(Date.prototype, "getHours", own);
+        return Symbol("hour");
+      },
+    });
+  });
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: /^Selamat/ })).toBeVisible();
+  await expect
+    .poll(() =>
+      api.requests("createBrowserError").map(({ body }) => body.message),
+    )
+    .toEqual([expect.stringMatching(/^TypeError: .*symbol/i)]);
+});
+
+test("a page reloads for code that a release took away, without a report", async ({
+  page,
+  api,
+}) => {
+  // The session is over after the reload, because WebKit keeps the answer for
+  // the missing file, and the home page could not open.
+  api.answer("getSession", [ok(session()), fail(401, "E-110006")]);
+  await page.goto("/tidak-ada");
+  await expectSignedIn(page);
+  // The server answers for a file that is gone with the start page.
+  await page.route("**/assets/_signed-in-*.js", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html>" }),
+  );
+  await page.getByRole("link", { name: "Ke Beranda" }).click();
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Masuk/ }),
+  ).toBeVisible();
+  expect(api.requests("createBrowserError")).toEqual([]);
+});
