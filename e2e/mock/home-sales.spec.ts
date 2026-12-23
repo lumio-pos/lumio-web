@@ -160,6 +160,31 @@ for (const { width, height, tilesInARow } of [
   });
 }
 
+test("on a phone the whole names stand beside the whole amounts", async ({
+  page,
+  api,
+}) => {
+  api.answer("listShifts", ok([], { hasMore: false }));
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const names = page.getByRole("rowheader");
+  await expect(names.last()).toContainText("Tidak ada shift buka");
+  await names.last().scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.fonts.ready);
+
+  const cutTexts = await names
+    .locator("div")
+    .evaluateAll((lines) =>
+      lines
+        .filter(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth)
+        .map(({ textContent }) => textContent),
+    );
+  expect(cutTexts).toEqual([]);
+  await expect(page.getByRole("cell", { name: "1.196.000" })).toBeInViewport({
+    ratio: 1,
+  });
+});
+
 test("a bar shows its amount to the mouse and to the keyboard, one at a time", async ({
   page,
   checkPage,
