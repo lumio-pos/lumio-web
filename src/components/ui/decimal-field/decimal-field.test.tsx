@@ -95,3 +95,14 @@ test("reports no change for somebody who only passes through", async () => {
 
   expect(onChange).not.toHaveBeenCalled();
 });
+
+test("names the column of a small field while it is empty", async () => {
+  const { user } = renderPart(
+    <Quantity size="small" isLabelHidden placeholder="Jumlah" />,
+  );
+
+  expect(field()).toHaveAttribute("placeholder", "Jumlah");
+  await user.type(field(), "12");
+  expect(field()).toHaveValue("12");
+  expect(field()).toHaveAccessibleName("Jumlah");
+});

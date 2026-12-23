@@ -9,6 +9,8 @@ type DecimalFieldProps = FieldProps<string> &
     suffix?: string;
     /** For quantities: "1.800,5". Without it, as for a percentage, a dot is a comma. */
     hasThousands?: boolean;
+    /** What the column of a small field is about, such as "Jumlah". */
+    placeholder?: string;
   };
 
 /**
