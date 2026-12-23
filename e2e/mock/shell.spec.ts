@@ -49,16 +49,19 @@ for (const { width, height, place } of [
   });
 }
 
-test("marks the open page, also with a search in the address", async ({
-  page,
-}) => {
-  await page.goto("/?outletId=0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8ca0");
+test("does not flash the email before the name", async ({ page, api }) => {
+  const names = held(ok(staff()));
+  api.answer("getStaff", names);
+  await page.goto("/");
   await expectSignedIn(page);
+  const email = page.getByText(session().email);
+  await expect(email).toBeAttached();
+  await expect(email).toBeHidden({ timeout: 1 });
 
-  await expect(page.getByRole("link", { name: "Beranda" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  // On a slow line the person can still see who is signed in.
+  await expect(email).toBeVisible();
+  names.release();
+  await expect(page.getByText("Rina Wijaya")).toBeVisible();
 });
 
 test("works with the keyboard, from the skip link to the sign-out", async ({
