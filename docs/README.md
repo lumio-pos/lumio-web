@@ -7,10 +7,7 @@
 
 ## First steps
 
-Assessment: the order below starts with the work that no open question holds back.
-
-1. Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
-2. Finish the auth pages (LUM-17, LUM-19, LUM-20): sign-up, password reset and invitation. The sign-in page and the session are in place (layers 10 and 11), and the API client has the operations (layer 9).
+Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
 
 Work that waits on an open question:
 
