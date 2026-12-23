@@ -1,5 +1,11 @@
 import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
-import { useEffect, useEffectEvent, useId, useState } from "react";
+import {
+  type KeyboardEvent,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useState,
+} from "react";
 import {
   Button,
   ComboBox as AriaComboBox,
@@ -38,10 +44,11 @@ type ComboBoxProps = FieldProps<ComboBoxOption | null> &
     options: ComboBoxOption[];
     /**
      * The server filters, and `options` are its answer to this text. Called
-     * when the person stops typing. Without it the browser filters by name.
+     * when the person stops typing. Enter then takes the only one, such as the
+     * item of a barcode. Without it the browser filters by name.
      */
     onSearch?: (text: string) => void;
-    /** Shows as long as there are no options. */
+    /** `options` are not the answer yet. Shows as long as there are none. */
     isLoading?: boolean;
     /** What the menu says when nothing fits, such as "Item tidak ditemukan". */
     emptyText: string;
@@ -75,8 +82,8 @@ export function ComboBox({
   const helper = error ? undefined : description;
   // Undefined while nobody searches: the field then shows the chosen option,
   // which the server may leave out of `options`.
-  const [typed, setTyped] = useState<string>();
-  const search = typed?.trim() ?? "";
+  const [typed, setTyped] = useState<{ text: string; isEntered: boolean }>();
+  const search = typed?.text.trim() ?? "";
   const [sent, setSent] = useState("");
 
   const sendSearch = useEffectEvent(() => {
@@ -89,6 +96,35 @@ export function ComboBox({
     return () => clearTimeout(timer);
   }, [search]);
 
+  // A scanner types a barcode and Enter, long before the server has answered.
+  const isEntered = typed?.isEntered && search === sent && !isLoading;
+  const takeOnlyOption = useEffectEvent(() => {
+    if (options.length === 1) choose(options[0].id);
+  });
+  useEffect(() => {
+    if (isEntered) takeOnlyOption();
+  }, [isEntered]);
+
+  function choose(id: ComboBoxOption["id"] | null) {
+    setTyped(undefined);
+    // Also called with the same option, when the person leaves the field or
+    // presses Escape in the middle of a search.
+    if (id !== (value?.id ?? null)) {
+      onChange(options.find((option) => option.id === id) ?? null);
+    }
+  }
+
+  function handleEnter(event: KeyboardEvent<HTMLElement>) {
+    const isMarked = (event.target as Element).hasAttribute(
+      "aria-activedescendant",
+    );
+    if (event.key !== "Enter" || !onSearch || !search || isMarked) return;
+    // Without a marked option React Aria would drop the text.
+    event.preventDefault();
+    event.stopPropagation();
+    setTyped({ text: search, isEntered: true });
+  }
+
   const message = isLoading
     ? intl.formatMessage(messages.loading)
     : (failure ?? emptyText);
@@ -97,17 +133,10 @@ export function ComboBox({
     <AriaComboBox
       data-field={name}
       value={value?.id ?? null}
-      onChange={(id) => {
-        setTyped(undefined);
-        // Also called with the same option, when the person leaves the field
-        // or presses Escape in the middle of a search.
-        if (id !== (value?.id ?? null)) {
-          onChange(options.find((option) => option.id === id) ?? null);
-        }
-      }}
-      inputValue={typed ?? value?.name ?? ""}
+      onChange={(id) => choose(id === null ? null : String(id))}
+      inputValue={typed?.text ?? value?.name ?? ""}
       onInputChange={(text) => {
-        setTyped(text);
+        setTyped({ text, isEntered: false });
         if (text === "") onChange(null);
       }}
       // The text also changes when a search ends, and the menu must stay closed
@@ -124,7 +153,11 @@ export function ComboBox({
       className={`${fieldStyles.field} ${fieldStyles[size]}`}
       // Pale text is allowed only on a field that says it is disabled.
       render={(rootProps) => (
-        <div {...rootProps} aria-disabled={isReadOnly || undefined} />
+        <div
+          {...rootProps}
+          aria-disabled={isReadOnly || undefined}
+          onKeyDownCapture={handleEnter}
+        />
       )}
     >
       {!isLabelHidden && (
