@@ -8,6 +8,11 @@
   margin-inline: auto;
 }
 
+.illustrated,
+.illustrated > .text {
+  gap: var(--lumio-space-12);
+}
+
 .circle {
   display: flex;
   flex: none;
