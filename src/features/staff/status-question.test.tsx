@@ -216,5 +216,5 @@ test("nobody shuts themselves out", async () => {
   ).toBeVisible();
   expect(
     details.getAllByRole("button").map(({ textContent }) => textContent),
-  ).toEqual(["Tutup", "Atur ulang PIN"]);
+  ).toEqual(["Tutup", "Ubah profil", "Atur ulang PIN"]);
 });

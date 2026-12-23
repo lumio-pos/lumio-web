@@ -1,0 +1,120 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
+import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
+import { useToast } from "../../components/ui/toast/toast.tsx";
+import {
+  getGetStaffQueryKey,
+  useUpdateStaff,
+} from "../../lib/api/generated/endpoints.ts";
+import type {
+  Session,
+  Staff,
+} from "../../lib/api/generated/model/index.valibot.ts";
+import { invalidateReads } from "../../lib/api/invalidate.ts";
+import { isLoading } from "../../lib/query-state.ts";
+import { allStaffQuery } from "../../lib/staff.ts";
+import { StaffDrawer } from "./staff-drawer.tsx";
+import { changesTo, toStaffInput } from "./staff-input.ts";
+import { readStaffAgain, useStaffChoices } from "./staff-queries.ts";
+import { isLastOwner } from "./staff-rights.ts";
+
+const messages = defineMessages({
+  title: { id: "staff.edit.title", defaultMessage: "Ubah profil" },
+  note: {
+    id: "staff.edit.note",
+    defaultMessage: "Perubahan muncul di kasir setelah sinkron berikutnya.",
+  },
+  lastOwnerTitle: {
+    id: "staff.edit.lastOwnerTitle",
+    defaultMessage: "Peranmu belum bisa diganti",
+  },
+  lastOwner: {
+    id: "staff.edit.lastOwner",
+    defaultMessage:
+      "Kamu satu-satunya Pemilik yang aktif. Perlu ada Pemilik lain yang sudah bisa masuk ke back office dulu.",
+  },
+  missingRight: {
+    id: "staff.edit.missingRight",
+    defaultMessage:
+      "Peranmu tidak lagi bisa mengubah staf. Isianmu tetap ada di sini. Minta pemilik usaha mengubah peranmu, lalu tekan Simpan lagi.",
+  },
+  done: { id: "staff.edit.done", defaultMessage: "Perubahan disimpan" },
+});
+
+type EditStaffProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
+  session: Session;
+  /** As it was when the drawer opened. */
+  profile: Staff;
+};
+
+export function EditStaff({
+  session,
+  profile,
+  onClose,
+  returnFocusTo,
+}: EditStaffProps) {
+  const intl = useIntl();
+  const showToast = useToast();
+  const queryClient = useQueryClient();
+  const choices = useStaffChoices(session, profile);
+  const everybody = useQuery(allStaffQuery(session));
+  const update = useUpdateStaff({
+    mutation: {
+      onSuccess: (answer) => {
+        queryClient.setQueryData(getGetStaffQueryKey(profile.id), answer);
+        if (profile.id === session.staffId) {
+          // It holds the role and the outlets of the person.
+          void invalidateReads(queryClient, "/api/auth/get-session");
+        }
+      },
+      onSettled: (_, error) => void readStaffAgain(queryClient, error),
+    },
+  });
+
+  // Only an owner can change an owner, so the last one is always the person.
+  const isOwner = choices.roles.some(
+    (role) => role.isOwner && role.id === profile.roleId,
+  );
+  const isLast =
+    everybody.data !== undefined &&
+    isLastOwner(profile, everybody.data, choices.roles);
+
+  return (
+    <StaffDrawer
+      session={session}
+      title={intl.formatMessage(messages.title)}
+      subtitle={profile.name}
+      staffId={profile.id}
+      defaultValues={toStaffInput(profile)}
+      choices={choices}
+      isRoleFixed={isLast || (isOwner && isLoading(everybody))}
+      roleNotice={
+        isLast && (
+          <StatusBanner
+            tone="neutral"
+            title={intl.formatMessage(messages.lastOwnerTitle)}
+            isStatic
+          >
+            <FormattedMessage {...messages.lastOwner} />
+          </StatusBanner>
+        )
+      }
+      note={intl.formatMessage(messages.note)}
+      isSaving={update.isPending}
+      onSave={async (values) => {
+        const changes = changesTo(profile, values);
+        if (Object.keys(changes).length > 0) {
+          await update.mutateAsync({ staffId: profile.id, data: changes });
+          showToast(intl.formatMessage(messages.done));
+        }
+        onClose();
+      }}
+      failureMessages={{
+        "E-110011": intl.formatMessage(messages.missingRight),
+      }}
+      onClose={onClose}
+      returnFocusTo={returnFocusTo}
+    />
+  );
+}

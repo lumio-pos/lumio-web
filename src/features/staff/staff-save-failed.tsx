@@ -16,9 +16,10 @@ const messages = defineMessages({
 });
 
 /** Why a profile did not change. */
-export function StaffSaveFailed(
-  props: Omit<ComponentProps<typeof SaveFailed>, "messages">,
-) {
+export function StaffSaveFailed({
+  messages: ownMessages,
+  ...props
+}: ComponentProps<typeof SaveFailed>) {
   const intl = useIntl();
   return (
     <SaveFailed
@@ -26,6 +27,7 @@ export function StaffSaveFailed(
       messages={{
         "E-130005": intl.formatMessage(messages.moreRights),
         "E-130007": intl.formatMessage(messages.lastOwner),
+        ...ownMessages,
       }}
     />
   );

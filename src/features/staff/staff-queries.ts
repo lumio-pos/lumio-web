@@ -9,15 +9,19 @@ import {
   getListStaffQueryKey,
   listStaff,
 } from "../../lib/api/generated/endpoints.ts";
+import { useWorksInAllOutlets } from "../../lib/access.ts";
 import type {
   Outlet,
   Role,
   Session,
+  Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { outletScope, outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading } from "../../lib/query-state.ts";
 import { allRolesQuery } from "../../lib/roles.ts";
+import type { StaffChoices } from "./staff-input.ts";
+import { rolesToGive } from "./staff-rights.ts";
 
 /** What the address says about the list. Without a status it holds the active. */
 export type StaffFilters = { outletId?: string; status?: "inactive" };
@@ -73,6 +77,30 @@ export function useStaffNames(session: Session) {
       ...(canViewRoles && hasFailed(roles) ? [roles] : []),
       ...(canViewOutlets && hasFailed(outlets) ? [outlets] : []),
     ],
+  };
+}
+
+/** What the form offers. It follows the rights of the person. */
+export function useStaffChoices(
+  session: Session,
+  profile?: Staff,
+): StaffChoices {
+  const roles = useQuery(allRolesQuery).data?.rows ?? [];
+  const outlets = useQuery({
+    ...outletsQuery(session),
+    // The boxes stay while those of other outlets are on their way.
+    placeholderData: keepPreviousData,
+  });
+  const worksInAllOutlets = useWorksInAllOutlets(session);
+  const given = rolesToGive(roles, session);
+  return {
+    roles: roles.filter(
+      // The present role is no gift.
+      (role) => role.id === profile?.roleId || given.includes(role),
+    ),
+    outlets: outlets.data?.filter(({ isActive }) => isActive) ?? [],
+    canGiveAll: worksInAllOutlets !== false,
+    heldOutletIds: profile?.outletIds ?? [],
   };
 }
 

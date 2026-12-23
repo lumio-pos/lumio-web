@@ -4,6 +4,7 @@ import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
 import { Avatar } from "../../components/ui/avatar/avatar.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
 import { DetailList } from "../../components/ui/detail-list/detail-list.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { Drawer } from "../../components/ui/drawer/drawer.tsx";
@@ -20,7 +21,7 @@ import type {
 import { ApiError } from "../../lib/api/request.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { AccessSection } from "./access-section.tsx";
-import { ActionDialog } from "./action-dialog.tsx";
+import { ActionLayer } from "./action-layer.tsx";
 import { DetailsSection, DetailsText } from "./details-section.tsx";
 import { PartlyFailed } from "./partly-failed.tsx";
 import { PinSection } from "./pin-section.tsx";
@@ -122,6 +123,24 @@ export function StaffDetails({
   const { titleRef, retry } = useRetry(failed);
   const onRetry = () => void retry();
 
+  const layer = started && (
+    <ActionLayer
+      started={started}
+      outlets={names.outlets}
+      session={session}
+      onClose={() => setStarted(undefined)}
+      returnFocusTo={
+        {
+          edit: titleRef,
+          pin: pinTitleRef,
+          deactivate: statusTitleRef,
+          reactivate: statusTitleRef,
+        }[started.id]
+      }
+    />
+  );
+  // A drawer never stands over a drawer. It comes back after the form.
+  if (started?.id === "edit") return layer;
   if (isGone) {
     return (
       <Drawer {...layerProps} title={intl.formatMessage(messages.goneTitle)}>
@@ -134,8 +153,9 @@ export function StaffDetails({
 
   const name = profile ? toShortName(profile.name) : "";
   const actions = profile
-    ? profileActions(intl, profile, names.roles, session, setStarted)
+    ? profileActions(intl, profile, names, session, setStarted)
     : [];
+  const edit = actions.find(({ id }) => id === "edit");
   const role = profile && roleName(profile, names.roles, session);
   const outlets = profile && outletNames(intl, profile, names.outlets);
   return (
@@ -162,6 +182,18 @@ export function StaffDetails({
         <DetailsSection
           title={intl.formatMessage(messages.profile)}
           titleRef={titleRef}
+          actions={
+            edit && (
+              <Button
+                variant="secondary"
+                size="small"
+                unavailableReason={edit.unavailableReason}
+                onPress={edit.onAction}
+              >
+                {edit.label}
+              </Button>
+            )
+          }
         >
           {renderProfile()}
         </DetailsSection>
@@ -187,15 +219,7 @@ export function StaffDetails({
           </>
         )}
       </div>
-      {started && (
-        <ActionDialog
-          started={started}
-          outlets={names.outlets}
-          session={session}
-          onClose={() => setStarted(undefined)}
-          returnFocusTo={started.id === "pin" ? pinTitleRef : statusTitleRef}
-        />
-      )}
+      {layer}
     </Drawer>
   );
 

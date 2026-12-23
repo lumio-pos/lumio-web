@@ -1,0 +1,517 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { expect, test } from "vitest";
+import type {
+  Outlet,
+  Session,
+  Staff,
+} from "../../lib/api/generated/model/index.valibot.ts";
+import type { ErrorCode } from "../../lib/api/request.ts";
+import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { hold } from "../../testing/hold.ts";
+import { openStaff, readOnly } from "../../testing/open-staff.tsx";
+import { bintaro, kemang, sudirman } from "../../testing/outlets.ts";
+import {
+  andi,
+  budi,
+  everybody,
+  maya,
+  rina,
+  sari,
+} from "../../testing/people.ts";
+import {
+  cashierRole,
+  managerRole,
+  ownerRole,
+  seniorCashierRole,
+} from "../../testing/roles.ts";
+import { session } from "../../testing/session.ts";
+
+const PROFILE = "/api/staff/:staffId";
+const ALL_OUTLETS = "Semua outlet, termasuk yang dibuka nanti";
+
+const manager: Partial<Session> = {
+  staffId: budi.id,
+  role: managerRole,
+  permissions: managerRole.permissions,
+};
+
+const nameField = () => screen.getByRole("textbox", { name: "Nama" });
+const roleField = () => screen.getByRole("button", { name: /Peran$/ });
+const box = (name: string) => screen.getByRole("checkbox", { name });
+const save = () => screen.getByRole("button", { name: "Simpan" });
+
+type EditPage = {
+  people?: Staff[];
+  outlets?: Outlet[];
+  user?: Partial<Session>;
+};
+
+/** Opens the form of a person from the details. */
+async function openEdit(person: Staff, page: EditPage = {}) {
+  const people = page.people ?? [
+    person,
+    ...everybody.filter(({ id }) => id !== person.id),
+  ];
+  const opened = openStaff({
+    ...page,
+    url: `/staff?staffId=${person.id}`,
+    people,
+  });
+  const { user } = opened;
+  await user.click(await screen.findByRole("button", { name: "Ubah profil" }));
+  await screen.findByRole("dialog", { name: "Ubah profil" });
+
+  const sent: unknown[] = [];
+  /** Answers each save like the API, or refuses it. */
+  const answerSave = (...refusals: (() => Response)[]) => {
+    apiServer.use(
+      http.patch(PROFILE, async ({ request }) => {
+        const changes = (await request.json()) as Partial<Staff>;
+        sent.push(changes);
+        const refuse = refusals.shift();
+        if (refuse) return refuse();
+        const index = people.findIndex(({ id }) => id === person.id);
+        people[index] = { ...people[index], ...changes };
+        return ok(people[index]);
+      }),
+    );
+  };
+  answerSave();
+  return { ...opened, people, sent, answerSave };
+}
+
+test("sends only what is new and shows it at once", async () => {
+  const { user, sent } = await openEdit(andi);
+  const form = within(screen.getByRole("dialog"));
+  expect(form.getByText("Andi Pratama")).toBeVisible();
+  expect(nameField()).toHaveValue("Andi Pratama");
+  expect(nameField()).toHaveFocus();
+  expect(roleField()).toHaveTextContent("Kasir");
+  expect(box(ALL_OUTLETS)).not.toBeChecked();
+  expect(box(kemang.name)).toBeChecked();
+  expect(box(sudirman.name)).toBeChecked();
+  expect(
+    form.getByText("Perubahan muncul di kasir setelah sinkron berikutnya."),
+  ).toBeVisible();
+
+  await user.clear(nameField());
+  await user.type(nameField(), "  Andi Putra ");
+  await user.click(save());
+
+  const details = await screen.findByRole("dialog", { name: "Andi Putra" });
+  expect(sent).toEqual([{ name: "Andi Putra" }]);
+  expect(screen.getByText("Perubahan disimpan")).toBeVisible();
+  await waitFor(() =>
+    expect(details).toContainElement(document.activeElement as HTMLElement),
+  );
+  await screen.findByRole("link", { name: "Andi Putra", hidden: true });
+});
+
+test("closes without a request when nothing is new", async () => {
+  const { user, sent } = await openEdit(andi);
+
+  // Taken off and put back, the boxes are what they were.
+  await user.click(box(kemang.name));
+  await user.click(box(kemang.name));
+  await user.click(save());
+
+  await screen.findByRole("dialog", { name: "Andi Pratama" });
+  expect(sent).toEqual([]);
+  expect(screen.queryByText("Perubahan disimpan")).not.toBeInTheDocument();
+});
+
+test("gives somebody another role", async () => {
+  const { user, sent } = await openEdit(sari);
+
+  await user.click(roleField());
+  expect(
+    screen.getAllByRole("option").map(({ textContent }) => textContent),
+  ).toEqual(["Pemilik", "Manajer", "Kasir", "Kasir senior"]);
+  await user.click(screen.getByRole("option", { name: "Kasir senior" }));
+  await user.click(save());
+
+  await screen.findByText("Perubahan disimpan");
+  expect(sent).toEqual([{ roleId: seniorCashierRole.id }]);
+});
+
+test("gives somebody all outlets, and single ones again", async () => {
+  const { user, sent } = await openEdit(sari);
+  expect(box(kemang.name)).not.toBeChecked();
+
+  await user.click(box(ALL_OUTLETS));
+
+  for (const { name } of [kemang, sudirman]) {
+    expect(box(name)).toBeChecked();
+    expect(box(name)).toHaveAttribute("aria-readonly", "true");
+  }
+  await user.click(save());
+  await screen.findByText("Perubahan disimpan");
+  expect(sent).toEqual([{ hasAllOutlets: true, outletIds: [] }]);
+
+  await user.click(await screen.findByRole("button", { name: "Ubah profil" }));
+  await user.click(await screen.findByRole("checkbox", { name: ALL_OUTLETS }));
+  expect(box(sudirman.name)).toBeChecked();
+  await user.click(box(sudirman.name));
+  await user.click(save());
+
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent[1]).toEqual({ hasAllOutlets: false, outletIds: [kemang.id] });
+});
+
+test("keeps an archived outlet that somebody holds, without a box", async () => {
+  const closed = { ...bintaro, isActive: false };
+  const { user, sent } = await openEdit(
+    { ...sari, outletIds: [sudirman.id, closed.id] },
+    { outlets: [closed, kemang, sudirman] },
+  );
+  expect(
+    screen.queryByRole("checkbox", { name: /Bintaro/ }),
+  ).not.toBeInTheDocument();
+
+  await user.click(box(kemang.name));
+  await user.click(box(sudirman.name));
+  await user.click(save());
+
+  await screen.findByText("Perubahan disimpan");
+  expect(sent).toEqual([
+    { hasAllOutlets: false, outletIds: [closed.id, kemang.id] },
+  ]);
+});
+
+test("asks for a name and at least one outlet", async () => {
+  const { user, sent } = await openEdit(sari);
+
+  await user.click(box(sudirman.name));
+  await user.click(save());
+
+  const outlets = screen.getByRole("group", { name: "Outlet" });
+  expect(outlets).toHaveAccessibleDescription("Pilih minimal satu outlet.");
+  await waitFor(() => expect(box(ALL_OUTLETS)).toHaveFocus());
+
+  await user.clear(nameField());
+  await user.click(save());
+
+  expect(nameField()).toHaveAccessibleDescription("Tulis nama staf.");
+  await waitFor(() => expect(nameField()).toHaveFocus());
+
+  await user.click(nameField());
+  await user.paste("a".repeat(101));
+  expect(nameField()).toHaveAccessibleDescription(
+    "Nama terlalu panjang. Pakai maksimal 100 karakter.",
+  );
+  await user.click(box(kemang.name));
+  expect(outlets).not.toHaveAccessibleDescription();
+  expect(sent).toEqual([]);
+});
+
+test("says that somebody has the same name, and saves it all the same", async () => {
+  const { user, sent } = await openEdit(andi);
+  expect(nameField()).not.toHaveAccessibleDescription();
+
+  await user.clear(nameField());
+  await user.type(nameField(), "sari dewi ");
+
+  await waitFor(() =>
+    expect(nameField()).toHaveAccessibleDescription(
+      "Sudah ada staf bernama Sari Dewi. Nama yang sama tetap boleh dipakai.",
+    ),
+  );
+  await user.click(save());
+  await screen.findByText("Perubahan disimpan");
+  expect(sent).toEqual([{ name: "sari dewi" }]);
+});
+
+test("the last owner keeps the role and can change the rest", async () => {
+  const { user, asked, sent } = await openEdit(rina);
+  const form = within(screen.getByRole("dialog"));
+
+  expect(await form.findByText("Peranmu belum bisa diganti")).toBeVisible();
+  expect(
+    form.getByText(
+      "Kamu satu-satunya Pemilik yang aktif. Perlu ada Pemilik lain yang sudah bisa masuk ke back office dulu.",
+    ),
+  ).toBeVisible();
+  expect(roleField()).toHaveAttribute("aria-disabled", "true");
+  await user.click(roleField());
+  expect(screen.queryByRole("option")).not.toBeInTheDocument();
+
+  asked.length = 0;
+  await user.clear(nameField());
+  await user.type(nameField(), "Rina W.");
+  await user.click(save());
+
+  await screen.findByText("Perubahan disimpan");
+  expect(sent).toEqual([{ name: "Rina W." }]);
+  // The session holds the role and the outlets of the person.
+  await waitFor(() => expect(asked).toContain("/api/auth/get-session"));
+});
+
+test("the role of an owner waits until it is known who else is one", async () => {
+  const answer = hold();
+  const people = [rina, { ...maya, roleId: ownerRole.id, isActive: true }];
+  const page = openStaff({ url: `/staff?staffId=${rina.id}`, people });
+  apiServer.use(
+    http.get("/api/staff", async ({ request }) => {
+      if (new URL(request.url).searchParams.has("isActive")) {
+        return ok(people, { total: 2 });
+      }
+      await answer.released;
+      return ok(people, { total: 2 });
+    }),
+  );
+  await page.user.click(
+    await screen.findByRole("button", { name: "Ubah profil" }),
+  );
+  await screen.findByRole("dialog", { name: "Ubah profil" });
+  expect(roleField()).toHaveAttribute("aria-disabled", "true");
+
+  answer.release();
+
+  await waitFor(() => expect(roleField()).not.toHaveAttribute("aria-disabled"));
+  expect(
+    screen.queryByText("Peranmu belum bisa diganti"),
+  ).not.toBeInTheDocument();
+});
+
+test("the role goes back when the other owner has left in the meantime", async () => {
+  const other = { ...maya, roleId: ownerRole.id, isActive: true };
+  const { user, people, answerSave } = await openEdit(rina, {
+    people: [rina, other],
+  });
+  answerSave(() => {
+    people[1] = { ...other, isActive: false };
+    return fail(409, "E-130007");
+  });
+  await waitFor(() => expect(roleField()).not.toHaveAttribute("aria-disabled"));
+
+  await user.click(roleField());
+  await user.click(screen.getByRole("option", { name: "Kasir" }));
+  await user.click(save());
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Profil belum tersimpanPerlu ada Pemilik lain yang sudah bisa masuk ke back office dulu.",
+  );
+  expect(roleField()).toHaveTextContent("Pemilik");
+  await screen.findByText("Peranmu belum bisa diganti");
+  expect(roleField()).toHaveAttribute("aria-disabled", "true");
+});
+
+test.each<[string, number, ErrorCode, string | undefined, string]>([
+  [
+    "Nama",
+    400,
+    "E-100005",
+    "name",
+    "Tulisan ini tidak bisa dipakai. Tulis ulang.",
+  ],
+  [
+    "Peran",
+    404,
+    "E-130003",
+    undefined,
+    "Peran ini sudah dihapus. Pilih peran lain.",
+  ],
+  [
+    "Peran",
+    400,
+    "E-100005",
+    "roleId",
+    "Peran ini sudah dihapus. Pilih peran lain.",
+  ],
+  [
+    "Outlet",
+    403,
+    "E-180002",
+    "outletIds",
+    "Kamu tidak mengelola salah satu outlet ini. Pilih lagi.",
+  ],
+  [
+    "Outlet",
+    400,
+    "E-100005",
+    "outletIds.0",
+    "Kamu tidak mengelola salah satu outlet ini. Pilih lagi.",
+  ],
+  [
+    "Outlet",
+    409,
+    "E-180004",
+    undefined,
+    "Salah satu outlet sudah diarsipkan. Pilih lagi.",
+  ],
+])(
+  "a refusal shows on %s (%i %s %s)",
+  async (label, status, code, field, text) => {
+    const { user, answerSave } = await openEdit(sari);
+    answerSave(() => fail(status, code, { field }));
+    await user.type(nameField(), " S.");
+    await user.click(box(kemang.name));
+    await user.click(save());
+
+    const target = {
+      Nama: nameField,
+      Peran: roleField,
+      Outlet: () => screen.getByRole("group", { name: "Outlet" }),
+    }[label]!;
+    await waitFor(() => expect(target()).toHaveAccessibleDescription(text));
+    expect(nameField()).toHaveValue("Sari Dewi S.");
+    expect(box(kemang.name)).toBeChecked();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  },
+);
+
+test.each<[number, ErrorCode, string]>([
+  [
+    403,
+    "E-130005",
+    "Profil belum tersimpanPeran ini punya izin yang tidak kamu punya. Minta pemilik usaha melakukannya.",
+  ],
+  [
+    403,
+    "E-110011",
+    "Profil belum tersimpanPeranmu tidak lagi bisa mengubah staf. Isianmu tetap ada di sini. Minta pemilik usaha mengubah peranmu, lalu tekan Simpan lagi.",
+  ],
+  [404, "E-160001", "Profil belum tersimpanData ini tidak ditemukan lagi."],
+])("a refusal shows above the form (%i %s)", async (status, code, text) => {
+  const { user, sent, answerSave } = await openEdit(sari);
+  answerSave(() => fail(status, code));
+  await user.type(nameField(), " S.");
+  await user.click(save());
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(text);
+  expect(nameField()).toHaveValue("Sari Dewi S.");
+
+  await user.click(save());
+  await screen.findByText("Perubahan disimpan");
+  expect(sent).toEqual([{ name: "Sari Dewi S." }, { name: "Sari Dewi S." }]);
+});
+
+test("a lost answer keeps the form, and the next try ends it", async () => {
+  const { user, sent, answerSave } = await openEdit(sari);
+  answerSave(() => HttpResponse.error());
+  await user.type(nameField(), " S.");
+  await user.click(save());
+
+  await screen.findByText(
+    "Tidak bisa terhubung ke Lumio. Cek internetmu, lalu coba lagi.",
+  );
+  await user.click(save());
+
+  await screen.findByRole("dialog", { name: "Sari Dewi S." });
+  expect(sent).toHaveLength(2);
+});
+
+test("a manager of some outlets gives no more than they have", async () => {
+  const { user, sent } = await openEdit(sari, {
+    people: [
+      { ...budi, outletIds: [kemang.id, sudirman.id] },
+      { ...sari, outletIds: [sudirman.id] },
+    ],
+    user: manager,
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("checkbox", { name: ALL_OUTLETS }),
+    ).not.toBeInTheDocument(),
+  );
+
+  await user.click(roleField());
+  expect(
+    screen.getAllByRole("option").map(({ textContent }) => textContent),
+  ).toEqual(["Manajer", "Kasir", "Kasir senior"]);
+  await user.click(screen.getByRole("option", { name: "Kasir" }));
+  await user.click(box(kemang.name));
+  await user.click(save());
+
+  await screen.findByText("Perubahan disimpan");
+  // The API keeps the outlets of the profile that the manager does not see.
+  expect(sent).toEqual([
+    { hasAllOutlets: false, outletIds: [kemang.id, sudirman.id] },
+  ]);
+});
+
+test("an outlet that the manager lost goes, and the rest can be saved", async () => {
+  const { user, sent, answerSave } = await openEdit(sari, {
+    people: [
+      { ...budi, outletIds: [kemang.id, sudirman.id] },
+      { ...sari, outletIds: [sudirman.id] },
+    ],
+    user: manager,
+  });
+  await user.click(box(kemang.name));
+  answerSave(() => {
+    apiServer.use(
+      http.get("/api/auth/get-session", () =>
+        ok(session({ ...manager, outletIds: [sudirman.id] })),
+      ),
+      http.get("/api/outlets", () => ok([sudirman], { total: 1 })),
+    );
+    return fail(403, "E-180002");
+  });
+  await user.type(nameField(), " S.");
+  await user.click(save());
+
+  await waitFor(() =>
+    expect(
+      screen.getByRole("group", { name: "Outlet" }),
+    ).toHaveAccessibleDescription(
+      "Kamu tidak mengelola salah satu outlet ini. Pilih lagi.",
+    ),
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("checkbox", { name: kemang.name }),
+    ).not.toBeInTheDocument(),
+  );
+  await user.click(save());
+
+  await screen.findByText("Perubahan disimpan");
+  expect(sent[1]).toEqual({ name: "Sari Dewi S." });
+});
+
+test("nobody changes a profile while the business may only read", async () => {
+  openStaff({ url: `/staff?staffId=${sari.id}`, user: readOnly });
+
+  expect(
+    await screen.findByRole("button", { name: "Ubah profil" }),
+  ).toHaveAccessibleDescription(
+    "Langganan berhenti. Bayar tagihan untuk mengubah data.",
+  );
+});
+
+test("without the names of the roles there is no form to fill", async () => {
+  openStaff({
+    url: `/staff?staffId=${rina.id}`,
+    user: { permissions: ["staff.view", "staff.manage", "outlets.view"] },
+  });
+
+  const details = within(
+    await screen.findByRole("dialog", { name: "Rina Wijaya" }),
+  );
+  // The own profile can get a PIN all the same.
+  expect(
+    await details.findByRole("button", { name: "Atur ulang PIN" }),
+  ).toBeVisible();
+  expect(
+    details.queryByRole("button", { name: "Ubah profil" }),
+  ).not.toBeInTheDocument();
+});
+
+test("a deleted role leaves the field empty", async () => {
+  const { user, answerSave } = await openEdit(sari);
+  answerSave(() => {
+    apiServer.use(
+      http.get("/api/roles", () =>
+        ok([ownerRole, managerRole, cashierRole], { total: 3 }),
+      ),
+    );
+    return fail(404, "E-130003");
+  });
+  await user.click(roleField());
+  await user.click(screen.getByRole("option", { name: "Kasir senior" }));
+  await user.click(save());
+
+  await waitFor(() => expect(roleField()).toHaveTextContent("Pilih peran"));
+  await waitFor(() => expect(roleField()).toHaveFocus());
+});

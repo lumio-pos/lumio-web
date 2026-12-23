@@ -5,13 +5,14 @@ import {
 } from "react-intl";
 import { readOnlyReason } from "../../lib/access.ts";
 import type {
-  Role,
   Session,
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import type { StaffNames } from "./staff-queries.ts";
 import { mayChange } from "./staff-rights.ts";
 
 const messages = defineMessages({
+  edit: { id: "staff.action.edit", defaultMessage: "Ubah profil" },
   setPin: { id: "staff.action.setPin", defaultMessage: "Atur PIN" },
   resetPin: { id: "staff.action.resetPin", defaultMessage: "Atur ulang PIN" },
   unlockPin: { id: "staff.action.unlockPin", defaultMessage: "Atur PIN baru" },
@@ -25,7 +26,7 @@ const messages = defineMessages({
   },
 });
 
-type ActionId = "pin" | "deactivate" | "reactivate";
+type ActionId = "edit" | "pin" | "deactivate" | "reactivate";
 
 export type ProfileAction = {
   id: ActionId;
@@ -45,11 +46,11 @@ export type StartedAction = { id: ActionId; profile: Staff };
 export function profileActions(
   intl: IntlShape,
   profile: Staff,
-  roles: Role[] | undefined,
+  names: StaffNames,
   session: Session,
   onStart: (action: StartedAction) => void,
 ): ProfileAction[] {
-  if (!mayChange(profile, roles, session)) return [];
+  if (!mayChange(profile, names.roles, session)) return [];
   const toAction = (
     id: ActionId,
     message: MessageDescriptor,
@@ -62,6 +63,10 @@ export function profileActions(
     onAction: () => onStart({ id, profile }),
   });
   const actions = [toAction("pin", pinMessage(profile))];
+  // The form offers all of them by name.
+  if (names.roles && names.outlets) {
+    actions.unshift(toAction("edit", messages.edit));
+  }
   // Nobody shuts themselves out by mistake.
   if (profile.id !== session.staffId) {
     actions.push(
