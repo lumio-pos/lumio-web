@@ -10,7 +10,7 @@
 Assessment: the order below starts with the work that no open question holds back.
 
 1. Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
-2. Add Phosphor icons (layer 7). The Lumio tokens, the text styles and Plus Jakarta Sans are in place (layers 6 and 7), and so are routing, the API client and the tests (layers 4, 8, 9, 17 and 18). Dark mode waits on O7.
+2. Add Phosphor icons (layer 7). The Lumio tokens, the text styles and Plus Jakarta Sans are in place (layers 6 and 7), and so are routing, the API client, localisation and the tests (layers 4, 8, 9, 15, 17 and 18). Dark mode waits on O7.
 3. Build each Lumio component on React Aria Components (layer 5) when the first screen needs it. Components the design system lacks wait on T13.
 4. Build the sign-in, sign-up, password reset and invitation pages (layers 10 and 11). The API client has their operations.
 

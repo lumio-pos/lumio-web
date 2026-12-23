@@ -25,7 +25,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Follow the system setting.
   - Follow the system setting by default, with a switch for light, dark or system that the browser remembers.
 - **Recommendation:** Assessment: light only for now. The Lumio Design System shows light values only, and dark mode needs a second set of colours in Figma first. The same question is open for the Android apps, where the recommendation is light only, and for the desktop cashier, where it is light first. The owner decides them together.
-- **Waits on it:** The colour tokens (layer 6), the screenshot baselines and the chart colour checks.
+- **Waits on it:** The colour tokens (layer 6) and the chart colour checks.
 - **Read more:** [stack.md](stack.md)
 
 ### O10. Is there no cash rounding in release 1?
