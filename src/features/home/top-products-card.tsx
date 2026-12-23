@@ -89,7 +89,8 @@ export function TopProductsCard({ outlets, session }: TopProductsCardProps) {
               <TableHeaderCell>
                 <FormattedMessage {...messages.product} />
               </TableHeaderCell>
-              <TableHeaderCell align="right" width={130}>
+              {/* The design has 130, which cuts an amount of nine digits. */}
+              <TableHeaderCell align="right" width={140}>
                 <FormattedMessage {...messages.sales} />
               </TableHeaderCell>
             </tr>

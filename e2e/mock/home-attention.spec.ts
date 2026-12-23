@@ -3,6 +3,7 @@ import type { Permission } from "../../src/lib/api/generated/model/index.valibot
 import {
   closedShifts,
   devices,
+  itemSales,
   itemsOfToday,
   stockAlerts,
 } from "../../src/testing/home.ts";
@@ -150,6 +151,23 @@ for (const { width, height, isOneColumn } of [
     await checkPage();
   });
 }
+
+test("shows an amount of nine digits in full beside a product", async ({
+  page,
+  api,
+}) => {
+  const line = itemSales(kemang, "Es Kopi Susu Gula Aren", 45_000, 999_999_999);
+  api.answer("listItemSalesReport", ok([line], { total: 1 }));
+  await page.goto("/");
+  const amount = productsOf(page).getByText("Rp 999.999.999");
+  await expect(amount).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  const isCut = await amount.evaluate(
+    ({ scrollWidth, clientWidth }) => scrollWidth > clientWidth,
+  );
+  expect(isCut).toBe(false);
+});
 
 for (const { missing, operation, left } of [
   {
