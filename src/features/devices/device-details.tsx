@@ -36,7 +36,7 @@ import {
 } from "./device-times.ts";
 import { letterMessage } from "./devices-table.tsx";
 import { OutletsFailed } from "./outlets-failed.tsx";
-import { useDeviceDialogs } from "./use-device-dialogs.tsx";
+import { type DeviceAction, useDeviceDialogs } from "./use-device-dialogs.tsx";
 
 const messages = defineMessages({
   title: { id: "devices.details.title", defaultMessage: "Perangkat" },
@@ -90,6 +90,11 @@ const messages = defineMessages({
     id: "devices.details.reconnect",
     defaultMessage:
       "Pakai kalau perangkat minta dihubungkan lagi atau dipindah ke outlet lain. Perangkat pengganti dihubungkan sebagai perangkat baru.",
+  },
+  revoke: {
+    id: "devices.details.revoke",
+    defaultMessage:
+      "Perangkat tidak bisa dipakai jualan lagi. Penjualan yang belum terkirim tetap masuk dulu, lalu data di perangkat dihapus.",
   },
   revokedTitle: {
     id: "devices.details.revokedTitle",
@@ -213,6 +218,7 @@ export function DeviceDetails({
         <DetailsSection
           title={intl.formatMessage(messages.title)}
           titleRef={titleRef}
+          actions={actions && renderButton("secondary", actions.rename)}
         >
           {renderFacts()}
         </DetailsSection>
@@ -237,23 +243,24 @@ export function DeviceDetails({
           </DetailsSection>
         )}
         {actions && (
-          <DetailsSection
-            title={intl.formatMessage(messages.reconnectTitle)}
-            actions={
-              <Button
-                variant="secondary"
-                size="small"
-                unavailableReason={actions.reconnect.unavailableReason}
-                onPress={actions.reconnect.onAction}
-              >
-                {actions.reconnect.label}
-              </Button>
-            }
-          >
-            <DetailsText>
-              <FormattedMessage {...messages.reconnect} />
-            </DetailsText>
-          </DetailsSection>
+          <>
+            <DetailsSection
+              title={intl.formatMessage(messages.reconnectTitle)}
+              actions={renderButton("secondary", actions.reconnect)}
+            >
+              <DetailsText>
+                <FormattedMessage {...messages.reconnect} />
+              </DetailsText>
+            </DetailsSection>
+            <DetailsSection
+              title={actions.revoke.label}
+              actions={renderButton("danger", actions.revoke)}
+            >
+              <DetailsText>
+                <FormattedMessage {...messages.revoke} />
+              </DetailsText>
+            </DetailsSection>
+          </>
         )}
         {device?.revokedAt != null && (
           <DetailsSection title={intl.formatMessage(messages.revokedTitle)}>
@@ -269,6 +276,22 @@ export function DeviceDetails({
       {dialog}
     </Drawer>
   );
+
+  function renderButton(
+    variant: "secondary" | "danger",
+    { label, unavailableReason, onAction }: DeviceAction,
+  ) {
+    return (
+      <Button
+        variant={variant}
+        size="small"
+        unavailableReason={unavailableReason}
+        onPress={onAction}
+      >
+        {label}
+      </Button>
+    );
+  }
 
   function formatFullTime(instant: string) {
     return formatDateTime(intl, instant, zoneAt(intl, instant, outlet));
