@@ -1,11 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { StartPage } from "../../features/auth/signed-in/start-page.tsx";
+import { HomePage } from "../../features/home/home-page.tsx";
 
 export const Route = createFileRoute("/_signed-in/")({
-  component: StartRoute,
+  component: HomePage,
 });
-
-function StartRoute() {
-  const { session } = Route.useRouteContext();
-  return <StartPage sessionOnArrival={session} />;
-}

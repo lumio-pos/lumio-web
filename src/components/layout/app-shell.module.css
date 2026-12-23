@@ -1,0 +1,46 @@
+.skipLink {
+  position: fixed;
+  z-index: 1;
+  top: var(--lumio-space-8);
+  left: var(--lumio-space-8);
+  padding: var(--lumio-space-12) var(--lumio-space-20);
+  border-radius: var(--lumio-radius-12);
+  outline: 2px solid var(--lumio-color-border-focus);
+  background-color: var(--lumio-color-bg-surface);
+  color: var(--lumio-color-text-primary);
+  text-decoration: none;
+}
+
+/* Out of sight, but still the first stop of the Tab key. */
+.skipLink:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.column {
+  flex: 1;
+  min-width: 0;
+}
+
+.banner {
+  padding: var(--lumio-space-16) var(--lumio-space-16) 0;
+}
+
+.banner:empty {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .banner {
+    padding: var(--lumio-space-24) var(--lumio-space-24) 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .shell {
+    display: flex;
+  }
+
+  .banner {
+    padding: var(--lumio-space-32) var(--lumio-space-32) 0;
+  }
+}

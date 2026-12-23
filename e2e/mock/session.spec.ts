@@ -31,7 +31,7 @@ async function expectFreshSignIn(page: Page) {
   await expect(page.getByRole("alert")).toHaveCount(0);
 }
 
-test.describe("Temporary page", () => {
+test.describe("Start page", () => {
   test("shows who is signed in and keeps nothing in the browser", async ({
     page,
     api,
@@ -45,7 +45,7 @@ test.describe("Temporary page", () => {
     await page.goto("/");
 
     await expectSignedIn(page);
-    await expect(page).toHaveTitle("Lumio");
+    await expect(page).toHaveTitle("Beranda · Lumio");
     await expect(page.getByText(email)).toBeVisible();
     await expect(page.getByText("Manajer Toko")).toBeVisible();
     await expect(page.getByRole("button", { name: "Keluar" })).toBeEnabled();

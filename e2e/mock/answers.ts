@@ -72,7 +72,7 @@ export function session(changes: Partial<Session> = {}): Session {
     idleExpiresAt: "2026-12-23T09:30:00.000Z",
     expiresAt: "2026-12-23T21:00:00.000Z",
     role: { id, name: "Owner" },
-    permissions: ["sales.sell"],
+    permissions: ["reports.view", "outlets.view"],
     outletIds: [id],
     subscriptionStatus: {
       state: "trial",

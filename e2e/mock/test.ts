@@ -150,7 +150,7 @@ export const test = base.extend<{
 /** What every page behind sign-in shows, and no other page. */
 export async function expectSignedIn(page: Page, email?: string) {
   await expect(
-    page.getByRole("heading", { name: "Kamu sudah masuk" }),
+    page.getByRole("navigation", { name: "Menu utama" }),
   ).toBeVisible();
   if (email) await expect(page.getByText(email)).toBeVisible();
 }

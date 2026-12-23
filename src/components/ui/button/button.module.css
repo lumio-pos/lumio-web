@@ -55,9 +55,18 @@
   min-height: var(--lumio-control-40);
 }
 
+.iconOnly {
+  min-width: var(--lumio-control-40);
+  padding-inline: 0;
+}
+
 @media (pointer: coarse) {
   .small {
     min-height: var(--lumio-control-48);
+  }
+
+  .iconOnly {
+    min-width: var(--lumio-control-48);
   }
 }
 

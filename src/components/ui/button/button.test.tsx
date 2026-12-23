@@ -66,6 +66,16 @@ test("an icon stands beside the label and stays out of the name", () => {
   expect(within(button).getByTitle("Panah")).toBeInTheDocument();
 });
 
+test("a button with only an icon keeps its label as the spoken name", () => {
+  renderWithIntl(
+    <Button icon={<svg />} isIconOnly>
+      Keluar
+    </Button>,
+  );
+
+  expect(screen.getByRole("button", { name: "Keluar" })).toBeInTheDocument();
+});
+
 test("the ref gives the focus to the button", () => {
   const ref = createRef<HTMLButtonElement>();
   renderWithIntl(<Button ref={ref}>Simpan</Button>);

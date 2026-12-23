@@ -27,11 +27,9 @@ export const sessionQuery = queryOptions({
 });
 
 /** For the `beforeLoad` of the pages behind sign-in. */
-export async function requireSession(
-  queryClient: QueryClient,
-): Promise<Session> {
+export async function requireSession(queryClient: QueryClient): Promise<void> {
   try {
-    return await queryClient.query(sessionQuery);
+    await queryClient.query(sessionQuery);
   } catch (error) {
     if (error instanceof ApiError && error.hasCode("E-110006")) {
       redirect({ to: "/sign-in", throw: true });
@@ -68,6 +66,8 @@ export function startSession(queryClient: QueryClient, session: Session): void {
 }
 
 export function forgetSession(queryClient: QueryClient): void {
+  // The open pages hear nothing of clear() and would keep the old session.
+  queryClient.getQueryCache().find(sessionQuery)?.reset();
   queryClient.clear();
   forgetCsrfToken();
 }

@@ -78,10 +78,10 @@ export async function signIn(
   await page.getByRole("button", { name: "Masuk" }).click();
 }
 
-// The start page, which only a person with a session gets to see.
+// The sidebar, which only a person with a session gets to see.
 export async function expectSignedIn(page: Page, email: string) {
   await expect(
-    page.getByRole("heading", { name: "Kamu sudah masuk" }),
+    page.getByRole("navigation", { name: "Menu utama" }),
   ).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
 }

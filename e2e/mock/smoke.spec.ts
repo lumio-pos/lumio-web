@@ -126,7 +126,7 @@ test("a next page whose code takes long says that it loads", async ({
 
   await expectSignedIn(page);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-  await expect(page).toHaveTitle("Lumio");
+  await expect(page).toHaveTitle("Beranda · Lumio");
   await expect(page.getByLabel("Memuat")).toHaveCount(0);
   await checkPage();
 });

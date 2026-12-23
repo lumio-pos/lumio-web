@@ -22,6 +22,9 @@ denyWarnings = true
     { target = "./src/features/auth", from = "./src/features", except = [
       "./auth",
     ] },
+    { target = "./src/features/home", from = "./src/features", except = [
+      "./home",
+    ] },
   ] },
 ]
 "unicorn/filename-case" = ["error", { case = "kebabCase" }]
