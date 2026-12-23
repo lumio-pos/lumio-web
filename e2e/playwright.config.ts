@@ -19,6 +19,8 @@ export default defineConfig({
     timezoneId: "Asia/Jakarta",
     trace: "on-first-retry",
   },
+  // CI runs each project in its own job. A new one also goes into the matrix in
+  // .github/workflows/ci.yml.
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
