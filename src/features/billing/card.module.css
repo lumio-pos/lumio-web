@@ -1,0 +1,29 @@
+/* Not the Card of the shared parts, whose title has another size and place. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-24) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  /* A number or a name can have no place to break. */
+  overflow-wrap: anywhere;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--lumio-space-8);
+}
+
+.head > * {
+  margin: 0;
+}
+
+.secondary {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}

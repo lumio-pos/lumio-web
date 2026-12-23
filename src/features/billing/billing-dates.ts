@@ -1,0 +1,48 @@
+import type { IntlShape } from "react-intl";
+import type { Subscription } from "../../lib/api/generated/model/index.valibot.ts";
+
+const dayMs = 24 * 60 * 60 * 1000;
+
+const dayMonthYear = {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+} as const;
+
+// Lumio counts the days of a bill in Jakarta, whatever the zone of the browser
+// and of the outlets.
+const inJakarta = { ...dayMonthYear, timeZone: "Asia/Jakarta" } as const;
+
+/** "17 Des 2026" */
+export function formatBillDate(
+  intl: IntlShape,
+  instant: string | number,
+): string {
+  return intl.formatDate(instant, inJakarta);
+}
+
+/**
+ * "31 Des 2026", the last day before an end. The API gives the first moment
+ * that no longer counts, which can be midnight of the next day. The states that
+ * show an end have one, and a missing one reads as not known.
+ */
+export function formatLastDay(intl: IntlShape, end: string | null): string {
+  return end === null ? "–" : formatBillDate(intl, Date.parse(end) - 1);
+}
+
+/**
+ * "5 Jan 2027", when the next invoice comes: 14 days before the period that it
+ * is for. Undefined from then on.
+ */
+export function formatNextInvoiceDate(
+  intl: IntlShape,
+  { trialEndsAt, currentPeriodEnd }: Subscription,
+  now: number,
+): string | undefined {
+  const periodStart = Math.max(
+    Date.parse(trialEndsAt),
+    Date.parse(currentPeriodEnd ?? trialEndsAt),
+  );
+  const issuedAt = periodStart - 14 * dayMs;
+  return now < issuedAt ? formatBillDate(intl, issuedAt) : undefined;
+}

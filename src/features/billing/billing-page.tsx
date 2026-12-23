@@ -1,0 +1,107 @@
+import { defineMessages, useIntl } from "react-intl";
+import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
+import { PageHeader } from "../../components/layout/page-header.tsx";
+import { Page } from "../../components/layout/page.tsx";
+import { PendingStatus } from "../../components/pending-status.tsx";
+import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
+import {
+  useGetBillingPlan,
+  useGetSubscription,
+  useListInvoices,
+} from "../../lib/api/generated/endpoints.ts";
+import type { Subscription } from "../../lib/api/generated/model/index.valibot.ts";
+import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
+import styles from "./billing-page.module.css";
+import { CardSkeleton } from "./card-skeleton.tsx";
+import { StatusCard } from "./status-card.tsx";
+import { describeBanner, type OpenInvoice } from "./status-texts.ts";
+
+const messages = defineMessages({
+  documentTitle: {
+    id: "billing.page.documentTitle",
+    defaultMessage: "Langganan · Lumio",
+  },
+  title: { id: "billing.page.title", defaultMessage: "Langganan" },
+  subtitle: {
+    id: "billing.page.subtitle",
+    defaultMessage: "Satu paket dengan semua fitur, dibayar per outlet.",
+  },
+  failed: {
+    id: "billing.page.failed",
+    defaultMessage: "Langganan belum bisa dibuka",
+  },
+});
+
+export function BillingPage() {
+  const intl = useIntl();
+  const now = Date.now();
+  const subscription = useGetSubscription();
+  const plan = useGetBillingPlan({ query: { staleTime: 5 * 60_000 } });
+  // One a month, so a page of the most that the API gives holds 16 years.
+  const invoices = useListInvoices({ pageSize: 200, sort: "-issuedAt" });
+  const { titleRef, retry } = useRetry(
+    [subscription, plan, invoices].filter(hasFailed),
+  );
+  const onRetry = () => void retry();
+
+  return (
+    <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
+      <PageHeader
+        ref={titleRef}
+        title={intl.formatMessage(messages.title)}
+        subtitle={intl.formatMessage(messages.subtitle)}
+      />
+      {renderContent()}
+    </Page>
+  );
+
+  function renderContent() {
+    if (hasFailed(subscription)) {
+      return (
+        <LoadFailedPage
+          title={intl.formatMessage(messages.failed)}
+          error={subscription.error}
+          isRetrying={subscription.isFetching}
+          onRetry={onRetry}
+        />
+      );
+    }
+    const openInvoice =
+      invoices.data &&
+      (invoices.data.result.find(({ status }) => status === "open") ?? null);
+    // Each text about the state depends on the invoice.
+    const state = isLoading(invoices) ? undefined : subscription.data?.result;
+    return (
+      <>
+        <PendingStatus isPending={!state || isLoading(plan)} />
+        {state && renderBanner(state, openInvoice)}
+        <div className={styles.columns}>
+          <div className={styles.main}>
+            {state && !isLoading(plan) ? (
+              <StatusCard
+                subscription={state}
+                openInvoice={openInvoice}
+                now={now}
+                plan={plan}
+                onRetry={onRetry}
+              />
+            ) : (
+              <CardSkeleton />
+            )}
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  function renderBanner(state: Subscription, openInvoice: OpenInvoice) {
+    const banner = describeBanner(intl, state, openInvoice);
+    return (
+      banner && (
+        <StatusBanner tone={banner.tone} title={banner.title} isStatic>
+          {banner.text}
+        </StatusBanner>
+      )
+    );
+  }
+}
