@@ -1,0 +1,75 @@
+import {
+  keepPreviousData,
+  queryOptions,
+  useQuery,
+} from "@tanstack/react-query";
+import { pageSize } from "../../components/ui/pagination/pagination.tsx";
+import {
+  getListStaffQueryKey,
+  listStaff,
+} from "../../lib/api/generated/endpoints.ts";
+import type {
+  Outlet,
+  Role,
+  Session,
+} from "../../lib/api/generated/model/index.valibot.ts";
+import { outletScope, outletsQuery } from "../../lib/outlets.ts";
+import { hasFailed, isLoading } from "../../lib/query-state.ts";
+import { allRolesQuery } from "../../lib/roles.ts";
+
+/** What the address says about the list. Without a status it holds the active. */
+export type StaffFilters = { outletId?: string; status?: "inactive" };
+
+/** One page of the people that the filters leave, by name. */
+export function staffPageQuery(
+  session: Session,
+  { outletId, status }: StaffFilters,
+  page: number,
+) {
+  const params = {
+    page,
+    pageSize,
+    sort: "name",
+    outletId,
+    isActive: status !== "inactive",
+  };
+  return queryOptions({
+    queryKey: [...getListStaffQueryKey(params), outletScope(session)],
+    queryFn: ({ signal }) => listStaff(params, { signal }),
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** What the ids of a profile stand for. */
+export type StaffNames = {
+  /** Undefined without the permission, while they load and when that failed. */
+  roles: Role[] | undefined;
+  /** By name, the archived ones included. Undefined like the roles. */
+  outlets: Outlet[] | undefined;
+};
+
+export function useStaffNames(session: Session) {
+  const canViewRoles = session.permissions.includes("roles.view");
+  const canViewOutlets = session.permissions.includes("outlets.view");
+  const roles = useQuery({ ...allRolesQuery, enabled: canViewRoles });
+  const outlets = useQuery({
+    ...outletsQuery(session),
+    enabled: canViewOutlets,
+  });
+  // A role that lost a permission can still have the answer in the cache.
+  const names: StaffNames = {
+    roles: canViewRoles ? roles.data?.rows : undefined,
+    outlets: canViewOutlets ? outlets.data : undefined,
+  };
+  return {
+    names,
+    areLoading:
+      (canViewRoles && isLoading(roles)) ||
+      (canViewOutlets && isLoading(outlets)),
+    failed: [
+      ...(canViewRoles && hasFailed(roles) ? [roles] : []),
+      ...(canViewOutlets && hasFailed(outlets) ? [outlets] : []),
+    ],
+  };
+}
