@@ -56,3 +56,15 @@ test("the document has one title at any time", async () => {
   expect(document.title).toBe("Masuk · Lumio");
   expect([...counts]).toEqual([1]);
 });
+
+test("an address that cannot be decoded says so and leads to the start page", async () => {
+  apiServer.use(http.get("/api/auth/get-session", () => ok(session())));
+  const { user } = renderApp("/50%");
+
+  expect(
+    await screen.findByRole("heading", { name: "Halaman tidak ditemukan" }),
+  ).toBeInTheDocument();
+  expect(document.title).toBe("Lumio");
+  await user.click(screen.getByRole("link", { name: "Ke Beranda" }));
+  await waitFor(() => expect(document.title).toBe("Beranda · Lumio"));
+});
