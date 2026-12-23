@@ -1,0 +1,99 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  color: var(--lumio-color-text-primary);
+}
+
+/* As wide as its label, and 40 high with a label of one line. */
+.button {
+  /* The browser places the hidden input in here. */
+  position: relative;
+  display: flex;
+  gap: var(--lumio-space-12);
+  padding: calc((var(--lumio-control-40) - var(--lumio-icon-20)) / 2) 0;
+  cursor: pointer;
+}
+
+.box {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+  border: 1.5px solid var(--lumio-color-border-control);
+  border-radius: var(--lumio-radius-8);
+  background-color: var(--lumio-color-bg-surface);
+  color: var(--lumio-color-text-on-primary);
+}
+
+.check {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Below the label, not below the box. */
+.help {
+  padding-inline-start: var(--lumio-space-32);
+}
+
+.description {
+  color: var(--lumio-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.button[data-hovered] .box {
+  background-color: var(--lumio-color-action-neutral-hover);
+}
+
+.button[data-pressed] .box {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+/* When Windows sets the colours it takes the background away and shows the
+   border. */
+.button[data-selected] .box {
+  border-color: transparent;
+  background-color: var(--lumio-color-action-primary);
+}
+
+.button[data-selected][data-hovered] .box {
+  background-color: var(--lumio-color-action-primary-hover);
+}
+
+.button[data-selected][data-pressed] .box {
+  background-color: var(--lumio-color-action-primary-pressed);
+}
+
+.button[data-focus-visible] .box {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: var(--lumio-space-2);
+}
+
+.button[data-invalid] .box {
+  border: 2px solid var(--lumio-color-border-error);
+}
+
+.button[data-readonly] {
+  color: var(--lumio-color-text-disabled);
+  cursor: default;
+}
+
+.button[data-readonly] .box {
+  border-color: var(--lumio-color-border-default);
+  background-color: var(--lumio-color-action-disabled);
+  color: inherit;
+}
+
+@media (pointer: coarse) {
+  .button {
+    padding-block: calc((var(--lumio-control-48) - var(--lumio-icon-20)) / 2);
+  }
+}

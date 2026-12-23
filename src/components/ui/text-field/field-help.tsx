@@ -5,8 +5,8 @@ import styles from "./text-field.module.css";
 
 type FieldHelpProps = {
   /** For the aria-describedby of the field, which finds the error by itself. */
-  helperId: string;
-  helper: ReactNode;
+  helperId?: string;
+  helper?: ReactNode;
   error: string | undefined;
 };
 
