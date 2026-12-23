@@ -17,6 +17,7 @@ import { useDisplayName } from "../../lib/display-name.ts";
 import { formatDateRange, formatTime } from "../../lib/format.ts";
 import { hasFailed, isLoading, useRetry } from "./failure.ts";
 import styles from "./home-page.module.css";
+import { KpiTiles } from "./kpi-tiles.tsx";
 import {
   type HomeOutlet,
   outletsInView,
@@ -130,6 +131,7 @@ export function HomePage({ session }: { session: Session }) {
     return (
       <>
         <PendingStatus isPending={!outlets || isLoading(sales)} />
+        <KpiTiles sales={sales} outlets={outlets} />
         <SalesChartCard sales={sales} outlets={outlets} />
       </>
     );

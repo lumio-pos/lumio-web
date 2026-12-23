@@ -1,0 +1,8 @@
+.bar {
+  display: inline-block;
+  max-width: 100%;
+  height: var(--lumio-space-12);
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-subtle);
+  vertical-align: middle;
+}
