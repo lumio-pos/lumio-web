@@ -1,6 +1,10 @@
 import type {
   ErrorBody,
+  Outlet,
+  OutletListBody,
+  SalesSummaryReport,
   Session,
+  Shift,
   Staff,
   Tenant,
 } from "../../src/lib/api/generated/model/index.valibot.ts";
@@ -21,15 +25,16 @@ export const proxyPage: Answer<never> = {
   body: "<!doctype html><title>502 Bad Gateway</title><h1>502 Bad Gateway</h1>",
 };
 
-export function ok<Result extends Session | Tenant | Staff | null>(
-  result: Result,
-) {
+export function ok<
+  Result extends
+    Session | Tenant | Staff | Outlet[] | SalesSummaryReport | Shift[] | null,
+>(result: Result, meta: OutletListBody["meta"] = {}) {
   return {
     status: 200,
     body: {
       success: true as const,
       message: "OK.",
-      meta: {},
+      meta,
       errors: [],
       result,
     },
@@ -113,6 +118,30 @@ export function staff(changes: Partial<Staff> = {}): Staff {
     lockState: "none",
     createdAt,
     updatedAt: createdAt,
+    ...changes,
+  };
+}
+
+export function openShift(changes: Partial<Shift> = {}): Shift {
+  return {
+    id,
+    outletId: id,
+    deviceId: id,
+    deviceName: "Kasir A",
+    status: "open",
+    businessDate: "2026-12-20",
+    openedAt: "2026-12-20T08:00:00+07:00",
+    openReceivedAt: "2026-12-20T08:00:01+07:00",
+    openedBy: { id, name: "Budi Santoso" },
+    openingFloat: 500_000,
+    expectedCash: 500_000,
+    closedAt: null,
+    closeReceivedAt: null,
+    closedBy: null,
+    closeSource: null,
+    countedCash: null,
+    cashDifference: null,
+    flags: [],
     ...changes,
   };
 }

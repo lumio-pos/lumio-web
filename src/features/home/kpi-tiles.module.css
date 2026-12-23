@@ -1,0 +1,52 @@
+.tiles {
+  display: grid;
+  gap: var(--lumio-space-16);
+  margin: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-16) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.tile > dd {
+  margin: 0;
+}
+
+.secondary {
+  color: var(--lumio-color-text-secondary);
+}
+
+.figure {
+  /* For an amount that is wider than the tile by itself. */
+  overflow-wrap: anywhere;
+}
+
+/* With its margins as high as the line of the figure. */
+.skeleton {
+  display: block;
+  width: 160px;
+  max-width: 100%;
+  height: 28px;
+  margin-block: var(--lumio-space-4);
+  border-radius: var(--lumio-radius-8);
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+@media (min-width: 600px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

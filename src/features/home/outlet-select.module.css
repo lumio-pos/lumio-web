@@ -1,0 +1,6 @@
+@media (min-width: 600px) {
+  .select {
+    flex: none;
+    width: 220px;
+  }
+}

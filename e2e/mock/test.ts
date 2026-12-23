@@ -3,6 +3,7 @@ import { test as base, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import type * as endpoints from "../../src/lib/api/generated/endpoints.ts";
 import type { ErrorBody } from "../../src/lib/api/generated/model/index.valibot.ts";
+import { salesSummary } from "../../src/testing/sales.ts";
 import { fail, ok, tenant } from "./answers.ts";
 import type { Answer } from "./answers.ts";
 
@@ -19,6 +20,9 @@ const operations = {
   acceptInvitation: "POST /api/invitations/accept",
   getTenant: "GET /api/tenant",
   getStaff: "GET /api/staff/{staffId}",
+  listOutlets: "GET /api/outlets",
+  getSalesSummaryReport: "GET /api/reports/sales-summary",
+  listShifts: "GET /api/shifts",
 } as const;
 
 type Operation = keyof typeof operations;
@@ -78,6 +82,10 @@ export const test = base.extend<{
         // person has none here, so that it shows the email of the session.
         [operations.getTenant, ok(tenant())],
         [operations.getStaff, fail(403, "E-110011")],
+        // The home page opens after every sign-in and finds no outlet here.
+        [operations.listOutlets, ok([], { total: 0 })],
+        [operations.getSalesSummaryReport, ok(salesSummary())],
+        [operations.listShifts, ok([], { hasMore: false })],
       ]);
       const sent: { key: string; body: unknown; headers: object }[] = [];
       const unanswered: string[] = [];

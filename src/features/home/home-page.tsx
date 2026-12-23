@@ -1,13 +1,69 @@
-import { defineMessage, defineMessages, useIntl } from "react-intl";
+import { StorefrontIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  type IntlShape,
+  useIntl,
+} from "react-intl";
+import profileLocked from "../../assets/status-profile-locked.svg";
+import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
+import { StateCard } from "../../components/layout/state-card.tsx";
+import { PendingStatus } from "../../components/pending-status.tsx";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
+import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { useDisplayName } from "../../lib/display-name.ts";
+import { formatDateRange, formatTime } from "../../lib/format.ts";
+import { hasFailed, isLoading, useRetry } from "./failure.ts";
+import styles from "./home-page.module.css";
+import { KpiTiles } from "./kpi-tiles.tsx";
+import { OutletSelect } from "./outlet-select.tsx";
+import { OutletTable } from "./outlet-table.tsx";
+import {
+  type HomeOutlet,
+  outletsInView,
+  outletsQuery,
+  todayRange,
+} from "./outlets.ts";
+import { SalesChartCard } from "./sales-chart-card.tsx";
+import { salesSummaryQuery } from "./sales-summary.ts";
 
 const messages = defineMessages({
   documentTitle: {
     id: "home.documentTitle",
     defaultMessage: "Beranda · Lumio",
+  },
+  pageFailed: {
+    id: "home.pageFailed.title",
+    defaultMessage: "Beranda belum bisa dibuka",
+  },
+  noAccessTitle: {
+    id: "home.noAccess.title",
+    defaultMessage: "Kamu tidak punya akses ke outlet ini",
+  },
+  noAccessDescription: {
+    id: "home.noAccess.description",
+    defaultMessage:
+      "Outlet ini tidak termasuk outlet yang kamu kelola. Pilih outlet lain, atau minta pemilik usaha menambahkannya.",
+  },
+  noAccessOnlyOutletDescription: {
+    id: "home.noAccess.onlyOutletDescription",
+    defaultMessage:
+      "Outlet ini tidak termasuk outlet yang kamu kelola. Minta pemilik usaha menambahkannya.",
+  },
+  home: { id: "home.noAccess.home", defaultMessage: "Ke Beranda" },
+  noOutletTitle: {
+    id: "home.noOutlet.title",
+    defaultMessage: "Belum ada outlet",
+  },
+  noOutletDescription: {
+    id: "home.noOutlet.description",
+    defaultMessage:
+      "Penjualan tampil di sini setelah ada outlet dan kasir mulai jualan.",
   },
 });
 const greetings = defineMessages({
@@ -21,15 +77,48 @@ const greetingWithName = defineMessage<{ greeting: string; name: string }>({
   id: "home.greeting.withName",
   defaultMessage: "{greeting}, {name}",
 });
+const dataAsOfMessage = defineMessage<{ date: string; time: string }>({
+  id: "home.dataAsOf",
+  defaultMessage:
+    "{date} · Data per {time}. Penjualan dari tablet yang belum sinkron belum masuk.",
+});
 
-export function HomePage({ session }: { session: Session }) {
+type HomePageProps = {
+  session: Session;
+  /** Of the address. Undefined for all outlets. */
+  outletId: string | undefined;
+  onOutletChange: (outletId: string | undefined) => void;
+};
+
+export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
   const intl = useIntl();
   const { displayName } = useDisplayName(session);
   const now = new Date();
+  const outletList = useQuery(outletsQuery(session));
+  const sales = useQuery(salesSummaryQuery(session, now));
+  const { titleRef, retry } = useRetry([outletList]);
+
+  const isForeign =
+    outletId !== undefined && !session.outletIds.includes(outletId);
+  const inView =
+    outletList.data && !isForeign
+      ? outletsInView(outletList.data, { outletId, report: sales.data, now })
+      : undefined;
+  // An empty list is not the last word before the sales are there: an archived
+  // outlet joins it when it sold today.
+  const outlets = inView?.length === 0 && isLoading(sales) ? undefined : inView;
+  const activeOutlets = outletList.data?.filter(({ isActive }) => isActive);
+  const outletCount = activeOutlets?.length ?? session.outletIds.length;
+  const hasSelect = outletCount > 1;
+  // An own outlet that is not active is no choice, and the page shows all.
+  const isNoChoice =
+    outlets && !activeOutlets?.some(({ id }) => id === outletId);
+
   const greeting = intl.formatMessage(greetingAt(now.getHours()));
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
       <PageHeader
+        ref={titleRef}
         title={
           displayName
             ? intl.formatMessage(greetingWithName, {
@@ -38,15 +127,133 @@ export function HomePage({ session }: { session: Session }) {
               })
             : greeting
         }
-        subtitle={intl.formatDate(now, {
-          weekday: "long",
-          day: "numeric",
-          month: "short",
-          year: "numeric",
+        subtitle={describeData(intl, {
+          outlets,
+          dataAsOf: sales.data?.dataAsOf,
+          now,
         })}
+        actions={
+          hasSelect && (
+            <OutletSelect
+              outlets={activeOutlets}
+              outletId={isNoChoice ? undefined : outletId}
+              onChange={onOutletChange}
+            />
+          )
+        }
       />
+      {renderContent()}
     </Page>
   );
+
+  function renderContent() {
+    if (isForeign) {
+      return (
+        <StateCard
+          illustration={profileLocked}
+          title={intl.formatMessage(messages.noAccessTitle)}
+          headingLevel={2}
+          action={
+            <ButtonLink
+              to="/"
+              // Or the router calls it the open page, whatever the search is.
+              activeOptions={{ exact: true }}
+              // The link goes away with the card, and the header stays.
+              onClick={() => titleRef.current?.focus({ preventScroll: true })}
+            >
+              <FormattedMessage {...messages.home} />
+            </ButtonLink>
+          }
+        >
+          <FormattedMessage
+            {...(hasSelect
+              ? messages.noAccessDescription
+              : messages.noAccessOnlyOutletDescription)}
+          />
+        </StateCard>
+      );
+    }
+    if (hasFailed(outletList)) {
+      return (
+        <LoadFailedPage
+          title={intl.formatMessage(messages.pageFailed)}
+          error={outletList.error}
+          isRetrying={outletList.isFetching}
+          onRetry={() => {
+            void retry();
+            if (hasFailed(sales)) void sales.refetch();
+          }}
+        />
+      );
+    }
+    if (outlets?.length === 0) {
+      return (
+        <div className={styles.noOutlet}>
+          <EmptyState
+            icon={StorefrontIcon}
+            title={intl.formatMessage(messages.noOutletTitle)}
+            headingLevel={2}
+            description={<FormattedMessage {...messages.noOutletDescription} />}
+          />
+        </div>
+      );
+    }
+    return (
+      <>
+        <PendingStatus isPending={!outlets || isLoading(sales)} />
+        <KpiTiles sales={sales} outlets={outlets} />
+        <SalesChartCard sales={sales} outlets={outlets} />
+        <OutletTable sales={sales} outlets={outlets} session={session} />
+      </>
+    );
+  }
+}
+
+type DataInView = {
+  outlets: HomeOutlet[] | undefined;
+  dataAsOf: string | undefined;
+  now: Date;
+};
+
+/** The day of the page, and how old its figures are as soon as they are there. */
+function describeData(
+  intl: IntlShape,
+  { outlets, dataAsOf, now }: DataInView,
+): string {
+  if (!outlets?.length) {
+    return intl.formatDate(now, {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  }
+  const { from, to } = todayRange(outlets);
+  const date = formatDateRange(intl, from, to);
+  if (!dataAsOf) return date;
+  return intl.formatMessage(dataAsOfMessage, {
+    date,
+    time: timeInView(intl, dataAsOf, outlets),
+  });
+}
+
+/**
+ * The time where the outlets are, or here when they are in several zones. It
+ * names its zone when an outlet has another time than the browser.
+ */
+function timeInView(
+  intl: IntlShape,
+  instant: string,
+  outlets: HomeOutlet[],
+): string {
+  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zones = [...new Set(outlets.map(({ timeZone }) => timeZone))];
+  const timeIn = (timeZone: string, hasZoneLabel: boolean) =>
+    formatTime(intl, instant, { timeZone, hasZoneLabel });
+  const hasZoneLabel = zones.some(
+    (zone) => timeIn(zone, false) !== timeIn(here, false),
+  );
+  return timeIn(zones.length === 1 ? zones[0] : here, hasZoneLabel);
 }
 
 function greetingAt(hour: number) {

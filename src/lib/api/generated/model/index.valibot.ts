@@ -741,6 +741,701 @@ export const InvitationAccept = v.pipe(
 export type InvitationAccept = v.InferInput<typeof InvitationAccept>;
 export type InvitationAcceptOutput = v.InferOutput<typeof InvitationAccept>;
 
+export const Outlet = v.pipe(
+  v.object({
+    address: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(300),
+        v.description(
+          "Street address for the receipt and the back office. Null means none.",
+        ),
+      ),
+    ),
+    businessDayCutoff: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^([01][0-9]|2[0-3]):[0-5][0-9]$")),
+      v.description(
+        "The local time, in `timeZone`, at which a business date starts. A sale before it belongs to the previous date. After a change that has not started yet, the new value.",
+      ),
+    ),
+    businessDayEffectiveFrom: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "The instant from which the latest change of `timeZone` or `businessDayCutoff` applies. Instants before it keep the earlier values. Null when they never changed. A value in the future means a change is waiting.",
+        ),
+      ),
+    ),
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the outlet was created."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Outlet id."),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description(
+        "False when the outlet is archived: no new device, staff assignment or enrolment code, kept for history and reports.",
+      ),
+    ),
+    legalEntityId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The legal entity the outlet belongs to. Null means none.",
+        ),
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("Name shown in every client. Not unique."),
+    ),
+    phone: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(32),
+        v.description("Phone number as typed. Null means none."),
+      ),
+    ),
+    timeZone: v.pipe(
+      v.picklist(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]),
+      v.description(
+        "The zone an outlet works its business dates in.\n\n- `Asia/Jakarta`: WIB, UTC+7.\n- `Asia/Makassar`: WITA, UTC+8.\n- `Asia/Jayapura`: WIT, UTC+9.",
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the outlet last changed."),
+    ),
+  }),
+  v.description(
+    "A place where the tenant sells, such as a shop or a stall. `timeZone` and `businessDayCutoff` are the latest saved values: after a change that has not started yet, the new ones.",
+  ),
+);
+export type Outlet = v.InferInput<typeof Outlet>;
+export type OutletOutput = v.InferOutput<typeof Outlet>;
+
+export const OutletListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(Outlet), v.description("The outlets of the page.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of outlets.",
+  ),
+);
+export type OutletListBody = v.InferInput<typeof OutletListBody>;
+export type OutletListBodyOutput = v.InferOutput<typeof OutletListBody>;
+
+export const SalesTotals = v.pipe(
+  v.object({
+    discountAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah of all the discounts on these sales, on the same price basis as `itemsAmount`. A flagged sale can make it negative.",
+      ),
+    ),
+    itemsAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah before discounts, at the item prices as the tills sent them. For a taxed line it holds PBJT in a sale whose prices included PBJT and leaves it out in a sale whose prices did not, so a range that spans a change of that setting mixes the two. For sales without PBJT use `salesExcludingTaxAmount`. A flagged sale can make it negative.",
+      ),
+    ),
+    refundAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "Rupiah paid back in the refunds made on the business dates of the group, whatever the business date of the sale they refund.",
+      ),
+    ),
+    refundTaxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("Rupiah of PBJT inside `refundAmount`."),
+    ),
+    salesCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "How many sales are counted. A sale that carries a flag and a sale of 0 rupiah count too.",
+      ),
+    ),
+    salesExcludingTaxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "`totalAmount` minus `taxAmount`: the sales without PBJT, with the same meaning in both price settings.",
+      ),
+    ),
+    taxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah of PBJT charged, on taxed lines only, with the same meaning in both price settings. A flagged sale can make it negative.",
+      ),
+    ),
+    totalAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah the customers owed for these sales, with PBJT in both price settings. Refunds are not taken off. A flagged sale can make it negative.",
+      ),
+    ),
+  }),
+  v.description(
+    "The amounts of a group of sales, with the refunds of the same group of business dates.",
+  ),
+);
+export type SalesTotals = v.InferInput<typeof SalesTotals>;
+export type SalesTotalsOutput = v.InferOutput<typeof SalesTotals>;
+
+export const SalesSummaryRow = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The business date, by the cut-off and the time zone the outlet had when the sales were made.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet."),
+    ),
+    totals: v.pipe(
+      SalesTotals,
+      v.description("The totals of the outlet on the date."),
+    ),
+  }),
+  v.description("The sales of one outlet on one business date."),
+);
+export type SalesSummaryRow = v.InferInput<typeof SalesSummaryRow>;
+export type SalesSummaryRowOutput = v.InferOutput<typeof SalesSummaryRow>;
+
+export const SalesSummaryReport = v.pipe(
+  v.object({
+    businessDateFrom: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The first business date asked, included."),
+    ),
+    businessDateTo: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The last business date asked, included."),
+    ),
+    dataAsOf: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the figures were read. A sale that is still on a till that has not synced is not in them.",
+      ),
+    ),
+    grandTotals: v.pipe(SalesTotals, v.description("The sum of all the rows.")),
+    rows: v.pipe(
+      v.array(SalesSummaryRow),
+      v.description(
+        "One row for each outlet and business date that has a sale or a refund, by business date and then outlet. A refund counts on the date it was made, so a date with a refund and no sale has a row with a `salesCount` of 0. A date with neither has no row.",
+      ),
+    ),
+  }),
+  v.description("The sales summary of a range of business dates."),
+);
+export type SalesSummaryReport = v.InferInput<typeof SalesSummaryReport>;
+export type SalesSummaryReportOutput = v.InferOutput<typeof SalesSummaryReport>;
+
+export const SalesSummaryReportBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(SalesSummaryReport, v.description("The sales summary.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the sales summary of a range of business dates.",
+  ),
+);
+export type SalesSummaryReportBody = v.InferInput<
+  typeof SalesSummaryReportBody
+>;
+export type SalesSummaryReportBodyOutput = v.InferOutput<
+  typeof SalesSummaryReportBody
+>;
+
+export const ShiftCloseSource = v.pipe(
+  v.picklist(["device", "back_office"]),
+  v.description(
+    "Where the close of a shift came from.\n\n- `device`: closed on the till and pushed.\n- `back_office`: closed by a manager with `forceCloseShift`.",
+  ),
+);
+export type ShiftCloseSource = v.InferInput<typeof ShiftCloseSource>;
+export type ShiftCloseSourceOutput = v.InferOutput<typeof ShiftCloseSource>;
+
+export const StaffRef = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Staff profile id."),
+    ),
+    name: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description(
+          "The display name of the profile now, not when it acted. Null when the tenant has no profile with this `id`, as when a till sends an id it should not know.",
+        ),
+      ),
+    ),
+  }),
+  v.description("Who did something: a staff profile."),
+);
+export type StaffRef = v.InferInput<typeof StaffRef>;
+export type StaffRefOutput = v.InferOutput<typeof StaffRef>;
+
+export const ShiftFlag = v.pipe(
+  v.picklist([
+    "second_open_on_device",
+    "ops_after_close",
+    "staff_lacked_permission",
+    "clock_out_of_range",
+    "unknown_reference",
+    "value_out_of_range",
+  ]),
+  v.description(
+    "A fact about a shift that the server accepted and that the owner should look at.\n\n- `second_open_on_device`: the shift was opened while another shift of the same till was still open. Both are kept, and a sale that names either is accepted.\n- `ops_after_close`: a close, a cash movement or a sale arrived for a shift that was already closed, by the till or by `forceCloseShift`. A cash movement and the cash of a sale still count in `expectedCash`. When a close from the till follows a force close, the shift shows the count of the till and both counts are kept.\n- `staff_lacked_permission`: the role of the staff member lacks the permission the operation needs. The operation happened, so it is kept.\n- `clock_out_of_range`: the time the till gave for an operation is more than 5 minutes after the server received it, or more than 7 days before.\n- `unknown_reference`: the operation names a shift or a staff member the server does not know.\n- `value_out_of_range`: an amount or a note is outside what a till is meant to send, such as a negative opening float, a negative count, an amount below 1 or an empty note. The value is kept as sent.",
+  ),
+);
+export type ShiftFlag = v.InferInput<typeof ShiftFlag>;
+export type ShiftFlagOutput = v.InferOutput<typeof ShiftFlag>;
+
+export const Shift = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The business date of `openedAt` by the cut-off and the time zone the outlet had then. A shift that stays open across the cut-off keeps this date and is not split.",
+      ),
+    ),
+    cashDifference: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description(
+          "`countedCash` minus `expectedCash`, in rupiah. Negative is a shortage. Null while `countedCash` is null.",
+        ),
+      ),
+    ),
+    closeReceivedAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "The server clock when it received the close. Null while open.",
+        ),
+      ),
+    ),
+    closeSource: v.pipe(
+      v.union([v.null(), ShiftCloseSource]),
+      v.description("Where the close came from. Null while the shift is open."),
+    ),
+    closedAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When the shift was closed: the till clock for a close from the till, and the server clock for a close from the back office. Null while open.",
+        ),
+      ),
+    ),
+    closedBy: v.pipe(
+      v.union([v.null(), StaffRef]),
+      v.description(
+        "Who closed the shift: the staff member signed in on the till, or the manager who closed it from the back office. Null while the shift is open.",
+      ),
+    ),
+    countedCash: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description(
+          "Cash counted at the close, in rupiah. Null while open, and null when a manager closed the shift without a count.",
+        ),
+      ),
+    ),
+    deviceId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The till."),
+    ),
+    deviceName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name of the till now."),
+    ),
+    expectedCash: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Opening float plus cash sales, minus cash refunds, plus pay-ins, minus pay-outs, in rupiah. It is kept as the operations of the shift are received, so a shift that is still open shows the figure so far.",
+      ),
+    ),
+    flags: v.pipe(
+      v.array(ShiftFlag),
+      v.description(
+        "What the server found odd about the operations of the shift, in a fixed order. Empty when nothing.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Shift id, made on the till."),
+    ),
+    openReceivedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "The server clock when it received the operation that opened the shift.",
+      ),
+    ),
+    openedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("The till clock when it opened the shift."),
+    ),
+    openedBy: v.pipe(StaffRef, v.description("Who opened the shift.")),
+    openingFloat: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Cash in the drawer when the shift opened, in rupiah. A till that sent a negative number is flagged `value_out_of_range`, and the number stays.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The outlet the till was enrolled to when it opened the shift. A till that is enrolled to another outlet later does not move its shifts.",
+      ),
+    ),
+    status: v.pipe(
+      v.picklist(["open", "closed"]),
+      v.description(
+        "Whether a shift is still open.\n\n- `open`: opened and not closed.\n- `closed`: closed by the till or by the back office.",
+      ),
+    ),
+  }),
+  v.description(
+    "One shift of one till. It is as old as the last push of the till.",
+  ),
+);
+export type Shift = v.InferInput<typeof Shift>;
+export type ShiftOutput = v.InferOutput<typeof Shift>;
+
+export const ShiftListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(Shift), v.description("The shifts of the page.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns a page of shifts."),
+);
+export type ShiftListBody = v.InferInput<typeof ShiftListBody>;
+export type ShiftListBodyOutput = v.InferOutput<typeof ShiftListBody>;
+
 export const Staff = v.pipe(
   v.object({
     createdAt: v.pipe(
@@ -1202,6 +1897,203 @@ export type AcceptInvitationHeaders = v.InferInput<
 export type AcceptInvitationHeadersOutput = v.InferOutput<
   typeof AcceptInvitationHeaders
 >;
+
+export const ListOutletsParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many outlets a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`name` or `createdAt`, with `-` in front for descending order. Default `name`. Outlets with the same value come in the order of `id`.",
+      ),
+    ),
+  ),
+  isActive: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        "`true` lists active outlets only and `false` archived ones only. Absent lists both.",
+      ),
+    ),
+  ),
+  legalEntityId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the outlets of this legal entity."),
+    ),
+  ),
+});
+export type ListOutletsParams = v.InferInput<typeof ListOutletsParams>;
+export type ListOutletsParamsOutput = v.InferOutput<typeof ListOutletsParams>;
+
+export const ListOutletsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListOutletsHeaders = v.InferInput<typeof ListOutletsHeaders>;
+export type ListOutletsHeadersOutput = v.InferOutput<typeof ListOutletsHeaders>;
+
+export const GetSalesSummaryReportParams = v.object({
+  businessDateFrom: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The first business date of the range, included, written `YYYY-MM-DD`.",
+    ),
+  ),
+  businessDateTo: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The last business date of the range, included, written `YYYY-MM-DD`. At most 92 days after `businessDateFrom`, so a range covers at most 93 days.",
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only this outlet. Absent covers every outlet the user works in.",
+      ),
+    ),
+  ),
+});
+export type GetSalesSummaryReportParams = v.InferInput<
+  typeof GetSalesSummaryReportParams
+>;
+export type GetSalesSummaryReportParamsOutput = v.InferOutput<
+  typeof GetSalesSummaryReportParams
+>;
+
+export const GetSalesSummaryReportHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetSalesSummaryReportHeaders = v.InferInput<
+  typeof GetSalesSummaryReportHeaders
+>;
+export type GetSalesSummaryReportHeadersOutput = v.InferOutput<
+  typeof GetSalesSummaryReportHeaders
+>;
+
+export const ListShiftsParams = v.object({
+  cursor: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Where the page starts: the `meta.nextCursor` of the previous page, sent unchanged, with the same `sort`. Absent starts at the first shift.",
+      ),
+    ),
+  ),
+  limit: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many shifts a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`openedAt`, or `-openedAt` for the newest first. Default `-openedAt`.",
+      ),
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the shifts of this outlet."),
+    ),
+  ),
+  deviceId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the shifts of this till."),
+    ),
+  ),
+  status: v.optional(
+    v.pipe(
+      v.picklist(["open", "closed"]),
+      v.description("Only the shifts in this state."),
+    ),
+  ),
+  businessDateFrom: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "Only the shifts whose business date is this day or later, written `YYYY-MM-DD`.",
+      ),
+    ),
+  ),
+  businessDateTo: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "Only the shifts whose business date is this day or earlier, written `YYYY-MM-DD`.",
+      ),
+    ),
+  ),
+});
+export type ListShiftsParams = v.InferInput<typeof ListShiftsParams>;
+export type ListShiftsParamsOutput = v.InferOutput<typeof ListShiftsParams>;
+
+export const ListShiftsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListShiftsHeaders = v.InferInput<typeof ListShiftsHeaders>;
+export type ListShiftsHeadersOutput = v.InferOutput<typeof ListShiftsHeaders>;
 
 export const GetStaffHeaders = v.object({
   "x-request-id": v.optional(

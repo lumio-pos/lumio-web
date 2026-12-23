@@ -4,34 +4,52 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 import type {
   EmptySuccessBody,
   ErrorBody,
+  OutletListBody,
+  SalesSummaryReportBody,
   SessionBody,
+  ShiftListBody,
   StaffBody,
   TenantBody,
 } from "../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../lib/api/request.ts";
+import { salesSummary } from "./sales.ts";
 import { tenant } from "./tenant.ts";
 
-type SuccessBody = SessionBody | TenantBody | StaffBody | EmptySuccessBody;
+type SuccessBody =
+  | SessionBody
+  | TenantBody
+  | StaffBody
+  | OutletListBody
+  | SalesSummaryReportBody
+  | ShiftListBody
+  | EmptySuccessBody;
 
 /**
  * Importing this file starts the server for the tests of the importing file.
- * The sidebar asks for both names on every page behind sign-in. By default the
- * person has none, so that it shows the email of the session.
+ * It answers what a page behind sign-in asks for by itself. The sidebar asks
+ * for both names. By default the person has none, so that it shows the email of
+ * the session. The home page, which opens after a sign-in, finds no outlet.
  */
 export const apiServer = setupServer(
   http.get("/api/tenant", () => ok(tenant())),
   http.get("/api/staff/:staffId", () => fail(403, "E-110011")),
+  http.get("/api/outlets", () => ok([], { total: 0 })),
+  http.get("/api/reports/sales-summary", () => ok(salesSummary())),
+  http.get("/api/shifts", () => ok([], { hasMore: false })),
 );
 
 beforeAll(() => apiServer.listen({ onUnhandledFrame: "error" }));
 afterEach(() => apiServer.resetHandlers());
 afterAll(() => apiServer.close());
 
-export function ok(result: SuccessBody["result"]) {
+export function ok(
+  result: SuccessBody["result"],
+  meta: SuccessBody["meta"] = {},
+) {
   const body = {
     success: true,
     message: "OK.",
-    meta: {},
+    meta,
     errors: [],
     result,
   } satisfies SuccessBody;
