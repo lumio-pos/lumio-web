@@ -226,6 +226,30 @@ test("after a change of the account nothing of the last one shows, at any moment
   expect(mixedPages).toEqual([]);
 });
 
+test("another account does not get the address of the last one", async () => {
+  const { router } = openPage("/tidak-ada?search=rina");
+  await findShell();
+  const next = session({
+    accountId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c00",
+    email: "budi@warungbudi.example",
+  });
+  apiServer.use(http.get(SESSION, () => ok(next)));
+  const shownWith: string[] = [];
+  const observer = new MutationObserver(() => {
+    if (screen.queryByText(next.email)) {
+      shownWith.push(router.state.location.href);
+    }
+  });
+  onTestFinished(() => observer.disconnect());
+  observer.observe(document, { childList: true, subtree: true });
+
+  window.dispatchEvent(new Event("visibilitychange"));
+
+  await screen.findByText(next.email);
+  expect(new Set(shownWith)).toEqual(new Set(["/"]));
+  expect(router.history.length).toBe(1);
+});
+
 test("another account does not see that the sign-out of the last one failed", async () => {
   const { user } = await openShell();
   apiServer.use(http.post(SIGN_OUT, () => fail(503, "E-100003")));

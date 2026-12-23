@@ -3,7 +3,9 @@ import {
   createFileRoute,
   Outlet,
   useMatches,
+  useNavigate,
 } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { FailureBanner } from "../components/failure-banner.tsx";
 import { AppShell } from "../components/layout/app-shell.tsx";
 import { NoAccessPage } from "../components/layout/no-access-page.tsx";
@@ -28,11 +30,24 @@ export const Route = createFileRoute("/_signed-in")({
 
 function SignedInLayout() {
   const session = useSession();
+  const accountId = session?.accountId;
+  const navigate = useNavigate();
+  const [addressOwnerId, setAddressOwnerId] = useState(accountId);
+
+  // Another tab can sign in with another account. The address still tells what
+  // the last one was looking at, such as a search.
+  useEffect(() => {
+    if (accountId === undefined || accountId === addressOwnerId) return;
+    void navigate({ to: "/", replace: true }).then(() =>
+      setAddressOwnerId(accountId),
+    );
+  }, [accountId, addressOwnerId, navigate]);
+
   // From the end of the session until the sign-in page shows, nothing that
   // reads the API may stay: it would ask again at its next render.
-  return session ? (
+  return session && accountId === addressOwnerId ? (
     // Another account starts with a new shell and a new page.
-    <Shell key={session.accountId} session={session} />
+    <Shell key={accountId} session={session} />
   ) : (
     <PagePending />
   );
