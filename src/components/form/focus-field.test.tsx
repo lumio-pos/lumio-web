@@ -4,11 +4,14 @@ import { userEvent } from "@testing-library/user-event";
 import { useRef } from "react";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { expect, onTestFinished, test, vi } from "vitest";
+import { TextArea } from "../ui/text-area/text-area.tsx";
 import { TextField } from "../ui/text-field/text-field.tsx";
 import { fieldProps } from "./field-props.ts";
 import { focusFirstInvalidField } from "./focus-field.ts";
 
-type Errors = { email?: { message: string }; password?: { message: string } };
+type Errors = Partial<
+  Record<"email" | "password" | "note", { message: string }>
+>;
 
 const wrong = { message: "Tulis ulang." };
 
@@ -16,7 +19,7 @@ const wrong = { message: "Tulis ulang." };
 function SignUpForm({ errors }: { errors: Errors }) {
   const formRef = useRef<HTMLFormElement>(null);
   const form = useForm({
-    defaultValues: { password: "", email: "" },
+    defaultValues: { password: "", email: "", note: "" },
     validators: {
       onSubmit: () => ({ fields: errors }),
     },
@@ -43,6 +46,9 @@ function SignUpForm({ errors }: { errors: Errors }) {
           />
         )}
       </form.Field>
+      <form.Field name="note">
+        {(field) => <TextArea label="Catatan" {...fieldProps(field)} />}
+      </form.Field>
       <button type="submit">Kirim kode</button>
     </form>
   );
@@ -51,6 +57,7 @@ function SignUpForm({ errors }: { errors: Errors }) {
 test.each<[string, Errors]>([
   ["Email", { password: wrong, email: wrong }],
   ["Kata sandi", { password: wrong }],
+  ["Catatan", { note: wrong }],
 ])("%s is the first wrong field on the page", async (label, errors) => {
   const user = userEvent.setup();
   render(<SignUpForm errors={errors} />);
