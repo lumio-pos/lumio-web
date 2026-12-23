@@ -1,5 +1,6 @@
 import { defineMessages, useIntl } from "react-intl";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
+import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
@@ -13,6 +14,8 @@ import type { Subscription } from "../../lib/api/generated/model/index.valibot.t
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import styles from "./billing-page.module.css";
 import { CardSkeleton } from "./card-skeleton.tsx";
+import cardStyles from "./card.module.css";
+import { InvoiceCard } from "./invoice-card.tsx";
 import { StatusCard } from "./status-card.tsx";
 import { describeBanner, type OpenInvoice } from "./status-texts.ts";
 
@@ -29,6 +32,10 @@ const messages = defineMessages({
   failed: {
     id: "billing.page.failed",
     defaultMessage: "Langganan belum bisa dibuka",
+  },
+  invoicesFailed: {
+    id: "billing.page.invoicesFailed",
+    defaultMessage: "Tagihan belum bisa dibuka",
   },
 });
 
@@ -76,6 +83,9 @@ export function BillingPage() {
         <PendingStatus isPending={!state || isLoading(plan)} />
         {state && renderBanner(state, openInvoice)}
         <div className={styles.columns}>
+          <div className={styles.invoice}>
+            {renderInvoiceCard(state, openInvoice)}
+          </div>
           <div className={styles.main}>
             {state && !isLoading(plan) ? (
               <StatusCard
@@ -91,6 +101,39 @@ export function BillingPage() {
           </div>
         </div>
       </>
+    );
+  }
+
+  function renderInvoiceCard(
+    state: Subscription | undefined,
+    openInvoice: OpenInvoice,
+  ) {
+    if (hasFailed(invoices)) {
+      return (
+        <div className={cardStyles.card}>
+          <LoadFailed
+            title={intl.formatMessage(messages.invoicesFailed)}
+            isRetrying={invoices.isFetching}
+            onRetry={onRetry}
+          />
+        </div>
+      );
+    }
+    // Only the estimate needs the price.
+    if (
+      !state ||
+      openInvoice === undefined ||
+      (!openInvoice && isLoading(plan))
+    ) {
+      return <CardSkeleton />;
+    }
+    return (
+      <InvoiceCard
+        subscription={state}
+        openInvoice={openInvoice}
+        price={plan.data?.result}
+        now={now}
+      />
     );
   }
 

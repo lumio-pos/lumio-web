@@ -1,3 +1,4 @@
+/* What to pay stands on top as long as one column has to do. */
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -9,4 +10,19 @@
   flex-direction: column;
   gap: var(--lumio-space-24);
   min-width: 0;
+}
+
+@media (min-width: 1280px) {
+  .columns {
+    grid-template: "main invoice" / minmax(0, 1fr) 380px;
+    align-items: start;
+  }
+
+  .main {
+    grid-area: main;
+  }
+
+  .invoice {
+    grid-area: invoice;
+  }
 }
