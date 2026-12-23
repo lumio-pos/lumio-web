@@ -23,14 +23,14 @@
   white-space: nowrap;
 }
 
-.caret {
+.icon {
   flex: none;
   width: var(--lumio-icon-20);
   height: var(--lumio-icon-20);
 }
 
 .text[data-placeholder],
-.caret {
+.icon {
   color: var(--lumio-color-text-secondary);
 }
 
@@ -68,7 +68,7 @@
   cursor: default;
 }
 
-.field[data-readonly] :is(.text, .caret) {
+.field[data-readonly] :is(.text, .icon) {
   color: var(--lumio-color-text-disabled);
 }
 
@@ -78,7 +78,7 @@
     border-color: GrayText;
   }
 
-  .field[data-readonly] :is(.text, .caret) {
+  .field[data-readonly] :is(.text, .icon) {
     color: GrayText;
   }
 }

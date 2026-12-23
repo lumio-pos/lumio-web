@@ -1,3 +1,4 @@
+import { StorefrontIcon } from "@phosphor-icons/react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { type ComponentProps, useState } from "react";
 import { expect, test, vi } from "vitest";
@@ -47,6 +48,16 @@ test("shows the placeholder, then what a click chose", async () => {
   expect(onChange).toHaveBeenCalledExactlyOnceWith("wita");
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   expect(field()).toHaveTextContent(/^WITA · Waktu Indonesia Tengah$/);
+});
+
+test("an icon stands in the field and is no part of its name", () => {
+  renderPart(<ZoneField value="wita" icon={StorefrontIcon} />);
+
+  expect(field()).toHaveAccessibleName(
+    "WITA · Waktu Indonesia Tengah Zona waktu",
+  );
+  // The arrow is the other one.
+  expect(field().querySelectorAll("svg")).toHaveLength(2);
 });
 
 test("the closed field can show a shorter text than the menu", async () => {
