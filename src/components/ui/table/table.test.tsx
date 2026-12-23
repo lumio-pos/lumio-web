@@ -102,6 +102,26 @@ test("a total stands out from the rows that it adds up", () => {
   expect(screen.getByText("Rp 27.585.000")).toHaveClass("lumio-text-label");
 });
 
+test("a header tells that its column is in order, highest first", () => {
+  render(
+    <Table aria-labelledby="none">
+      <thead>
+        <tr>
+          <TableHeaderCell>Produk</TableHeaderCell>
+          <TableHeaderCell isDescending>Penjualan</TableHeaderCell>
+        </tr>
+      </thead>
+    </Table>,
+  );
+
+  const sorted = screen.getByRole("columnheader", { name: "Penjualan" });
+  expect(sorted).toHaveAttribute("aria-sort", "descending");
+  expect(sorted).toHaveTextContent("Penjualan ↓");
+  expect(
+    screen.getByRole("columnheader", { name: "Produk" }),
+  ).not.toHaveAttribute("aria-sort");
+});
+
 test("the keyboard reaches the frame only when the table can scroll in it", () => {
   const { rerender } = render(<OutletTable />);
   expect(screen.queryByRole("region")).not.toBeInTheDocument();

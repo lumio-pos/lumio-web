@@ -52,6 +52,8 @@ type TableHeaderCellProps = {
   width?: number;
   /** Read by screen readers only, for a column of buttons. */
   isLabelHidden?: boolean;
+  /** The rows stand in the order of this column, the highest first. */
+  isDescending?: boolean;
   children: ReactNode;
 };
 
@@ -59,15 +61,18 @@ export function TableHeaderCell({
   align = "left",
   width,
   isLabelHidden = false,
+  isDescending = false,
   children,
 }: TableHeaderCellProps) {
   return (
     <th
       scope="col"
+      aria-sort={isDescending ? "descending" : undefined}
       className={`lumio-text-caption ${styles.headerCell} ${styles[align]}`}
       style={{ width }}
     >
       {isLabelHidden ? <VisuallyHidden>{children}</VisuallyHidden> : children}
+      {isDescending && <span aria-hidden> ↓</span>}
     </th>
   );
 }
