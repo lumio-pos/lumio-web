@@ -25,11 +25,14 @@ const messages = defineMessages({
   },
 });
 
-type NoSalesProps = {
-  /** The report is about several outlets. */
-  isAboutSeveral: boolean;
+type ChangeDatesProps = {
   /** The button of the ReportDates above. */
   datesRef: RefObject<HTMLButtonElement | null>;
+};
+
+type NoSalesProps = ChangeDatesProps & {
+  /** The report is about several outlets. */
+  isAboutSeveral: boolean;
 };
 
 /** Stands under the header of a table that has no line for its dates. */
@@ -45,19 +48,24 @@ export function NoSales({ isAboutSeveral, datesRef }: NoSalesProps) {
           {...(isAboutSeveral ? messages.allOutlets : messages.oneOutlet)}
         />
       }
-      action={
-        <Button
-          variant="secondary"
-          onPress={() => {
-            // The focus first. It comes back there when the dates close, and
-            // this button can be gone by then.
-            datesRef.current?.focus();
-            datesRef.current?.click();
-          }}
-        >
-          <FormattedMessage {...messages.changeDates} />
-        </Button>
-      }
+      action={<ChangeDatesButton datesRef={datesRef} />}
     />
+  );
+}
+
+/** Opens the dates of the toolbar. */
+export function ChangeDatesButton({ datesRef }: ChangeDatesProps) {
+  return (
+    <Button
+      variant="secondary"
+      onPress={() => {
+        // The focus first. It comes back there when the dates close, and this
+        // button can be gone by then.
+        datesRef.current?.focus();
+        datesRef.current?.click();
+      }}
+    >
+      <FormattedMessage {...messages.changeDates} />
+    </Button>
   );
 }

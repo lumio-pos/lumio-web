@@ -1,0 +1,133 @@
+import { ChartBarIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { useId, useRef } from "react";
+import { defineMessage, defineMessages, useIntl } from "react-intl";
+import { Toolbar } from "../../components/layout/toolbar.tsx";
+import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
+import {
+  pageSize,
+  Pagination,
+} from "../../components/ui/pagination/pagination.tsx";
+import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { formatOutletTime } from "../../lib/format.ts";
+import { itemSalesQuery } from "./item-sales.ts";
+import { ItemSalesTable } from "./item-sales-table.tsx";
+import { ChangeDatesButton, NoSales } from "./no-sales.tsx";
+import { ReportDates } from "./report-dates.tsx";
+import { ReportFrame } from "./report-frame.tsx";
+import { type ReportFilters, useReportView } from "./report-view.ts";
+
+const messages = defineMessages({
+  failed: {
+    id: "reports.items.failed",
+    defaultMessage: "Laporan produk belum bisa dibuka",
+  },
+  noun: { id: "reports.items.noun", defaultMessage: "produk" },
+  note: {
+    id: "reports.items.note",
+    defaultMessage:
+      "harga sesuai yang tercatat di kasir, refund belum dikurangi",
+  },
+  tooMuch: {
+    id: "reports.items.tooMuch.title",
+    defaultMessage: "Rentang ini terlalu besar",
+  },
+});
+const dataAsOfMessage = defineMessage<{ time: string }>({
+  id: "reports.items.dataAsOf",
+  defaultMessage: "Data per {time} · nama produk sesuai saat terjual",
+});
+const tooMuchHint = defineMessage<{ several: string; canExport: string }>({
+  id: "reports.items.tooMuch.hint",
+  defaultMessage:
+    "Pilih {several, select, true {satu outlet atau } other {}}tanggal yang lebih pendek{canExport, select, true {, atau unduh CSV} other {}}.",
+});
+
+type ItemFilters = ReportFilters & { page?: number };
+
+type ItemSalesPageProps = {
+  session: Session;
+  filters: ItemFilters;
+  /** Takes only what changes. Without a page the list starts at its first. */
+  onFilterChange: (changes: ItemFilters) => void;
+};
+
+/** What each product sold over the outlets and the dates, the highest first. */
+export function ItemSalesPage({
+  session,
+  filters,
+  onFilterChange,
+}: ItemSalesPageProps) {
+  const intl = useIntl();
+  const titleId = useId();
+  const datesRef = useRef<HTMLButtonElement>(null);
+  const view = useReportView(session, filters);
+  const { outlets = [] } = view;
+  const sales = useQuery(itemSalesQuery(session, view));
+  const { products, isComplete } = sales.data ?? {};
+  const { page = 1 } = filters;
+  const shown = products?.slice((page - 1) * pageSize, page * pageSize);
+  // The pager leaves a page after the last one by itself.
+  const isPastEnd = shown?.length === 0 && products?.length !== 0;
+
+  return (
+    <ReportFrame
+      session={session}
+      view={view}
+      onFilterChange={onFilterChange}
+      titleId={titleId}
+      report={sales}
+      failedTitle={intl.formatMessage(messages.failed)}
+    >
+      <Toolbar end={isComplete ? describeData() : undefined}>
+        <ReportDates
+          ref={datesRef}
+          view={view}
+          onFilterChange={onFilterChange}
+        />
+      </Toolbar>
+      <ItemSalesTable
+        aria-labelledby={titleId}
+        products={isPastEnd ? undefined : shown}
+      >
+        {isComplete ? (
+          <NoSales isAboutSeveral={outlets.length > 1} datesRef={datesRef} />
+        ) : (
+          renderTooMuch()
+        )}
+      </ItemSalesTable>
+      {products && (
+        <Pagination
+          page={page}
+          total={products.length}
+          noun={intl.formatMessage(messages.noun)}
+          note={intl.formatMessage(messages.note)}
+          onChange={(next) => onFilterChange({ page: next })}
+        />
+      )}
+    </ReportFrame>
+  );
+
+  /** This report does not tell when its figures were read. */
+  function describeData() {
+    const answeredAt = new Date(sales.dataUpdatedAt).toISOString();
+    return intl.formatMessage(dataAsOfMessage, {
+      time: formatOutletTime(intl, answeredAt, outlets),
+    });
+  }
+
+  function renderTooMuch() {
+    return (
+      <EmptyState
+        icon={ChartBarIcon}
+        title={intl.formatMessage(messages.tooMuch)}
+        headingLevel={2}
+        description={intl.formatMessage(tooMuchHint, {
+          several: String(outlets.length > 1),
+          canExport: String(session.permissions.includes("reports.export")),
+        })}
+        action={<ChangeDatesButton datesRef={datesRef} />}
+      />
+    );
+  }
+}

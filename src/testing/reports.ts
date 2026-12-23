@@ -1,12 +1,14 @@
 import { http } from "msw";
 import { onTestFinished, vi } from "vitest";
 import type {
+  ItemSalesRow,
   Outlet,
   SalesSummaryRow,
   SalesTotals,
   Session,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, ok } from "./api-server.ts";
+import { itemSales } from "./home.ts";
 import { now } from "./now.ts";
 import { openPage } from "./open-page.tsx";
 import { bintaro, denpasar, kemang, sudirman } from "./outlets.ts";
@@ -57,9 +59,41 @@ function addUp(rows: SalesSummaryRow[]): SalesTotals {
   return sum;
 }
 
+const monday = { businessDate: "2026-12-14" };
+
+/** The products of the design. The first one was sold in two outlets. */
+export const weekItems = [
+  itemSales(bintaro, "Es Kopi Susu Gula Aren", 200, 4_400_000, {
+    ...monday,
+    discountAmount: 100_000,
+  }),
+  itemSales(kemang, "Aqua 600 ml", 178, 1_068_000, monday),
+  itemSales(kemang, "Es Kopi Susu Gula Aren", 212, 4_664_000, {
+    discountAmount: 128_000,
+  }),
+  itemSales(bintaro, "Es Teh Leci", 97, 1_940_000, { discountAmount: 42_000 }),
+  itemSales(sudirman, "Nasi Goreng Kampung Telur Mata Sapi", 131, 4_192_000, {
+    discountAmount: 96_000,
+  }),
+  itemSales(kemang, "Americano", 246, 4_428_000, { discountAmount: 112_000 }),
+  itemSales(denpasar, "Roti Bakar Cokelat Keju", 52, 1_144_000, {
+    discountAmount: 30_000,
+  }),
+  itemSales(denpasar, "Teh Botol Sosro 450 ml", 153, 1_224_000),
+  itemSales(
+    denpasar,
+    "Croissant Cokelat Almond dengan Taburan Gula Halus",
+    118,
+    3_304_000,
+    { discountAmount: 84_000 },
+  ),
+];
+
 type Answers = {
   outlets?: Outlet[];
   sales?: SalesSummaryRow[];
+  /** In the order of their dates. */
+  items?: ItemSalesRow[];
   user?: Partial<Session>;
   /** Of the browser and of the server. */
   time?: Date;
@@ -77,6 +111,7 @@ export function openReport(
   {
     outlets = [bintaro, denpasar, kemang, sudirman],
     sales = weekRows,
+    items = weekItems,
     user,
     time = now,
     timeZone = "Asia/Jakarta",
@@ -103,6 +138,12 @@ export function openReport(
         }),
       );
     }),
+    http.get("/api/reports/item-sales", ({ request }) => {
+      const { page, pageSize, isAsked } = readParams(request.url);
+      const lines = items.filter(isAsked);
+      const start = (page - 1) * pageSize;
+      return ok(lines.slice(start, start + pageSize), { total: lines.length });
+    }),
   );
   return openPage(url, { outletIds: outlets.map(({ id }) => id), ...user });
 }
@@ -115,6 +156,8 @@ function readParams(url: string) {
   return {
     from,
     to,
+    page: Number(searchParams.get("page")),
+    pageSize: Number(searchParams.get("pageSize")),
     isAsked: (row: { businessDate: string; outletId: string }) =>
       from <= row.businessDate &&
       row.businessDate <= to &&
