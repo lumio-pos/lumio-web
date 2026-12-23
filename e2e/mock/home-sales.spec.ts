@@ -253,6 +253,24 @@ test("a chosen outlet stays after a reload, and Back leaves the page", async ({
   await expect(page).toHaveURL("/tidak-ada");
 });
 
+test("the open menu shows where the keyboard is when Windows sets the colours", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/");
+  await expect(outletField(page)).toBeEnabled();
+
+  await outletField(page).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("option", { name: bintaro.name })).toBeFocused();
+  const menu = page.getByRole("listbox");
+  const picture = await menu.screenshot();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("option", { name: denpasar.name })).toBeFocused();
+  expect(picture.equals(await menu.screenshot())).toBe(false);
+});
+
 test("an outlet of somebody else shows no figures, and another can be chosen", async ({
   page,
   checkPage,

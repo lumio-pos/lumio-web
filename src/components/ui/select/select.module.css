@@ -97,8 +97,11 @@
   cursor: pointer;
 }
 
-/* The mouse moves the focus along, so this is the hover look as well. */
+/* The mouse moves the focus along, so this is the hover look as well. When
+   Windows sets the colours it takes the background away and shows the line. */
 .option[data-focused] {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
   background-color: var(--lumio-color-action-neutral-hover);
 }
 
@@ -108,8 +111,7 @@
 }
 
 .option[data-selected][data-focus-visible] {
-  outline: 2px solid var(--lumio-color-border-focus);
-  outline-offset: -2px;
+  outline-color: var(--lumio-color-border-focus);
 }
 
 .option[data-pressed] {
