@@ -64,7 +64,7 @@ export function CreateDiscount({
           data: {
             id,
             ...values,
-            // The API refuses the value of the other kind.
+            // The contract asks for the value of the kind, and only for that one.
             ...(values.kind === "percent" ? { percent } : { amount }),
           },
         });

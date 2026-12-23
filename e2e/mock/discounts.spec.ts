@@ -1,0 +1,290 @@
+import type { Page } from "@playwright/test";
+import type { Session } from "../../src/lib/api/generated/model/index.valibot.ts";
+import {
+  discount,
+  discounts,
+  happyHour,
+  openingDiscount,
+} from "../../src/testing/discounts.ts";
+import { now } from "../../src/testing/now.ts";
+import { allPermissions } from "../../src/testing/permissions.ts";
+import { session } from "../../src/testing/session.ts";
+import { staff } from "../../src/testing/staff.ts";
+import { fail, noConnection, ok } from "./answers.ts";
+import { expect, test } from "./test.ts";
+
+const student = discount("0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d05", {
+  name: "Diskon pelajar",
+  kind: "amount",
+  percent: null,
+  amount: 7500,
+  scope: "order",
+});
+
+const owner = (changes: Partial<Session> = {}) =>
+  ok(session({ permissions: allPermissions, ...changes }));
+
+test.beforeEach(async ({ page, api }) => {
+  await page.clock.setFixedTime(now);
+  api.answer("getSession", owner());
+  api.answer("getStaff", ok(staff()));
+  api.answer("listDiscounts", ok(discounts, { total: 5 }));
+});
+
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+const createButton = (page: Page) =>
+  page.getByRole("main").getByRole("button", { name: "Buat diskon" });
+const drawer = (page: Page, name = "Buat diskon") =>
+  page.getByRole("dialog", { name });
+const field = (page: Page, name: string) =>
+  page.getByRole("textbox", { name, exact: true });
+const card = (page: Page, name: string) =>
+  page.getByRole("radio", { name, exact: true });
+const rowMenu = (page: Page, name: string) =>
+  page.getByRole("button", { name: `Aksi untuk ${name}` });
+const discardQuestion = (page: Page) =>
+  page.getByRole("alertdialog", { name: "Buang perubahan?" });
+
+test("shows the discounts as the design draws them", async ({
+  page,
+  checkPage,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/discounts");
+
+  const table = page.getByRole("table", { name: "Diskon" });
+  await expect(table.getByRole("row")).toHaveText([
+    "NamaBerlaku untukNilaiStatusAksi",
+    "Diskon karyawanKasir memilih staf penerimaPer pesanan30%AktifAksi untuk Diskon karyawan",
+    "Gratis croissant ulang tahunPer produk100%AktifAksi untuk Gratis croissant ulang tahun",
+    "Happy hourPer produk20%AktifAksi untuk Happy hour",
+    "Member Kopi SenjaPer pesananRp 5.000AktifAksi untuk Member Kopi Senja",
+    "Promo pembukaan KemangPer pesanan15%NonaktifAksi untuk Promo pembukaan Kemang",
+  ]);
+  await expect(page.getByText("5 diskon")).toBeVisible();
+  await expect(page).toHaveTitle("Diskon · Lumio");
+  await checkPage();
+});
+
+test("fits a phone, from the list to the end of the form", async ({
+  page,
+  checkPage,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/discounts");
+  await expect(page.getByRole("rowheader")).toHaveCount(5);
+  await checkPage();
+
+  // It is outside the frame of the table at first.
+  const menu = rowMenu(page, openingDiscount.name);
+  await menu.scrollIntoViewIfNeeded();
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Ubah diskon" }).click();
+
+  const form = drawer(page, openingDiscount.name);
+  for (const name of ["Aktifkan lagi", "Batal", "Simpan"]) {
+    await expect(form.getByRole("button", { name })).toBeInViewport({
+      ratio: 1,
+    });
+  }
+  const last = form.getByText(
+    "Kasir harus memilih staf yang menerima diskon ini.",
+  );
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await checkPage();
+});
+
+test("the keyboard alone creates a discount, once, although the first answer got lost", async ({
+  page,
+  api,
+  checkPage,
+  tab,
+}) => {
+  await page.goto("/discounts");
+  await createButton(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(field(page, "Nama diskon")).toBeFocused();
+  await checkPage();
+
+  await page.keyboard.type(student.name);
+  await page.keyboard.press(tab);
+  await expect(card(page, "Persen")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(card(page, "Potongan harga")).toBeChecked();
+  await page.keyboard.press(tab);
+  await expect(field(page, "Besar potongan (Rp)")).toBeFocused();
+  await page.keyboard.type("7500");
+  await page.keyboard.press(tab);
+  await expect(field(page, "Besar potongan (Rp)")).toHaveValue("7.500");
+  await page.keyboard.press("ArrowRight");
+  await expect(card(page, "Per pesanan")).toBeChecked();
+
+  api.answer("createDiscount", [noConnection, ok(student)]);
+  await field(page, "Nama diskon").focus();
+  await page.keyboard.press("Enter");
+  const alert = drawer(page).getByRole("alert");
+  await expect(alert).toContainText("Tidak bisa terhubung ke Lumio.");
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  await expect(field(page, "Nama diskon")).toHaveValue(student.name);
+  await checkPage();
+
+  api.answer("listDiscounts", ok([...discounts, student], { total: 6 }));
+  await page.keyboard.press("Enter");
+
+  const toast = page.getByText("Diskon dibuat");
+  await expect(toast).toBeInViewport({ ratio: 1 });
+  await expect(drawer(page)).toBeHidden();
+  await expect(title(page)).toBeFocused();
+  await expect(
+    page.getByRole("rowheader", { name: student.name }),
+  ).toBeVisible();
+  await checkPage();
+  const [first, second, ...more] = api.requests("createDiscount");
+  expect(first.body).toEqual({
+    id: first.body.id,
+    name: student.name,
+    kind: "amount",
+    amount: 7500,
+    scope: "order",
+    requiresBeneficiary: false,
+  });
+  expect(second.body).toEqual(first.body);
+  expect(more).toEqual([]);
+});
+
+test("150 percent stays as it was typed and is refused, 7.5 is not 75, and a taken name is told on its field", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/discounts");
+  await createButton(page).click();
+  await field(page, "Nama diskon").fill(openingDiscount.name);
+  const percent = field(page, "Besar diskon (%)");
+  await percent.fill("150");
+  await percent.blur();
+  await expect(percent).toHaveValue("150");
+
+  const save = drawer(page).getByRole("button", { name: "Buat diskon" });
+  await save.click();
+  await expect(percent).toBeFocused();
+  await expect(percent).toHaveValue("150");
+  await expect(percent).toHaveAccessibleDescription(
+    "Isi angka 1 sampai 100, misalnya 10 atau 7,5.",
+  );
+  await checkPage();
+  expect(api.requests("createDiscount")).toEqual([]);
+
+  api.answer("createDiscount", fail(409, "E-140007", { field: "name" }));
+  await percent.fill("7.5");
+  await save.click();
+
+  const name = field(page, "Nama diskon");
+  await expect(name).toBeFocused();
+  await expect(name).toBeInViewport({ ratio: 1 });
+  await expect(name).toHaveAccessibleDescription(
+    "Nama ini sudah dipakai diskon lain. Diskon itu sedang nonaktif.",
+  );
+  await expect(percent).toHaveValue("7,5");
+  expect(
+    api.requests("createDiscount").map(({ body }) => body.percent),
+  ).toEqual(["7.5"]);
+  await checkPage();
+});
+
+test("Back leaves an open form, and asks first when something is typed", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Diskon" }).click();
+  await createButton(page).click();
+  await expect(field(page, "Nama diskon")).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await expect(drawer(page)).toBeHidden();
+
+  await page.goForward();
+  await rowMenu(page, happyHour.name).click();
+  await page.getByRole("menuitem", { name: "Ubah diskon" }).click();
+  await field(page, "Nama diskon").fill("Happy hour sore");
+  await page.goBack();
+  await discardQuestion(page)
+    .getByRole("button", { name: "Lanjut mengisi" })
+    .click();
+  await expect(page).toHaveURL("/discounts");
+  await expect(field(page, "Nama diskon")).toHaveValue("Happy hour sore");
+
+  await page.goBack();
+  await discardQuestion(page).getByRole("button", { name: "Buang" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("the keyboard and a press can read why nothing can be changed", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  api.answer(
+    "getSession",
+    owner({
+      subscriptionStatus: {
+        state: "read_only",
+        sellingAllowed: false,
+        stateEndsAt: null,
+        changedAt: "2026-12-19T02:00:00.000Z",
+      },
+    }),
+  );
+  // Of the tooltip. The description of the button has the same words.
+  const reason = page
+    .getByText("Langganan berhenti. Bayar tagihan untuk mengubah data.")
+    .filter({ visible: true });
+  await page.goto("/discounts");
+  // Playwright waits for a button that says it is disabled.
+  await createButton(page).click({ force: true });
+  await expect(reason).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(reason).toBeHidden();
+
+  await rowMenu(page, happyHour.name).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("menuitem", { name: "Ubah diskon" }),
+  ).toBeFocused();
+  await expect(reason).toBeInViewport({ ratio: 1 });
+  await checkPage();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("menuitem", { name: "Nonaktifkan" }),
+  ).toBeFocused();
+  // The one of the first item has gone.
+  await expect(reason).toHaveCount(1);
+  await expect(reason).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+});
+
+test("a person of some outlets reads the list, and why it cannot be changed", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  api.answer("getStaff", ok(staff({ hasAllOutlets: false })));
+  await page.goto("/discounts");
+
+  await expect(
+    page.getByText(
+      "Diskon berlaku di semua outlet, jadi hanya bisa diubah oleh orang yang mengelola semua outlet.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("rowheader")).toHaveCount(5);
+  await expect(page.getByRole("main").getByRole("button")).toHaveText([
+    "Semua jenis",
+    "Semua status",
+  ]);
+  await checkPage();
+});
