@@ -9,7 +9,7 @@ import {
   CheckIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
-import { useRef, useState } from "react";
+import { type Ref, useRef, useState } from "react";
 import {
   Button as AriaButton,
   DateField,
@@ -96,6 +96,8 @@ type DateRangeFilterProps = {
   allLabel?: string;
   /** What to know about the dates, under the fields. */
   hint?: string;
+  /** The button, so that another part of the page can open the filter. */
+  ref?: Ref<HTMLButtonElement>;
 };
 
 /** As wide as the element around it. */
@@ -103,13 +105,14 @@ export function DateRangeFilter({
   label,
   value,
   allLabel,
+  ref,
   ...panelProps
 }: DateRangeFilterProps) {
   const intl = useIntl();
   return (
     <DialogTrigger>
       <div className={styles.box}>
-        <AriaButton className={`lumio-text-body-l ${styles.field}`}>
+        <AriaButton ref={ref} className={`lumio-text-body-l ${styles.field}`}>
           <span className={styles.text}>
             {value ? formatDates(intl, value.from, value.to) : allLabel}
             {value && (
@@ -143,7 +146,9 @@ export function DateRangeFilter({
   );
 }
 
-type PanelProps = Omit<DateRangeFilterProps, "label"> & { onClose: () => void };
+type PanelProps = Omit<DateRangeFilterProps, "label" | "ref"> & {
+  onClose: () => void;
+};
 
 /** Mounted each time the filter opens, so its fields start with the value. */
 function Panel({

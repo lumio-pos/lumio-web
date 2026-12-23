@@ -1,9 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
 import { expect, test, vi } from "vitest";
 import { renderPart } from "../testing/render-part.tsx";
 import { type DateRange, DateRangeFilter } from "./date-range-filter.tsx";
+import { Button } from "./ui/button/button.tsx";
 
 type Props = Partial<ComponentProps<typeof DateRangeFilter>>;
 
@@ -242,6 +243,32 @@ test("Batal and Escape change nothing and give the focus back", async () => {
 
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(onChange).not.toHaveBeenCalled();
+});
+
+function FilterWithShortcut() {
+  const filterRef = useRef<HTMLButtonElement>(null);
+  const open = () => {
+    filterRef.current?.focus();
+    filterRef.current?.click();
+  };
+  return (
+    <>
+      <Filter value={lastWeek} ref={filterRef} />
+      <Button onPress={open}>Ubah tanggal</Button>
+    </>
+  );
+}
+
+test("another button can open the filter, which then has the focus", async () => {
+  const { user } = renderPart(<FilterWithShortcut />);
+
+  await user.click(screen.getByRole("button", { name: "Ubah tanggal" }));
+  expect(
+    await screen.findByRole("dialog", { name: "Tanggal" }),
+  ).toBeInTheDocument();
+  await user.keyboard("{Escape}");
+
+  await waitFor(() => expect(trigger()).toHaveFocus());
 });
 
 test("the hint stands under the fields", async () => {
