@@ -10,14 +10,13 @@
 Assessment: the order below starts with the work that no open question holds back.
 
 1. Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
-2. Add Phosphor icons (layer 7). The Lumio tokens, the text styles and Plus Jakarta Sans are in place (layers 6 and 7), and so are routing, the API client, localisation and the tests (layers 4, 8, 9, 15, 17 and 18). Dark mode waits on O7.
-3. Build each Lumio component on React Aria Components (layer 5) when the first screen needs it. Components the design system lacks wait on T13.
-4. Build the sign-in, sign-up, password reset and invitation pages (layers 10 and 11). The API client has their operations.
+2. Finish the auth pages (LUM-17, LUM-19, LUM-20): sign-up, password reset and invitation. The sign-in page and the session are in place (layers 10 and 11), and the API client has the operations (layer 9).
 
 Work that waits on an open question:
 
 - Money, select, checkbox and date fields wait on T13. Other form work can start (layer 11).
 - List screens, reports, charts and the shell of the back office wait on T13.
+- Dark mode waits on O7.
 - The rounding of cash totals waits on O10.
 - The style policy waits on T10 and the deploy on T9.
 - The build target and the end-to-end browser list wait on O1.

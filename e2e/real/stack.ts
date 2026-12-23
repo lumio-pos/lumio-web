@@ -4,6 +4,7 @@ import {
   type APIRequestContext,
   type APIResponse,
   expect,
+  type Page,
 } from "@playwright/test";
 
 // The API accepts writes from this exact origin only, and compose.yaml gives it the same value.
@@ -42,6 +43,47 @@ export const invitationLink = (email: string) =>
 async function resultOf<Result>(response: APIResponse) {
   await expect(response).toBeOK();
   return ((await response.json()) as { result: Result }).result;
+}
+
+// Makes a business and returns its owner, who is not signed in yet.
+export async function createOwner(request: APIRequestContext) {
+  const owner = {
+    email: uniqueEmail("owner"),
+    password: "kopi-susu-7-gelas-pagi",
+  };
+  await resultOf(
+    await request.post("/api/auth/sign-up/email", {
+      data: { email: owner.email },
+    }),
+  );
+  await resultOf(
+    await request.post("/api/auth/verify-email", {
+      data: {
+        ...owner,
+        code: await signUpCode(owner.email),
+        businessName: "Warung Uji",
+      },
+    }),
+  );
+  return owner;
+}
+
+// Sends the sign-in form that is open on the page.
+export async function signIn(
+  page: Page,
+  { email, password }: { email: string; password: string },
+) {
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByRole("textbox", { name: "Kata sandi" }).fill(password);
+  await page.getByRole("button", { name: "Masuk" }).click();
+}
+
+// The start page, which only a person with a session gets to see.
+export async function expectSignedIn(page: Page, email: string) {
+  await expect(
+    page.getByRole("heading", { name: "Kamu sudah masuk" }),
+  ).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
 }
 
 // Invites a new manager as the owner who is signed in on the page. Pass `page.request`, which

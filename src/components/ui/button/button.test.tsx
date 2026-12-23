@@ -1,0 +1,179 @@
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { createRef, type ReactNode, useState } from "react";
+import { IntlProvider } from "react-intl";
+import { expect, test, vi } from "vitest";
+import { Button } from "./button.tsx";
+
+function renderWithIntl(ui: ReactNode) {
+  const user = userEvent.setup();
+  render(
+    <IntlProvider locale="id" defaultLocale="id">
+      {ui}
+    </IntlProvider>,
+  );
+  return user;
+}
+
+// Pending from the first press or submit on, like a request that never ends.
+function PendingAfterPress({ onPress }: { onPress: () => void }) {
+  const [isPending, setIsPending] = useState(false);
+  return (
+    <Button
+      isPending={isPending}
+      onPress={() => {
+        onPress();
+        setIsPending(true);
+      }}
+    >
+      Simpan
+    </Button>
+  );
+}
+
+function PendingAfterSubmit({ onSubmit }: { onSubmit: () => void }) {
+  const [isPending, setIsPending] = useState(false);
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+        setIsPending(true);
+      }}
+    >
+      <input aria-label="Email" />
+      <Button type="submit" isPending={isPending}>
+        Kirim link
+      </Button>
+    </form>
+  );
+}
+
+test("an icon stands beside the label and stays out of the name", () => {
+  renderWithIntl(
+    <Button
+      icon={
+        <svg>
+          <title>Panah</title>
+        </svg>
+      }
+    >
+      Ganti email
+    </Button>,
+  );
+
+  const button = screen.getByRole("button", { name: "Ganti email" });
+  expect(within(button).getByTitle("Panah")).toBeInTheDocument();
+});
+
+test("the ref gives the focus to the button", () => {
+  const ref = createRef<HTMLButtonElement>();
+  renderWithIntl(<Button ref={ref}>Simpan</Button>);
+
+  act(() => ref.current?.focus());
+
+  expect(screen.getByRole("button", { name: "Simpan" })).toHaveFocus();
+});
+
+test("a mouse press, Enter and Space each run the action once", async () => {
+  const onPress = vi.fn();
+  const user = renderWithIntl(<Button onPress={onPress}>Simpan</Button>);
+
+  await user.click(screen.getByRole("button", { name: "Simpan" }));
+  expect(onPress).toHaveBeenCalledTimes(1);
+  await user.keyboard("{Enter}");
+  expect(onPress).toHaveBeenCalledTimes(2);
+  await user.keyboard(" ");
+  expect(onPress).toHaveBeenCalledTimes(3);
+});
+
+test("a pending button keeps the focus, says so and ignores presses", async () => {
+  const onPress = vi.fn();
+  const user = renderWithIntl(<PendingAfterPress onPress={onPress} />);
+
+  await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+  const button = screen.getByRole("button", { name: /^Memuat/ });
+  expect(button).toHaveFocus();
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  // React Aria speaks through a live region that points at the button.
+  await waitFor(() =>
+    expect(
+      document.querySelector(
+        `[aria-live="assertive"] [aria-labelledby="${button.id}"]`,
+      ),
+    ).toBeInTheDocument(),
+  );
+
+  await user.click(button);
+  await user.keyboard("{Enter} ");
+  expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+test("a disabled button ignores presses and takes no focus", async () => {
+  const onPress = vi.fn();
+  const user = renderWithIntl(
+    <Button isDisabled onPress={onPress}>
+      Simpan
+    </Button>,
+  );
+
+  const button = screen.getByRole("button", { name: "Simpan" });
+  expect(button).toBeDisabled();
+  await user.click(button);
+  await user.tab();
+  expect(button).not.toHaveFocus();
+  expect(onPress).not.toHaveBeenCalled();
+});
+
+test("only a button of type submit submits its form", async () => {
+  const onSubmit = vi.fn((event: { preventDefault: () => void }) =>
+    event.preventDefault(),
+  );
+  const user = renderWithIntl(
+    <form onSubmit={onSubmit}>
+      <Button>Batal</Button>
+      <Button type="submit">Kirim link</Button>
+    </form>,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Batal" }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Kirim link" }));
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
+test("a submit from a field is announced while the focus stays in the field", async () => {
+  const user = renderWithIntl(<PendingAfterSubmit onSubmit={vi.fn()} />);
+  const status = screen.getByRole("status");
+  expect(status).toBeEmptyDOMElement();
+
+  await user.type(screen.getByRole("textbox", { name: "Email" }), "{Enter}");
+
+  expect(screen.getByRole("textbox", { name: "Email" })).toHaveFocus();
+  expect(status).toHaveTextContent("Memuat");
+});
+
+test("a submit from the button is not announced twice", async () => {
+  const user = renderWithIntl(<PendingAfterSubmit onSubmit={vi.fn()} />);
+
+  await user.click(screen.getByRole("button", { name: "Kirim link" }));
+
+  // React Aria announces this one, as the test of the pending button shows.
+  expect(screen.getByRole("button", { name: /^Memuat/ })).toHaveFocus();
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
+});
+
+test("a pending submit button stops a second submit by mouse and by Enter", async () => {
+  const onSubmit = vi.fn();
+  const user = renderWithIntl(<PendingAfterSubmit onSubmit={onSubmit} />);
+  const field = screen.getByRole("textbox", { name: "Email" });
+
+  await user.type(field, "rina{Enter}");
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+  expect(field).toHaveFocus();
+
+  await user.keyboard("{Enter}");
+  await user.click(screen.getByRole("button", { name: /^Memuat/ }));
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});

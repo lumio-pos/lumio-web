@@ -1,0 +1,80 @@
+import {
+  type QueryClient,
+  queryOptions,
+  useQuery,
+} from "@tanstack/react-query";
+import { redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import {
+  deleteSession,
+  getGetSessionQueryKey,
+  getSession,
+} from "../../lib/api/generated/endpoints.ts";
+import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { ApiError, forgetCsrfToken } from "../../lib/api/request.ts";
+
+export const sessionQuery = queryOptions({
+  queryKey: getGetSessionQueryKey(),
+  queryFn: async ({ signal }) => (await getSession({ signal })).result,
+  // The focus of the window asks again, not every page that reads the session.
+  staleTime: Infinity,
+  refetchOnWindowFocus: "always",
+  // One try can wait 30 seconds, and the page offers "Coba lagi" itself.
+  retry: false,
+  // The guard has just asked when it sends a signed-out person to a page that
+  // reads the session too.
+  retryOnMount: false,
+});
+
+/** For the `beforeLoad` of the pages behind sign-in. */
+export async function requireSession(
+  queryClient: QueryClient,
+): Promise<Session> {
+  try {
+    return await queryClient.query(sessionQuery);
+  } catch (error) {
+    if (error instanceof ApiError && error.hasCode("E-110006")) {
+      redirect({ to: "/sign-in", throw: true });
+    }
+    throw error;
+  }
+}
+
+export function startSession(queryClient: QueryClient, session: Session): void {
+  const [sessionKey] = sessionQuery.queryKey;
+  // Not clear(): a page that already reads the session would stay with the
+  // removed query and never hear of the sign-in.
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) => queryKey[0] !== sessionKey,
+  });
+  // The answer of a request that still runs would bring back the session of
+  // before the sign-in.
+  void queryClient.cancelQueries(sessionQuery);
+  queryClient.setQueryData(sessionQuery.queryKey, session);
+}
+
+export function forgetSession(queryClient: QueryClient): void {
+  queryClient.clear();
+  forgetCsrfToken();
+}
+
+export async function signOut(): Promise<void> {
+  try {
+    await deleteSession();
+  } catch (error) {
+    const wasOver = error instanceof ApiError && error.hasCode("E-110006");
+    if (!wasOver) throw error;
+  }
+}
+
+/** Reads the session beside a page for signed-out people and opens `/` when there is one. */
+export function useLeaveWhenSignedIn({ enabled } = { enabled: true }): void {
+  const navigate = useNavigate();
+  // Not `enabled`, which asks again each time a page turns it back on.
+  const { data: session } = useQuery({ ...sessionQuery, subscribed: enabled });
+  const isLeaving = enabled && session !== undefined;
+
+  useEffect(() => {
+    if (isLeaving) void navigate({ to: "/", replace: true });
+  }, [isLeaving, navigate]);
+}
