@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { VisuallyHidden } from "react-aria-components";
 import {
   defineMessage,
@@ -13,26 +13,35 @@ import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
+import {
+  type MenuAction,
+  RowMenu,
+} from "../../components/ui/menu/row-menu.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import {
   Table,
+  TableActionCell,
   TableCell,
   TableHeaderCell,
   TableMessage,
   TableRow,
   TableSkeleton,
 } from "../../components/ui/table/table.tsx";
+import { readOnlyReason } from "../../lib/access.ts";
 import type {
   Category,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import emptyCategories from "./assets/empty-categories.svg";
+import { ArchiveCategory } from "./archive-category.tsx";
 import { partNames, useCatalogueAccess } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
 import { categoriesFailedMessage } from "./category-names.ts";
+import { useChangeCategory } from "./category-writes.ts";
 import { categoriesQuery, productCountsQuery, type Status } from "./queries.ts";
 import { StatusBadge, StatusSelect } from "./status.tsx";
+import { useTurnOn } from "./use-turn-on.tsx";
 
 const messages = defineMessages({
   documentTitle: {
@@ -48,6 +57,10 @@ const messages = defineMessages({
     defaultMessage: "Produk aktif",
   },
   status: { id: "products.categories.status", defaultMessage: "Status" },
+  actions: { id: "products.categories.actions", defaultMessage: "Aksi" },
+  show: { id: "products.categories.show", defaultMessage: "Lihat produk" },
+  archive: { id: "products.categories.archive", defaultMessage: "Arsipkan" },
+  turnOn: { id: "products.categories.turnOn", defaultMessage: "Aktifkan lagi" },
   empty: {
     id: "products.categories.empty",
     defaultMessage: "Belum ada kategori",
@@ -71,7 +84,7 @@ const countMessage = defineMessage<{ count: number }>({
   defaultMessage: "{count, number} kategori",
 });
 
-const columns = 3;
+const columns = 4;
 
 type CategoriesPageProps = {
   session: Session;
@@ -87,9 +100,20 @@ export function CategoriesPage({
 }: CategoriesPageProps) {
   const intl = useIntl();
   const tableTitleId = useId();
-  const { lacksOutlets } = useCatalogueAccess(session);
+  const { canManage, lacksOutlets } = useCatalogueAccess(session);
+  const locked = readOnlyReason(intl, session);
   const list = useQuery(categoriesQuery);
+  const counts = useQuery(productCountsQuery);
   const { titleRef, retry } = useRetry([list]);
+  const [archived, setArchived] = useState<Category>();
+  const { turnOn, failureDialog } = useTurnOn({
+    session,
+    part: "categories",
+    change: useChangeCategory(),
+    returnFocusTo: titleRef,
+    // The row then leaves this filter, and its menu goes with the focus.
+    onDone: status === "archived" ? focusTitle : undefined,
+  });
 
   const isEmpty = list.data?.length === 0;
   const categories = list.data?.filter(
@@ -131,7 +155,7 @@ export function CategoriesPage({
           <Table
             aria-labelledby={tableTitleId}
             // Leaves 240 for the names.
-            minWidth={550}
+            minWidth={622}
             isBusy={!categories}
           >
             <thead>
@@ -145,22 +169,35 @@ export function CategoriesPage({
                 <TableHeaderCell width={150}>
                   <FormattedMessage {...messages.status} />
                 </TableHeaderCell>
+                <TableHeaderCell width={72} isLabelHidden>
+                  <FormattedMessage {...messages.actions} />
+                </TableHeaderCell>
               </tr>
             </thead>
             <tbody>{renderRows()}</tbody>
           </Table>
         </>
       )}
+      {archived && (
+        <ArchiveCategory
+          session={session}
+          category={archived}
+          activeProducts={counts.data?.get(archived.id)}
+          onClose={() => setArchived(undefined)}
+          returnFocusTo={titleRef}
+        />
+      )}
+      {failureDialog}
     </Page>
   );
 
+  function focusTitle() {
+    titleRef.current?.focus({ preventScroll: true });
+  }
+
   function renderRows() {
     if (!categories) return <TableSkeleton rows={6} columns={columns} />;
-    if (categories.length > 0) {
-      return categories.map((category) => (
-        <CategoryRow key={category.id} category={category} />
-      ));
-    }
+    if (categories.length > 0) return categories.map(renderRow);
     return (
       <TableMessage columns={columns}>
         {isEmpty ? (
@@ -176,31 +213,57 @@ export function CategoriesPage({
             onClear={() => {
               onStatusChange(undefined);
               // The button goes away with the filter.
-              titleRef.current?.focus({ preventScroll: true });
+              focusTitle();
             }}
           />
         )}
       </TableMessage>
     );
   }
-}
 
-function CategoryRow({ category }: { category: Category }) {
-  const intl = useIntl();
-  const counts = useQuery(productCountsQuery);
-  const { id, name, isActive } = category;
-  return (
-    <TableRow>
-      <TableCell isRowHeader>{name}</TableCell>
-      <TableCell align="right">{renderCount()}</TableCell>
-      <TableCell>
-        <StatusBadge isActive={isActive} />
-      </TableCell>
-    </TableRow>
-  );
+  function renderRow(category: Category) {
+    const { id, name, isActive } = category;
+    return (
+      <TableRow key={id}>
+        <TableCell isRowHeader>{name}</TableCell>
+        <TableCell align="right">{renderCount(id)}</TableCell>
+        <TableCell>
+          <StatusBadge isActive={isActive} />
+        </TableCell>
+        <TableActionCell>
+          <RowMenu name={name} actions={toActions(category)} />
+        </TableActionCell>
+      </TableRow>
+    );
+  }
 
-  function renderCount() {
+  function renderCount(id: string) {
     if (isLoading(counts)) return <SkeletonBar width={32} />;
     return counts.data ? intl.formatNumber(counts.data.get(id) ?? 0) : "–";
+  }
+
+  function toActions(category: Category): MenuAction[] {
+    const show: MenuAction = {
+      id: "show",
+      label: intl.formatMessage(messages.show),
+      link: { to: "/products", search: { categoryId: category.id } },
+    };
+    if (!canManage) return [show];
+    return [
+      show,
+      category.isActive
+        ? {
+            id: "archive",
+            label: intl.formatMessage(messages.archive),
+            unavailableReason: locked,
+            onAction: () => setArchived(category),
+          }
+        : {
+            id: "turnOn",
+            label: intl.formatMessage(messages.turnOn),
+            unavailableReason: locked,
+            onAction: () => turnOn(category),
+          },
+    ];
   }
 }

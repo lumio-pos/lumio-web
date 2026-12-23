@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useId } from "react";
+import { useId, useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -26,6 +26,7 @@ import type {
 import { ApiError } from "../../lib/api/request.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
+import { ArchiveProduct, useTurnOnProduct } from "./archive-product.tsx";
 import {
   partNames,
   sharedReason,
@@ -35,6 +36,7 @@ import { categoriesFailedMessage } from "./category-names.ts";
 import { changedFields } from "./inputs.ts";
 import type { ProductFields, ProductInput } from "./product-fields.ts";
 import { ProductForm, ProductSkeleton } from "./product-form.tsx";
+import styles from "./product-page.module.css";
 import { useChangeProduct } from "./product-writes.ts";
 import { categoriesQuery, currentRecipeQuery, itemQuery } from "./queries.ts";
 import { StatusBadge } from "./status.tsx";
@@ -44,6 +46,8 @@ const messages = defineMessages({
     id: "products.page.failed",
     defaultMessage: "Produk ini belum bisa dibuka",
   },
+  archive: { id: "products.page.archive", defaultMessage: "Arsipkan" },
+  turnOn: { id: "products.page.turnOn", defaultMessage: "Aktifkan lagi" },
   save: { id: "products.page.save", defaultMessage: "Simpan perubahan" },
   done: { id: "products.page.done", defaultMessage: "Perubahan disimpan" },
   missingRight: {
@@ -102,20 +106,16 @@ export function ProductPage({
   const { titleRef, retry } = useRetry([item, categories]);
   const hasRecipe = useHasRecipe(item.data);
   const change = useChangeProduct();
+  const [isArchiving, setIsArchiving] = useState(false);
+  const { turnOn, isTurningOn, failureDialog } = useTurnOnProduct({
+    session,
+    returnFocusTo: titleRef,
+  });
+
   const isUnknown =
     item.error instanceof ApiError && item.error.hasCode("E-210009");
   if (isUnknown || item.data?.isIngredient) return <ProductNotFoundPage />;
 
-  const saveButton = (
-    <Button
-      type="submit"
-      form={formId}
-      isPending={change.isPending}
-      unavailableReason={locked}
-    >
-      <FormattedMessage {...messages.save} />
-    </Button>
-  );
   const title = item.data?.name ?? intl.formatMessage(partNames.products);
   return (
     <Page
@@ -132,9 +132,20 @@ export function ProductPage({
           item.data?.isActive === false && <StatusBadge isActive={false} />
         }
         subtitle={renderSubtitle()}
-        actions={canManage && item.data && categories.data && saveButton}
+        actions={
+          canManage && item.data && categories.data && renderActions(item.data)
+        }
       />
       {renderContent()}
+      {isArchiving && item.data && (
+        <ArchiveProduct
+          session={session}
+          product={item.data}
+          onClose={() => setIsArchiving(false)}
+          returnFocusTo={titleRef}
+        />
+      )}
+      {failureDialog}
     </Page>
   );
 
@@ -147,6 +158,34 @@ export function ProductPage({
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       }),
     });
+  }
+
+  function renderActions(product: Item) {
+    return (
+      <div className={styles.actions}>
+        {/* One button, so that it keeps the focus when its label changes. */}
+        <Button
+          variant="secondary"
+          isPending={isTurningOn}
+          unavailableReason={locked}
+          onPress={() =>
+            product.isActive ? setIsArchiving(true) : turnOn(product)
+          }
+        >
+          <FormattedMessage
+            {...(product.isActive ? messages.archive : messages.turnOn)}
+          />
+        </Button>
+        <Button
+          type="submit"
+          form={formId}
+          isPending={change.isPending}
+          unavailableReason={locked}
+        >
+          <FormattedMessage {...messages.save} />
+        </Button>
+      </div>
+    );
   }
 
   function renderContent() {

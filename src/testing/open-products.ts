@@ -3,6 +3,8 @@ import type { UserEvent } from "@testing-library/user-event";
 import { http } from "msw";
 import type {
   Category,
+  CategoryCreate,
+  CategoryInput,
   Item,
   ItemCreate,
   ItemInput,
@@ -15,6 +17,7 @@ import { openPage } from "./open-page.tsx";
 import {
   billSettings,
   categories,
+  category,
   listProducts,
   outlets,
   product,
@@ -43,7 +46,7 @@ export function openProducts(
   url: string,
   {
     products: firstProducts = products,
-    categories: allCategories = categories,
+    categories: firstCategories = categories,
     outlets: allOutlets = outlets,
     user,
     hasAllOutlets = true,
@@ -51,8 +54,9 @@ export function openProducts(
   }: Catalogue = {},
 ) {
   let stored = firstProducts;
+  let storedCategories = firstCategories;
   /** The bodies of the writes that were stored, oldest first. */
-  const sent: (ItemCreate | ItemInput)[] = [];
+  const sent: (ItemCreate | ItemInput | CategoryCreate | CategoryInput)[] = [];
   /** Somebody else changes a product. */
   const changeElsewhere = (changed: Item) => {
     stored = stored.map((item) => (item.id === changed.id ? changed : item));
@@ -63,7 +67,34 @@ export function openProducts(
       ok(allOutlets, { total: allOutlets.length }),
     ),
     http.get("/api/categories", () =>
-      ok(allCategories, { total: allCategories.length }),
+      ok(storedCategories, { total: storedCategories.length }),
+    ),
+    http.get("/api/categories/:categoryId", ({ params }) => {
+      const found = storedCategories.find(({ id }) => id === params.categoryId);
+      return found ? ok(found) : fail(404, "E-210004");
+    }),
+    http.post<never, CategoryCreate>("/api/categories", async ({ request }) => {
+      const body = await request.json();
+      sent.push(body);
+      const created = category("99", body.name, body);
+      storedCategories = [...storedCategories, created];
+      return ok(created);
+    }),
+    http.put<{ categoryId: string }, CategoryInput>(
+      "/api/categories/:categoryId",
+      async ({ request, params }) => {
+        const found = storedCategories.find(
+          ({ id }) => id === params.categoryId,
+        );
+        if (!found) return fail(404, "E-210004");
+        const body = await request.json();
+        sent.push(body);
+        const changed = { ...found, ...body };
+        storedCategories = storedCategories.map((each) =>
+          each.id === found.id ? changed : each,
+        );
+        return ok(changed);
+      },
     ),
     http.get("/api/bill-settings", () => ok(billSettings())),
     http.get("/api/items", ({ request }) => {

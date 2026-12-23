@@ -1,6 +1,6 @@
 import { PackageIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useId } from "react";
+import { useId, useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -23,6 +23,7 @@ import type {
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
+import { ArchiveProduct, useTurnOnProduct } from "./archive-product.tsx";
 import { useCatalogueAccess } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
 import { ProductsTable } from "./products-table.tsx";
@@ -39,6 +40,8 @@ const messages = defineMessages({
   show: { id: "products.list.show", defaultMessage: "Lihat detail" },
   edit: { id: "products.list.edit", defaultMessage: "Ubah produk" },
   editPrice: { id: "products.list.editPrice", defaultMessage: "Ubah harga" },
+  archive: { id: "products.list.archive", defaultMessage: "Arsipkan" },
+  turnOn: { id: "products.list.turnOn", defaultMessage: "Aktifkan lagi" },
   failed: {
     id: "products.list.failed",
     defaultMessage: "Daftar produk belum bisa dibuka",
@@ -82,6 +85,15 @@ export function ProductsPage({
   const list = useQuery(productsQuery(filters));
   const { titleRef, retry } = useRetry([list]);
   const focusTitle = () => titleRef.current?.focus({ preventScroll: true });
+  const [archived, setArchived] = useState<Item>();
+  const { turnOn, failureDialog } = useTurnOnProduct({
+    session,
+    returnFocusTo: titleRef,
+    hasLinkToProduct: true,
+    // The row then leaves this filter, and its menu goes with the focus.
+    onDone: filters.status === "archived" ? focusTitle : undefined,
+  });
+
   const { search, categoryId, status, page = 1 } = filters;
   const isFiltered = Boolean(search ?? categoryId ?? status);
   const rows = list.data?.result;
@@ -112,6 +124,15 @@ export function ProductsPage({
         }
       />
       {renderContent()}
+      {archived && (
+        <ArchiveProduct
+          session={session}
+          product={archived}
+          onClose={() => setArchived(undefined)}
+          returnFocusTo={titleRef}
+        />
+      )}
+      {failureDialog}
     </Page>
   );
 
@@ -188,6 +209,19 @@ export function ProductsPage({
         unavailableReason: locked,
         link: { ...link, state: { isPriceFirst: true } },
       },
+      product.isActive
+        ? {
+            id: "archive",
+            label: intl.formatMessage(messages.archive),
+            unavailableReason: locked,
+            onAction: () => setArchived(product),
+          }
+        : {
+            id: "turnOn",
+            label: intl.formatMessage(messages.turnOn),
+            unavailableReason: locked,
+            onAction: () => turnOn(product),
+          },
     ];
   }
 

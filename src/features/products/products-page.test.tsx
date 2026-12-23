@@ -4,7 +4,11 @@ import { http } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
-import { findRows, openProducts } from "../../testing/open-products.ts";
+import {
+  findRows,
+  openProducts,
+  pickAction,
+} from "../../testing/open-products.ts";
 import { without } from "../../testing/permissions.ts";
 import {
   bottled,
@@ -294,6 +298,71 @@ test("a row leads to its product, and Back to the list as it was", async () => {
   expect(router.state.location.href).toBe("/products?status=active");
 });
 
+test("a product is archived from its row after a question", async () => {
+  const { user, sent } = openProducts("/products?status=active");
+
+  await openMenu(user, water.name);
+  expect(
+    screen.getAllByRole("menuitem").map(({ textContent }) => textContent),
+  ).toEqual(["Ubah produk", "Ubah harga", "Arsipkan"]);
+  await user.click(screen.getByRole("menuitem", { name: "Arsipkan" }));
+  const question = await screen.findByRole("alertdialog", {
+    name: "Arsipkan Aqua 600 ml?",
+  });
+  expect(question).toHaveTextContent(
+    "Produk hilang dari kasir setelah tablet sinkron. Riwayat penjualan dan laporan tetap ada, dan kamu bisa mengaktifkannya lagi.",
+  );
+  await user.click(within(question).getByRole("button", { name: "Arsipkan" }));
+
+  expect(await screen.findByText("Aqua 600 ml diarsipkan")).toBeInTheDocument();
+  expect(sent).toMatchObject([
+    { isActive: false, barcode: water.barcode, price: water.price },
+  ]);
+  // Its row went away, and the button that asked with it.
+  await waitFor(() =>
+    expect(screen.queryByRole("rowheader", { name: /Aqua/ })).toBeNull(),
+  );
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus(),
+  );
+});
+
+test("an archived product comes back from its row", async () => {
+  const { user, sent } = openProducts("/products?status=archived");
+
+  await pickAction(user, matcha.name, "Aktifkan lagi");
+
+  expect(
+    await screen.findByText(`${matcha.name} diaktifkan lagi`),
+  ).toBeInTheDocument();
+  expect(sent).toMatchObject([{ isActive: true }]);
+  await waitFor(() => expect(queryNames()).toEqual([]));
+  expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+});
+
+test("a row whose product cannot come back leads to what is in the way", async () => {
+  const { user, router } = openProducts("/products");
+  apiServer.use(
+    http.put("/api/items/:itemId", () =>
+      fail(409, "E-210005", { field: "categoryId" }),
+    ),
+  );
+
+  await pickAction(user, matcha.name, "Aktifkan lagi");
+  const dialog = await screen.findByRole("alertdialog", {
+    name: `Aktifkan ${matcha.name} lagi?`,
+  });
+  expect(dialog).toHaveTextContent(
+    "Produk belum diaktifkanKategori ini diarsipkan. Pilih kategori lain.",
+  );
+  await user.click(within(dialog).getByRole("link", { name: "Ubah produk" }));
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/products/${matcha.id}`),
+  );
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+});
+
 test("in a business that does not pay the actions say why", async () => {
   const { user, router, sent } = openProducts("/products", {
     isReadOnly: true,
@@ -305,7 +374,7 @@ test("in a business that does not pay the actions say why", async () => {
   await user.click(add);
 
   await openMenu(user, water.name);
-  for (const name of ["Ubah produk", "Ubah harga"]) {
+  for (const name of ["Ubah produk", "Ubah harga", "Arsipkan"]) {
     const item = screen.getByRole("menuitem", { name: new RegExp(`^${name}`) });
     expect(item).toHaveTextContent(reason);
     expect(item).toHaveAttribute("aria-disabled", "true");

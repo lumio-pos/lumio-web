@@ -11,6 +11,7 @@ import {
   billSettings,
   croissant,
   food,
+  matcha,
   milkCoffee,
   outlets,
   product,
@@ -356,6 +357,93 @@ test("a right that went away keeps the input and says what to do", async () => {
   expect(save()).toBeEnabled();
 });
 
+test("archiving asks first, and sends and loses no unsaved input", async () => {
+  const { user, sent } = await openProduct();
+  await retype(user, "Harga", "24000");
+
+  await user.click(button("Arsipkan"));
+  const question = screen.getByRole("alertdialog", {
+    name: `Arsipkan ${milkCoffee.name}?`,
+  });
+  expect(sent).toEqual([]);
+  await user.click(within(question).getByRole("button", { name: "Arsipkan" }));
+
+  expect(
+    await screen.findByText(`${milkCoffee.name} diarsipkan`),
+  ).toBeInTheDocument();
+  expect(sent).toEqual([{ ...coffeeBody, isActive: false }]);
+  expect(screen.getByText("Diarsipkan")).toBeInTheDocument();
+  await waitFor(() => expect(title()).toHaveFocus());
+  expect(field("Harga")).toHaveValue("Rp\u00a024.000");
+
+  // The save after it sends the price and does not turn the product on.
+  await user.click(save());
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent[1]).toEqual({ ...coffeeBody, isActive: false, price: 24_000 });
+});
+
+test("an archive that fails says so in the question", async () => {
+  const { user } = await openProduct();
+  refuse(403, "E-180002");
+
+  await user.click(button("Arsipkan"));
+  const question = screen.getByRole("alertdialog");
+  await user.click(within(question).getByRole("button", { name: "Arsipkan" }));
+
+  expect(
+    await within(question).findByText("Produk belum diarsipkan"),
+  ).toBeInTheDocument();
+  expect(question).toHaveTextContent("Produk berlaku di semua outlet");
+});
+
+test("an archived product comes back with one press", async () => {
+  const { user, sent } = await openProduct(matcha);
+  expect(screen.getByText("Diarsipkan")).toBeInTheDocument();
+
+  const toggle = button("Aktifkan lagi");
+  await user.click(toggle);
+
+  expect(
+    await screen.findByText(`${matcha.name} diaktifkan lagi`),
+  ).toBeInTheDocument();
+  expect(sent).toMatchObject([{ isActive: true, price: matcha.price }]);
+  expect(screen.queryByText("Diarsipkan")).not.toBeInTheDocument();
+  expect(toggle).toHaveFocus();
+  expect(toggle).toHaveTextContent("Arsipkan");
+});
+
+test("says why a product cannot come back, and tries again from there", async () => {
+  const { user, sent } = await openProduct({
+    ...matcha,
+    barcode: water.barcode,
+  });
+  apiServer.use(
+    http.put(
+      "/api/items/:itemId",
+      () => fail(409, "E-210006", { field: "barcode" }),
+      { once: true },
+    ),
+  );
+
+  await user.click(button("Aktifkan lagi"));
+
+  const dialog = await screen.findByRole("alertdialog", {
+    name: `Aktifkan ${matcha.name} lagi?`,
+  });
+  expect(dialog).toHaveTextContent(
+    "Produk belum diaktifkanSudah dipakai Aqua 600 ml. Pakai barcode lain.",
+  );
+  // The page with the barcode is the one below.
+  expect(within(dialog).queryByRole("link")).not.toBeInTheDocument();
+
+  await user.click(
+    within(dialog).getByRole("button", { name: "Aktifkan lagi" }),
+  );
+  await screen.findByText(`${matcha.name} diaktifkan lagi`);
+  expect(sent).toHaveLength(1);
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+});
+
 test.each([
   [
     "an address without a product",
@@ -391,7 +479,7 @@ test("a role without the right to change it only reads", async () => {
 
   expect(field("Nama produk")).toHaveAttribute("readonly");
   expect(screen.getByText(/^Terakhir diubah/)).toBeInTheDocument();
-  for (const name of ["Simpan perubahan"]) {
+  for (const name of ["Simpan perubahan", "Arsipkan"]) {
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   }
 });
@@ -405,14 +493,14 @@ test("a person of some outlets reads, with the reason", async () => {
     ),
   ).toBeInTheDocument();
   expect(field("Harga")).toHaveAttribute("readonly");
-  expect(screen.queryByRole("button", { name: "Simpan perubahan" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Arsipkan" })).toBeNull();
 });
 
 test("in a business that does not pay the buttons say why", async () => {
   const { user, sent } = await openProduct(milkCoffee, { isReadOnly: true });
 
   expect(field("Nama produk")).toHaveAttribute("readonly");
-  for (const name of ["Simpan perubahan"]) {
+  for (const name of ["Simpan perubahan", "Arsipkan"]) {
     expect(button(name)).toHaveAccessibleDescription(
       "Langganan berhenti. Bayar tagihan untuk mengubah data.",
     );
