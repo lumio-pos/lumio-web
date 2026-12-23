@@ -35,6 +35,12 @@ jobs:
       - run: bun check -p e2e
       - run: bun run test
       - run: bun run build
+      # One system is enough: the client comes from the same two files on both.
+      - name: Check that the API client matches openapi.json
+        if: runner.os == 'Linux'
+        run: |
+          bun run gen:api
+          git diff --exit-code src/lib/api/generated
 
   e2e:
     runs-on: ubuntu-latest
