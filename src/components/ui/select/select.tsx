@@ -10,7 +10,7 @@ import styles from "./select.module.css";
 type SelectProps = {
   /** Read by screen readers only. */
   label: string;
-  icon: Icon;
+  icon?: Icon;
   /** The id of an option. */
   value: string;
   onChange: (id: string) => void;
@@ -37,11 +37,14 @@ export function Select({
       isDisabled={isDisabled}
     >
       <Button className={`lumio-text-body-l ${styles.field}`}>
-        <LeadingIcon aria-hidden className={styles.icon} />
+        {LeadingIcon && <LeadingIcon aria-hidden className={styles.icon} />}
         {/* Without a text of ours, React Aria writes "Select an item" when no
             option has the value. */}
         <SelectValue className={styles.text}>
-          {({ selectedText }) => selectedText}
+          {({ selectedText }) => (
+            // The line is cut when the field is too narrow.
+            <span title={selectedText || undefined}>{selectedText}</span>
+          )}
         </SelectValue>
         <CaretDownIcon aria-hidden className={styles.icon} />
       </Button>
