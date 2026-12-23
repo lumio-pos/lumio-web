@@ -1,0 +1,198 @@
+import { StorefrontIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { useId } from "react";
+import { defineMessages, useIntl } from "react-intl";
+import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
+import { NoOutletAccess } from "../../components/layout/no-outlet-access.tsx";
+import { Page } from "../../components/layout/page.tsx";
+import { PendingStatus } from "../../components/pending-status.tsx";
+import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
+import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
+import { Pagination } from "../../components/ui/pagination/pagination.tsx";
+import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { hasFailed, useRetry } from "../../lib/query-state.ts";
+import emptyProducts from "./assets/empty-products.svg";
+import { StockHeader } from "./stock-header.tsx";
+import {
+  ingredientsQuery,
+  type LevelFilters,
+  levelsQuery,
+} from "./stock-queries.ts";
+import { StockTable } from "./stock-table.tsx";
+import { StockTiles } from "./stock-tiles.tsx";
+import { StockToolbar } from "./stock-toolbar.tsx";
+import styles from "./stock.module.css";
+import { useStockOutlet } from "./use-stock-outlet.ts";
+
+const messages = defineMessages({
+  documentTitle: {
+    id: "stock.page.documentTitle",
+    defaultMessage: "Stok · Lumio",
+  },
+  noun: { id: "stock.page.noun", defaultMessage: "item" },
+  failed: {
+    id: "stock.page.failed",
+    defaultMessage: "Daftar stok belum bisa dibuka",
+  },
+  noOutlet: { id: "stock.page.noOutlet", defaultMessage: "Belum ada outlet" },
+  noOutletDescription: {
+    id: "stock.page.noOutletDescription",
+    defaultMessage:
+      "Stok dicatat per outlet, jadi baru ada setelah ada outlet.",
+  },
+  empty: {
+    id: "stock.page.empty",
+    defaultMessage: "Belum ada stok tercatat",
+  },
+  emptyDescription: {
+    id: "stock.page.emptyDescription",
+    defaultMessage:
+      "Produk dan bahan dengan Lacak stok muncul di sini setelah barang masuk pertama atau stok awal dicatat.",
+  },
+  notFound: {
+    id: "stock.page.notFound",
+    defaultMessage: "Item tidak ditemukan",
+  },
+  noneFiltered: {
+    id: "stock.page.noneFiltered",
+    defaultMessage: "Tidak ada item dengan filter ini.",
+  },
+});
+
+type StockPageProps = {
+  session: Session;
+  /** Of the address. */
+  outletId: string | undefined;
+  filters: LevelFilters;
+  onOutletChange: (outletId: string | undefined) => void;
+  /** Takes only what changes. Without a page the list starts at its first. */
+  onFilterChange: (changes: LevelFilters) => void;
+};
+
+export function StockPage({
+  session,
+  outletId,
+  filters,
+  onOutletChange,
+  onFilterChange,
+}: StockPageProps) {
+  const intl = useIntl();
+  const titleId = useId();
+  const can = (permission: Session["permissions"][number]) =>
+    session.permissions.includes(permission);
+  const canViewCosts = can("costs.view");
+  const { outletList, outlets, outlet, isForeign } = useStockOutlet(
+    session,
+    outletId,
+  );
+  const levels = useQuery({
+    ...levelsQuery(outlet?.id ?? "", filters),
+    enabled: outlet !== undefined,
+  });
+  const ingredients = useQuery({
+    ...ingredientsQuery,
+    enabled: outlet !== undefined && can("catalogue.view"),
+  });
+  const failed = hasFailed(outletList) ? outletList : levels;
+  const { titleRef, retry } = useRetry([failed]);
+
+  const { search, status, page = 1 } = filters;
+  const total = levels.data?.meta.total ?? 0;
+  // No rows can also be the answer to the filters of before, or a page after
+  // the last one, which the pager leaves by itself.
+  const isOutdated = levels.isPlaceholderData || total > 0;
+  const answered = levels.data?.result;
+  const rows = answered?.length === 0 && isOutdated ? undefined : answered;
+  const isEmpty = rows?.length === 0 && !search && !status;
+
+  return (
+    <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
+      <StockHeader
+        ref={titleRef}
+        session={session}
+        titleId={titleId}
+        outlets={outlets}
+        outlet={outlet}
+        onOutletChange={onOutletChange}
+      />
+      {renderContent()}
+    </Page>
+  );
+
+  function renderContent() {
+    if (isForeign) {
+      return <NoOutletAccess hasOtherOutlets={(outlets?.length ?? 0) > 1} />;
+    }
+    if (hasFailed(failed)) {
+      return (
+        <LoadFailedPage
+          title={intl.formatMessage(messages.failed)}
+          error={failed.error}
+          isRetrying={failed.isFetching}
+          onRetry={() => void retry()}
+        />
+      );
+    }
+    if (outlets?.length === 0) {
+      return (
+        <div className={styles.noOutlet}>
+          <EmptyState
+            icon={StorefrontIcon}
+            title={intl.formatMessage(messages.noOutlet)}
+            headingLevel={2}
+            description={intl.formatMessage(messages.noOutletDescription)}
+          />
+        </div>
+      );
+    }
+    return (
+      <>
+        <PendingStatus isPending={!rows} />
+        {!isEmpty && (
+          <>
+            <StockTiles outletId={outlet?.id} canViewCosts={canViewCosts} />
+            <StockToolbar
+              filters={filters}
+              onFilterChange={onFilterChange}
+              total={rows && total}
+            />
+          </>
+        )}
+        <StockTable
+          aria-labelledby={titleId}
+          levels={rows}
+          ingredients={ingredients.data}
+          canViewCosts={canViewCosts}
+          isBusy={!rows || levels.isPlaceholderData}
+        >
+          {isEmpty ? (
+            <EmptyState
+              illustration={emptyProducts}
+              title={intl.formatMessage(messages.empty)}
+              headingLevel={2}
+              description={intl.formatMessage(messages.emptyDescription)}
+            />
+          ) : (
+            <NoResults
+              title={intl.formatMessage(messages.notFound)}
+              description={intl.formatMessage(messages.noneFiltered)}
+              onClear={() => {
+                onFilterChange({ search: undefined, status: undefined });
+                titleRef.current?.focus({ preventScroll: true });
+              }}
+            />
+          )}
+        </StockTable>
+        {/* Without a total every page but the first would be past the end. */}
+        {levels.data && (
+          <Pagination
+            page={page}
+            total={total}
+            noun={intl.formatMessage(messages.noun)}
+            onChange={(next) => onFilterChange({ page: next })}
+          />
+        )}
+      </>
+    );
+  }
+}

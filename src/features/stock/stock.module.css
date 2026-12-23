@@ -1,0 +1,30 @@
+.outletRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.outlet {
+  width: 100%;
+}
+
+@media (min-width: 600px) {
+  .outlet {
+    width: 260px;
+  }
+}
+
+.search {
+  width: 280px;
+}
+
+.status {
+  width: 180px;
+}
+
+.noOutlet {
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-48) - 1px) calc(var(--lumio-space-24) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
