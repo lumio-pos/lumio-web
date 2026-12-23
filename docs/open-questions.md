@@ -61,12 +61,11 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Waits on it:** The Caddy header block and the Report-Only rollout.
 - **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 
-### T13. Where do the table, chart, select, checkbox and date input come from?
+### T13. Which colours does a chart with several series use?
 
 - **Options:**
-  - The designer adds each one to the Figma library before the first screen that uses it, and the web developer builds it from there.
-  - The web developer builds it from the screen file, and the designer adds it to the library afterwards.
-  - Also open: whether the Lumio table is built on the React Aria Components `Table` or on TanStack Table. The web developer decides.
-- **Recommendation:** Assessment: the first option, which follows the rule of the design system: "Kalau ada yang kurang, usulkan. Jangan membuat warna, gaya teks, atau komponen baru di file layar." Charts with several series also need colours the locked palette does not have, so the owner decides whether the palette grows for charts. Try the React Aria `Table` first, because it is already in the stack and brings keyboard access, sorting and selection. On 19 December 2026 the library had no table, chart, select, checkbox, date input, side navigation or money input. On 23 December 2026 it has a Sidebar, table cells, Badge, EmptyState, Tooltip and MenuItem. The shell of the back office and the home page do not wait for the answer: the web developer builds them from the screen file, the second option.
-- **Waits on it:** The list screens (layer 12), reports and charts (layer 13), and forms with a select, checkbox, date or money field (layer 11).
-- **Read more:** [stack.md](stack.md), [Lumio Design System](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System)
+  - The palette of the design system grows for charts.
+  - No chart with several series: one colour in each chart, and tables for the rest.
+- **Recommendation:** Assessment: the second option for release 1, because no screen of the back office draws such a chart: the home page has seven bars in one colour, and the reports are tables. When a screen needs one, the owner decides whether the palette grows. It is locked to orange, warm grey and three status colours. New colours could also give the bars of the home page the contrast of 3 to 1 that WCAG 2.2 asks of a graphic.
+- **Waits on it:** A chart with several series (layer 13).
+- **Read more:** [stack.md](stack.md), layer 13 for the charts and layer 5 for where the other parts come from that the design system lacks. [Lumio Design System](https://www.figma.com/design/1uZvrveIPF9qCKn9s6m3pY/Lumio-Design-System)

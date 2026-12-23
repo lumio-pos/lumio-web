@@ -9,7 +9,8 @@ import type {
   ListItemSalesReportParams,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { type HomeOutlet, outletScope, todayRange } from "./outlets.ts";
+import { outletScope } from "../../lib/outlets.ts";
+import { type HomeOutlet, todayRange } from "./outlets.ts";
 
 const productsShown = 4;
 

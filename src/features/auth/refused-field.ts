@@ -1,6 +1,6 @@
 import type { AnyFormApi } from "@tanstack/react-form";
 import type { IntlShape } from "react-intl";
-import { focusFirstInvalidField } from "./focus-field.ts";
+import { focusFirstInvalidField } from "../../components/form/focus-field.ts";
 import { refusedFieldMessages } from "./validation.ts";
 
 const refusedFields = {

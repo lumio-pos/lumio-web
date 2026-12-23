@@ -27,3 +27,10 @@ export function useDisplayName(session: Session) {
     isLoading: canViewStaff && (tenant.isLoading || staff.isLoading),
   };
 }
+
+/** The first word, unless it is only a part of a name, like "M." or "Al". */
+export function shortName(name: string): string {
+  const [first] = name.split(" ");
+  const letters = first.match(/\p{L}/gu) ?? [];
+  return letters.length >= 3 ? first : name;
+}

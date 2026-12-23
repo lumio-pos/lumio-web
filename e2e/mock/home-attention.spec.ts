@@ -11,16 +11,17 @@ import {
   bintaro,
   denpasar,
   kemang,
-  salesRows,
-  salesSummary,
   sudirman,
-} from "../../src/testing/sales.ts";
-import { fail, held, ok, openShift, session } from "./answers.ts";
+} from "../../src/testing/outlets.ts";
+import { salesRows, salesSummary } from "../../src/testing/sales.ts";
+import { session } from "../../src/testing/session.ts";
+import { openShift } from "../../src/testing/shifts.ts";
+import { fail, held, ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
 
 const outlets = [bintaro, denpasar, kemang, sudirman];
-const openShifts = [bintaro, denpasar, kemang, kemang, sudirman].map(({ id }) =>
-  openShift({ outletId: id }),
+const openShifts = [bintaro, denpasar, kemang, kemang, sudirman].map((outlet) =>
+  openShift(outlet),
 );
 
 const permissions: Permission[] = [

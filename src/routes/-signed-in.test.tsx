@@ -1,7 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { HouseIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   lazyRouteComponent,
   type RouteComponent,
+  useBlocker,
 } from "@tanstack/react-router";
 import {
   act,
@@ -12,21 +14,26 @@ import {
 } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
-import { getSession } from "../lib/api/generated/endpoints.ts";
+import { getSession, revokeDevice } from "../lib/api/generated/endpoints.ts";
 import type { Session } from "../lib/api/generated/model/index.valibot.ts";
 import { ApiError, forgetCsrfToken } from "../lib/api/request.ts";
 import type { createAppRouter } from "../router.tsx";
 import { apiServer, fail, ok } from "../testing/api-server.ts";
 import { hold } from "../testing/hold.ts";
+import { openPage } from "../testing/open-page.tsx";
+import { without } from "../testing/permissions.ts";
 import { renderApp } from "../testing/render-app.tsx";
 import { session } from "../testing/session.ts";
 import { findShell } from "../testing/signed-in.ts";
-import { staff, tenant } from "../testing/tenant.ts";
+import { staff } from "../testing/staff.ts";
+import { tenant } from "../testing/tenant.ts";
+import { navigation } from "./-navigation.ts";
 
 const SESSION = "/api/auth/get-session";
 const SIGN_OUT = "/api/auth/sign-out";
 const TENANT = "/api/tenant";
 const STAFF = "/api/staff/:staffId";
+const REVOKE = "/api/devices/:deviceId/revoke";
 const email = session().email;
 
 async function openShell(changes?: Partial<Session>) {
@@ -219,6 +226,30 @@ test("after a change of the account nothing of the last one shows, at any moment
   expect(mixedPages).toEqual([]);
 });
 
+test("another account does not get the address of the last one", async () => {
+  const { router } = openPage("/tidak-ada?search=rina");
+  await findShell();
+  const next = session({
+    accountId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c00",
+    email: "budi@warungbudi.example",
+  });
+  apiServer.use(http.get(SESSION, () => ok(next)));
+  const shownWith: string[] = [];
+  const observer = new MutationObserver(() => {
+    if (screen.queryByText(next.email)) {
+      shownWith.push(router.state.location.href);
+    }
+  });
+  onTestFinished(() => observer.disconnect());
+  observer.observe(document, { childList: true, subtree: true });
+
+  window.dispatchEvent(new Event("visibilitychange"));
+
+  await screen.findByText(next.email);
+  expect(new Set(shownWith)).toEqual(new Set(["/"]));
+  expect(router.history.length).toBe(1);
+});
+
 test("another account does not see that the sign-out of the last one failed", async () => {
   const { user } = await openShell();
   apiServer.use(http.post(SIGN_OUT, () => fail(503, "E-100003")));
@@ -294,14 +325,83 @@ test("a page that the role may not open says so and asks the API for nothing", a
   expect(ask).not.toHaveBeenCalled();
 });
 
+/**
+ * Adds a page to the sidebar for a role with `shifts.view`. No route has its
+ * address, so where it opens it says that there is no such page.
+ */
+function addPage() {
+  navigation.push({
+    position: 100,
+    // The types refuse an address without a route.
+    to: "/uji" as "/",
+    icon: HouseIcon,
+    name: { id: "test.uji", defaultMessage: "Uji" },
+    permissions: ["shifts.view"],
+  });
+  onTestFinished(() => void navigation.pop());
+}
+
+test.each(["/uji", "/uji/", "/uji/0196a3f0", "/uji/0196a3f0/ubah?langkah=2"])(
+  "%s needs the permission of its page",
+  async (url) => {
+    addPage();
+    openPage(url, { permissions: without("shifts.view") });
+    const noAccess = { name: "Kamu tidak punya akses ke Uji" };
+    expect(await screen.findByRole("heading", noAccess)).toBeInTheDocument();
+    const sidebar = within(await findShell());
+    expect(sidebar.queryByRole("link", { name: "Uji" })).toBeNull();
+
+    // The role gets the permission while the person looks at the page.
+    apiServer.use(
+      http.get(SESSION, () => ok(session({ permissions: ["shifts.view"] }))),
+    );
+    window.dispatchEvent(new Event("visibilitychange"));
+
+    expect(await sidebar.findByRole("link", { name: "Uji" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.queryByRole("heading", noAccess)).not.toBeInTheDocument();
+  },
+);
+
+test("an address that only begins like the one of a page does not belong to it", async () => {
+  addPage();
+  openPage("/ujian/1", { permissions: without("shifts.view") });
+
+  expect(
+    await screen.findByRole("heading", { name: "Halaman tidak ditemukan" }),
+  ).toBeInTheDocument();
+});
+
+test("a role without Beranda starts at the first page that it may open", async () => {
+  addPage();
+  const { router, untilIdle } = openPage("/", { permissions: ["shifts.view"] });
+  const ask = vi.fn(() => "Penjualan");
+  replaceHome(router, () => <PageWithData ask={ask} />);
+
+  const sidebar = within(await findShell());
+  expect(sidebar.getByRole("link", { name: "Uji" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  expect(router.state.location.href).toBe("/uji");
+  // Back must not lead to an address that only sends on.
+  expect(router.history.length).toBe(1);
+  await untilIdle();
+  expect(ask).not.toHaveBeenCalled();
+});
+
 test("a role that changes while its page is open closes and opens the page", async () => {
+  addPage();
   await openShell();
   const comeBackWith = (changes?: Partial<Session>) => {
     apiServer.use(http.get(SESSION, () => ok(session(changes))));
     window.dispatchEvent(new Event("visibilitychange"));
   };
 
-  comeBackWith({ permissions: ["outlets.view"] });
+  // The role has another page now, and the person still learns what happened.
+  comeBackWith({ permissions: ["shifts.view"] });
   expect(
     await screen.findByText("Kamu tidak punya akses ke Beranda"),
   ).toBeInTheDocument();
@@ -311,6 +411,7 @@ test("a role that changes while its page is open closes and opens the page", asy
   expect(
     screen.queryByRole("link", { name: "Beranda" }),
   ).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Uji" })).toBeInTheDocument();
 
   comeBackWith();
   expect(
@@ -319,6 +420,69 @@ test("a role that changes while its page is open closes and opens the page", asy
   expect(
     screen.queryByText("Kamu tidak punya akses ke Beranda"),
   ).not.toBeInTheDocument();
+});
+
+function PageWithForm() {
+  const { mutate, error, isSuccess } = useMutation({
+    mutationFn: () => revokeDevice("till"),
+  });
+  return (
+    <>
+      <input aria-label="Alasan" />
+      <button type="button" onClick={() => mutate()}>
+        Cabut
+      </button>
+      {error && <p>Belum dicabut</p>}
+      {isSuccess && <p>Sudah dicabut</p>}
+    </>
+  );
+}
+
+test("a write that the role may not do shows the rights of now and keeps what is typed", async () => {
+  addPage();
+  const { user, router } = openPage("/tidak-ada");
+  replaceHome(router, PageWithForm);
+  await user.click(await screen.findByRole("link", { name: "Ke Beranda" }));
+  await user.type(await screen.findByLabelText("Alasan"), "Tablet hilang");
+  expect(screen.getByRole("link", { name: "Uji" })).toBeInTheDocument();
+  apiServer.use(
+    http.post(REVOKE, () => fail(403, "E-110011")),
+    http.get(SESSION, () =>
+      ok(session({ permissions: without("shifts.view") })),
+    ),
+  );
+
+  await user.click(screen.getByRole("button", { name: "Cabut" }));
+
+  await waitFor(() =>
+    expect(screen.queryByRole("link", { name: "Uji" })).not.toBeInTheDocument(),
+  );
+  expect(screen.getByText("Belum dicabut")).toBeInTheDocument();
+  expect(screen.getByLabelText("Alasan")).toHaveValue("Tablet hilang");
+});
+
+test("a write that was refused for its token goes through at the next press", async () => {
+  const { user, router, untilIdle } = openPage("/tidak-ada");
+  replaceHome(router, PageWithForm);
+  await user.click(await screen.findByRole("link", { name: "Ke Beranda" }));
+  // Another tab has signed in again in the meantime.
+  const csrfToken = "b".repeat(64);
+  apiServer.use(
+    http.post(REVOKE, ({ request }) =>
+      request.headers.get("x-csrf-token") === csrfToken
+        ? ok(null)
+        : fail(403, "E-110007"),
+    ),
+    http.get(SESSION, () => ok(session({ csrfToken }))),
+  );
+  const revoke = await screen.findByRole("button", { name: "Cabut" });
+
+  await user.click(revoke);
+  expect(await screen.findByText("Belum dicabut")).toBeInTheDocument();
+  await untilIdle();
+  await user.click(revoke);
+
+  expect(await screen.findByText("Sudah dicabut")).toBeInTheDocument();
 });
 
 test.each([
@@ -582,6 +746,37 @@ test.each([
     expect(askedAfterEnd).not.toHaveBeenCalled();
   },
 );
+
+function PageWithUnsavedInput() {
+  useBlocker({ shouldBlockFn: () => true, enableBeforeUnload: false });
+  return <h1>Unsaved input</h1>;
+}
+
+test.each([
+  {
+    name: "a sign-out",
+    end: () => fireEvent.click(screen.getByRole("button", { name: "Keluar" })),
+  },
+  {
+    name: "a refusal of the API",
+    end: () => void getSession().catch(() => {}),
+  },
+])("unsaved input does not hold back $name", async ({ end }) => {
+  apiServer.use(http.get(SESSION, () => ok(session())));
+  const { user, router } = renderApp("/tidak-ada");
+  replaceHome(router, PageWithUnsavedInput);
+  await user.click(await screen.findByRole("link", { name: "Ke Beranda" }));
+  await screen.findByRole("heading", { name: "Unsaved input" });
+  apiServer.use(
+    http.post(SIGN_OUT, () => ok(null)),
+    http.get(SESSION, () => fail(401, "E-110006")),
+  );
+
+  end();
+
+  await waitFor(() => expect(document.title).toBe("Masuk · Lumio"));
+  expect(router.state.location.href).toBe("/sign-in");
+});
 
 test("a refusal that the session-ended handler ignores is a sign-out too", async () => {
   const { router, user } = await openShell();

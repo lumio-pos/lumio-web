@@ -7,8 +7,9 @@ import {
   type MessageDescriptor,
   useIntl,
 } from "react-intl";
+import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import { formatRupiah, formatWeekday } from "../../lib/format.ts";
-import { hasFailed } from "./failure.ts";
+import { hasFailed } from "../../lib/query-state.ts";
 import styles from "./kpi-tiles.module.css";
 import { todayRange } from "./outlets.ts";
 import {
@@ -17,7 +18,6 @@ import {
   type SalesSum,
   sumSales,
 } from "./sales-summary.ts";
-import { SkeletonBar } from "./skeleton-bar.tsx";
 
 const messages = defineMessages({
   netSales: {

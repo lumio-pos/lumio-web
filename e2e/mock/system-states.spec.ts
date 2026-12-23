@@ -1,4 +1,5 @@
-import { ok, session } from "./answers.ts";
+import { session } from "../../src/testing/session.ts";
+import { ok } from "./answers.ts";
 import { expect, expectSignedIn, test } from "./test.ts";
 
 const sizes = [
@@ -43,10 +44,8 @@ for (const size of sizes) {
     api,
     checkPage,
   }) => {
-    api.answer(
-      "getSession",
-      ok(session({ permissions: ["outlets.view", "staff.view"] })),
-    );
+    // No page opens with this permission alone.
+    api.answer("getSession", ok(session({ permissions: ["reports.view"] })));
     await page.setViewportSize(size);
     await page.goto("/tidak-ada");
     await page.getByRole("link", { name: "Ke Beranda" }).click();

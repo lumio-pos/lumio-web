@@ -134,6 +134,396 @@ export const ErrorDetail = v.pipe(
 export type ErrorDetail = v.InferInput<typeof ErrorDetail>;
 export type ErrorDetailOutput = v.InferOutput<typeof ErrorDetail>;
 
+export const AuditEvent = v.pipe(
+  v.object({
+    action: v.pipe(
+      v.string(),
+      v.description("What happened, as `<entityType>.<verb>`."),
+    ),
+    actorDeviceId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The device the call came from. Null for a back-office call. At least one of the two actor fields is set.",
+        ),
+      ),
+    ),
+    actorStaffId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The staff member who acted. Null when only a device is named.",
+        ),
+      ),
+    ),
+    after: v.nullable(
+      v.pipe(
+        v.record(v.string(), v.unknown()),
+        v.description(
+          "The fields the write changed, as they are, keyed by their names in the API. Null for a delete.",
+        ),
+      ),
+    ),
+    at: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the write happened."),
+    ),
+    before: v.nullable(
+      v.pipe(
+        v.record(v.string(), v.unknown()),
+        v.description(
+          "The fields the write changed, as they were, keyed by their names in the API. Null for a create.",
+        ),
+      ),
+    ),
+    entityId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The record."),
+    ),
+    entityType: v.pipe(
+      v.string(),
+      v.description("The kind of record, in snake_case."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Entry id."),
+    ),
+  }),
+  v.description(
+    "One entry of the audit log of the tenant. The log is written and never edited or deleted.",
+  ),
+);
+export type AuditEvent = v.InferInput<typeof AuditEvent>;
+export type AuditEventOutput = v.InferOutput<typeof AuditEvent>;
+
+export const AuditEventListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(AuditEvent),
+      v.description("The audit entries of the page, newest first."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of audit entries.",
+  ),
+);
+export type AuditEventListBody = v.InferInput<typeof AuditEventListBody>;
+export type AuditEventListBodyOutput = v.InferOutput<typeof AuditEventListBody>;
+
+export const ErrorBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.minLength(1),
+      v.description(
+        "Why the request failed, never empty. A reason that is not about one request field has the field `_root`.",
+      ),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.null(),
+      v.description("Always `null`: this response returns no data."),
+    ),
+    success: v.pipe(
+      v.literal(false),
+      v.description("Always `false` on an error response."),
+    ),
+  }),
+  v.description("Body of every error response."),
+);
+export type ErrorBody = v.InferInput<typeof ErrorBody>;
+export type ErrorBodyOutput = v.InferOutput<typeof ErrorBody>;
+
+export const PasswordChange = v.pipe(
+  v.object({
+    currentPassword: v.pipe(
+      v.string(),
+      v.minCodePoints(8),
+      v.maxCodePoints(128),
+      v.description("The password the account has now."),
+    ),
+    newPassword: v.pipe(
+      v.string(),
+      v.minCodePoints(8),
+      v.maxCodePoints(128),
+      v.description("The password to set."),
+    ),
+  }),
+  v.description("Request body of `changePassword`."),
+);
+export type PasswordChange = v.InferInput<typeof PasswordChange>;
+export type PasswordChangeOutput = v.InferOutput<typeof PasswordChange>;
+
+export const EmptySuccessBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.null(),
+      v.description("Always `null`: this response returns no data."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns no data."),
+);
+export type EmptySuccessBody = v.InferInput<typeof EmptySuccessBody>;
+export type EmptySuccessBodyOutput = v.InferOutput<typeof EmptySuccessBody>;
+
 export const Permission = v.pipe(
   v.picklist([
     "sales.sell",
@@ -439,194 +829,6 @@ export type PasswordResetRequestOutput = v.InferOutput<
   typeof PasswordResetRequest
 >;
 
-export const EmptySuccessBody = v.pipe(
-  v.object({
-    errors: v.pipe(
-      v.array(ErrorDetail),
-      v.maxLength(0),
-      v.description("Always empty on a success response."),
-    ),
-    message: v.pipe(
-      v.string(),
-      v.minLength(1),
-      v.description(
-        "Explanation in English for developers. Not meant to be shown to end users.",
-      ),
-    ),
-    meta: v.pipe(
-      v.object({
-        hasMore: v.optional(
-          v.pipe(
-            v.boolean(),
-            v.description(
-              "Only on a list that pages by cursor. True when rows follow the page.",
-            ),
-          ),
-        ),
-        nextCursor: v.optional(
-          v.pipe(
-            v.string(),
-            v.minLength(1),
-            v.description(
-              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
-            ),
-          ),
-        ),
-        page: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(1),
-            v.description(
-              "Only on a list that pages by offset. The page returned, counted from 1.",
-            ),
-          ),
-        ),
-        pageSize: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(1),
-            v.maxValue(200),
-            v.description(
-              "Only on a list that pages by offset. The most rows a page holds.",
-            ),
-          ),
-        ),
-        retryAfterSeconds: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(1),
-            v.description(
-              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
-            ),
-          ),
-        ),
-        total: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(0),
-            v.description(
-              "Only on a list that pages by offset. How many rows match, over all pages.",
-            ),
-          ),
-        ),
-      }),
-      v.description(
-        "Metadata about the response. An empty object unless a field below says otherwise.",
-      ),
-    ),
-    result: v.pipe(
-      v.null(),
-      v.description("Always `null`: this response returns no data."),
-    ),
-    success: v.pipe(
-      v.literal(true),
-      v.description("Always `true` on a success response."),
-    ),
-  }),
-  v.description("Body of a successful response that returns no data."),
-);
-export type EmptySuccessBody = v.InferInput<typeof EmptySuccessBody>;
-export type EmptySuccessBodyOutput = v.InferOutput<typeof EmptySuccessBody>;
-
-export const ErrorBody = v.pipe(
-  v.object({
-    errors: v.pipe(
-      v.array(ErrorDetail),
-      v.minLength(1),
-      v.description(
-        "Why the request failed, never empty. A reason that is not about one request field has the field `_root`.",
-      ),
-    ),
-    message: v.pipe(
-      v.string(),
-      v.minLength(1),
-      v.description(
-        "Explanation in English for developers. Not meant to be shown to end users.",
-      ),
-    ),
-    meta: v.pipe(
-      v.object({
-        hasMore: v.optional(
-          v.pipe(
-            v.boolean(),
-            v.description(
-              "Only on a list that pages by cursor. True when rows follow the page.",
-            ),
-          ),
-        ),
-        nextCursor: v.optional(
-          v.pipe(
-            v.string(),
-            v.minLength(1),
-            v.description(
-              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
-            ),
-          ),
-        ),
-        page: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(1),
-            v.description(
-              "Only on a list that pages by offset. The page returned, counted from 1.",
-            ),
-          ),
-        ),
-        pageSize: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(1),
-            v.maxValue(200),
-            v.description(
-              "Only on a list that pages by offset. The most rows a page holds.",
-            ),
-          ),
-        ),
-        retryAfterSeconds: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(1),
-            v.description(
-              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
-            ),
-          ),
-        ),
-        total: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(0),
-            v.description(
-              "Only on a list that pages by offset. How many rows match, over all pages.",
-            ),
-          ),
-        ),
-      }),
-      v.description(
-        "Metadata about the response. An empty object unless a field below says otherwise.",
-      ),
-    ),
-    result: v.pipe(
-      v.null(),
-      v.description("Always `null`: this response returns no data."),
-    ),
-    success: v.pipe(
-      v.literal(false),
-      v.description("Always `false` on an error response."),
-    ),
-  }),
-  v.description("Body of every error response."),
-);
-export type ErrorBody = v.InferInput<typeof ErrorBody>;
-export type ErrorBodyOutput = v.InferOutput<typeof ErrorBody>;
-
 export const PasswordResetConfirm = v.pipe(
   v.object({
     password: v.pipe(
@@ -719,6 +921,627 @@ export type RegistrationConfirm = v.InferInput<typeof RegistrationConfirm>;
 export type RegistrationConfirmOutput = v.InferOutput<
   typeof RegistrationConfirm
 >;
+
+export const BillSettings = v.pipe(
+  v.object({
+    isTaxInclusive: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when item prices already contain PBJT, false when PBJT is added on top of them. One switch for the tenant: no outlet overrides it. A change does not change any price.",
+      ),
+    ),
+    pbjtRate: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^(0|[1-9][0-9]?)(\\.[0-9]{1,2})?$")),
+      v.description(
+        "PBJT percent, from 0 to 10, with up to two decimals and no trailing zero. `0` applies no PBJT. An outlet that has its own rate uses that one instead.",
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the settings last changed."),
+    ),
+  }),
+  v.description("The tenant-wide settings of how a bill is built."),
+);
+export type BillSettings = v.InferInput<typeof BillSettings>;
+export type BillSettingsOutput = v.InferOutput<typeof BillSettings>;
+
+export const BillSettingsBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      BillSettings,
+      v.description("The bill settings of the tenant."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the bill settings of the tenant.",
+  ),
+);
+export type BillSettingsBody = v.InferInput<typeof BillSettingsBody>;
+export type BillSettingsBodyOutput = v.InferOutput<typeof BillSettingsBody>;
+
+export const BillSettingsUpdate = v.pipe(
+  v.object({
+    isTaxInclusive: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          "New value of the switch. No item price is rewritten: each stays as typed and is read in the new mode.",
+        ),
+      ),
+    ),
+    pbjtRate: v.nullish(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^(0|[1-9][0-9]?)(\\.[0-9]{1,2})?$")),
+        v.description(
+          "New PBJT percent, from 0 to 10, written with up to two decimals and no sign, such as `10` or `8.5`. A JSON number is refused.",
+        ),
+      ),
+    ),
+  }),
+  v.description(
+    "Request body of `updateBillSettings`. A field that is absent or null stays as it is.",
+  ),
+);
+export type BillSettingsUpdate = v.InferInput<typeof BillSettingsUpdate>;
+export type BillSettingsUpdateOutput = v.InferOutput<typeof BillSettingsUpdate>;
+
+export const PlanPrice = v.pipe(
+  v.object({
+    monthlyPerOutlet: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("Rupiah for one outlet for one month."),
+    ),
+    taxMode: v.pipe(
+      v.literal("none"),
+      v.description(
+        "How tax is added to a price.\n\n- `none`: the price carries no tax. Lumio does not charge PPN while it is not a taxable business.",
+      ),
+    ),
+    taxRatePercent: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,2}(\\.[0-9]{1,2})?$")),
+        v.description(
+          "The PPN rate as a percent. Null while `taxMode` is `none`.",
+        ),
+      ),
+    ),
+    yearlyPerOutlet: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("Rupiah for one outlet for one year."),
+    ),
+  }),
+  v.description("The price of the one plan."),
+);
+export type PlanPrice = v.InferInput<typeof PlanPrice>;
+export type PlanPriceOutput = v.InferOutput<typeof PlanPrice>;
+
+export const PlanPriceBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(PlanPrice, v.description("The prices of the plan.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the price of the plan.",
+  ),
+);
+export type PlanPriceBody = v.InferInput<typeof PlanPriceBody>;
+export type PlanPriceBodyOutput = v.InferOutput<typeof PlanPriceBody>;
+
+export const BrowserErrorReport = v.pipe(
+  v.object({
+    appVersion: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.description(
+        "The version of the web app build that reported the error. 1 to 64 characters with no control character.",
+      ),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(1000),
+      v.description(
+        "The text of the error. 1 to 1,000 characters, counted as Unicode characters and not bytes. It may hold line breaks.",
+      ),
+    ),
+    occurredAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the error happened on the browser clock. An RFC 3339 instant in UTC, such as `2026-12-21T09:30:00.000Z`. The server logs its own receive time too.",
+      ),
+    ),
+    pagePath: v.pipe(
+      v.string(),
+      v.maxCodePoints(1000),
+      v.regex(new RegExp("^/[^?#]*$")),
+      v.description(
+        "The path of the page where the error happened. It starts with `/`, has no query and no fragment, and holds no control character. 1 to 1,000 characters.",
+      ),
+    ),
+    stack: v.nullish(
+      v.pipe(
+        v.string(),
+        v.maxCodePoints(8000),
+        v.description(
+          "The stack trace of the error, with file paths and line numbers. Null or missing when the browser gave none. Up to 8,000 characters.",
+        ),
+      ),
+    ),
+  }),
+  v.description("Request body of `createBrowserError`."),
+);
+export type BrowserErrorReport = v.InferInput<typeof BrowserErrorReport>;
+export type BrowserErrorReportOutput = v.InferOutput<typeof BrowserErrorReport>;
+
+export const Category = v.pipe(
+  v.object({
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the category was created."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Category id."),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description(
+        "False when the category is archived: hidden from the grid and kept for history.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(60),
+      v.description(
+        "Name shown on the grid. Unique in the tenant ignoring letter case.",
+      ),
+    ),
+    sortOrder: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "Position on the cashier grid, lowest first. Categories with the same position come in the order of their names.",
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the category last changed."),
+    ),
+  }),
+  v.description(
+    "A group of items on the cashier grid and in the back office. It applies in every outlet.",
+  ),
+);
+export type Category = v.InferInput<typeof Category>;
+export type CategoryOutput = v.InferOutput<typeof Category>;
+
+export const CategoryListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(Category), v.description("The categories.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns categories."),
+);
+export type CategoryListBody = v.InferInput<typeof CategoryListBody>;
+export type CategoryListBodyOutput = v.InferOutput<typeof CategoryListBody>;
+
+export const CategoryCreate = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new category, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description("False creates the category archived."),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(60),
+      v.description(
+        "Name of the new category. 1 to 60 characters, no blank at either end and no control character.",
+      ),
+    ),
+    sortOrder: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("Position on the grid, 0 or more."),
+    ),
+  }),
+  v.description("Request body of `createCategory`."),
+);
+export type CategoryCreate = v.InferInput<typeof CategoryCreate>;
+export type CategoryCreateOutput = v.InferOutput<typeof CategoryCreate>;
+
+export const CategoryBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Category, v.description("The category.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one category."),
+);
+export type CategoryBody = v.InferInput<typeof CategoryBody>;
+export type CategoryBodyOutput = v.InferOutput<typeof CategoryBody>;
+
+export const CategoryInput = v.pipe(
+  v.object({
+    isActive: v.pipe(
+      v.boolean(),
+      v.description(
+        "False archives the category, which the API refuses while the category holds an active item. True turns an archived category on again.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(60),
+      v.description("New name, with the rules of `name` in `createCategory`."),
+    ),
+    sortOrder: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("New position on the grid, 0 or more."),
+    ),
+  }),
+  v.description(
+    "Request body of `updateCategory`. It replaces the category, so every field is needed.",
+  ),
+);
+export type CategoryInput = v.InferInput<typeof CategoryInput>;
+export type CategoryInputOutput = v.InferOutput<typeof CategoryInput>;
 
 export const Device = v.pipe(
   v.object({
@@ -903,6 +1726,1167 @@ export const DeviceListBody = v.pipe(
 export type DeviceListBody = v.InferInput<typeof DeviceListBody>;
 export type DeviceListBodyOutput = v.InferOutput<typeof DeviceListBody>;
 
+export const DeviceBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Device, v.description("The device.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one device."),
+);
+export type DeviceBody = v.InferInput<typeof DeviceBody>;
+export type DeviceBodyOutput = v.InferOutput<typeof DeviceBody>;
+
+export const DeviceUpdate = v.pipe(
+  v.object({
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description(
+        "New label in the back office. 1 to 100 characters, no blank at either end and no control character. Not unique.",
+      ),
+    ),
+  }),
+  v.description("Request body of `updateDevice`."),
+);
+export type DeviceUpdate = v.InferInput<typeof DeviceUpdate>;
+export type DeviceUpdateOutput = v.InferOutput<typeof DeviceUpdate>;
+
+export const DevicePrinter = v.pipe(
+  v.object({
+    address: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description(
+        "Where the device finds the printer: a Bluetooth address, `host:port` for a network printer, or the identifier of a USB printer as the device reports it.",
+      ),
+    ),
+    connection: v.pipe(
+      v.picklist(["bluetooth", "usb", "network"]),
+      v.description(
+        "How the device reaches a printer.\n\n- `bluetooth`: a Bluetooth thermal printer.\n- `usb`: a printer on a USB cable. Android only in release 1.\n- `network`: a printer on the local network, by address and port.",
+      ),
+    ),
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the printer was added."),
+    ),
+    deviceId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The device that owns the printer."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Printer id, made by the client."),
+    ),
+    isDefault: v.pipe(
+      v.boolean(),
+      v.description(
+        "True for the printer that prints receipts and order tickets. A device that holds a printer has exactly one default.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(40),
+      v.description("Label of the printer, such as `Counter`."),
+    ),
+    paperWidth: v.nullable(
+      v.pipe(
+        v.picklist(["mm58", "mm80"]),
+        v.description(
+          "Paper width of this printer. Null uses the paper width of the outlet.",
+        ),
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the printer last changed."),
+    ),
+  }),
+  v.description("A printer that a cashier device prints to."),
+);
+export type DevicePrinter = v.InferInput<typeof DevicePrinter>;
+export type DevicePrinterOutput = v.InferOutput<typeof DevicePrinter>;
+
+export const DevicePrinterListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(DevicePrinter),
+      v.description("The printers of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of the printers of a device.",
+  ),
+);
+export type DevicePrinterListBody = v.InferInput<typeof DevicePrinterListBody>;
+export type DevicePrinterListBodyOutput = v.InferOutput<
+  typeof DevicePrinterListBody
+>;
+
+export const DevicePrinterCreate = v.pipe(
+  v.object({
+    address: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description(
+        "Where the device finds the printer. 1 to 100 characters, no blank at either end and no control character.",
+      ),
+    ),
+    connection: v.pipe(
+      v.picklist(["bluetooth", "usb", "network"]),
+      v.description(
+        "How the device reaches a printer.\n\n- `bluetooth`: a Bluetooth thermal printer.\n- `usb`: a printer on a USB cable. Android only in release 1.\n- `network`: a printer on the local network, by address and port.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new printer, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    isDefault: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          "Whether the printer is the default. Absent or null means false. The first printer of a device is the default whatever this says, and true on a later one takes the default from the printer that has it.",
+        ),
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(40),
+      v.description(
+        "Label of the printer. 1 to 40 characters, no blank at either end and no control character.",
+      ),
+    ),
+    paperWidth: v.nullish(
+      v.pipe(
+        v.picklist(["mm58", "mm80"]),
+        v.description(
+          "Paper width of this printer. Null or absent uses the paper width of the outlet.",
+        ),
+      ),
+    ),
+  }),
+  v.description("Request body of `createDevicePrinter`."),
+);
+export type DevicePrinterCreate = v.InferInput<typeof DevicePrinterCreate>;
+export type DevicePrinterCreateOutput = v.InferOutput<
+  typeof DevicePrinterCreate
+>;
+
+export const DevicePrinterBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(DevicePrinter, v.description("The printer.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns one printer of a device.",
+  ),
+);
+export type DevicePrinterBody = v.InferInput<typeof DevicePrinterBody>;
+export type DevicePrinterBodyOutput = v.InferOutput<typeof DevicePrinterBody>;
+
+export const DevicePrinterUpdate = v.pipe(
+  v.object({
+    address: v.optional(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description(
+          "New address, with the rules of `address` in `createDevicePrinter`.",
+        ),
+      ),
+    ),
+    connection: v.optional(
+      v.pipe(
+        v.picklist(["bluetooth", "usb", "network"]),
+        v.description(
+          "New connection: `bluetooth` for a Bluetooth printer, `usb` for a printer on a USB cable, `network` for a printer on the local network.",
+        ),
+      ),
+    ),
+    isDefault: v.optional(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          "True makes this printer the default and takes the default from the printer that has it. False is refused on the printer that is the default, because a device with a printer always has one default.",
+        ),
+      ),
+    ),
+    name: v.optional(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(40),
+        v.description(
+          "New label, with the rules of `name` in `createDevicePrinter`.",
+        ),
+      ),
+    ),
+    paperWidth: v.nullish(
+      v.pipe(
+        v.picklist(["mm58", "mm80"]),
+        v.description(
+          "New paper width of this printer. Null clears it, so the printer uses the paper width of the outlet.",
+        ),
+      ),
+    ),
+  }),
+  v.description(
+    "Request body of `updateDevicePrinter`. A field that is absent stays as it is.",
+  ),
+);
+export type DevicePrinterUpdate = v.InferInput<typeof DevicePrinterUpdate>;
+export type DevicePrinterUpdateOutput = v.InferOutput<
+  typeof DevicePrinterUpdate
+>;
+
+export const Discount = v.pipe(
+  v.object({
+    amount: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(1),
+        v.description("Rupiah off. Null when `kind` is `percent`."),
+      ),
+    ),
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the discount was created."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Discount id."),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description(
+        "False when the discount is turned off: it is hidden from new sales and kept for old ones.",
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist(["percent", "amount"]),
+      v.description(
+        "How the value of a discount is read.\n\n- `percent`: a percent of the base. `percent` is set and `amount` is null.\n- `amount`: a fixed amount of rupiah. `amount` is set and `percent` is null.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(60),
+      v.description(
+        "Label the cashier sees, which a sale line keeps. Unique in the tenant ignoring letter case.",
+      ),
+    ),
+    percent: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^(0|[1-9][0-9]?)(\\.[0-9]{1,2})?$|^100$")),
+        v.description(
+          "Percent off, above 0 and at most 100, with up to two decimals and no trailing zero. Null when `kind` is `amount`.",
+        ),
+      ),
+    ),
+    requiresBeneficiary: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when the cashier must pick the staff member who gets the discount, as for an employee discount.",
+      ),
+    ),
+    scope: v.pipe(
+      v.picklist(["line", "order"]),
+      v.description(
+        "Where a discount applies.\n\n- `line`: one line of the sale.\n- `order`: the whole order, which the sale spreads across its lines.",
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the discount last changed."),
+    ),
+  }),
+  v.description(
+    "A preset discount that a manager makes and a cashier picks. It applies in every outlet.",
+  ),
+);
+export type Discount = v.InferInput<typeof Discount>;
+export type DiscountOutput = v.InferOutput<typeof Discount>;
+
+export const DiscountListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(Discount), v.description("The discounts.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns discounts."),
+);
+export type DiscountListBody = v.InferInput<typeof DiscountListBody>;
+export type DiscountListBodyOutput = v.InferOutput<typeof DiscountListBody>;
+
+export const DiscountCreate = v.pipe(
+  v.object({
+    amount: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(1),
+        v.description(
+          "Rupiah off, 1 or more. Needed when `kind` is `amount`, and refused when it is `percent`. Null counts as absent.",
+        ),
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new discount, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    isActive: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description("Whether the discount is on. Absent means true."),
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist(["percent", "amount"]),
+      v.description(
+        "How the value of a discount is read.\n\n- `percent`: a percent of the base. `percent` is set and `amount` is null.\n- `amount`: a fixed amount of rupiah. `amount` is set and `percent` is null.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(60),
+      v.description(
+        "Name of the new discount. 1 to 60 characters, no blank at either end and no control character.",
+      ),
+    ),
+    percent: v.nullish(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^(0|[1-9][0-9]?)(\\.[0-9]{1,2})?$|^100$")),
+        v.description(
+          "Percent off, above 0 and at most 100, written with up to two decimals and no sign, such as `10` or `7.5`. A JSON number is refused. Needed when `kind` is `percent`, and refused when it is `amount`. Null counts as absent.",
+        ),
+      ),
+    ),
+    requiresBeneficiary: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          "Whether the cashier must pick the staff member who gets the discount. Absent means false.",
+        ),
+      ),
+    ),
+    scope: v.pipe(
+      v.picklist(["line", "order"]),
+      v.description(
+        "Where a discount applies.\n\n- `line`: one line of the sale.\n- `order`: the whole order, which the sale spreads across its lines.",
+      ),
+    ),
+  }),
+  v.description("Request body of `createDiscount`."),
+);
+export type DiscountCreate = v.InferInput<typeof DiscountCreate>;
+export type DiscountCreateOutput = v.InferOutput<typeof DiscountCreate>;
+
+export const DiscountBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Discount, v.description("The discount.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one discount."),
+);
+export type DiscountBody = v.InferInput<typeof DiscountBody>;
+export type DiscountBodyOutput = v.InferOutput<typeof DiscountBody>;
+
+export const DiscountUpdate = v.pipe(
+  v.object({
+    amount: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(1),
+        v.description(
+          "New amount of rupiah, 1 or more. Refused when the `kind` of the discount is `percent`.",
+        ),
+      ),
+    ),
+    isActive: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description("False turns the discount off. True turns it on again."),
+      ),
+    ),
+    name: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(60),
+        v.description(
+          "New name, with the rules of `name` in `createDiscount`.",
+        ),
+      ),
+    ),
+    percent: v.nullish(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^(0|[1-9][0-9]?)(\\.[0-9]{1,2})?$|^100$")),
+        v.description(
+          "New percent, with the rules of `percent` in `createDiscount`. Refused when the `kind` of the discount is `amount`.",
+        ),
+      ),
+    ),
+    requiresBeneficiary: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description("New value of the switch for the beneficiary."),
+      ),
+    ),
+    scope: v.optional(
+      v.pipe(
+        v.picklist(["line", "order"]),
+        v.description(
+          "New scope: `line` for one line of the sale, `order` for the whole order.",
+        ),
+      ),
+    ),
+  }),
+  v.description(
+    "Request body of `updateDiscount`. A field that is absent or null stays as it is. The `kind` never changes.",
+  ),
+);
+export type DiscountUpdate = v.InferInput<typeof DiscountUpdate>;
+export type DiscountUpdateOutput = v.InferOutput<typeof DiscountUpdate>;
+
+export const Invitation = v.pipe(
+  v.object({
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the invitation was made."),
+    ),
+    createdByStaffId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The staff member who invited."),
+    ),
+    email: v.pipe(
+      v.string(),
+      v.minCodePoints(3),
+      v.maxCodePoints(254),
+      v.description("The address the link was sent to, in lowercase."),
+    ),
+    expiresAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the link stops working: 7 days after the invitation was made.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Invitation id."),
+    ),
+    staffId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The staff profile the account will be linked to."),
+    ),
+    status: v.pipe(
+      v.picklist(["pending", "accepted", "cancelled", "expired"]),
+      v.description(
+        "Where an invitation is.\n\n- `pending`: the link can still be used.\n- `accepted`: the person set a password and the account exists.\n- `cancelled`: a manager cancelled it, or the profile changed role or was deactivated.\n- `expired`: 7 days passed without an accept. This value is worked out when read, not stored.",
+      ),
+    ),
+  }),
+  v.description(
+    "An invitation of a staff profile to the back office. The token is never returned: it exists only in the email link.",
+  ),
+);
+export type Invitation = v.InferInput<typeof Invitation>;
+export type InvitationOutput = v.InferOutput<typeof Invitation>;
+
+export const InvitationListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(Invitation),
+      v.description("The invitations of the page, newest first."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of invitations.",
+  ),
+);
+export type InvitationListBody = v.InferInput<typeof InvitationListBody>;
+export type InvitationListBodyOutput = v.InferOutput<typeof InvitationListBody>;
+
+export const InvitationCreate = v.pipe(
+  v.object({
+    email: v.pipe(
+      v.string(),
+      v.minCodePoints(3),
+      v.maxCodePoints(254),
+      v.description(
+        "Where the link is sent, and the email the person signs in with. The server trims it and makes it lowercase. A plain ASCII address: `local@domain`, with dots only between the atoms of the local part and at least two labels in the domain.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new invitation, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    staffId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The staff profile to invite."),
+    ),
+  }),
+  v.description("Request body of `createInvitation`."),
+);
+export type InvitationCreate = v.InferInput<typeof InvitationCreate>;
+export type InvitationCreateOutput = v.InferOutput<typeof InvitationCreate>;
+
+export const InvitationBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Invitation, v.description("The invitation.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one invitation."),
+);
+export type InvitationBody = v.InferInput<typeof InvitationBody>;
+export type InvitationBodyOutput = v.InferOutput<typeof InvitationBody>;
+
 export const InvitationAccept = v.pipe(
   v.object({
     password: v.pipe(
@@ -923,6 +2907,2190 @@ export const InvitationAccept = v.pipe(
 );
 export type InvitationAccept = v.InferInput<typeof InvitationAccept>;
 export type InvitationAcceptOutput = v.InferOutput<typeof InvitationAccept>;
+
+export const InvoiceStatus = v.pipe(
+  v.picklist(["open", "paid"]),
+  v.description(
+    "Whether an invoice still waits for the transfer.\n\n- `open`: issued and not paid. It carries the bank details to pay it, and it changes when outlets are added or archived or the interval changes.\n- `paid`: paid in full. A paid invoice never changes.",
+  ),
+);
+export type InvoiceStatus = v.InferInput<typeof InvoiceStatus>;
+export type InvoiceStatusOutput = v.InferOutput<typeof InvoiceStatus>;
+
+export const BillingInterval = v.pipe(
+  v.picklist(["monthly", "yearly"]),
+  v.description(
+    "How often the tenant is billed.\n\n- `monthly`: one invoice for each month.\n- `yearly`: one invoice for each year.",
+  ),
+);
+export type BillingInterval = v.InferInput<typeof BillingInterval>;
+export type BillingIntervalOutput = v.InferOutput<typeof BillingInterval>;
+
+export const InvoiceLine = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("`quantity` times `unitAmount`, in rupiah."),
+    ),
+    coveredFrom: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "Start of the days a line for part of a period covers, which is 00:00 of the first day in the time zone of the outlet. Null on a line for a whole period.",
+        ),
+      ),
+    ),
+    coveredTo: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "End of the days a line for part of a period covers, which is 00:00 of the day after the last day in the time zone of the outlet. Null on a line for a whole period.",
+        ),
+      ),
+    ),
+    description: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(200),
+      v.description(
+        "What the line charges, in English. Clients show it as it is.",
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist(["outlet_period", "outlet_pro_rata"]),
+      v.description(
+        "What a line of an invoice charges.\n\n- `outlet_period`: the outlets that were open when the period the invoice covers started.\n- `outlet_pro_rata`: one outlet added during an earlier paid period and not billed for it, for the whole local days from `coveredFrom` to `coveredTo`.",
+      ),
+    ),
+    quantity: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description(
+        "How many outlets the line charges for. 1 on a pro rata line.",
+      ),
+    ),
+    unitAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "Rupiah for one outlet for the period, as it was when the invoice was issued. On a pro rata line, the price of the paid period times the days the outlet was open in it, over the days of that period, rounded half up.",
+      ),
+    ),
+  }),
+  v.description("One charge on an invoice."),
+);
+export type InvoiceLine = v.InferInput<typeof InvoiceLine>;
+export type InvoiceLineOutput = v.InferOutput<typeof InvoiceLine>;
+
+export const InvoiceTransfer = v.pipe(
+  v.object({
+    accountHolder: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name on the account."),
+    ),
+    accountNumber: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(40),
+      v.description("The account number to transfer to."),
+    ),
+    bankName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The bank that holds the account of Lumio."),
+    ),
+    reference: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(32),
+      v.description(
+        "The text to write in the transfer note, so Lumio can match the transfer: the `number` of the invoice. The amount to transfer is the `total` of the invoice.",
+      ),
+    ),
+  }),
+  v.description("What a tenant needs to pay an open invoice by bank transfer."),
+);
+export type InvoiceTransfer = v.InferInput<typeof InvoiceTransfer>;
+export type InvoiceTransferOutput = v.InferOutput<typeof InvoiceTransfer>;
+
+export const Invoice = v.pipe(
+  v.object({
+    billingInterval: v.pipe(
+      BillingInterval,
+      v.description("The interval the invoice is billed for."),
+    ),
+    buyerName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name of the tenant when the invoice was issued."),
+    ),
+    buyerTaxId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.description(
+          "The tax number of the buyer, frozen when the invoice was issued. Null when none is on file.",
+        ),
+      ),
+    ),
+    dueAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When payment is due: the end of the period before."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Invoice id."),
+    ),
+    issuedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the invoice was issued."),
+    ),
+    lines: v.pipe(
+      v.array(InvoiceLine),
+      v.minLength(1),
+      v.description("The charges of the invoice, at least one."),
+    ),
+    number: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(32),
+      v.description(
+        "The number of the invoice, from one sequence for every tenant. Numbers can skip.",
+      ),
+    ),
+    paidAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When Lumio received the transfer. Null unless the invoice is paid.",
+        ),
+      ),
+    ),
+    paymentReference: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(64),
+        v.description(
+          "The bank reference or note that Lumio staff entered when they marked the invoice paid. Null unless the invoice is paid.",
+        ),
+      ),
+    ),
+    periodEnd: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("End of the period the invoice covers."),
+    ),
+    periodStart: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("First instant the invoice covers."),
+    ),
+    status: v.pipe(
+      v.picklist(["open", "paid"]),
+      v.description(
+        "Whether an invoice still waits for the transfer.\n\n- `open`: issued and not paid. It carries the bank details to pay it, and it changes when outlets are added or archived or the interval changes.\n- `paid`: paid in full. A paid invoice never changes.",
+      ),
+    ),
+    subtotal: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("Sum of the amounts of the lines, in rupiah, before tax."),
+    ),
+    taxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("PPN in rupiah. 0 while `taxMode` is `none`."),
+    ),
+    taxBase: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description(
+          "The amount PPN is worked out on, in rupiah. Null while `taxMode` is `none`.",
+        ),
+      ),
+    ),
+    taxMode: v.pipe(
+      v.literal("none"),
+      v.description(
+        "How tax is added to a price.\n\n- `none`: the price carries no tax. Lumio does not charge PPN while it is not a taxable business.",
+      ),
+    ),
+    taxRatePercent: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,2}(\\.[0-9]{1,2})?$")),
+        v.description(
+          "The PPN rate as a percent, frozen when the invoice was issued. Null while `taxMode` is `none`.",
+        ),
+      ),
+    ),
+    total: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "What to transfer: `subtotal` plus `taxAmount`, in rupiah.",
+      ),
+    ),
+    transfer: v.pipe(
+      v.union([v.null(), InvoiceTransfer]),
+      v.description(
+        "What to transfer and where. Null unless the invoice is open.",
+      ),
+    ),
+  }),
+  v.description("An invoice for one period of the subscription."),
+);
+export type Invoice = v.InferInput<typeof Invoice>;
+export type InvoiceOutput = v.InferOutput<typeof Invoice>;
+
+export const InvoiceListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(Invoice), v.description("The invoices.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns invoices."),
+);
+export type InvoiceListBody = v.InferInput<typeof InvoiceListBody>;
+export type InvoiceListBodyOutput = v.InferOutput<typeof InvoiceListBody>;
+
+export const InvoiceBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Invoice, v.description("The invoice.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one invoice."),
+);
+export type InvoiceBody = v.InferInput<typeof InvoiceBody>;
+export type InvoiceBodyOutput = v.InferOutput<typeof InvoiceBody>;
+
+export const PhotoThumbnail = v.pipe(
+  v.object({
+    height: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("Height in pixels, in the proportions of the photo."),
+    ),
+    url: v.pipe(
+      v.string(),
+      v.url(),
+      v.description(
+        "Where the thumbnail is served. A public URL that never changes what it serves: a new upload has new URLs.",
+      ),
+    ),
+    width: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description(
+        "Width in pixels. 160 or 320, or less when the photo itself is narrower: a thumbnail is never enlarged.",
+      ),
+    ),
+  }),
+  v.description("A thumbnail of an item photo, a JPEG file."),
+);
+export type PhotoThumbnail = v.InferInput<typeof PhotoThumbnail>;
+export type PhotoThumbnailOutput = v.InferOutput<typeof PhotoThumbnail>;
+
+export const ItemPhoto = v.pipe(
+  v.object({
+    originalUrl: v.pipe(
+      v.string(),
+      v.url(),
+      v.description(
+        "Where the uploaded file is served. A public URL with a new name for each upload. Treat it as opaque.",
+      ),
+    ),
+    status: v.pipe(
+      v.picklist(["processing", "ready", "failed"]),
+      v.description(
+        "How far the thumbnails of a photo are.\n\n- `processing`: the file is stored and the thumbnails are not made yet.\n- `ready`: the thumbnails are made.\n- `failed`: the thumbnails could not be made, so the file is probably not a usable image. Upload it again.",
+      ),
+    ),
+    thumbnails: v.pipe(
+      v.array(PhotoThumbnail),
+      v.description(
+        "The thumbnails, smallest first. Empty until `status` is `ready`. The cashier apps prefetch these.",
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the photo was last replaced. The end of the thumbnail job does not move it.",
+      ),
+    ),
+  }),
+  v.description("The photo of an item."),
+);
+export type ItemPhoto = v.InferInput<typeof ItemPhoto>;
+export type ItemPhotoOutput = v.InferOutput<typeof ItemPhoto>;
+
+export const Item = v.pipe(
+  v.object({
+    barcode: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(64),
+        v.regex(new RegExp("^[!-~]{1,64}$")),
+        v.description(
+          "The one barcode of the item, scanned at the till: 1 to 64 printable ASCII characters without a space. Unique among the active items of the tenant, and case-sensitive. Null means none.",
+        ),
+      ),
+    ),
+    categoryId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description("Category of the item. Null means uncategorised."),
+      ),
+    ),
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the item was created."),
+    ),
+    currentRecipeVersionId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The recipe that new sales use. Null means the item has no recipe, and so does a version with no lines. It changes only when a recipe version is created.",
+        ),
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Item id."),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description(
+        "False when the item is archived: not sold, and kept for history and reports.",
+      ),
+    ),
+    isIngredient: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when the item is an ingredient: it is hidden from the cashier grid and is not in the pull of a till.",
+      ),
+    ),
+    isStocked: v.pipe(
+      v.boolean(),
+      v.description("True when the item keeps its own stock level."),
+    ),
+    isTaxed: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when PBJT applies to the item, false for goods that PBJT does not cover.",
+      ),
+    ),
+    modifierGroupIds: v.pipe(
+      v.array(
+        v.pipe(
+          v.string(),
+          v.uuid(),
+          v.regex(
+            new RegExp(
+              "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            ),
+          ),
+          v.description("Id of one modifier group."),
+        ),
+      ),
+      v.maxLength(20),
+      v.description(
+        "The modifier groups the item offers, in display order. An archived group stays in the list.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(120),
+      v.description("Name on the grid and the receipt. Not unique."),
+    ),
+    photo: v.pipe(
+      v.union([v.null(), ItemPhoto]),
+      v.description(
+        "The photo of the item and how far its thumbnails are. Null when the item has none, and also when the API has no photo storage set up.",
+      ),
+    ),
+    price: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.description(
+          "List price in whole rupiah, as the tenant types it. Whether it includes PBJT is `isTaxInclusive` of the bill settings, and the API never converts it. Null only for an ingredient.",
+        ),
+      ),
+    ),
+    unavailableOutletIds: v.pipe(
+      v.array(
+        v.pipe(
+          v.string(),
+          v.uuid(),
+          v.regex(
+            new RegExp(
+              "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            ),
+          ),
+          v.description("Id of one outlet."),
+        ),
+      ),
+      v.description(
+        "Outlets where the item is not sold, in ascending order of id. Empty means it is sold in every outlet.",
+      ),
+    ),
+    unit: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(16),
+      v.description(
+        "The one unit the item is sold in, such as `pcs`. For an ingredient it is the unit of its quantities.",
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the item last changed. A change of `unavailableOutletIds` or `modifierGroupIds` alone does not move it, and a new recipe version does.",
+      ),
+    ),
+  }),
+  v.description(
+    "A product or an ingredient that a tenant sells or stocks. It is sold in every outlet except the ones it is turned off in.",
+  ),
+);
+export type Item = v.InferInput<typeof Item>;
+export type ItemOutput = v.InferOutput<typeof Item>;
+
+export const ItemListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(Item), v.description("The items.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns items."),
+);
+export type ItemListBody = v.InferInput<typeof ItemListBody>;
+export type ItemListBodyOutput = v.InferOutput<typeof ItemListBody>;
+
+export const ItemCreate = v.pipe(
+  v.object({
+    barcode: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(64),
+        v.regex(new RegExp("^[!-~]{1,64}$")),
+        v.description(
+          "The barcode, with the rules of `barcode` in `Item`. Absent or null means none.",
+        ),
+      ),
+    ),
+    categoryId: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "Category of the item, which must exist. Absent or null means uncategorised.",
+        ),
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new item, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description("False creates the item archived."),
+    ),
+    isIngredient: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description("Whether the item is an ingredient. Absent means false."),
+      ),
+    ),
+    isStocked: v.pipe(
+      v.boolean(),
+      v.description("Whether the item keeps its own stock level."),
+    ),
+    isTaxed: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description("Whether PBJT applies to the item. Absent means true."),
+      ),
+    ),
+    modifierGroupIds: v.optional(
+      v.pipe(
+        v.array(
+          v.pipe(
+            v.string(),
+            v.uuid(),
+            v.regex(
+              new RegExp(
+                "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              ),
+            ),
+            v.description("Id of one modifier group."),
+          ),
+        ),
+        v.maxLength(20),
+        v.description(
+          "The modifier groups to offer, in display order, at most 20. Each must exist and appear once. An archived group is accepted. Absent means none.",
+        ),
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(120),
+      v.description(
+        "Name of the new item. 1 to 120 characters, no blank at either end and no control character.",
+      ),
+    ),
+    price: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.description(
+          "List price in whole rupiah, 0 or more. Absent or null is allowed only when `isIngredient` is true.",
+        ),
+      ),
+    ),
+    unavailableOutletIds: v.pipe(
+      v.array(
+        v.pipe(
+          v.string(),
+          v.uuid(),
+          v.regex(
+            new RegExp(
+              "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            ),
+          ),
+          v.description("Id of one outlet."),
+        ),
+      ),
+      v.description(
+        "Outlets where the item is not sold. Each must exist and appear once. An archived outlet is accepted. Empty sells the item in every outlet.",
+      ),
+    ),
+    unit: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(16),
+      v.description("The unit, 1 to 16 characters with the rules of `name`."),
+    ),
+  }),
+  v.description("Request body of `createItem`."),
+);
+export type ItemCreate = v.InferInput<typeof ItemCreate>;
+export type ItemCreateOutput = v.InferOutput<typeof ItemCreate>;
+
+export const ItemBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Item, v.description("The item.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one item."),
+);
+export type ItemBody = v.InferInput<typeof ItemBody>;
+export type ItemBodyOutput = v.InferOutput<typeof ItemBody>;
+
+export const ItemInput = v.pipe(
+  v.object({
+    barcode: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(64),
+        v.regex(new RegExp("^[!-~]{1,64}$")),
+        v.description(
+          "New barcode, with the rules of `barcode` in `Item`. Absent or null removes it.",
+        ),
+      ),
+    ),
+    categoryId: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "New category, which must exist. Absent or null means uncategorised.",
+        ),
+      ),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description(
+        "False archives the item. True turns an archived item on again, which checks its barcode and its category again.",
+      ),
+    ),
+    isIngredient: v.pipe(
+      v.boolean(),
+      v.description("Whether the item is an ingredient."),
+    ),
+    isStocked: v.pipe(
+      v.boolean(),
+      v.description("Whether the item keeps its own stock level."),
+    ),
+    isTaxed: v.pipe(
+      v.boolean(),
+      v.description("Whether PBJT applies to the item."),
+    ),
+    modifierGroupIds: v.pipe(
+      v.array(
+        v.pipe(
+          v.string(),
+          v.uuid(),
+          v.regex(
+            new RegExp(
+              "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            ),
+          ),
+          v.description("Id of one modifier group."),
+        ),
+      ),
+      v.maxLength(20),
+      v.description(
+        "The modifier groups to offer, with the rules of `modifierGroupIds` in `createItem`. Needed, because leaving it out would silently remove every group from the item.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(120),
+      v.description("New name, with the rules of `name` in `createItem`."),
+    ),
+    price: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.description(
+          "New list price in whole rupiah, 0 or more. Absent or null is allowed only when `isIngredient` is true.",
+        ),
+      ),
+    ),
+    unavailableOutletIds: v.pipe(
+      v.array(
+        v.pipe(
+          v.string(),
+          v.uuid(),
+          v.regex(
+            new RegExp(
+              "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            ),
+          ),
+          v.description("Id of one outlet."),
+        ),
+      ),
+      v.description(
+        "The outlets where the item is not sold, with the rules of `unavailableOutletIds` in `createItem`.",
+      ),
+    ),
+    unit: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(16),
+      v.description("New unit, with the rules of `unit` in `createItem`."),
+    ),
+  }),
+  v.description(
+    "Request body of `updateItem`. It replaces the item, so every field is needed.",
+  ),
+);
+export type ItemInput = v.InferInput<typeof ItemInput>;
+export type ItemInputOutput = v.InferOutput<typeof ItemInput>;
+
+export const ItemPhotoFile = v.pipe(
+  v.file(),
+  v.description(
+    "The bytes of a JPEG, PNG or WebP file, up to 5 MiB. The API reads the bytes, not the `Content-Type`, to know the format.",
+  ),
+);
+export type ItemPhotoFile = v.InferInput<typeof ItemPhotoFile>;
+export type ItemPhotoFileOutput = v.InferOutput<typeof ItemPhotoFile>;
+
+export const ItemPhotoBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(ItemPhoto, v.description("The photo.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the photo of an item.",
+  ),
+);
+export type ItemPhotoBody = v.InferInput<typeof ItemPhotoBody>;
+export type ItemPhotoBodyOutput = v.InferOutput<typeof ItemPhotoBody>;
+
+export const IngredientQuantity = v.pipe(
+  v.object({
+    ingredientId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the ingredient. A recipe or a modifier option names an item of the tenant whose `isIngredient` is true. A sale keeps the id its till sent, without a check.",
+      ),
+    ),
+    quantity: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+      v.description(
+        "Amount in the unit of the ingredient, as a decimal text with up to 9 whole digits and up to 3 decimals. Never a number, so no rounding happens on the way. A recipe needs an amount above 0, and an option may also take an amount away with a minus sign.",
+      ),
+    ),
+  }),
+  v.description(
+    "An ingredient and an amount of it, in the unit of the ingredient.",
+  ),
+);
+export type IngredientQuantity = v.InferInput<typeof IngredientQuantity>;
+export type IngredientQuantityOutput = v.InferOutput<typeof IngredientQuantity>;
+
+export const RecipeVersion = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Version id. A sale line names it."),
+    ),
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The item this recipe belongs to."),
+    ),
+    lines: v.pipe(
+      v.array(IngredientQuantity),
+      v.description(
+        "The ingredients mixed for one unit of the item, in ascending order of `ingredientId`. Empty means the item has no recipe.",
+      ),
+    ),
+    validFrom: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("The server time when the version was created."),
+    ),
+    versionNumber: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description(
+        "1 for the first recipe of the item, then 1 more for each version.",
+      ),
+    ),
+  }),
+  v.description(
+    "One version of the recipe of an item. A version is never changed after it is created.",
+  ),
+);
+export type RecipeVersion = v.InferInput<typeof RecipeVersion>;
+export type RecipeVersionOutput = v.InferOutput<typeof RecipeVersion>;
+
+export const RecipeVersionListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(RecipeVersion),
+      v.description("The recipe versions."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns recipe versions."),
+);
+export type RecipeVersionListBody = v.InferInput<typeof RecipeVersionListBody>;
+export type RecipeVersionListBodyOutput = v.InferOutput<
+  typeof RecipeVersionListBody
+>;
+
+export const RecipeVersionCreate = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new version, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    lines: v.pipe(
+      v.array(IngredientQuantity),
+      v.maxLength(100),
+      v.description(
+        "The ingredients of the new version, at most 100. Every `ingredientId` must be an ingredient of the tenant and appear once, and every amount is above 0. An archived ingredient is accepted. Empty means the item has no recipe.",
+      ),
+    ),
+  }),
+  v.description("Request body of `createRecipeVersion`."),
+);
+export type RecipeVersionCreate = v.InferInput<typeof RecipeVersionCreate>;
+export type RecipeVersionCreateOutput = v.InferOutput<
+  typeof RecipeVersionCreate
+>;
+
+export const RecipeVersionBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(RecipeVersion, v.description("The recipe version.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns one recipe version.",
+  ),
+);
+export type RecipeVersionBody = v.InferInput<typeof RecipeVersionBody>;
+export type RecipeVersionBodyOutput = v.InferOutput<typeof RecipeVersionBody>;
+
+export const LegalEntity = v.pipe(
+  v.object({
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the legal entity was created."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Legal entity id."),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(200),
+      v.description("Registered name. Not unique."),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the legal entity last changed."),
+    ),
+  }),
+  v.description(
+    "A named record that outlets point at, such as the company that holds their licences.",
+  ),
+);
+export type LegalEntity = v.InferInput<typeof LegalEntity>;
+export type LegalEntityOutput = v.InferOutput<typeof LegalEntity>;
+
+export const LegalEntityListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(LegalEntity),
+      v.description("The legal entities of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of legal entities.",
+  ),
+);
+export type LegalEntityListBody = v.InferInput<typeof LegalEntityListBody>;
+export type LegalEntityListBodyOutput = v.InferOutput<
+  typeof LegalEntityListBody
+>;
+
+export const LegalEntityCreate = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new legal entity, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(200),
+      v.description(
+        "Registered name. 1 to 200 characters, no blank at either end and no control character.",
+      ),
+    ),
+  }),
+  v.description("Request body of `createLegalEntity`."),
+);
+export type LegalEntityCreate = v.InferInput<typeof LegalEntityCreate>;
+export type LegalEntityCreateOutput = v.InferOutput<typeof LegalEntityCreate>;
+
+export const LegalEntityBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(LegalEntity, v.description("The legal entity.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one legal entity."),
+);
+export type LegalEntityBody = v.InferInput<typeof LegalEntityBody>;
+export type LegalEntityBodyOutput = v.InferOutput<typeof LegalEntityBody>;
+
+export const LegalEntityUpdate = v.pipe(
+  v.object({
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(200),
+      v.description(
+        "The new registered name, with the rules of `name` in `createLegalEntity`.",
+      ),
+    ),
+  }),
+  v.description("Request body of `updateLegalEntity`."),
+);
+export type LegalEntityUpdate = v.InferInput<typeof LegalEntityUpdate>;
+export type LegalEntityUpdateOutput = v.InferOutput<typeof LegalEntityUpdate>;
+
+export const ModifierOption = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Option id, made by the server."),
+    ),
+    ingredientDeltas: v.pipe(
+      v.array(IngredientQuantity),
+      v.description(
+        "What picking the option adds to the recipe, in ascending order of `ingredientId`. A minus sign takes an ingredient away. Empty means no effect on stock.",
+      ),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description(
+        "False when the option is archived: not offered, and kept for the sales that used it.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(80),
+      v.description("Name shown to the cashier."),
+    ),
+    priceDelta: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Whole rupiah added to the price of the line for each unit sold. 0 means free, and a negative value lowers the price.",
+      ),
+    ),
+  }),
+  v.description(
+    "One choice of a modifier group, such as a size or an extra shot.",
+  ),
+);
+export type ModifierOption = v.InferInput<typeof ModifierOption>;
+export type ModifierOptionOutput = v.InferOutput<typeof ModifierOption>;
+
+export const ModifierGroup = v.pipe(
+  v.object({
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the group was created."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Group id."),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description(
+        "False when the group is archived: not offered, and kept for the sales that used it.",
+      ),
+    ),
+    maxChoices: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description(
+        "The most options the cashier may pick. 1 means pick one. Never below `minChoices`.",
+      ),
+    ),
+    minChoices: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "The fewest options the cashier must pick. 0 means the group is optional.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(80),
+      v.description("Name shown to the cashier. Not unique."),
+    ),
+    options: v.pipe(
+      v.array(ModifierOption),
+      v.description(
+        "Every option of the group, archived ones included, in display order.",
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the group last changed. A change of the options alone does not move it.",
+      ),
+    ),
+  }),
+  v.description(
+    "A set of options that a cashier picks from when an item is sold, such as the size of a drink. It applies in every outlet.",
+  ),
+);
+export type ModifierGroup = v.InferInput<typeof ModifierGroup>;
+export type ModifierGroupOutput = v.InferOutput<typeof ModifierGroup>;
+
+export const ModifierGroupListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(ModifierGroup),
+      v.description("The modifier groups."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns modifier groups."),
+);
+export type ModifierGroupListBody = v.InferInput<typeof ModifierGroupListBody>;
+export type ModifierGroupListBodyOutput = v.InferOutput<
+  typeof ModifierGroupListBody
+>;
+
+export const ModifierOptionInput = v.pipe(
+  v.object({
+    id: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The option to keep, which must belong to this group. Null or absent creates a new option. In `createModifierGroup` it is always null.",
+        ),
+      ),
+    ),
+    ingredientDeltas: v.pipe(
+      v.array(IngredientQuantity),
+      v.maxLength(20),
+      v.description(
+        "What picking the option adds to the recipe, as in `ModifierOption`. Every `ingredientId` must be an ingredient of the tenant and appear once, at most 20 in all. An archived ingredient is accepted. An amount may be 0 or negative.",
+      ),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description("False keeps the option archived or creates it archived."),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(80),
+      v.description(
+        "Name of the option. 1 to 80 characters, no blank at either end and no control character.",
+      ),
+    ),
+    priceDelta: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Whole rupiah added to the price of the line for each unit sold. May be 0 or negative.",
+      ),
+    ),
+  }),
+  v.description(
+    "One option in the body of `createModifierGroup` and `updateModifierGroup`.",
+  ),
+);
+export type ModifierOptionInput = v.InferInput<typeof ModifierOptionInput>;
+export type ModifierOptionInputOutput = v.InferOutput<
+  typeof ModifierOptionInput
+>;
+
+export const ModifierGroupCreate = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new group, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description("False creates the group archived."),
+    ),
+    maxChoices: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description(
+        "The most options the cashier may pick, 1 or more and not below `minChoices`.",
+      ),
+    ),
+    minChoices: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("The fewest options the cashier must pick, 0 or more."),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(80),
+      v.description(
+        "Name of the new group. 1 to 80 characters, no blank at either end and no control character.",
+      ),
+    ),
+    options: v.pipe(
+      v.array(ModifierOptionInput),
+      v.maxLength(50),
+      v.description(
+        "The options of the new group, in display order, at most 50. Every `id` is null. At least as many must be active as the larger of `minChoices` and 1, unless the group is archived.",
+      ),
+    ),
+  }),
+  v.description("Request body of `createModifierGroup`."),
+);
+export type ModifierGroupCreate = v.InferInput<typeof ModifierGroupCreate>;
+export type ModifierGroupCreateOutput = v.InferOutput<
+  typeof ModifierGroupCreate
+>;
+
+export const ModifierGroupBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(ModifierGroup, v.description("The modifier group.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns one modifier group.",
+  ),
+);
+export type ModifierGroupBody = v.InferInput<typeof ModifierGroupBody>;
+export type ModifierGroupBodyOutput = v.InferOutput<typeof ModifierGroupBody>;
+
+export const ModifierGroupInput = v.pipe(
+  v.object({
+    isActive: v.pipe(
+      v.boolean(),
+      v.description(
+        "False archives the group. True turns an archived group on again.",
+      ),
+    ),
+    maxChoices: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("New most options, 1 or more and not below `minChoices`."),
+    ),
+    minChoices: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("New fewest options, 0 or more."),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(80),
+      v.description(
+        "New name, with the rules of `name` in `createModifierGroup`.",
+      ),
+    ),
+    options: v.pipe(
+      v.array(ModifierOptionInput),
+      v.maxLength(50),
+      v.description(
+        "The full list of options, in display order, at most 50. An option with an `id` is kept and changed, one with a null `id` is created, and an existing option that the list leaves out is archived and stays archived, so a client leaves the archived options out when a read holds more than 50. At least as many must be active as the larger of `minChoices` and 1, unless the group is archived.",
+      ),
+    ),
+  }),
+  v.description(
+    "Request body of `updateModifierGroup`. It replaces the group and its options, so every field is needed.",
+  ),
+);
+export type ModifierGroupInput = v.InferInput<typeof ModifierGroupInput>;
+export type ModifierGroupInputOutput = v.InferOutput<typeof ModifierGroupInput>;
 
 export const Outlet = v.pipe(
   v.object({
@@ -1111,6 +5279,3833 @@ export const OutletListBody = v.pipe(
 );
 export type OutletListBody = v.InferInput<typeof OutletListBody>;
 export type OutletListBodyOutput = v.InferOutput<typeof OutletListBody>;
+
+export const OutletCreate = v.pipe(
+  v.object({
+    address: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(300),
+        v.description(
+          "Street address, with the rules of `name` and up to 300 characters. Absent or null means none.",
+        ),
+      ),
+    ),
+    businessDayCutoff: v.nullish(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^([01][0-9]|2[0-3]):[0-5][0-9]$")),
+        v.description(
+          "The local time, in `timeZone`, at which a business date starts, in whole minutes. Absent means `00:00`.",
+        ),
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new outlet, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    legalEntityId: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "An existing legal entity of the tenant. Absent or null means none.",
+        ),
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description(
+        "Name shown in every client. 1 to 100 characters, no blank at either end and no control character.",
+      ),
+    ),
+    phone: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(32),
+        v.description(
+          "Phone number as typed, with the rules of `name` and up to 32 characters. Absent or null means none.",
+        ),
+      ),
+    ),
+    timeZone: v.pipe(
+      v.picklist(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]),
+      v.description(
+        "The zone an outlet works its business dates in.\n\n- `Asia/Jakarta`: WIB, UTC+7.\n- `Asia/Makassar`: WITA, UTC+8.\n- `Asia/Jayapura`: WIT, UTC+9.",
+      ),
+    ),
+  }),
+  v.description("Request body of `createOutlet`."),
+);
+export type OutletCreate = v.InferInput<typeof OutletCreate>;
+export type OutletCreateOutput = v.InferOutput<typeof OutletCreate>;
+
+export const OutletBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Outlet, v.description("The outlet.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one outlet."),
+);
+export type OutletBody = v.InferInput<typeof OutletBody>;
+export type OutletBodyOutput = v.InferOutput<typeof OutletBody>;
+
+export const OutletUpdate = v.pipe(
+  v.object({
+    address: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(300),
+        v.description("New street address. Null clears it."),
+      ),
+    ),
+    businessDayCutoff: v.optional(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^([01][0-9]|2[0-3]):[0-5][0-9]$")),
+        v.description(
+          "New cut-off, in whole minutes. It applies from the instant `businessDayEffectiveFrom` returns, not at once.",
+        ),
+      ),
+    ),
+    legalEntityId: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "New legal entity, an existing one of the tenant. Null clears it.",
+        ),
+      ),
+    ),
+    name: v.optional(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description("New name, with the rules of `name` in `createOutlet`."),
+      ),
+    ),
+    phone: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(32),
+        v.description("New phone number. Null clears it."),
+      ),
+    ),
+    timeZone: v.optional(
+      v.pipe(
+        v.picklist(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]),
+        v.description(
+          "New zone. It applies from the instant `businessDayEffectiveFrom` returns, not at once. One of `Asia/Jakarta` (WIB, UTC+7), `Asia/Makassar` (WITA, UTC+8) and `Asia/Jayapura` (WIT, UTC+9).",
+        ),
+      ),
+    ),
+  }),
+  v.description(
+    "Request body of `updateOutlet`. A field that is absent stays as it is.",
+  ),
+);
+export type OutletUpdate = v.InferInput<typeof OutletUpdate>;
+export type OutletUpdateOutput = v.InferOutput<typeof OutletUpdate>;
+
+export const OutletBillSettings = v.pipe(
+  v.object({
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet."),
+    ),
+    pbjtRate: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^(0|[1-9][0-9]?)(\\.[0-9]{1,2})?$")),
+        v.description(
+          "PBJT percent of this outlet. Same format as `BillSettings.pbjtRate`. Null means the outlet uses the tenant rate.",
+        ),
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the settings of the outlet last changed."),
+    ),
+  }),
+  v.description(
+    "What one outlet changes in the bill settings of the tenant. A null field means the outlet uses the tenant value.",
+  ),
+);
+export type OutletBillSettings = v.InferInput<typeof OutletBillSettings>;
+export type OutletBillSettingsOutput = v.InferOutput<typeof OutletBillSettings>;
+
+export const OutletBillSettingsBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      OutletBillSettings,
+      v.description("What the outlet changes in the bill settings."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the bill settings of one outlet.",
+  ),
+);
+export type OutletBillSettingsBody = v.InferInput<
+  typeof OutletBillSettingsBody
+>;
+export type OutletBillSettingsBodyOutput = v.InferOutput<
+  typeof OutletBillSettingsBody
+>;
+
+export const OutletBillSettingsUpdate = v.pipe(
+  v.object({
+    pbjtRate: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^(0|[1-9][0-9]?)(\\.[0-9]{1,2})?$")),
+        v.description(
+          "New PBJT percent of the outlet, with the rules of `pbjtRate` in `updateBillSettings`. Null clears it, so the outlet uses the tenant rate. The key must be present.",
+        ),
+      ),
+    ),
+  }),
+  v.description("Request body of `updateOutletBillSettings`."),
+);
+export type OutletBillSettingsUpdate = v.InferInput<
+  typeof OutletBillSettingsUpdate
+>;
+export type OutletBillSettingsUpdateOutput = v.InferOutput<
+  typeof OutletBillSettingsUpdate
+>;
+
+export const TenderTotal = v.pipe(
+  v.object({
+    kind: v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description(
+        "What kind of payment a tender stands for. Every kind but `cash` is one that the cashier confirms by hand.\n\n- `cash`: cash. One per tenant, made with the tenant.\n- `edc_card`: a card paid on an EDC terminal.\n- `edc_qris`: a QRIS paid on an EDC terminal.\n- `static_qris`: the merchant's printed QRIS code.\n- `bank_transfer`: a bank transfer.",
+      ),
+    ),
+    netAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("`paidAmount` minus `refundedAmount`, in rupiah."),
+    ),
+    paidAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The sum of the payments, in rupiah. For cash it is net of the change given. A till can send an amount below 1, so it has no minimum.",
+      ),
+    ),
+    paymentCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("How many payments."),
+    ),
+    refundedAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("The sum paid back to this tender, in rupiah."),
+    ),
+    tenderId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The tender."),
+    ),
+    tenderName: v.pipe(
+      v.string(),
+      v.maxCodePoints(1000),
+      v.description(
+        "The name of the tender as the till sent it with the latest payment. For a tender that was only refunded, the name the tender has now.",
+      ),
+    ),
+  }),
+  v.description("The totals of one tender in a shift or in a business day."),
+);
+export type TenderTotal = v.InferInput<typeof TenderTotal>;
+export type TenderTotalOutput = v.InferOutput<typeof TenderTotal>;
+
+export const DayCloseSummary = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The business date."),
+    ),
+    cashDifference: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description(
+          "The cash difference of the day, `countedCash` minus `expectedCash`, in rupiah, as in `DayCloseCashSummary`. Null while a shift of the day is open, and when one was closed without a count.",
+        ),
+      ),
+    ),
+    isComplete: v.pipe(
+      v.boolean(),
+      v.description(
+        "As in `DayCloseReport`: true when no shift of the date is open and no device has `mayHavePendingSales`.",
+      ),
+    ),
+    openShiftCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("How many shifts opened on the date are still open."),
+    ),
+    pendingDeviceCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("How many listed devices have `mayHavePendingSales`."),
+    ),
+    tenderTotals: v.pipe(
+      v.array(TenderTotal),
+      v.description(
+        "The totals per tender, on the same basis as `DayCloseReport.tenderTotals`.",
+      ),
+    ),
+  }),
+  v.description("One business date in the list of day closes."),
+);
+export type DayCloseSummary = v.InferInput<typeof DayCloseSummary>;
+export type DayCloseSummaryOutput = v.InferOutput<typeof DayCloseSummary>;
+
+export const DayCloseSummaryListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(DayCloseSummary),
+      v.description("The business dates of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of day close summaries.",
+  ),
+);
+export type DayCloseSummaryListBody = v.InferInput<
+  typeof DayCloseSummaryListBody
+>;
+export type DayCloseSummaryListBodyOutput = v.InferOutput<
+  typeof DayCloseSummaryListBody
+>;
+
+export const ShiftCashBreakdown = v.pipe(
+  v.object({
+    cashRefunds: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("Cash paid back in refunds, in rupiah."),
+    ),
+    cashSales: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Cash tendered for sales, less the change given, in rupiah.",
+      ),
+    ),
+    payIns: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the pay-ins, in rupiah."),
+    ),
+    payOuts: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the pay-outs, in rupiah."),
+    ),
+  }),
+  v.description("The parts of the expected cash of a shift."),
+);
+export type ShiftCashBreakdown = v.InferInput<typeof ShiftCashBreakdown>;
+export type ShiftCashBreakdownOutput = v.InferOutput<typeof ShiftCashBreakdown>;
+
+export const DayCloseCashSummary = v.pipe(
+  v.object({
+    breakdown: v.pipe(
+      ShiftCashBreakdown,
+      v.description("The sum of the parts of the expected cash."),
+    ),
+    cashDifference: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description(
+          "`countedCash` minus `expectedCash`, in rupiah. Negative is a shortage. Null while `countedCash` is null.",
+        ),
+      ),
+    ),
+    countedCash: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description(
+          "The sum of the cash counted at the close of the shifts, in rupiah. Null while a shift of the day is open, and when one was closed without a count.",
+        ),
+      ),
+    ),
+    expectedCash: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the expected cash of the shifts, in rupiah."),
+    ),
+    openingFloat: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the opening floats, in rupiah."),
+    ),
+  }),
+  v.description("The cash of all the shifts of a business day added up."),
+);
+export type DayCloseCashSummary = v.InferInput<typeof DayCloseCashSummary>;
+export type DayCloseCashSummaryOutput = v.InferOutput<
+  typeof DayCloseCashSummary
+>;
+
+export const DayCloseDevice = v.pipe(
+  v.object({
+    deviceId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The device. It is listed when it was enrolled to the outlet before the business day ended and did not leave the outlet before the day started. A revoked device stays listed until it reports an empty outbox after its revocation, or 7 days pass since it was revoked.",
+      ),
+    ),
+    deviceName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name of the device now."),
+    ),
+    hasOpenShift: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when the device has an open shift of this business date or an earlier one.",
+      ),
+    ),
+    lastSyncAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When the device last pushed with nothing left in its outbox. A pull, or a push that left operations in the outbox, does not move it. Null when it never did.",
+        ),
+      ),
+    ),
+    mayHavePendingSales: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when `lastSyncAt` is null or before `businessDayEndsAt`: sales of the day may still be on the device. A backlog that is still uploading keeps it true.",
+      ),
+    ),
+  }),
+  v.description(
+    "A cashier device of the outlet and what the server knows of its last sync.",
+  ),
+);
+export type DayCloseDevice = v.InferInput<typeof DayCloseDevice>;
+export type DayCloseDeviceOutput = v.InferOutput<typeof DayCloseDevice>;
+
+export const ShiftCloseSource = v.pipe(
+  v.picklist(["device", "back_office"]),
+  v.description(
+    "Where the close of a shift came from.\n\n- `device`: closed on the till and pushed.\n- `back_office`: closed by a manager with `forceCloseShift`.",
+  ),
+);
+export type ShiftCloseSource = v.InferInput<typeof ShiftCloseSource>;
+export type ShiftCloseSourceOutput = v.InferOutput<typeof ShiftCloseSource>;
+
+export const StaffRef = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Staff profile id."),
+    ),
+    name: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description(
+          "The display name of the profile now, not when it acted. Null when the tenant has no profile with this `id`, as when a till sends an id it should not know.",
+        ),
+      ),
+    ),
+  }),
+  v.description("Who did something: a staff profile."),
+);
+export type StaffRef = v.InferInput<typeof StaffRef>;
+export type StaffRefOutput = v.InferOutput<typeof StaffRef>;
+
+export const ShiftFlag = v.pipe(
+  v.picklist([
+    "second_open_on_device",
+    "ops_after_close",
+    "staff_lacked_permission",
+    "clock_out_of_range",
+    "unknown_reference",
+    "value_out_of_range",
+  ]),
+  v.description(
+    "A fact about a shift that the server accepted and that the owner should look at.\n\n- `second_open_on_device`: the shift was opened while another shift of the same till was still open. Both are kept, and a sale that names either is accepted.\n- `ops_after_close`: a close, a cash movement or a sale arrived for a shift that was already closed, by the till or by `forceCloseShift`. A cash movement and the cash of a sale still count in `expectedCash`. When a close from the till follows a force close, the shift shows the count of the till and both counts are kept.\n- `staff_lacked_permission`: the role of the staff member lacks the permission the operation needs. The operation happened, so it is kept.\n- `clock_out_of_range`: the time the till gave for an operation is more than 5 minutes after the server received it, or more than 7 days before.\n- `unknown_reference`: the operation names a shift or a staff member the server does not know.\n- `value_out_of_range`: an amount or a note is outside what a till is meant to send, such as a negative opening float, a negative count, an amount below 1 or an empty note. The value is kept as sent.",
+  ),
+);
+export type ShiftFlag = v.InferInput<typeof ShiftFlag>;
+export type ShiftFlagOutput = v.InferOutput<typeof ShiftFlag>;
+
+export const Shift = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The business date of `openedAt` by the cut-off and the time zone the outlet had then. A shift that stays open across the cut-off keeps this date and is not split.",
+      ),
+    ),
+    cashDifference: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description(
+          "`countedCash` minus `expectedCash`, in rupiah. Negative is a shortage. Null while `countedCash` is null.",
+        ),
+      ),
+    ),
+    closeReceivedAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "The server clock when it received the close. Null while open.",
+        ),
+      ),
+    ),
+    closeSource: v.pipe(
+      v.union([v.null(), ShiftCloseSource]),
+      v.description("Where the close came from. Null while the shift is open."),
+    ),
+    closedAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When the shift was closed: the till clock for a close from the till, and the server clock for a close from the back office. Null while open.",
+        ),
+      ),
+    ),
+    closedBy: v.pipe(
+      v.union([v.null(), StaffRef]),
+      v.description(
+        "Who closed the shift: the staff member signed in on the till, or the manager who closed it from the back office. Null while the shift is open.",
+      ),
+    ),
+    countedCash: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description(
+          "Cash counted at the close, in rupiah. Null while open, and null when a manager closed the shift without a count.",
+        ),
+      ),
+    ),
+    deviceId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The till."),
+    ),
+    deviceName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name of the till now."),
+    ),
+    expectedCash: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Opening float plus cash sales, minus cash refunds, plus pay-ins, minus pay-outs, in rupiah. It is kept as the operations of the shift are received, so a shift that is still open shows the figure so far.",
+      ),
+    ),
+    flags: v.pipe(
+      v.array(ShiftFlag),
+      v.description(
+        "What the server found odd about the operations of the shift, in a fixed order. Empty when nothing.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Shift id, made on the till."),
+    ),
+    openReceivedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "The server clock when it received the operation that opened the shift.",
+      ),
+    ),
+    openedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("The till clock when it opened the shift."),
+    ),
+    openedBy: v.pipe(StaffRef, v.description("Who opened the shift.")),
+    openingFloat: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Cash in the drawer when the shift opened, in rupiah. A till that sent a negative number is flagged `value_out_of_range`, and the number stays.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The outlet the till was enrolled to when it opened the shift. A till that is enrolled to another outlet later does not move its shifts.",
+      ),
+    ),
+    status: v.pipe(
+      v.picklist(["open", "closed"]),
+      v.description(
+        "Whether a shift is still open.\n\n- `open`: opened and not closed.\n- `closed`: closed by the till or by the back office.",
+      ),
+    ),
+  }),
+  v.description(
+    "One shift of one till. It is as old as the last push of the till.",
+  ),
+);
+export type Shift = v.InferInput<typeof Shift>;
+export type ShiftOutput = v.InferOutput<typeof Shift>;
+
+export const DayCloseReport = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The business date."),
+    ),
+    businessDayEndsAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the business date ends, which is when the next one starts.",
+      ),
+    ),
+    businessDayStartsAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the business date starts, by the cut-off and the time zone the outlet had then.",
+      ),
+    ),
+    cash: v.pipe(
+      DayCloseCashSummary,
+      v.description(
+        "The cash of the shifts of the business date, added up. With no shift every figure is 0.",
+      ),
+    ),
+    devices: v.pipe(
+      v.array(DayCloseDevice),
+      v.description(
+        "The devices of the outlet that may hold sales of the day, by name.",
+      ),
+    ),
+    generatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the server computed the report."),
+    ),
+    isComplete: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when no shift of the business date is open and no device has `mayHavePendingSales`. When it is false the totals are not final. `quarantinedOperationCount` and `unknownShiftOperationCount` do not change it.",
+      ),
+    ),
+    nonCashPaymentCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "How many rows `listDayCloseTenderPayments` returns for the day.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet."),
+    ),
+    quarantinedOperationCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "How many operations of the outlet's devices the server could not read and set aside, whose time on the device falls in the business day. A sale in one of them is not in the totals. A warning only: it never changes `isComplete`. Lumio staff review them.",
+      ),
+    ),
+    shifts: v.pipe(
+      v.array(Shift),
+      v.description("The shifts opened on the business date, oldest first."),
+    ),
+    tenderTotals: v.pipe(
+      v.array(TenderTotal),
+      v.description(
+        "The totals per tender for the business date, by tender name: the payments of the sales of its shifts, the refunds that name one of those shifts, and the refunds made in the business day that name no shift.",
+      ),
+    ),
+    timeZone: v.pipe(
+      v.picklist(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]),
+      v.description(
+        "The zone an outlet works its business dates in.\n\n- `Asia/Jakarta`: WIB, UTC+7.\n- `Asia/Makassar`: WITA, UTC+8.\n- `Asia/Jayapura`: WIT, UTC+9.",
+      ),
+    ),
+    unknownShiftOperationCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "How many sales of the outlet made on this business date name a shift the server does not hold, plus the closes and cash movements it set aside for such a shift. Their cash and payments are in no total. The count falls to 0 when the shift arrives. A warning only: it never changes `isComplete`.",
+      ),
+    ),
+  }),
+  v.description("The day close of one outlet and one business date."),
+);
+export type DayCloseReport = v.InferInput<typeof DayCloseReport>;
+export type DayCloseReportOutput = v.InferOutput<typeof DayCloseReport>;
+
+export const DayCloseReportBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(DayCloseReport, v.description("The day close.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the day close of one outlet and one business date.",
+  ),
+);
+export type DayCloseReportBody = v.InferInput<typeof DayCloseReportBody>;
+export type DayCloseReportBodyOutput = v.InferOutput<typeof DayCloseReportBody>;
+
+export const DayCloseTenderPayment = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The amount paid in, in rupiah. For a row of kind `refund` it is the amount paid out. A till can send an amount below 1, so it has no minimum.",
+      ),
+    ),
+    deviceId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The device that took the payment, or made the refund on a till. Null for a refund made in the back office.",
+        ),
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist(["sale_payment", "refund"]),
+      v.description(
+        "Whether a row of the list is a payment taken or a refund paid back.\n\n- `sale_payment`: a non-cash payment of a sale.\n- `refund`: a non-cash refund paid back to the customer.",
+      ),
+    ),
+    paidAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When it was paid: the till clock for a payment, and the server clock for a refund.",
+      ),
+    ),
+    paymentId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The payment of the sale, or the refund when `kind` is `refund`.",
+      ),
+    ),
+    receiptNumber: v.pipe(
+      v.string(),
+      v.maxCodePoints(64),
+      v.description("The receipt number of the sale, as the till sent it."),
+    ),
+    referenceNumber: v.nullable(
+      v.pipe(
+        v.string(),
+        v.maxCodePoints(1000),
+        v.description(
+          "The reference number the cashier typed, as the till sent it. Null when there is none.",
+        ),
+      ),
+    ),
+    saleId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The sale."),
+    ),
+    shiftId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The shift of the sale payment, or the shift the refund names. Null for a refund made without a shift.",
+        ),
+      ),
+    ),
+    tenderId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The tender."),
+    ),
+    tenderName: v.pipe(
+      v.string(),
+      v.maxCodePoints(1000),
+      v.description(
+        "The name of the tender as the till sent it with the payment. For a refund, the name the tender has now.",
+      ),
+    ),
+  }),
+  v.description(
+    "One non-cash payment or refund, for checking against a bank statement or an EDC slip.",
+  ),
+);
+export type DayCloseTenderPayment = v.InferInput<typeof DayCloseTenderPayment>;
+export type DayCloseTenderPaymentOutput = v.InferOutput<
+  typeof DayCloseTenderPayment
+>;
+
+export const DayCloseTenderPaymentListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(DayCloseTenderPayment),
+      v.description("The non-cash payments and refunds of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of non-cash payments of a business day.",
+  ),
+);
+export type DayCloseTenderPaymentListBody = v.InferInput<
+  typeof DayCloseTenderPaymentListBody
+>;
+export type DayCloseTenderPaymentListBodyOutput = v.InferOutput<
+  typeof DayCloseTenderPaymentListBody
+>;
+
+export const EnrolmentCodeCreate = v.pipe(
+  v.object({
+    deviceId: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The device to enrol again: new key, new epoch, in the outlet of the path. It must be a device of the tenant that is not revoked. Absent means a new device.",
+        ),
+      ),
+    ),
+  }),
+  v.description("Request body of `createEnrolmentCode`."),
+);
+export type EnrolmentCodeCreate = v.InferInput<typeof EnrolmentCodeCreate>;
+export type EnrolmentCodeCreateOutput = v.InferOutput<
+  typeof EnrolmentCodeCreate
+>;
+
+export const EnrolmentCode = v.pipe(
+  v.object({
+    code: v.pipe(
+      v.string(),
+      v.minCodePoints(10),
+      v.maxCodePoints(10),
+      v.regex(new RegExp("^[0-9A-HJKMNP-TV-Z]{10}$")),
+      v.description(
+        "The code to type on the till: 10 characters of Crockford base32 in upper case. The till also accepts it with a hyphen after the fourth character. The server keeps no copy of it.",
+      ),
+    ),
+    deviceId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description("The device it enrols again. Null for a new device."),
+      ),
+    ),
+    expiresAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the code stops working: 10 minutes after it was made.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Id of the code record, for the audit log. Not the code."),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet it enrols to."),
+    ),
+  }),
+  v.description(
+    "The code a manager reads out to a till. It is returned once, by `createEnrolmentCode`, and no other operation shows it.",
+  ),
+);
+export type EnrolmentCode = v.InferInput<typeof EnrolmentCode>;
+export type EnrolmentCodeOutput = v.InferOutput<typeof EnrolmentCode>;
+
+export const EnrolmentCodeBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      EnrolmentCode,
+      v.description("The enrolment code. It is shown in this response only."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a new enrolment code.",
+  ),
+);
+export type EnrolmentCodeBody = v.InferInput<typeof EnrolmentCodeBody>;
+export type EnrolmentCodeBodyOutput = v.InferOutput<typeof EnrolmentCodeBody>;
+
+export const ReceiptSettings = v.pipe(
+  v.object({
+    footerText: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(300),
+        v.description(
+          "Text printed below the receipt body. Null prints nothing.",
+        ),
+      ),
+    ),
+    headerText: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(300),
+        v.description(
+          "Text printed above the receipt body. Null prints nothing.",
+        ),
+      ),
+    ),
+    orderTicketEnabled: v.pipe(
+      v.boolean(),
+      v.description(
+        "Whether the order ticket prints as a second slip after the receipt. A new outlet prints it.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet."),
+    ),
+    paperWidth: v.pipe(
+      v.picklist(["mm58", "mm80"]),
+      v.description(
+        "The width of the paper roll of a counter printer.\n\n- `mm58`: a 58 mm roll.\n- `mm80`: an 80 mm roll.",
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the settings of the outlet last changed."),
+    ),
+  }),
+  v.description("The receipt and order ticket settings of one outlet."),
+);
+export type ReceiptSettings = v.InferInput<typeof ReceiptSettings>;
+export type ReceiptSettingsOutput = v.InferOutput<typeof ReceiptSettings>;
+
+export const ReceiptSettingsBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      ReceiptSettings,
+      v.description("The receipt settings of the outlet."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the receipt settings of one outlet.",
+  ),
+);
+export type ReceiptSettingsBody = v.InferInput<typeof ReceiptSettingsBody>;
+export type ReceiptSettingsBodyOutput = v.InferOutput<
+  typeof ReceiptSettingsBody
+>;
+
+export const ReceiptSettingsUpdate = v.pipe(
+  v.object({
+    footerText: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(300),
+        v.description(
+          "Text printed below the receipt body, with the rules of `headerText`.",
+        ),
+      ),
+    ),
+    headerText: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(300),
+        v.description(
+          "Text printed above the receipt body: 1 to 300 characters, line breaks allowed and no other control character. Null prints nothing. An empty text is refused.",
+        ),
+      ),
+    ),
+    orderTicketEnabled: v.pipe(
+      v.boolean(),
+      v.description(
+        "Whether the order ticket prints as a second slip after the receipt. False stops the second slip and changes no order number.",
+      ),
+    ),
+    paperWidth: v.pipe(
+      v.picklist(["mm58", "mm80"]),
+      v.description(
+        "The width of the paper roll of a counter printer.\n\n- `mm58`: a 58 mm roll.\n- `mm80`: an 80 mm roll.",
+      ),
+    ),
+  }),
+  v.description(
+    "Request body of `updateOutletReceiptSettings`. It replaces the whole record, so every key must be present.",
+  ),
+);
+export type ReceiptSettingsUpdate = v.InferInput<typeof ReceiptSettingsUpdate>;
+export type ReceiptSettingsUpdateOutput = v.InferOutput<
+  typeof ReceiptSettingsUpdate
+>;
+
+export const StockAdjustmentCreate = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the adjustment, made by the client. It becomes the id of the movement. A UUID in its 36-character form.",
+      ),
+    ),
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The item or ingredient to correct. It must be stocked. An archived item is accepted.",
+      ),
+    ),
+    note: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(500),
+        v.description(
+          "Free text, 1 to 500 characters with no blank at either end and no control character. Required when `reason` is `other`.",
+        ),
+      ),
+    ),
+    quantityDelta: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+      v.description(
+        "The signed change of the quantity on hand, not 0, with up to 9 whole digits and 3 decimals.",
+      ),
+    ),
+    reason: v.pipe(
+      v.picklist([
+        "expired",
+        "spoiled",
+        "damaged",
+        "mistake",
+        "staff_meal",
+        "opening_balance",
+        "correction",
+        "refund",
+        "other",
+      ]),
+      v.description(
+        "Why an adjustment or a waste entry was made.\n\n- `expired`: waste. The item was past its date.\n- `spoiled`: waste. The item went bad before its date.\n- `damaged`: waste. The item was broken or damaged in handling.\n- `mistake`: waste. The item was made wrong or dropped.\n- `staff_meal`: waste. The item was given to staff.\n- `opening_balance`: adjustment. The first stock entered for an item.\n- `correction`: adjustment. A fix to a wrong figure.\n- `refund`: waste. Written only by the server for a refunded line whose goods are thrown away. A request that sends it is refused.\n- `other`: waste or adjustment. It needs a `note`.",
+      ),
+    ),
+  }),
+  v.description("Request body of `createStockAdjustment`."),
+);
+export type StockAdjustmentCreate = v.InferInput<typeof StockAdjustmentCreate>;
+export type StockAdjustmentCreateOutput = v.InferOutput<
+  typeof StockAdjustmentCreate
+>;
+
+export const StockReason = v.pipe(
+  v.picklist([
+    "expired",
+    "spoiled",
+    "damaged",
+    "mistake",
+    "staff_meal",
+    "opening_balance",
+    "correction",
+    "refund",
+    "other",
+  ]),
+  v.description(
+    "Why an adjustment or a waste entry was made.\n\n- `expired`: waste. The item was past its date.\n- `spoiled`: waste. The item went bad before its date.\n- `damaged`: waste. The item was broken or damaged in handling.\n- `mistake`: waste. The item was made wrong or dropped.\n- `staff_meal`: waste. The item was given to staff.\n- `opening_balance`: adjustment. The first stock entered for an item.\n- `correction`: adjustment. A fix to a wrong figure.\n- `refund`: waste. Written only by the server for a refunded line whose goods are thrown away. A request that sends it is refused.\n- `other`: waste or adjustment. It needs a `note`.",
+  ),
+);
+export type StockReason = v.InferInput<typeof StockReason>;
+export type StockReasonOutput = v.InferOutput<typeof StockReason>;
+
+export const StockMovement = v.pipe(
+  v.object({
+    averageCostAfterAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,4})?$")),
+        v.description(
+          "The average cost per unit of the level after this row, in rupiah. Null without `costs.view`.",
+        ),
+      ),
+    ),
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The business day of the outlet that holds `occurredAt`, by the cut-off and the time zone the outlet had then.",
+      ),
+    ),
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the transaction that wrote the row began. A write that waited for a lock shows a time before `occurredAt`.",
+      ),
+    ),
+    documentId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The goods receipt that wrote the row. Null on a row that no receipt wrote.",
+        ),
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Movement id. The server makes it for goods in and for a sale, and the client makes it for an adjustment and a waste entry.",
+      ),
+    ),
+    isNegativeAfter: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when the quantity on hand was below 0 after this row was applied.",
+      ),
+    ),
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The item or ingredient."),
+    ),
+    itemName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(120),
+      v.description("The name of the item now, not when the stock moved."),
+    ),
+    note: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(500),
+        v.description(
+          "Free text of the person who made the entry. Null when there is none.",
+        ),
+      ),
+    ),
+    occurredAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the change happened: the server clock for an entry made in the back office.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet of the stock."),
+    ),
+    quantityDelta: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+      v.description(
+        "Signed change of the quantity on hand, in the unit of the item, with no trailing zero. Never 0 except on the waste row that a refund writes.",
+      ),
+    ),
+    reason: v.pipe(
+      v.union([v.null(), StockReason]),
+      v.description(
+        "Why the entry was made. Set on a waste row and an adjustment row, and null on every other row.",
+      ),
+    ),
+    recipeVersionId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The recipe version the sale line used. Null when the row has none.",
+        ),
+      ),
+    ),
+    reference: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description(
+          "The supplier invoice or delivery note number of a goods receipt. Null on every other row.",
+        ),
+      ),
+    ),
+    refundId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The refund that wrote the row. Null on a row that no refund wrote.",
+        ),
+      ),
+    ),
+    saleId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The sale that wrote the row. Null on a row that no sale wrote.",
+        ),
+      ),
+    ),
+    saleLineId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The sale line that wrote the row. Null on a row that no sale line wrote.",
+        ),
+      ),
+    ),
+    staffId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The staff member who made the entry. Null on a row the system wrote.",
+        ),
+      ),
+    ),
+    totalCostAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
+        v.description(
+          "`quantityDelta` times `unitCostAmount` in rupiah, signed and rounded to 4 decimals, so a loss is negative. Null without `costs.view`.",
+        ),
+      ),
+    ),
+    type: v.pipe(
+      v.picklist([
+        "sale",
+        "refund_return",
+        "goods_in",
+        "adjustment",
+        "waste",
+        "count",
+      ]),
+      v.description(
+        "Why stock moved.\n\n- `sale`: a paid sale took stock out. The change is negative.\n- `refund_return`: a refund put stock back. The change is positive, and the average cost is worked out as for `goods_in`.\n- `goods_in`: goods were received. The change is positive, and the average cost is worked out again.\n- `adjustment`: a manual correction. The change is positive or negative.\n- `waste`: stock was lost. The change is negative and there is always a reason.\n- `count`: the difference a stock count found. The change is positive or negative.",
+      ),
+    ),
+    unitCostAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,4})?$")),
+        v.description(
+          "Cost per unit in rupiah, up to 4 decimals. For goods in it is the price paid, for the other rows the average cost when the row was written. Null without `costs.view`.",
+        ),
+      ),
+    ),
+    wastedQuantity: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+        v.description(
+          "The quantity lost, only on the waste row that a refund writes. Null on every other row.",
+        ),
+      ),
+    ),
+  }),
+  v.description(
+    "The movement a stock operation wrote or the ledger holds: one row of the ledger.",
+  ),
+);
+export type StockMovement = v.InferInput<typeof StockMovement>;
+export type StockMovementOutput = v.InferOutput<typeof StockMovement>;
+
+export const StockMovementBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(StockMovement, v.description("The stock movement.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns one stock movement.",
+  ),
+);
+export type StockMovementBody = v.InferInput<typeof StockMovementBody>;
+export type StockMovementBodyOutput = v.InferOutput<typeof StockMovementBody>;
+
+export const StockCountLine = v.pipe(
+  v.object({
+    countedQuantity: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+      v.description("The quantity that was entered."),
+    ),
+    difference: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+      v.description(
+        "`countedQuantity` minus `expectedQuantity`. It is fixed when the count is applied, and a sale that syncs later does not change it.",
+      ),
+    ),
+    differenceCostAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
+        v.description(
+          "`difference` times the average cost of the item at that time, in rupiah, signed and rounded to 4 decimals, so a loss is negative. Null without `costs.view`.",
+        ),
+      ),
+    ),
+    expectedQuantity: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]{1,12}(\\.[0-9]{1,3})?$")),
+      v.description(
+        "The quantity on hand at the moment the count was applied.",
+      ),
+    ),
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The item or ingredient counted."),
+    ),
+    itemName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(120),
+      v.description(
+        "The name of the item when it was counted, which a later rename does not change.",
+      ),
+    ),
+    movementId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The `count` movement of the difference in the stock ledger. Null when `difference` is 0, because no movement is written then.",
+        ),
+      ),
+    ),
+  }),
+  v.description("What a count found for one item."),
+);
+export type StockCountLine = v.InferInput<typeof StockCountLine>;
+export type StockCountLineOutput = v.InferOutput<typeof StockCountLine>;
+
+export const StockCount = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The business day of the outlet that holds `countedAt`, by the cut-off and the time zone the outlet had then.",
+      ),
+    ),
+    countedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the server applied the count."),
+    ),
+    countedBy: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The staff member who made the count."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Id of the count."),
+    ),
+    lines: v.pipe(
+      v.array(StockCountLine),
+      v.description(
+        "What the count found for each item, by item name. Empty in the list.",
+      ),
+    ),
+    name: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description("The label of the count. Null when it has none."),
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet that was counted."),
+    ),
+    pendingDeviceCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "How many devices of the outlet still held unsent operations when the count was applied, as their last push said. A sale made on such a device before the count and synced after it is taken off the stock after the count, so the count can be off by it.",
+      ),
+    ),
+    totalDifferenceCostAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
+        v.description(
+          "The sum of the `differenceCostAmount` of the lines, in rupiah, signed. Null without `costs.view`.",
+        ),
+      ),
+    ),
+  }),
+  v.description("A stock count of an outlet. It is final once made."),
+);
+export type StockCount = v.InferInput<typeof StockCount>;
+export type StockCountOutput = v.InferOutput<typeof StockCount>;
+
+export const StockCountListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(StockCount),
+      v.description("The stock counts, with no lines."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns stock counts."),
+);
+export type StockCountListBody = v.InferInput<typeof StockCountListBody>;
+export type StockCountListBodyOutput = v.InferOutput<typeof StockCountListBody>;
+
+export const StockCountLineCreate = v.pipe(
+  v.object({
+    countedQuantity: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+      v.description(
+        "The quantity found on the shelf in the unit of the item, 0 or more, with up to 9 whole digits and 3 decimals.",
+      ),
+    ),
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The item or ingredient counted. It must be stocked. An archived item is accepted.",
+      ),
+    ),
+  }),
+  v.description("One counted item of a stock count."),
+);
+export type StockCountLineCreate = v.InferInput<typeof StockCountLineCreate>;
+export type StockCountLineCreateOutput = v.InferOutput<
+  typeof StockCountLineCreate
+>;
+
+export const StockCountCreate = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the count, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    lines: v.pipe(
+      v.array(StockCountLineCreate),
+      v.maxLength(500),
+      v.description(
+        "The items counted, 1 to 500 lines, one line for each item.",
+      ),
+    ),
+    name: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description(
+          "A label for the count, 1 to 100 characters with no blank at either end and no control character. Null or absent when there is none.",
+        ),
+      ),
+    ),
+  }),
+  v.description("Request body of `createStockCount`."),
+);
+export type StockCountCreate = v.InferInput<typeof StockCountCreate>;
+export type StockCountCreateOutput = v.InferOutput<typeof StockCountCreate>;
+
+export const StockCountBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(StockCount, v.description("The stock count.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one stock count."),
+);
+export type StockCountBody = v.InferInput<typeof StockCountBody>;
+export type StockCountBodyOutput = v.InferOutput<typeof StockCountBody>;
+
+export const StockLevel = v.pipe(
+  v.object({
+    averageCostAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,4})?$")),
+        v.description(
+          "The moving-average cost of one unit in rupiah, with up to 4 decimals. 0 before the first goods receipt. Null without `costs.view`.",
+        ),
+      ),
+    ),
+    isLow: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when there is a threshold and `onHand` is at or below it.",
+      ),
+    ),
+    isNegative: v.pipe(
+      v.boolean(),
+      v.description("True when `onHand` is below 0."),
+    ),
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The item or ingredient."),
+    ),
+    itemName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(120),
+      v.description("The name of the item now, not when the stock moved."),
+    ),
+    lowStockThreshold: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+        v.description(
+          "The quantity at or below which the level counts as low. Null when the item has none.",
+        ),
+      ),
+    ),
+    onHand: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]{1,12}(\\.[0-9]{1,3})?$")),
+      v.description(
+        "The quantity on hand in the unit of the item, with no trailing zero. Below 0 when more was sold or lost than was recorded as received.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet of the stock."),
+    ),
+    unit: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The unit of the item, such as `pcs`, `g` or `ml`."),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the quantity, the average cost or the threshold last changed.",
+      ),
+    ),
+  }),
+  v.description("The stock of one item in one outlet."),
+);
+export type StockLevel = v.InferInput<typeof StockLevel>;
+export type StockLevelOutput = v.InferOutput<typeof StockLevel>;
+
+export const StockLevelListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(StockLevel), v.description("The stock levels.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns stock levels."),
+);
+export type StockLevelListBody = v.InferInput<typeof StockLevelListBody>;
+export type StockLevelListBodyOutput = v.InferOutput<typeof StockLevelListBody>;
+
+export const StockLevelBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(StockLevel, v.description("The stock level.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one stock level."),
+);
+export type StockLevelBody = v.InferInput<typeof StockLevelBody>;
+export type StockLevelBodyOutput = v.InferOutput<typeof StockLevelBody>;
+
+export const LowStockThresholdUpdate = v.pipe(
+  v.object({
+    lowStockThreshold: v.nullish(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+        v.description(
+          "The new threshold in the unit of the item, 0 or more, with up to 9 whole digits and 3 decimals. Null or absent removes the threshold.",
+        ),
+      ),
+    ),
+  }),
+  v.description("Request body of `setLowStockThreshold`."),
+);
+export type LowStockThresholdUpdate = v.InferInput<
+  typeof LowStockThresholdUpdate
+>;
+export type LowStockThresholdUpdateOutput = v.InferOutput<
+  typeof LowStockThresholdUpdate
+>;
+
+export const StockMovementListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(StockMovement),
+      v.description("The stock movements."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns stock movements."),
+);
+export type StockMovementListBody = v.InferInput<typeof StockMovementListBody>;
+export type StockMovementListBodyOutput = v.InferOutput<
+  typeof StockMovementListBody
+>;
+
+export const StockReceiptLineCreate = v.pipe(
+  v.object({
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The item or ingredient received. It must be stocked. An archived item is accepted.",
+      ),
+    ),
+    quantity: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+      v.description(
+        "The quantity received in the unit of the item, above 0, with up to 9 whole digits and 3 decimals.",
+      ),
+    ),
+    unitCostAmount: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,4})?$")),
+      v.description(
+        "The price paid for one unit in rupiah, 0 or more, with up to 9 whole digits and 4 decimals.",
+      ),
+    ),
+  }),
+  v.description("One line of a goods receipt."),
+);
+export type StockReceiptLineCreate = v.InferInput<
+  typeof StockReceiptLineCreate
+>;
+export type StockReceiptLineCreateOutput = v.InferOutput<
+  typeof StockReceiptLineCreate
+>;
+
+export const StockReceiptCreate = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the receipt, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    lines: v.pipe(
+      v.array(StockReceiptLineCreate),
+      v.maxLength(200),
+      v.description(
+        "The goods received, 1 to 200 lines, one line for each item.",
+      ),
+    ),
+    note: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(500),
+        v.description(
+          "Free text, 1 to 500 characters with no blank at either end and no control character. Null or absent when there is none. Every movement of the receipt carries it.",
+        ),
+      ),
+    ),
+    reference: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description(
+          "The supplier invoice or delivery note number, 1 to 100 characters with no blank at either end and no control character. Null or absent when there is none. Every movement of the receipt carries it.",
+        ),
+      ),
+    ),
+  }),
+  v.description("Request body of `createStockReceipt`."),
+);
+export type StockReceiptCreate = v.InferInput<typeof StockReceiptCreate>;
+export type StockReceiptCreateOutput = v.InferOutput<typeof StockReceiptCreate>;
+
+export const Tender = v.pipe(
+  v.object({
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the tender was created."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Tender id."),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description(
+        "False when the tender is turned off: it is hidden from new sales and kept for old ones.",
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description(
+        "What kind of payment a tender stands for. Every kind but `cash` is one that the cashier confirms by hand.\n\n- `cash`: cash. One per tenant, made with the tenant.\n- `edc_card`: a card paid on an EDC terminal.\n- `edc_qris`: a QRIS paid on an EDC terminal.\n- `static_qris`: the merchant's printed QRIS code.\n- `bank_transfer`: a bank transfer.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(40),
+      v.description(
+        "Label the cashier and the day-close report show. Unique in the tenant ignoring letter case.",
+      ),
+    ),
+    sortOrder: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "Position in the list of tenders of the tenant, lowest first. The order a cashier sees is the order of `tenderIds` in `replaceOutletTenders`.",
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the tender last changed."),
+    ),
+  }),
+  v.description("A way a customer can pay, defined once for the tenant."),
+);
+export type Tender = v.InferInput<typeof Tender>;
+export type TenderOutput = v.InferOutput<typeof Tender>;
+
+export const TenderListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(Tender), v.description("The tenders.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns tenders."),
+);
+export type TenderListBody = v.InferInput<typeof TenderListBody>;
+export type TenderListBodyOutput = v.InferOutput<typeof TenderListBody>;
+
+export const OutletTenderSelection = v.pipe(
+  v.object({
+    tenderIds: v.pipe(
+      v.array(
+        v.pipe(
+          v.string(),
+          v.uuid(),
+          v.regex(
+            new RegExp(
+              "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            ),
+          ),
+          v.description("Id of one tender."),
+        ),
+      ),
+      v.minLength(1),
+      v.maxLength(20),
+      v.description(
+        "The tenders the outlet accepts, in the order a cashier sees them. 1 to 20 ids of active tenders of the tenant, none twice, and the `cash` tender among them.",
+      ),
+    ),
+  }),
+  v.description("Request body of `replaceOutletTenders`."),
+);
+export type OutletTenderSelection = v.InferInput<typeof OutletTenderSelection>;
+export type OutletTenderSelectionOutput = v.InferOutput<
+  typeof OutletTenderSelection
+>;
+
+export const WasteEntryCreate = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the waste entry, made by the client. It becomes the id of the movement. A UUID in its 36-character form.",
+      ),
+    ),
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The item or ingredient that was lost. It must be stocked. An archived item is accepted.",
+      ),
+    ),
+    note: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(500),
+        v.description(
+          "Free text, 1 to 500 characters with no blank at either end and no control character. Required when `reason` is `other`.",
+        ),
+      ),
+    ),
+    quantity: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+      v.description(
+        "The quantity lost in the unit of the item, above 0, with up to 9 whole digits and 3 decimals. The ledger stores it as a negative change.",
+      ),
+    ),
+    reason: v.pipe(
+      v.picklist([
+        "expired",
+        "spoiled",
+        "damaged",
+        "mistake",
+        "staff_meal",
+        "opening_balance",
+        "correction",
+        "refund",
+        "other",
+      ]),
+      v.description(
+        "Why an adjustment or a waste entry was made.\n\n- `expired`: waste. The item was past its date.\n- `spoiled`: waste. The item went bad before its date.\n- `damaged`: waste. The item was broken or damaged in handling.\n- `mistake`: waste. The item was made wrong or dropped.\n- `staff_meal`: waste. The item was given to staff.\n- `opening_balance`: adjustment. The first stock entered for an item.\n- `correction`: adjustment. A fix to a wrong figure.\n- `refund`: waste. Written only by the server for a refunded line whose goods are thrown away. A request that sends it is refused.\n- `other`: waste or adjustment. It needs a `note`.",
+      ),
+    ),
+  }),
+  v.description("Request body of `createWasteEntry`."),
+);
+export type WasteEntryCreate = v.InferInput<typeof WasteEntryCreate>;
+export type WasteEntryCreateOutput = v.InferOutput<typeof WasteEntryCreate>;
+
+export const PermissionInfo = v.pipe(
+  v.object({
+    area: v.pipe(
+      v.string(),
+      v.description("The part of `code` before the dot."),
+    ),
+    code: v.pipe(
+      Permission,
+      v.description("The permission name, `<area>.<action>`."),
+    ),
+    description: v.pipe(
+      v.string(),
+      v.description("One English sentence on what the permission allows."),
+    ),
+  }),
+  v.description(
+    "A permission of the tenant's roles, as `listPermissions` returns it.",
+  ),
+);
+export type PermissionInfo = v.InferInput<typeof PermissionInfo>;
+export type PermissionInfoOutput = v.InferOutput<typeof PermissionInfo>;
+
+export const PermissionListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(PermissionInfo),
+      v.description("The permissions of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of permissions.",
+  ),
+);
+export type PermissionListBody = v.InferInput<typeof PermissionListBody>;
+export type PermissionListBodyOutput = v.InferOutput<typeof PermissionListBody>;
+
+export const RefundSummary = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The business date of the refund, not of the sale."),
+    ),
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("The server clock when the refund was made, in UTC."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Refund id, made by the client."),
+    ),
+    kind: v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description(
+        "What kind of payment a tender stands for. Every kind but `cash` is one that the cashier confirms by hand.\n\n- `cash`: cash. One per tenant, made with the tenant.\n- `edc_card`: a card paid on an EDC terminal.\n- `edc_qris`: a QRIS paid on an EDC terminal.\n- `static_qris`: the merchant's printed QRIS code.\n- `bank_transfer`: a bank transfer.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet of the sale."),
+    ),
+    reason: v.pipe(
+      v.picklist([
+        "customer_returned",
+        "wrong_item",
+        "quality_issue",
+        "cashier_error",
+        "other",
+      ]),
+      v.description(
+        "Why a refund was made.\n\n- `customer_returned`: the customer brought the goods back.\n- `wrong_item`: the wrong item was sold or served.\n- `quality_issue`: the item or drink was spoiled or defective.\n- `cashier_error`: the sale was keyed wrongly.\n- `other`: any other reason, and then the refund has a note.",
+      ),
+    ),
+    saleId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The sale refunded."),
+    ),
+    staffId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The staff member who made the refund."),
+    ),
+    taxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("The tax inside `totalAmount`, in rupiah."),
+    ),
+    totalAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "The amount paid back, in rupiah. It is 0 when the refund holds only free lines.",
+      ),
+    ),
+  }),
+  v.description(
+    "A refund of a sale, as one row of the list and of the history of the sale.",
+  ),
+);
+export type RefundSummary = v.InferInput<typeof RefundSummary>;
+export type RefundSummaryOutput = v.InferOutput<typeof RefundSummary>;
+
+export const RefundListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(RefundSummary),
+      v.description("The refunds of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of refunds.",
+  ),
+);
+export type RefundListBody = v.InferInput<typeof RefundListBody>;
+export type RefundListBodyOutput = v.InferOutput<typeof RefundListBody>;
+
+export const RefundLine = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "The amount paid back for this quantity, in rupiah. It is 0 for a free line.",
+      ),
+    ),
+    costAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]+(\\.[0-9]{1,4})?$")),
+        v.description(
+          "The cost of the refunded quantity in rupiah, with up to 4 decimals and no trailing zero: the sum of the cost of the stock rows the refund wrote for the line. Null without `costs.view`, and for a line that took no stock out when it was sold.",
+        ),
+      ),
+    ),
+    itemName: v.pipe(
+      v.string(),
+      v.description("The name of the item at the time of sale."),
+    ),
+    quantity: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The quantity refunded, a whole number."),
+    ),
+    saleLineId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The line of the sale."),
+    ),
+    stockAction: v.pipe(
+      v.picklist(["return_to_stock", "waste"]),
+      v.description(
+        "What happens to the stock of a refunded line.\n\n- `return_to_stock`: the goods go back on the shelf or the ingredients can be used again. The stock comes back at the cost the sale took it out at.\n- `waste`: the goods or the made drink are lost. The stock stays taken out, and the lost quantity and its cost are recorded as waste.",
+      ),
+    ),
+  }),
+  v.description("One refunded line of a sale."),
+);
+export type RefundLine = v.InferInput<typeof RefundLine>;
+export type RefundLineOutput = v.InferOutput<typeof RefundLine>;
+
+export const Refund = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The business date of the refund, not of the sale."),
+    ),
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("The server clock when the refund was made, in UTC."),
+    ),
+    deviceId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The cashier device that made the refund. Null when the back office did.",
+        ),
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Refund id, made by the client."),
+    ),
+    kind: v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description(
+        "What kind of payment a tender stands for. Every kind but `cash` is one that the cashier confirms by hand.\n\n- `cash`: cash. One per tenant, made with the tenant.\n- `edc_card`: a card paid on an EDC terminal.\n- `edc_qris`: a QRIS paid on an EDC terminal.\n- `static_qris`: the merchant's printed QRIS code.\n- `bank_transfer`: a bank transfer.",
+      ),
+    ),
+    lines: v.pipe(
+      v.array(RefundLine),
+      v.description("The refunded lines, in the order of the receipt."),
+    ),
+    note: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(500),
+        v.description(
+          "Free text. Required when the reason is `other`, and optional for the others.",
+        ),
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet of the sale."),
+    ),
+    reason: v.pipe(
+      v.picklist([
+        "customer_returned",
+        "wrong_item",
+        "quality_issue",
+        "cashier_error",
+        "other",
+      ]),
+      v.description(
+        "Why a refund was made.\n\n- `customer_returned`: the customer brought the goods back.\n- `wrong_item`: the wrong item was sold or served.\n- `quality_issue`: the item or drink was spoiled or defective.\n- `cashier_error`: the sale was keyed wrongly.\n- `other`: any other reason, and then the refund has a note.",
+      ),
+    ),
+    referenceNumber: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(64),
+        v.description(
+          "The reference of the pay-back, for matching it by hand. Null when there is none.",
+        ),
+      ),
+    ),
+    saleId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The sale refunded."),
+    ),
+    shiftId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The shift whose cash or totals the refund moved. Null for a refund by another tender than cash that names no shift.",
+        ),
+      ),
+    ),
+    staffId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The staff member who made the refund."),
+    ),
+    staffName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name of the staff member when the refund was made."),
+    ),
+    taxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("The tax inside `totalAmount`, in rupiah."),
+    ),
+    tenderId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The tender the money went back by."),
+    ),
+    tenderName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name of the tender now."),
+    ),
+    totalAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "The amount paid back, in rupiah. It is 0 when the refund holds only free lines.",
+      ),
+    ),
+  }),
+  v.description("One refund with its lines."),
+);
+export type Refund = v.InferInput<typeof Refund>;
+export type RefundOutput = v.InferOutput<typeof Refund>;
+
+export const RefundBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Refund, v.description("The refund.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one refund."),
+);
+export type RefundBody = v.InferInput<typeof RefundBody>;
+export type RefundBodyOutput = v.InferOutput<typeof RefundBody>;
 
 export const ItemSalesRow = v.pipe(
   v.object({
@@ -1496,16 +9491,164 @@ export type SalesSummaryReportBodyOutput = v.InferOutput<
   typeof SalesSummaryReportBody
 >;
 
-export const ShiftCloseSource = v.pipe(
-  v.picklist(["device", "back_office"]),
+export const ReportKind = v.pipe(
+  v.picklist(["sales_summary", "item_sales", "sales_refunds"]),
   v.description(
-    "Where the close of a shift came from.\n\n- `device`: closed on the till and pushed.\n- `back_office`: closed by a manager with `forceCloseShift`.",
+    "The reports that can be exported.\n\n- `sales_summary`: the sales summary, as `getSalesSummaryReport` returns it.\n- `item_sales`: the item sales, as `listItemSalesReport` returns them, all of them.\n- `sales_refunds`: every line of every sale and every refund of the range, one row each. It has no JSON report.",
   ),
 );
-export type ShiftCloseSource = v.InferInput<typeof ShiftCloseSource>;
-export type ShiftCloseSourceOutput = v.InferOutput<typeof ShiftCloseSource>;
+export type ReportKind = v.InferInput<typeof ReportKind>;
+export type ReportKindOutput = v.InferOutput<typeof ReportKind>;
 
-export const StaffRef = v.pipe(
+export const Role = v.pipe(
+  v.object({
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the role was created."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Role id."),
+    ),
+    isOwner: v.pipe(
+      v.boolean(),
+      v.description(
+        "True for the Owner role, which cannot be edited or deleted.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(60),
+      v.description(
+        "Label of the role. Unique in the tenant ignoring letter case.",
+      ),
+    ),
+    permissions: v.pipe(
+      v.array(Permission),
+      v.description(
+        "The permissions of the role. The Owner role always lists all of them.",
+      ),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the role last changed."),
+    ),
+    version: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description(
+        "Goes up by one each time `name` or `permissions` change. A device compares it to its copy.",
+      ),
+    ),
+  }),
+  v.description(
+    "A role of the tenant: a name and a list of permissions that a person holds through it.",
+  ),
+);
+export type Role = v.InferInput<typeof Role>;
+export type RoleOutput = v.InferOutput<typeof Role>;
+
+export const RoleListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(Role), v.description("The roles of the page.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns a page of roles."),
+);
+export type RoleListBody = v.InferInput<typeof RoleListBody>;
+export type RoleListBodyOutput = v.InferOutput<typeof RoleListBody>;
+
+export const RoleCreate = v.pipe(
   v.object({
     id: v.pipe(
       v.string(),
@@ -1515,93 +9658,216 @@ export const StaffRef = v.pipe(
           "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
         ),
       ),
-      v.description("Staff profile id."),
+      v.description(
+        "Id of the new role, made by the client. A UUID in its 36-character form.",
+      ),
     ),
-    name: v.nullable(
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(60),
+      v.description(
+        "Name of the new role. 1 to 60 characters, no blank at either end and no control character.",
+      ),
+    ),
+    sourceRoleId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The role to copy the permissions from, one of the tenant. `roles.manage` is never copied.",
+      ),
+    ),
+  }),
+  v.description("Request body of `createRole`."),
+);
+export type RoleCreate = v.InferInput<typeof RoleCreate>;
+export type RoleCreateOutput = v.InferOutput<typeof RoleCreate>;
+
+export const RoleBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Role, v.description("The role.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one role."),
+);
+export type RoleBody = v.InferInput<typeof RoleBody>;
+export type RoleBodyOutput = v.InferOutput<typeof RoleBody>;
+
+export const RoleUpdate = v.pipe(
+  v.object({
+    name: v.nullish(
       v.pipe(
         v.string(),
         v.minLength(1),
-        v.maxCodePoints(100),
+        v.maxCodePoints(60),
+        v.description("New name, with the rules of `name` in `createRole`."),
+      ),
+    ),
+    permissions: v.nullish(
+      v.pipe(
+        v.array(Permission),
         v.description(
-          "The display name of the profile now, not when it acted. Null when the tenant has no profile with this `id`, as when a till sends an id it should not know.",
+          "The whole new list, which replaces the old one. No value twice, and never `roles.manage`.",
         ),
       ),
     ),
   }),
-  v.description("Who did something: a staff profile."),
-);
-export type StaffRef = v.InferInput<typeof StaffRef>;
-export type StaffRefOutput = v.InferOutput<typeof StaffRef>;
-
-export const ShiftFlag = v.pipe(
-  v.picklist([
-    "second_open_on_device",
-    "ops_after_close",
-    "staff_lacked_permission",
-    "clock_out_of_range",
-    "unknown_reference",
-    "value_out_of_range",
-  ]),
   v.description(
-    "A fact about a shift that the server accepted and that the owner should look at.\n\n- `second_open_on_device`: the shift was opened while another shift of the same till was still open. Both are kept, and a sale that names either is accepted.\n- `ops_after_close`: a close, a cash movement or a sale arrived for a shift that was already closed, by the till or by `forceCloseShift`. A cash movement and the cash of a sale still count in `expectedCash`. When a close from the till follows a force close, the shift shows the count of the till and both counts are kept.\n- `staff_lacked_permission`: the role of the staff member lacks the permission the operation needs. The operation happened, so it is kept.\n- `clock_out_of_range`: the time the till gave for an operation is more than 5 minutes after the server received it, or more than 7 days before.\n- `unknown_reference`: the operation names a shift or a staff member the server does not know.\n- `value_out_of_range`: an amount or a note is outside what a till is meant to send, such as a negative opening float, a negative count, an amount below 1 or an empty note. The value is kept as sent.",
+    "Request body of `updateRole`. A field that is absent or null stays as it is.",
   ),
 );
-export type ShiftFlag = v.InferInput<typeof ShiftFlag>;
-export type ShiftFlagOutput = v.InferOutput<typeof ShiftFlag>;
+export type RoleUpdate = v.InferInput<typeof RoleUpdate>;
+export type RoleUpdateOutput = v.InferOutput<typeof RoleUpdate>;
 
-export const Shift = v.pipe(
+export const SaleFlag = v.pipe(
+  v.picklist([
+    "clock_out_of_range",
+    "receipt_number_reused",
+    "staff_lacked_permission",
+    "totals_mismatch",
+    "unknown_reference",
+  ]),
+  v.description(
+    "A fact about a sale that the server accepted and that the owner should look at.\n\n- `unknown_reference`: the sale names an item, a tender, a staff member or a shift that the server does not know, or a shift of another till.\n- `receipt_number_reused`: another sale of the same till has this receipt number already.\n- `totals_mismatch`: the amounts of the sale do not add up. The server adds up what the till sent and never works out a price or a tax itself. It is also set when the stock the sale takes out is more than the stock records can hold, and then the sale takes no stock out.\n- `staff_lacked_permission`: the role of the staff member lacks a permission the sale needed, such as selling or giving a manual discount.\n- `clock_out_of_range`: the time the till gave for the sale is more than 5 minutes after the server received it, or more than 7 days before.",
+  ),
+);
+export type SaleFlag = v.InferInput<typeof SaleFlag>;
+export type SaleFlagOutput = v.InferOutput<typeof SaleFlag>;
+
+export const SaleTenderSummary = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The amount applied to the bill, in rupiah. For cash it is net of the change given.",
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description(
+        "What kind of payment a tender stands for. Every kind but `cash` is one that the cashier confirms by hand.\n\n- `cash`: cash. One per tenant, made with the tenant.\n- `edc_card`: a card paid on an EDC terminal.\n- `edc_qris`: a QRIS paid on an EDC terminal.\n- `static_qris`: the merchant's printed QRIS code.\n- `bank_transfer`: a bank transfer.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name of the tender at the time of sale."),
+    ),
+    tenderId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The configured tender, as the till held it."),
+    ),
+  }),
+  v.description("What a till took for one payment of a sale."),
+);
+export type SaleTenderSummary = v.InferInput<typeof SaleTenderSummary>;
+export type SaleTenderSummaryOutput = v.InferOutput<typeof SaleTenderSummary>;
+
+export const SaleSummary = v.pipe(
   v.object({
     businessDate: v.pipe(
       v.string(),
       v.isoDate(),
       v.description(
-        "The business date of `openedAt` by the cut-off and the time zone the outlet had then. A shift that stays open across the cut-off keeps this date and is not split.",
-      ),
-    ),
-    cashDifference: v.nullable(
-      v.pipe(
-        v.number(),
-        v.integer(),
-        v.description(
-          "`countedCash` minus `expectedCash`, in rupiah. Negative is a shortage. Null while `countedCash` is null.",
-        ),
-      ),
-    ),
-    closeReceivedAt: v.nullable(
-      v.pipe(
-        v.string(),
-        v.isoTimestamp(),
-        v.description(
-          "The server clock when it received the close. Null while open.",
-        ),
-      ),
-    ),
-    closeSource: v.pipe(
-      v.union([v.null(), ShiftCloseSource]),
-      v.description("Where the close came from. Null while the shift is open."),
-    ),
-    closedAt: v.nullable(
-      v.pipe(
-        v.string(),
-        v.isoTimestamp(),
-        v.description(
-          "When the shift was closed: the till clock for a close from the till, and the server clock for a close from the back office. Null while open.",
-        ),
-      ),
-    ),
-    closedBy: v.pipe(
-      v.union([v.null(), StaffRef]),
-      v.description(
-        "Who closed the shift: the staff member signed in on the till, or the manager who closed it from the back office. Null while the shift is open.",
-      ),
-    ),
-    countedCash: v.nullable(
-      v.pipe(
-        v.number(),
-        v.integer(),
-        v.description(
-          "Cash counted at the close, in rupiah. Null while open, and null when a manager closed the shift without a count.",
-        ),
+        "The business date of `soldAt` by the cut-off and the time zone the outlet had then. A later change of the cut-off never moves it.",
       ),
     ),
     deviceId: v.pipe(
@@ -1612,25 +9878,17 @@ export const Shift = v.pipe(
           "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
         ),
       ),
-      v.description("The till."),
+      v.description("The till that made the sale."),
     ),
-    deviceName: v.pipe(
-      v.string(),
-      v.minLength(1),
-      v.maxCodePoints(100),
-      v.description("The name of the till now."),
-    ),
-    expectedCash: v.pipe(
+    discountAmount: v.pipe(
       v.number(),
       v.integer(),
-      v.description(
-        "Opening float plus cash sales, minus cash refunds, plus pay-ins, minus pay-outs, in rupiah. It is kept as the operations of the shift are received, so a shift that is still open shows the figure so far.",
-      ),
+      v.description("The sum of the discounts of every line, in rupiah."),
     ),
     flags: v.pipe(
-      v.array(ShiftFlag),
+      v.array(SaleFlag),
       v.description(
-        "What the server found odd about the operations of the shift, in a fixed order. Empty when nothing.",
+        "What the server found odd about the sale when it took it, in a fixed order. Empty when nothing.",
       ),
     ),
     id: v.pipe(
@@ -1641,26 +9899,12 @@ export const Shift = v.pipe(
           "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
         ),
       ),
-      v.description("Shift id, made on the till."),
+      v.description("Sale id, made on the till."),
     ),
-    openReceivedAt: v.pipe(
+    orderNumber: v.pipe(
       v.string(),
-      v.isoTimestamp(),
       v.description(
-        "The server clock when it received the operation that opened the shift.",
-      ),
-    ),
-    openedAt: v.pipe(
-      v.string(),
-      v.isoTimestamp(),
-      v.description("The till clock when it opened the shift."),
-    ),
-    openedBy: v.pipe(StaffRef, v.description("Who opened the shift.")),
-    openingFloat: v.pipe(
-      v.number(),
-      v.integer(),
-      v.description(
-        "Cash in the drawer when the shift opened, in rupiah. A till that sent a negative number is flagged `value_out_of_range`, and the number stays.",
+        "The short daily order number, such as `A-017`. It is for display and is not unique.",
       ),
     ),
     outletId: v.pipe(
@@ -1672,22 +9916,972 @@ export const Shift = v.pipe(
         ),
       ),
       v.description(
-        "The outlet the till was enrolled to when it opened the shift. A till that is enrolled to another outlet later does not move its shifts.",
+        "The outlet the till was enrolled to when it made the sale. A till that is enrolled to another outlet later does not move its sales.",
       ),
     ),
-    status: v.pipe(
-      v.picklist(["open", "closed"]),
+    receiptNumber: v.pipe(
+      v.string(),
       v.description(
-        "Whether a shift is still open.\n\n- `open`: opened and not closed.\n- `closed`: closed by the till or by the back office.",
+        "The receipt number, made of the till code and a counter of the till.",
+      ),
+    ),
+    shiftId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The shift the sale belongs to. The server may not know it, and then the sale is flagged `unknown_reference`.",
+      ),
+    ),
+    soldAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "The till clock when the sale was paid, in UTC, to the millisecond.",
+      ),
+    ),
+    staffId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The staff member who rang the sale."),
+    ),
+    status: v.pipe(
+      v.picklist(["paid", "partially_refunded", "refunded"]),
+      v.description(
+        "The refund state of a sale.\n\n- `paid`: no line of the sale is refunded.\n- `partially_refunded`: at least one line quantity is refunded and some quantity remains refundable.\n- `refunded`: every line quantity is refunded.",
+      ),
+    ),
+    taxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the taxes, in rupiah."),
+    ),
+    tenders: v.pipe(
+      v.array(SaleTenderSummary),
+      v.description("How the sale was paid. More than one is a split payment."),
+    ),
+    totalAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("What the customer owed, in rupiah."),
+    ),
+  }),
+  v.description("One row of the list of sales."),
+);
+export type SaleSummary = v.InferInput<typeof SaleSummary>;
+export type SaleSummaryOutput = v.InferOutput<typeof SaleSummary>;
+
+export const SaleListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(SaleSummary),
+      v.description("The sales of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns a page of sales."),
+);
+export type SaleListBody = v.InferInput<typeof SaleListBody>;
+export type SaleListBodyOutput = v.InferOutput<typeof SaleListBody>;
+
+export const SaleLineDiscount = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(-10000000000000),
+      v.maxValue(10000000000000),
+      v.description(
+        "The rupiah that this line carries of the discount, from -10000000000000 to 10000000000000. A discount has no ceiling. A negative value is kept as sent and flags the sale `totals_mismatch`.",
+      ),
+    ),
+    applicationId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Shared by every line that carries a share of one order discount. For a line discount it belongs to that discount alone.",
+      ),
+    ),
+    beneficiaryStaffId: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The staff member who gets an employee discount. Null or absent otherwise. The server keeps it as sent.",
+        ),
+      ),
+    ),
+    discountId: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The preset discount a manager created. Null or absent for a manual discount. The server keeps it as sent.",
+        ),
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist(["percent", "amount"]),
+      v.description(
+        "How the value of a discount is read.\n\n- `percent`: a percent of the base. `percent` is set and `amount` is null.\n- `amount`: a fixed amount of rupiah. `amount` is set and `percent` is null.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.maxCodePoints(1000),
+      v.description(
+        "The name of the discount at the time of sale. The till sends 1 to 120 characters, and up to 1000 characters are kept as sent.",
+      ),
+    ),
+    origin: v.pipe(
+      v.picklist(["preset", "manual"]),
+      v.description(
+        "Who chose a discount of a sale.\n\n- `preset`: a discount a manager created and the cashier picked.\n- `manual`: a discount typed by staff whose role has the permission to give one. A staff member whose role lacks it flags the sale `staff_lacked_permission`.",
+      ),
+    ),
+    percent: v.nullish(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,3}(\\.[0-9]{1,2})?$")),
+        v.description(
+          "The percent when `kind` is `percent`, as a decimal text with up to 3 whole digits and up to 2 decimals. Null or absent otherwise.",
+        ),
+      ),
+    ),
+    reason: v.nullish(
+      v.pipe(
+        v.string(),
+        v.maxCodePoints(1000),
+        v.description(
+          "The reason the cashier gave. The till sends up to 200 characters, and up to 1000 characters are kept as sent. Null or absent when there is none.",
+        ),
+      ),
+    ),
+    scope: v.pipe(
+      v.picklist(["line", "order"]),
+      v.description(
+        "Where a discount applies.\n\n- `line`: one line of the sale.\n- `order`: the whole order, which the sale spreads across its lines.",
+      ),
+    ),
+  }),
+  v.description("The share of a discount that one line carries."),
+);
+export type SaleLineDiscount = v.InferInput<typeof SaleLineDiscount>;
+export type SaleLineDiscountOutput = v.InferOutput<typeof SaleLineDiscount>;
+
+export const SaleLineModifier = v.pipe(
+  v.object({
+    ingredientDeltas: v.pipe(
+      v.array(IngredientQuantity),
+      v.maxLength(20),
+      v.description(
+        "The ingredient changes of the option as the till held them at the sale, 0 to 20. A negative quantity takes an ingredient away. Stock reads these and never the current catalogue.",
+      ),
+    ),
+    modifierGroupId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The group of the option. The server keeps it as sent."),
+    ),
+    modifierId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The option chosen. The server keeps it as sent."),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.maxCodePoints(1000),
+      v.description(
+        "The name of the option at the time of sale. The till sends 1 to 120 characters, and up to 1000 characters are kept as sent.",
+      ),
+    ),
+    priceDelta: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(-10000000000000),
+      v.maxValue(10000000000000),
+      v.description(
+        "The change of the price of one unit of the line, in rupiah, from -10000000000000 to 10000000000000. It may be negative.",
+      ),
+    ),
+  }),
+  v.description("A modifier option chosen on a line, as the till held it."),
+);
+export type SaleLineModifier = v.InferInput<typeof SaleLineModifier>;
+export type SaleLineModifierOutput = v.InferOutput<typeof SaleLineModifier>;
+
+export const SaleLineDetail = v.pipe(
+  v.object({
+    barcode: v.nullable(
+      v.pipe(
+        v.string(),
+        v.description(
+          "The barcode the item held at the time of sale. Null when there was none.",
+        ),
+      ),
+    ),
+    costAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]+(\\.[0-9]{1,4})?$")),
+        v.description(
+          "The moving-average cost of the whole line in rupiah, with up to 4 decimals and no trailing zero, as it was when the sale took its stock out. Null without `costs.view`, always for a cashier device, and for a line that moved no stock.",
+        ),
+      ),
+    ),
+    discounts: v.pipe(
+      v.array(SaleLineDiscount),
+      v.maxLength(5),
+      v.description("The shares of discounts that this line carries, 0 to 5."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Line id, made on the till. It is unique inside the sale."),
+    ),
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The item sold. The catalogue may have moved on since, so the item may be gone or renamed.",
+      ),
+    ),
+    itemName: v.pipe(
+      v.string(),
+      v.description("The name of the item at the time of sale."),
+    ),
+    lineAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The line before discounts: the list price plus the price changes of the modifiers, times the quantity, in rupiah.",
+      ),
+    ),
+    listUnitPrice: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The catalogue price of one unit at the time of sale, in rupiah.",
+      ),
+    ),
+    modifiers: v.pipe(
+      v.array(SaleLineModifier),
+      v.maxLength(20),
+      v.description("The modifier options chosen on the line, 0 to 20."),
+    ),
+    netAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The line less its discounts, in rupiah."),
+    ),
+    note: v.nullable(
+      v.pipe(
+        v.string(),
+        v.description("The note of the line. Null when there is none."),
+      ),
+    ),
+    position: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Place of the line on the receipt, from 1. Lines come in this order.",
+      ),
+    ),
+    quantity: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("Units sold, a whole number."),
+    ),
+    recipeVersionId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The recipe version the till held for the item. Null for an item with no recipe.",
+        ),
+      ),
+    ),
+    refundedAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("The amount refunded so far, in rupiah."),
+    ),
+    refundedQuantity: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("The quantity refunded so far, a whole number."),
+    ),
+    taxRatePercent: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,2}(\\.[0-9]{1,2})?$")),
+        v.description(
+          "The tax rate that applied to the line, in percent with no trailing zero. Null when the item carried no tax at the time of sale.",
+        ),
+      ),
+    ),
+    totalAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "What the line was charged, in rupiah: the net amount, plus the share of the tax when the tax was added on top.",
       ),
     ),
   }),
   v.description(
-    "One shift of one till. It is as old as the last push of the till.",
+    "A line of a sale as the till sold it, with its cost and what is refunded so far.",
   ),
 );
-export type Shift = v.InferInput<typeof Shift>;
-export type ShiftOutput = v.InferOutput<typeof Shift>;
+export type SaleLineDetail = v.InferInput<typeof SaleLineDetail>;
+export type SaleLineDetailOutput = v.InferOutput<typeof SaleLineDetail>;
+
+export const SaleTax = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(-10000000000000),
+      v.maxValue(10000000000000),
+      v.description(
+        "The tax of the bill, in rupiah, from -10000000000000 to 10000000000000. The server never works it out again.",
+      ),
+    ),
+    baseAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(-10000000000000),
+      v.maxValue(10000000000000),
+      v.description(
+        "The amount the tax is worked out on, after discounts, in rupiah, from -10000000000000 to 10000000000000. When `isTaxInclusive` is true it is that amount less the tax. With one tax on the bill, a value that does not match flags the sale `totals_mismatch`, and it is kept as sent.",
+      ),
+    ),
+    ratePercent: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^[0-9]{1,2}(\\.[0-9]{1,2})?$")),
+      v.description(
+        "The rate that applied, as a decimal text in percent with up to 2 whole digits and up to 2 decimals: the rate of the tenant or the override of the outlet.",
+      ),
+    ),
+    taxType: v.pipe(
+      v.literal("pbjt"),
+      v.description(
+        "What a tax of a sale is.\n\n- `pbjt`: the regional restaurant tax.",
+      ),
+    ),
+  }),
+  v.description("A tax of the bill."),
+);
+export type SaleTax = v.InferInput<typeof SaleTax>;
+export type SaleTaxOutput = v.InferOutput<typeof SaleTax>;
+
+export const SaleTender = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(-10000000000000),
+      v.maxValue(10000000000000),
+      v.description(
+        "The amount applied to the bill, in rupiah, from -10000000000000 to 10000000000000. The till sends 1 or more. The cash of the shift counts this amount of a `cash` payment, never the cash handed over.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Payment id made on the till. It is unique inside the sale, and a repeat of it in the same sale is quarantined.",
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description(
+        "What kind of payment a tender stands for. Every kind but `cash` is one that the cashier confirms by hand.\n\n- `cash`: cash. One per tenant, made with the tenant.\n- `edc_card`: a card paid on an EDC terminal.\n- `edc_qris`: a QRIS paid on an EDC terminal.\n- `static_qris`: the merchant's printed QRIS code.\n- `bank_transfer`: a bank transfer.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.maxCodePoints(1000),
+      v.description(
+        "The name of the tender at the time of sale. The till sends 1 to 60 characters, and up to 1000 characters are kept as sent.",
+      ),
+    ),
+    referenceNumber: v.nullish(
+      v.pipe(
+        v.string(),
+        v.maxCodePoints(1000),
+        v.description(
+          "The number the cashier typed for a payment that is not `cash`, to match it at the close of the till. The till sends up to 64 characters, and up to 1000 characters are kept as sent. Null or absent when there is none.",
+        ),
+      ),
+    ),
+    tenderId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The configured tender. A tender the tenant does not hold flags the sale `unknown_reference`. A tender that is turned off is known.",
+      ),
+    ),
+    tenderedAmount: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(-10000000000000),
+        v.maxValue(10000000000000),
+        v.description(
+          "The cash handed over, in rupiah, from -10000000000000 to 10000000000000. Null or absent for a payment that is not `cash`. A value below `amount`, or one on a payment that is not `cash`, flags the sale `totals_mismatch`.",
+        ),
+      ),
+    ),
+  }),
+  v.description("One payment of a sale."),
+);
+export type SaleTender = v.InferInput<typeof SaleTender>;
+export type SaleTenderOutput = v.InferOutput<typeof SaleTender>;
+
+export const Sale = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The business date of `soldAt` by the cut-off and the time zone the outlet had then. A later change of the cut-off never moves it.",
+      ),
+    ),
+    changeAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The cash change handed back, in rupiah."),
+    ),
+    deviceId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The till that made the sale."),
+    ),
+    discountAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the discounts of every line, in rupiah."),
+    ),
+    flags: v.pipe(
+      v.array(SaleFlag),
+      v.description(
+        "What the server found odd about the sale when it took it, in a fixed order. Empty when nothing.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Sale id, made on the till."),
+    ),
+    isTaxInclusive: v.pipe(
+      v.boolean(),
+      v.description(
+        "The price mode the till billed with: true when item prices already held the tax, false when the tax was added on top.",
+      ),
+    ),
+    itemsAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the `lineAmount` of the lines, in rupiah."),
+    ),
+    lines: v.pipe(
+      v.array(SaleLineDetail),
+      v.description("The sold lines, in the order of `position`."),
+    ),
+    orderNote: v.nullable(
+      v.pipe(
+        v.string(),
+        v.description(
+          "Free text for the whole order. Null when there is none.",
+        ),
+      ),
+    ),
+    orderNumber: v.pipe(
+      v.string(),
+      v.description(
+        "The short daily order number, such as `A-017`. It is for display and is not unique.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The outlet the till was enrolled to when it made the sale. A till that is enrolled to another outlet later does not move its sales.",
+      ),
+    ),
+    receiptNumber: v.pipe(
+      v.string(),
+      v.description(
+        "The receipt number, made of the till code and a counter of the till.",
+      ),
+    ),
+    receivedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("The server clock when it took the sale, in UTC."),
+    ),
+    refunds: v.pipe(
+      v.array(RefundSummary),
+      v.description("The refunds of the sale, oldest first. Empty when none."),
+    ),
+    shiftId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The shift the sale belongs to. The server may not know it, and then the sale is flagged `unknown_reference`.",
+      ),
+    ),
+    soldAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "The till clock when the sale was paid, in UTC, to the millisecond.",
+      ),
+    ),
+    staffId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The staff member who rang the sale."),
+    ),
+    status: v.pipe(
+      v.picklist(["paid", "partially_refunded", "refunded"]),
+      v.description(
+        "The refund state of a sale.\n\n- `paid`: no line of the sale is refunded.\n- `partially_refunded`: at least one line quantity is refunded and some quantity remains refundable.\n- `refunded`: every line quantity is refunded.",
+      ),
+    ),
+    taxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the taxes, in rupiah."),
+    ),
+    taxes: v.pipe(
+      v.array(SaleTax),
+      v.maxLength(4),
+      v.description(
+        "The taxes of the bill, 0 to 4. Empty when the outlet charges none.",
+      ),
+    ),
+    tenders: v.pipe(
+      v.array(SaleTender),
+      v.maxLength(5),
+      v.description(
+        "How the sale was paid, 0 to 5 payments. More than one is a split payment. Empty exactly when `totalAmount` is 0, and any other combination flags the sale `totals_mismatch`.",
+      ),
+    ),
+    totalAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("What the customer owed, in rupiah."),
+    ),
+  }),
+  v.description(
+    "One paid sale as the till pushed it, with its lines, taxes and payments, and what is refunded.",
+  ),
+);
+export type Sale = v.InferInput<typeof Sale>;
+export type SaleOutput = v.InferOutput<typeof Sale>;
+
+export const SaleBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Sale, v.description("The sale.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one sale."),
+);
+export type SaleBody = v.InferInput<typeof SaleBody>;
+export type SaleBodyOutput = v.InferOutput<typeof SaleBody>;
+
+export const RefundLineCreate = v.pipe(
+  v.object({
+    quantity: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description(
+        "The quantity to refund, a whole number from 1 up to what remains refundable on the line.",
+      ),
+    ),
+    saleLineId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The line of the sale to refund."),
+    ),
+    stockAction: v.pipe(
+      v.picklist(["return_to_stock", "waste"]),
+      v.description(
+        "What happens to the stock of a refunded line.\n\n- `return_to_stock`: the goods go back on the shelf or the ingredients can be used again. The stock comes back at the cost the sale took it out at.\n- `waste`: the goods or the made drink are lost. The stock stays taken out, and the lost quantity and its cost are recorded as waste.",
+      ),
+    ),
+  }),
+  v.description("One line of a refund."),
+);
+export type RefundLineCreate = v.InferInput<typeof RefundLineCreate>;
+export type RefundLineCreateOutput = v.InferOutput<typeof RefundLineCreate>;
+
+export const RefundCreate = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the refund, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    lines: v.pipe(
+      v.array(RefundLineCreate),
+      v.maxLength(200),
+      v.description(
+        "The lines to refund, 1 to 200, each sale line at most once.",
+      ),
+    ),
+    note: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(500),
+        v.description(
+          "Free text, 1 to 500 characters with no blank at either end and no control character. Required when `reason` is `other`.",
+        ),
+      ),
+    ),
+    reason: v.pipe(
+      v.picklist([
+        "customer_returned",
+        "wrong_item",
+        "quality_issue",
+        "cashier_error",
+        "other",
+      ]),
+      v.description(
+        "Why a refund was made.\n\n- `customer_returned`: the customer brought the goods back.\n- `wrong_item`: the wrong item was sold or served.\n- `quality_issue`: the item or drink was spoiled or defective.\n- `cashier_error`: the sale was keyed wrongly.\n- `other`: any other reason, and then the refund has a note.",
+      ),
+    ),
+    referenceNumber: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(64),
+        v.description(
+          "The reference of the pay-back, 1 to 64 characters with no blank at either end and no control character. Null or absent when there is none.",
+        ),
+      ),
+    ),
+    shiftId: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The open shift of the outlet of the sale that the cash leaves from. Required when the tender is cash. With another tender it is optional, and the refund then counts in the totals of that shift. From a cashier device it must be an open shift of that device.",
+        ),
+      ),
+    ),
+    staffId: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The staff member who refunds, who proves it with `staffPin`. Required from a cashier device. It must be null or absent from the back office, where the signed-in user is the staff member.",
+        ),
+      ),
+    ),
+    staffPin: v.nullish(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{6}$")),
+        v.description(
+          "The PIN of `staffId`: exactly 6 digits. Required from a cashier device and refused from the back office. It is never logged or stored.",
+        ),
+      ),
+    ),
+    tenderId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The tender to pay back by. It must be on, and accepted at the outlet of the sale. It need not be the tender the sale was paid with.",
+      ),
+    ),
+  }),
+  v.description("Request body of `createRefund`."),
+);
+export type RefundCreate = v.InferInput<typeof RefundCreate>;
+export type RefundCreateOutput = v.InferOutput<typeof RefundCreate>;
 
 export const ShiftListBody = v.pipe(
   v.object({
@@ -1778,6 +10972,469 @@ export const ShiftListBody = v.pipe(
 );
 export type ShiftListBody = v.InferInput<typeof ShiftListBody>;
 export type ShiftListBodyOutput = v.InferOutput<typeof ShiftListBody>;
+
+export const ShiftDetail = v.pipe(
+  v.object({
+    cashBreakdown: v.pipe(
+      ShiftCashBreakdown,
+      v.description("The parts of `expectedCash`."),
+    ),
+    shift: v.pipe(Shift, v.description("The shift.")),
+    tenderTotals: v.pipe(
+      v.array(TenderTotal),
+      v.description(
+        "The totals per tender used in the shift, by tender name. A tender with no payment and no refund in the shift is not in the list.",
+      ),
+    ),
+  }),
+  v.description("A shift with the parts of its expected cash."),
+);
+export type ShiftDetail = v.InferInput<typeof ShiftDetail>;
+export type ShiftDetailOutput = v.InferOutput<typeof ShiftDetail>;
+
+export const ShiftDetailBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(ShiftDetail, v.description("The shift.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one shift."),
+);
+export type ShiftDetailBody = v.InferInput<typeof ShiftDetailBody>;
+export type ShiftDetailBodyOutput = v.InferOutput<typeof ShiftDetailBody>;
+
+export const CashMovement = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The amount in rupiah, positive when the till follows its rules. The kind gives the direction. A till that sent 0 or a negative number is flagged `value_out_of_range` on the shift, and the number stays.",
+      ),
+    ),
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("The till clock when the movement was made."),
+    ),
+    createdBy: v.pipe(
+      StaffRef,
+      v.description("The staff member who was signed in on the till."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Movement id, made on the till, or by the server for a cash refund.",
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist(["pay_in", "pay_out", "cash_refund"]),
+      v.description(
+        "What a cash movement is.\n\n- `pay_in`: cash put in the drawer, made on the till.\n- `pay_out`: cash taken out of the drawer, made on the till.\n- `cash_refund`: cash paid back for a refund, written by the server.",
+      ),
+    ),
+    note: v.nullable(
+      v.pipe(
+        v.string(),
+        v.description(
+          "The reason the cashier typed, up to 200 characters when the till follows its rules. Null for a cash refund.",
+        ),
+      ),
+    ),
+    receivedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("The server clock when it received the movement."),
+    ),
+    shiftId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The shift."),
+    ),
+  }),
+  v.description("Cash put in or taken out of a drawer during a shift."),
+);
+export type CashMovement = v.InferInput<typeof CashMovement>;
+export type CashMovementOutput = v.InferOutput<typeof CashMovement>;
+
+export const CashMovementListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(CashMovement),
+      v.description("The cash movements of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of cash movements.",
+  ),
+);
+export type CashMovementListBody = v.InferInput<typeof CashMovementListBody>;
+export type CashMovementListBodyOutput = v.InferOutput<
+  typeof CashMovementListBody
+>;
+
+export const ShiftForceCloseRequest = v.pipe(
+  v.object({
+    countedCash: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.maxValue(10000000000000),
+        v.description(
+          "The cash the manager counted, in rupiah, 0 to 10000000000000. Null or absent when nothing was counted, and then the shift has no `cashDifference`.",
+        ),
+      ),
+    ),
+    note: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(200),
+      v.description(
+        "Why the shift was closed here, 1 to 200 characters with no blank at either end and no control character.",
+      ),
+    ),
+  }),
+  v.description("Request body of `forceCloseShift`."),
+);
+export type ShiftForceCloseRequest = v.InferInput<
+  typeof ShiftForceCloseRequest
+>;
+export type ShiftForceCloseRequestOutput = v.InferOutput<
+  typeof ShiftForceCloseRequest
+>;
+
+export const ShiftReport = v.pipe(
+  v.object({
+    cashBreakdown: v.pipe(
+      ShiftCashBreakdown,
+      v.description("The parts of `expectedCash`."),
+    ),
+    cashMovements: v.pipe(
+      v.array(CashMovement),
+      v.description(
+        "Every pay-in, pay-out and cash refund of the shift, oldest first by `createdAt`.",
+      ),
+    ),
+    discountAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The sum of the discounts of those sales, in rupiah. A till can send a negative amount, so it has no minimum.",
+      ),
+    ),
+    generatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the server computed the report."),
+    ),
+    outletName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name of the outlet now."),
+    ),
+    salesCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("How many sales the shift has, refunded ones included."),
+    ),
+    shift: v.pipe(Shift, v.description("The shift.")),
+    taxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The sum of the PBJT of those sales, in rupiah. A till can send a negative amount, so it has no minimum.",
+      ),
+    ),
+    tenderTotals: v.pipe(
+      v.array(TenderTotal),
+      v.description(
+        "The totals per tender used in the shift, by tender name. A tender with no payment and no refund in the shift is not in the list.",
+      ),
+    ),
+    timeZone: v.pipe(
+      v.picklist(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]),
+      v.description(
+        "The zone an outlet works its business dates in.\n\n- `Asia/Jakarta`: WIB, UTC+7.\n- `Asia/Makassar`: WITA, UTC+8.\n- `Asia/Jayapura`: WIT, UTC+9.",
+      ),
+    ),
+    totalAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The sum of the totals of those sales, which are after discount and tax, in rupiah. A till can send a negative amount, so it has no minimum.",
+      ),
+    ),
+  }),
+  v.description("The data of the printed report of a shift."),
+);
+export type ShiftReport = v.InferInput<typeof ShiftReport>;
+export type ShiftReportOutput = v.InferOutput<typeof ShiftReport>;
+
+export const ShiftReportBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(ShiftReport, v.description("The report of the shift.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the report of one shift.",
+  ),
+);
+export type ShiftReportBody = v.InferInput<typeof ShiftReportBody>;
+export type ShiftReportBodyOutput = v.InferOutput<typeof ShiftReportBody>;
 
 export const Staff = v.pipe(
   v.object({
@@ -1873,6 +11530,163 @@ export const Staff = v.pipe(
 export type Staff = v.InferInput<typeof Staff>;
 export type StaffOutput = v.InferOutput<typeof Staff>;
 
+export const StaffListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(Staff),
+      v.description("The staff profiles of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of staff profiles.",
+  ),
+);
+export type StaffListBody = v.InferInput<typeof StaffListBody>;
+export type StaffListBodyOutput = v.InferOutput<typeof StaffListBody>;
+
+export const StaffCreate = v.pipe(
+  v.object({
+    hasAllOutlets: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when the person works in every outlet of the tenant. Only a user who works in all outlets may set it.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new profile, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description(
+        "Name of the new profile. 1 to 100 characters, no blank at either end and no control character.",
+      ),
+    ),
+    outletIds: v.pipe(
+      v.array(
+        v.pipe(
+          v.string(),
+          v.uuid(),
+          v.regex(
+            new RegExp(
+              "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            ),
+          ),
+          v.description("The id of an outlet."),
+        ),
+      ),
+      v.maxLength(50),
+      v.description(
+        "The outlets the person works in. 1 to 50 outlets of the tenant, none twice, when `hasAllOutlets` is false, and empty when it is true.",
+      ),
+    ),
+    roleId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The role of the person, one of the tenant."),
+    ),
+  }),
+  v.description("Request body of `createStaff`."),
+);
+export type StaffCreate = v.InferInput<typeof StaffCreate>;
+export type StaffCreateOutput = v.InferOutput<typeof StaffCreate>;
+
 export const StaffBody = v.pipe(
   v.object({
     errors: v.pipe(
@@ -1964,6 +11778,79 @@ export const StaffBody = v.pipe(
 );
 export type StaffBody = v.InferInput<typeof StaffBody>;
 export type StaffBodyOutput = v.InferOutput<typeof StaffBody>;
+
+export const StaffUpdate = v.pipe(
+  v.object({
+    hasAllOutlets: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          "Whether the person works in every outlet of the tenant. Only a user who works in all outlets may set it to true.",
+        ),
+      ),
+    ),
+    name: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description("New name, with the rules of `name` in `createStaff`."),
+      ),
+    ),
+    outletIds: v.nullish(
+      v.pipe(
+        v.array(
+          v.pipe(
+            v.string(),
+            v.uuid(),
+            v.regex(
+              new RegExp(
+                "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              ),
+            ),
+            v.description("The id of an outlet."),
+          ),
+        ),
+        v.maxLength(50),
+        v.description(
+          "The whole new list, with the rules of `outletIds` in `createStaff`, checked against the result of the update. It replaces the outlets of the profile that the user works in. Outlets of the profile that the user does not work in stay.",
+        ),
+      ),
+    ),
+    roleId: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description("New role, one of the tenant."),
+      ),
+    ),
+  }),
+  v.description(
+    "Request body of `updateStaff`. A field that is absent or null stays as it is.",
+  ),
+);
+export type StaffUpdate = v.InferInput<typeof StaffUpdate>;
+export type StaffUpdateOutput = v.InferOutput<typeof StaffUpdate>;
+
+export const StaffPinSet = v.pipe(
+  v.object({
+    pin: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^[0-9]{6}$")),
+      v.description(
+        "The new PIN: exactly 6 digits, `0` to `9`, and not an easy one. Only a salted verifier of it is stored, and it is never logged or returned.",
+      ),
+    ),
+  }),
+  v.description("Request body of `setStaffPin`."),
+);
+export type StaffPinSet = v.InferInput<typeof StaffPinSet>;
+export type StaffPinSetOutput = v.InferOutput<typeof StaffPinSet>;
 
 export const StockAlert = v.pipe(
   v.object({
@@ -2113,6 +12000,283 @@ export const StockAlertListBody = v.pipe(
 export type StockAlertListBody = v.InferInput<typeof StockAlertListBody>;
 export type StockAlertListBodyOutput = v.InferOutput<typeof StockAlertListBody>;
 
+export const Subscription = v.pipe(
+  v.object({
+    billableOutlets: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "How many outlets are not archived now. An invoice counts the outlets of the period it covers, so after a period has started its count can differ from this one: an outlet archived later stays on that invoice, with no refund and no credit.",
+      ),
+    ),
+    billingInterval: v.pipe(
+      v.union([v.null(), BillingInterval]),
+      v.description(
+        "The interval the tenant chose. Null while it has not chosen, which bills monthly.",
+      ),
+    ),
+    currentPeriodEnd: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description("End of the paid period. Null before the first payment."),
+      ),
+    ),
+    currentPeriodStart: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "Start of the paid period. Null before the first payment.",
+        ),
+      ),
+    ),
+    deletionScheduledAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When the data of the tenant is deleted: 12 months after `read_only` started. Null unless the state is `read_only`. A payment before it moves the tenant out of `read_only` and removes it.",
+        ),
+      ),
+    ),
+    graceEndsAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "End of the grace period. Null unless the state is `grace`.",
+        ),
+      ),
+    ),
+    status: v.pipe(
+      SubscriptionStatus,
+      v.description(
+        "The subscription state of the tenant, as `getSubscriptionStatus` returns it.",
+      ),
+    ),
+    trialEndsAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("End of the 30-day trial."),
+    ),
+  }),
+  v.description(
+    "The subscription of the tenant as the web back office shows it.",
+  ),
+);
+export type Subscription = v.InferInput<typeof Subscription>;
+export type SubscriptionOutput = v.InferOutput<typeof Subscription>;
+
+export const SubscriptionBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      Subscription,
+      v.description("The subscription of the tenant."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns the subscription."),
+);
+export type SubscriptionBody = v.InferInput<typeof SubscriptionBody>;
+export type SubscriptionBodyOutput = v.InferOutput<typeof SubscriptionBody>;
+
+export const SubscriptionIntervalUpdate = v.pipe(
+  v.object({
+    billingInterval: v.pipe(
+      BillingInterval,
+      v.description("The interval the invoice is billed for."),
+    ),
+  }),
+  v.description("Request body of `updateSubscriptionInterval`."),
+);
+export type SubscriptionIntervalUpdate = v.InferInput<
+  typeof SubscriptionIntervalUpdate
+>;
+export type SubscriptionIntervalUpdateOutput = v.InferOutput<
+  typeof SubscriptionIntervalUpdate
+>;
+
+export const SubscriptionStatusBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      SubscriptionStatus,
+      v.description("The subscription state of the tenant."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the subscription state.",
+  ),
+);
+export type SubscriptionStatusBody = v.InferInput<
+  typeof SubscriptionStatusBody
+>;
+export type SubscriptionStatusBodyOutput = v.InferOutput<
+  typeof SubscriptionStatusBody
+>;
+
 export const Tenant = v.pipe(
   v.object({
     createdAt: v.pipe(
@@ -2236,6 +12400,310 @@ export const TenantBody = v.pipe(
 );
 export type TenantBody = v.InferInput<typeof TenantBody>;
 export type TenantBodyOutput = v.InferOutput<typeof TenantBody>;
+
+export const TenantUpdate = v.pipe(
+  v.object({
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description(
+        "The new business name. 1 to 100 characters, no blank at either end and no control character.",
+      ),
+    ),
+  }),
+  v.description("Request body of `updateTenant`."),
+);
+export type TenantUpdate = v.InferInput<typeof TenantUpdate>;
+export type TenantUpdateOutput = v.InferOutput<typeof TenantUpdate>;
+
+export const TenderCreate = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new tender, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    isActive: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description("Whether the tender is on. Absent means true."),
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description(
+        "What kind of payment a tender stands for. Every kind but `cash` is one that the cashier confirms by hand.\n\n- `cash`: cash. One per tenant, made with the tenant.\n- `edc_card`: a card paid on an EDC terminal.\n- `edc_qris`: a QRIS paid on an EDC terminal.\n- `static_qris`: the merchant's printed QRIS code.\n- `bank_transfer`: a bank transfer.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(40),
+      v.description(
+        "Name of the new tender. 1 to 40 characters, no blank at either end and no control character.",
+      ),
+    ),
+    sortOrder: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.description(
+          "Position in the list of tenders of the tenant, 0 or more. Absent or null puts the tender after the others.",
+        ),
+      ),
+    ),
+  }),
+  v.description("Request body of `createTender`."),
+);
+export type TenderCreate = v.InferInput<typeof TenderCreate>;
+export type TenderCreateOutput = v.InferOutput<typeof TenderCreate>;
+
+export const TenderBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Tender, v.description("The tender.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one tender."),
+);
+export type TenderBody = v.InferInput<typeof TenderBody>;
+export type TenderBodyOutput = v.InferOutput<typeof TenderBody>;
+
+export const TenderUpdate = v.pipe(
+  v.object({
+    isActive: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          "False turns the tender off, which also takes it out of every outlet. True turns it on again but does not put it back in an outlet. The `cash` tender cannot be turned off.",
+        ),
+      ),
+    ),
+    name: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(40),
+        v.description("New name, with the rules of `name` in `createTender`."),
+      ),
+    ),
+    sortOrder: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.description(
+          "New position in the list of tenders of the tenant, 0 or more.",
+        ),
+      ),
+    ),
+  }),
+  v.description(
+    "Request body of `updateTender`. A field that is absent or null stays as it is.",
+  ),
+);
+export type TenderUpdate = v.InferInput<typeof TenderUpdate>;
+export type TenderUpdateOutput = v.InferOutput<typeof TenderUpdate>;
+
+export const ListAuditEventsParams = v.object({
+  cursor: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Where the page starts: the `meta.nextCursor` of the previous page, sent unchanged. Absent starts at the newest entry.",
+      ),
+    ),
+  ),
+  limit: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many entries a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  from: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "Only entries at or after this instant, written as an RFC 3339 date-time with its zone.",
+      ),
+    ),
+  ),
+  to: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "Only entries before this instant, written as an RFC 3339 date-time with its zone.",
+      ),
+    ),
+  ),
+  entityType: v.optional(
+    v.pipe(v.string(), v.description("Only entries of this kind of record.")),
+  ),
+  entityId: v.optional(
+    v.pipe(v.string(), v.uuid(), v.description("Only entries of this record.")),
+  ),
+  actorStaffId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only entries of this staff member."),
+    ),
+  ),
+  actorDeviceId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only entries of calls from this device."),
+    ),
+  ),
+  action: v.optional(
+    v.pipe(
+      v.string(),
+      v.description("Only entries of this action, such as `role.update`."),
+    ),
+  ),
+});
+export type ListAuditEventsParams = v.InferInput<typeof ListAuditEventsParams>;
+export type ListAuditEventsParamsOutput = v.InferOutput<
+  typeof ListAuditEventsParams
+>;
+
+export const ListAuditEventsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListAuditEventsHeaders = v.InferInput<
+  typeof ListAuditEventsHeaders
+>;
+export type ListAuditEventsHeadersOutput = v.InferOutput<
+  typeof ListAuditEventsHeaders
+>;
+
+export const ChangePasswordHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ChangePasswordHeaders = v.InferInput<typeof ChangePasswordHeaders>;
+export type ChangePasswordHeadersOutput = v.InferOutput<
+  typeof ChangePasswordHeaders
+>;
 
 export const GetSessionHeaders = v.object({
   "x-request-id": v.optional(
@@ -2369,6 +12837,194 @@ export type ConfirmRegistrationHeadersOutput = v.InferOutput<
   typeof ConfirmRegistrationHeaders
 >;
 
+export const GetBillSettingsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetBillSettingsHeaders = v.InferInput<
+  typeof GetBillSettingsHeaders
+>;
+export type GetBillSettingsHeadersOutput = v.InferOutput<
+  typeof GetBillSettingsHeaders
+>;
+
+export const UpdateBillSettingsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateBillSettingsHeaders = v.InferInput<
+  typeof UpdateBillSettingsHeaders
+>;
+export type UpdateBillSettingsHeadersOutput = v.InferOutput<
+  typeof UpdateBillSettingsHeaders
+>;
+
+export const GetBillingPlanHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetBillingPlanHeaders = v.InferInput<typeof GetBillingPlanHeaders>;
+export type GetBillingPlanHeadersOutput = v.InferOutput<
+  typeof GetBillingPlanHeaders
+>;
+
+export const CreateBrowserErrorHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateBrowserErrorHeaders = v.InferInput<
+  typeof CreateBrowserErrorHeaders
+>;
+export type CreateBrowserErrorHeadersOutput = v.InferOutput<
+  typeof CreateBrowserErrorHeaders
+>;
+
+export const ListCategoriesParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many categories a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`sortOrder` or `name`, with `-` in front for descending order. Default `sortOrder`. Categories with the same value come in the order of their names.",
+      ),
+    ),
+  ),
+  isActive: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        "`true` lists categories that are on and `false` those that are archived. Absent lists both.",
+      ),
+    ),
+  ),
+});
+export type ListCategoriesParams = v.InferInput<typeof ListCategoriesParams>;
+export type ListCategoriesParamsOutput = v.InferOutput<
+  typeof ListCategoriesParams
+>;
+
+export const ListCategoriesHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListCategoriesHeaders = v.InferInput<typeof ListCategoriesHeaders>;
+export type ListCategoriesHeadersOutput = v.InferOutput<
+  typeof ListCategoriesHeaders
+>;
+
+export const CreateCategoryHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateCategoryHeaders = v.InferInput<typeof CreateCategoryHeaders>;
+export type CreateCategoryHeadersOutput = v.InferOutput<
+  typeof CreateCategoryHeaders
+>;
+
+export const GetCategoryHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetCategoryHeaders = v.InferInput<typeof GetCategoryHeaders>;
+export type GetCategoryHeadersOutput = v.InferOutput<typeof GetCategoryHeaders>;
+
+export const UpdateCategoryHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateCategoryHeaders = v.InferInput<typeof UpdateCategoryHeaders>;
+export type UpdateCategoryHeadersOutput = v.InferOutput<
+  typeof UpdateCategoryHeaders
+>;
+
 export const ListDevicesParams = v.object({
   page: v.optional(
     v.pipe(
@@ -2430,6 +13086,377 @@ export const ListDevicesHeaders = v.object({
 export type ListDevicesHeaders = v.InferInput<typeof ListDevicesHeaders>;
 export type ListDevicesHeadersOutput = v.InferOutput<typeof ListDevicesHeaders>;
 
+export const GetDeviceHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetDeviceHeaders = v.InferInput<typeof GetDeviceHeaders>;
+export type GetDeviceHeadersOutput = v.InferOutput<typeof GetDeviceHeaders>;
+
+export const UpdateDeviceHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateDeviceHeaders = v.InferInput<typeof UpdateDeviceHeaders>;
+export type UpdateDeviceHeadersOutput = v.InferOutput<
+  typeof UpdateDeviceHeaders
+>;
+
+export const ListDevicePrintersParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many printers a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+});
+export type ListDevicePrintersParams = v.InferInput<
+  typeof ListDevicePrintersParams
+>;
+export type ListDevicePrintersParamsOutput = v.InferOutput<
+  typeof ListDevicePrintersParams
+>;
+
+export const ListDevicePrintersHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListDevicePrintersHeaders = v.InferInput<
+  typeof ListDevicePrintersHeaders
+>;
+export type ListDevicePrintersHeadersOutput = v.InferOutput<
+  typeof ListDevicePrintersHeaders
+>;
+
+export const CreateDevicePrinterHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateDevicePrinterHeaders = v.InferInput<
+  typeof CreateDevicePrinterHeaders
+>;
+export type CreateDevicePrinterHeadersOutput = v.InferOutput<
+  typeof CreateDevicePrinterHeaders
+>;
+
+export const DeleteDevicePrinterHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type DeleteDevicePrinterHeaders = v.InferInput<
+  typeof DeleteDevicePrinterHeaders
+>;
+export type DeleteDevicePrinterHeadersOutput = v.InferOutput<
+  typeof DeleteDevicePrinterHeaders
+>;
+
+export const UpdateDevicePrinterHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateDevicePrinterHeaders = v.InferInput<
+  typeof UpdateDevicePrinterHeaders
+>;
+export type UpdateDevicePrinterHeadersOutput = v.InferOutput<
+  typeof UpdateDevicePrinterHeaders
+>;
+
+export const RevokeDeviceHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type RevokeDeviceHeaders = v.InferInput<typeof RevokeDeviceHeaders>;
+export type RevokeDeviceHeadersOutput = v.InferOutput<
+  typeof RevokeDeviceHeaders
+>;
+
+export const ListDiscountsParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many discounts a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`name` or `createdAt`, with `-` in front for descending order. Default `name`. Discounts with the same value come in the order of `id`.",
+      ),
+    ),
+  ),
+  isActive: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        "`true` lists discounts that are on and `false` those that are off. Absent lists both.",
+      ),
+    ),
+  ),
+  kind: v.optional(
+    v.pipe(
+      v.picklist(["percent", "amount"]),
+      v.description(
+        "Only the discounts of this kind. Absent lists every kind.",
+      ),
+    ),
+  ),
+  scope: v.optional(
+    v.pipe(
+      v.picklist(["line", "order"]),
+      v.description(
+        "Only the discounts of this scope. Absent lists every scope.",
+      ),
+    ),
+  ),
+});
+export type ListDiscountsParams = v.InferInput<typeof ListDiscountsParams>;
+export type ListDiscountsParamsOutput = v.InferOutput<
+  typeof ListDiscountsParams
+>;
+
+export const ListDiscountsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListDiscountsHeaders = v.InferInput<typeof ListDiscountsHeaders>;
+export type ListDiscountsHeadersOutput = v.InferOutput<
+  typeof ListDiscountsHeaders
+>;
+
+export const CreateDiscountHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateDiscountHeaders = v.InferInput<typeof CreateDiscountHeaders>;
+export type CreateDiscountHeadersOutput = v.InferOutput<
+  typeof CreateDiscountHeaders
+>;
+
+export const GetDiscountHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetDiscountHeaders = v.InferInput<typeof GetDiscountHeaders>;
+export type GetDiscountHeadersOutput = v.InferOutput<typeof GetDiscountHeaders>;
+
+export const UpdateDiscountHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateDiscountHeaders = v.InferInput<typeof UpdateDiscountHeaders>;
+export type UpdateDiscountHeadersOutput = v.InferOutput<
+  typeof UpdateDiscountHeaders
+>;
+
+export const ListInvitationsParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many invitations a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`createdAt`, with `-` in front for descending order. Default `-createdAt`. Invitations with the same value come in the order of `id`.",
+      ),
+    ),
+  ),
+  status: v.optional(
+    v.pipe(
+      v.picklist(["pending", "accepted", "cancelled", "expired"]),
+      v.description(
+        "Only the invitations in this state. Absent lists every state.",
+      ),
+    ),
+  ),
+  staffId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the invitations of this staff profile."),
+    ),
+  ),
+});
+export type ListInvitationsParams = v.InferInput<typeof ListInvitationsParams>;
+export type ListInvitationsParamsOutput = v.InferOutput<
+  typeof ListInvitationsParams
+>;
+
+export const ListInvitationsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListInvitationsHeaders = v.InferInput<
+  typeof ListInvitationsHeaders
+>;
+export type ListInvitationsHeadersOutput = v.InferOutput<
+  typeof ListInvitationsHeaders
+>;
+
+export const CreateInvitationHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateInvitationHeaders = v.InferInput<
+  typeof CreateInvitationHeaders
+>;
+export type CreateInvitationHeadersOutput = v.InferOutput<
+  typeof CreateInvitationHeaders
+>;
+
 export const AcceptInvitationHeaders = v.object({
   "x-request-id": v.optional(
     v.pipe(
@@ -2448,6 +13475,567 @@ export type AcceptInvitationHeaders = v.InferInput<
 >;
 export type AcceptInvitationHeadersOutput = v.InferOutput<
   typeof AcceptInvitationHeaders
+>;
+
+export const CancelInvitationHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CancelInvitationHeaders = v.InferInput<
+  typeof CancelInvitationHeaders
+>;
+export type CancelInvitationHeadersOutput = v.InferOutput<
+  typeof CancelInvitationHeaders
+>;
+
+export const ListInvoicesParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many invoices a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`issuedAt`, with `-` in front for descending order. Default `-issuedAt`, the newest first. Invoices issued at the same instant come in the order of their ids.",
+      ),
+    ),
+  ),
+  status: v.optional(
+    v.pipe(
+      InvoiceStatus,
+      v.description(
+        "Only the invoices that are open or only those that are paid. Absent lists both.",
+      ),
+    ),
+  ),
+});
+export type ListInvoicesParams = v.InferInput<typeof ListInvoicesParams>;
+export type ListInvoicesParamsOutput = v.InferOutput<typeof ListInvoicesParams>;
+
+export const ListInvoicesHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListInvoicesHeaders = v.InferInput<typeof ListInvoicesHeaders>;
+export type ListInvoicesHeadersOutput = v.InferOutput<
+  typeof ListInvoicesHeaders
+>;
+
+export const GetInvoiceHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetInvoiceHeaders = v.InferInput<typeof GetInvoiceHeaders>;
+export type GetInvoiceHeadersOutput = v.InferOutput<typeof GetInvoiceHeaders>;
+
+export const ListItemsParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many items a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`name`, `price` or `createdAt`, with `-` in front for descending order. Default `name`. Items with the same value come in the order of `id`. Items with no price come last in ascending order.",
+      ),
+    ),
+  ),
+  categoryId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only the items of this category. An unknown category lists nothing.",
+      ),
+    ),
+  ),
+  isActive: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        "`true` lists items that are on and `false` those that are archived. Absent lists both.",
+      ),
+    ),
+  ),
+  isIngredient: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        "`true` lists ingredients and `false` the others. Absent lists both.",
+      ),
+    ),
+  ),
+  search: v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(120),
+      v.description(
+        "1 to 120 characters. Lists the items whose name holds this text, ignoring letter case, and the item whose barcode is exactly this text.",
+      ),
+    ),
+  ),
+  barcode: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Only the item with exactly this barcode, whether it is on or archived.",
+      ),
+    ),
+  ),
+});
+export type ListItemsParams = v.InferInput<typeof ListItemsParams>;
+export type ListItemsParamsOutput = v.InferOutput<typeof ListItemsParams>;
+
+export const ListItemsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListItemsHeaders = v.InferInput<typeof ListItemsHeaders>;
+export type ListItemsHeadersOutput = v.InferOutput<typeof ListItemsHeaders>;
+
+export const CreateItemHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateItemHeaders = v.InferInput<typeof CreateItemHeaders>;
+export type CreateItemHeadersOutput = v.InferOutput<typeof CreateItemHeaders>;
+
+export const GetItemHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetItemHeaders = v.InferInput<typeof GetItemHeaders>;
+export type GetItemHeadersOutput = v.InferOutput<typeof GetItemHeaders>;
+
+export const UpdateItemHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateItemHeaders = v.InferInput<typeof UpdateItemHeaders>;
+export type UpdateItemHeadersOutput = v.InferOutput<typeof UpdateItemHeaders>;
+
+export const UploadItemPhotoHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UploadItemPhotoHeaders = v.InferInput<
+  typeof UploadItemPhotoHeaders
+>;
+export type UploadItemPhotoHeadersOutput = v.InferOutput<
+  typeof UploadItemPhotoHeaders
+>;
+
+export const DeleteItemPhotoHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type DeleteItemPhotoHeaders = v.InferInput<
+  typeof DeleteItemPhotoHeaders
+>;
+export type DeleteItemPhotoHeadersOutput = v.InferOutput<
+  typeof DeleteItemPhotoHeaders
+>;
+
+export const ListRecipeVersionsParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many versions a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`versionNumber`, with `-` in front for descending order. Default `-versionNumber`, so the first version of the first page is the current recipe.",
+      ),
+    ),
+  ),
+});
+export type ListRecipeVersionsParams = v.InferInput<
+  typeof ListRecipeVersionsParams
+>;
+export type ListRecipeVersionsParamsOutput = v.InferOutput<
+  typeof ListRecipeVersionsParams
+>;
+
+export const ListRecipeVersionsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListRecipeVersionsHeaders = v.InferInput<
+  typeof ListRecipeVersionsHeaders
+>;
+export type ListRecipeVersionsHeadersOutput = v.InferOutput<
+  typeof ListRecipeVersionsHeaders
+>;
+
+export const CreateRecipeVersionHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateRecipeVersionHeaders = v.InferInput<
+  typeof CreateRecipeVersionHeaders
+>;
+export type CreateRecipeVersionHeadersOutput = v.InferOutput<
+  typeof CreateRecipeVersionHeaders
+>;
+
+export const ListLegalEntitiesParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description(
+        "How many legal entities a page holds, 1 to 200. Default 50.",
+      ),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`name` or `createdAt`, with `-` in front for descending order. Default `name`. Legal entities with the same value come in the order of `id`.",
+      ),
+    ),
+  ),
+});
+export type ListLegalEntitiesParams = v.InferInput<
+  typeof ListLegalEntitiesParams
+>;
+export type ListLegalEntitiesParamsOutput = v.InferOutput<
+  typeof ListLegalEntitiesParams
+>;
+
+export const ListLegalEntitiesHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListLegalEntitiesHeaders = v.InferInput<
+  typeof ListLegalEntitiesHeaders
+>;
+export type ListLegalEntitiesHeadersOutput = v.InferOutput<
+  typeof ListLegalEntitiesHeaders
+>;
+
+export const CreateLegalEntityHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateLegalEntityHeaders = v.InferInput<
+  typeof CreateLegalEntityHeaders
+>;
+export type CreateLegalEntityHeadersOutput = v.InferOutput<
+  typeof CreateLegalEntityHeaders
+>;
+
+export const UpdateLegalEntityHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateLegalEntityHeaders = v.InferInput<
+  typeof UpdateLegalEntityHeaders
+>;
+export type UpdateLegalEntityHeadersOutput = v.InferOutput<
+  typeof UpdateLegalEntityHeaders
+>;
+
+export const ListModifierGroupsParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many groups a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`name`, with `-` in front for descending order. Default `name`. Groups with the same name come in the order of `id`.",
+      ),
+    ),
+  ),
+  isActive: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        "`true` lists groups that are on and `false` those that are archived. Absent lists both.",
+      ),
+    ),
+  ),
+});
+export type ListModifierGroupsParams = v.InferInput<
+  typeof ListModifierGroupsParams
+>;
+export type ListModifierGroupsParamsOutput = v.InferOutput<
+  typeof ListModifierGroupsParams
+>;
+
+export const ListModifierGroupsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListModifierGroupsHeaders = v.InferInput<
+  typeof ListModifierGroupsHeaders
+>;
+export type ListModifierGroupsHeadersOutput = v.InferOutput<
+  typeof ListModifierGroupsHeaders
+>;
+
+export const CreateModifierGroupHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateModifierGroupHeaders = v.InferInput<
+  typeof CreateModifierGroupHeaders
+>;
+export type CreateModifierGroupHeadersOutput = v.InferOutput<
+  typeof CreateModifierGroupHeaders
+>;
+
+export const GetModifierGroupHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetModifierGroupHeaders = v.InferInput<
+  typeof GetModifierGroupHeaders
+>;
+export type GetModifierGroupHeadersOutput = v.InferOutput<
+  typeof GetModifierGroupHeaders
+>;
+
+export const UpdateModifierGroupHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateModifierGroupHeaders = v.InferInput<
+  typeof UpdateModifierGroupHeaders
+>;
+export type UpdateModifierGroupHeadersOutput = v.InferOutput<
+  typeof UpdateModifierGroupHeaders
 >;
 
 export const ListOutletsParams = v.object({
@@ -2510,6 +14098,972 @@ export const ListOutletsHeaders = v.object({
 });
 export type ListOutletsHeaders = v.InferInput<typeof ListOutletsHeaders>;
 export type ListOutletsHeadersOutput = v.InferOutput<typeof ListOutletsHeaders>;
+
+export const CreateOutletHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateOutletHeaders = v.InferInput<typeof CreateOutletHeaders>;
+export type CreateOutletHeadersOutput = v.InferOutput<
+  typeof CreateOutletHeaders
+>;
+
+export const GetOutletHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetOutletHeaders = v.InferInput<typeof GetOutletHeaders>;
+export type GetOutletHeadersOutput = v.InferOutput<typeof GetOutletHeaders>;
+
+export const UpdateOutletHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateOutletHeaders = v.InferInput<typeof UpdateOutletHeaders>;
+export type UpdateOutletHeadersOutput = v.InferOutput<
+  typeof UpdateOutletHeaders
+>;
+
+export const ArchiveOutletHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ArchiveOutletHeaders = v.InferInput<typeof ArchiveOutletHeaders>;
+export type ArchiveOutletHeadersOutput = v.InferOutput<
+  typeof ArchiveOutletHeaders
+>;
+
+export const GetOutletBillSettingsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetOutletBillSettingsHeaders = v.InferInput<
+  typeof GetOutletBillSettingsHeaders
+>;
+export type GetOutletBillSettingsHeadersOutput = v.InferOutput<
+  typeof GetOutletBillSettingsHeaders
+>;
+
+export const UpdateOutletBillSettingsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateOutletBillSettingsHeaders = v.InferInput<
+  typeof UpdateOutletBillSettingsHeaders
+>;
+export type UpdateOutletBillSettingsHeadersOutput = v.InferOutput<
+  typeof UpdateOutletBillSettingsHeaders
+>;
+
+export const ListDayCloseReportsParams = v.object({
+  businessDateFrom: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The first business date of the range, included, written `YYYY-MM-DD`.",
+    ),
+  ),
+  businessDateTo: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The last business date of the range, included, written `YYYY-MM-DD`. Not after the current business date of the outlet, and at most 92 days after `businessDateFrom`.",
+    ),
+  ),
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description(
+        "How many business dates a page holds, 1 to 200. Default 31.",
+      ),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`businessDate`, or `-businessDate` for the newest first. Default `-businessDate`.",
+      ),
+    ),
+  ),
+});
+export type ListDayCloseReportsParams = v.InferInput<
+  typeof ListDayCloseReportsParams
+>;
+export type ListDayCloseReportsParamsOutput = v.InferOutput<
+  typeof ListDayCloseReportsParams
+>;
+
+export const ListDayCloseReportsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListDayCloseReportsHeaders = v.InferInput<
+  typeof ListDayCloseReportsHeaders
+>;
+export type ListDayCloseReportsHeadersOutput = v.InferOutput<
+  typeof ListDayCloseReportsHeaders
+>;
+
+export const GetDayCloseReportHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetDayCloseReportHeaders = v.InferInput<
+  typeof GetDayCloseReportHeaders
+>;
+export type GetDayCloseReportHeadersOutput = v.InferOutput<
+  typeof GetDayCloseReportHeaders
+>;
+
+export const ListDayCloseTenderPaymentsParams = v.object({
+  tenderId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the rows of this tender."),
+    ),
+  ),
+  referenceNumber: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Only the rows with this reference number, matched whole. Use it to find a line of a bank statement.",
+      ),
+    ),
+  ),
+  hasReference: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        "`false` finds the rows with no reference number, and `true` the rows that have one.",
+      ),
+    ),
+  ),
+  deviceId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the rows of this device."),
+    ),
+  ),
+  shiftId: v.optional(
+    v.pipe(v.string(), v.uuid(), v.description("Only the rows of this shift.")),
+  ),
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many rows a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`paidAt`, `amount` or `referenceNumber`, with `-` in front for descending order. Default `paidAt`. Rows with no reference number come last in either direction.",
+      ),
+    ),
+  ),
+});
+export type ListDayCloseTenderPaymentsParams = v.InferInput<
+  typeof ListDayCloseTenderPaymentsParams
+>;
+export type ListDayCloseTenderPaymentsParamsOutput = v.InferOutput<
+  typeof ListDayCloseTenderPaymentsParams
+>;
+
+export const ListDayCloseTenderPaymentsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListDayCloseTenderPaymentsHeaders = v.InferInput<
+  typeof ListDayCloseTenderPaymentsHeaders
+>;
+export type ListDayCloseTenderPaymentsHeadersOutput = v.InferOutput<
+  typeof ListDayCloseTenderPaymentsHeaders
+>;
+
+export const CreateEnrolmentCodeHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateEnrolmentCodeHeaders = v.InferInput<
+  typeof CreateEnrolmentCodeHeaders
+>;
+export type CreateEnrolmentCodeHeadersOutput = v.InferOutput<
+  typeof CreateEnrolmentCodeHeaders
+>;
+
+export const GetOutletReceiptSettingsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetOutletReceiptSettingsHeaders = v.InferInput<
+  typeof GetOutletReceiptSettingsHeaders
+>;
+export type GetOutletReceiptSettingsHeadersOutput = v.InferOutput<
+  typeof GetOutletReceiptSettingsHeaders
+>;
+
+export const UpdateOutletReceiptSettingsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateOutletReceiptSettingsHeaders = v.InferInput<
+  typeof UpdateOutletReceiptSettingsHeaders
+>;
+export type UpdateOutletReceiptSettingsHeadersOutput = v.InferOutput<
+  typeof UpdateOutletReceiptSettingsHeaders
+>;
+
+export const CreateStockAdjustmentHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateStockAdjustmentHeaders = v.InferInput<
+  typeof CreateStockAdjustmentHeaders
+>;
+export type CreateStockAdjustmentHeadersOutput = v.InferOutput<
+  typeof CreateStockAdjustmentHeaders
+>;
+
+export const ListStockCountsParams = v.object({
+  cursor: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Where the page starts: the `meta.nextCursor` of the previous page, sent unchanged. Absent starts at the newest count.",
+      ),
+    ),
+  ),
+  limit: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many counts a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  businessDateFrom: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "Only the counts whose business date is this day or later, written `YYYY-MM-DD`.",
+      ),
+    ),
+  ),
+  businessDateTo: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "Only the counts whose business date is this day or earlier, written `YYYY-MM-DD`.",
+      ),
+    ),
+  ),
+});
+export type ListStockCountsParams = v.InferInput<typeof ListStockCountsParams>;
+export type ListStockCountsParamsOutput = v.InferOutput<
+  typeof ListStockCountsParams
+>;
+
+export const ListStockCountsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListStockCountsHeaders = v.InferInput<
+  typeof ListStockCountsHeaders
+>;
+export type ListStockCountsHeadersOutput = v.InferOutput<
+  typeof ListStockCountsHeaders
+>;
+
+export const CreateStockCountHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateStockCountHeaders = v.InferInput<
+  typeof CreateStockCountHeaders
+>;
+export type CreateStockCountHeadersOutput = v.InferOutput<
+  typeof CreateStockCountHeaders
+>;
+
+export const GetStockCountHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetStockCountHeaders = v.InferInput<typeof GetStockCountHeaders>;
+export type GetStockCountHeadersOutput = v.InferOutput<
+  typeof GetStockCountHeaders
+>;
+
+export const ListStockLevelsParams = v.object({
+  search: v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Only the items whose name holds this text, whatever the case.",
+      ),
+    ),
+  ),
+  status: v.optional(
+    v.pipe(
+      v.picklist(["all", "low", "negative"]),
+      v.description("Only the levels in this state. Default `all`."),
+    ),
+  ),
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many levels a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`itemName` or `onHand`, with `-` in front for descending order. Default `itemName`.",
+      ),
+    ),
+  ),
+});
+export type ListStockLevelsParams = v.InferInput<typeof ListStockLevelsParams>;
+export type ListStockLevelsParamsOutput = v.InferOutput<
+  typeof ListStockLevelsParams
+>;
+
+export const ListStockLevelsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListStockLevelsHeaders = v.InferInput<
+  typeof ListStockLevelsHeaders
+>;
+export type ListStockLevelsHeadersOutput = v.InferOutput<
+  typeof ListStockLevelsHeaders
+>;
+
+export const GetStockLevelHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetStockLevelHeaders = v.InferInput<typeof GetStockLevelHeaders>;
+export type GetStockLevelHeadersOutput = v.InferOutput<
+  typeof GetStockLevelHeaders
+>;
+
+export const SetLowStockThresholdHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type SetLowStockThresholdHeaders = v.InferInput<
+  typeof SetLowStockThresholdHeaders
+>;
+export type SetLowStockThresholdHeadersOutput = v.InferOutput<
+  typeof SetLowStockThresholdHeaders
+>;
+
+export const ListStockMovementsParams = v.object({
+  cursor: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Where the page starts: the `meta.nextCursor` of the previous page, sent unchanged, with the same `sort`. Absent starts at the first movement.",
+      ),
+    ),
+  ),
+  limit: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many movements a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`occurredAt`, or `-occurredAt` for the newest first. Default `-occurredAt`.",
+      ),
+    ),
+  ),
+  itemId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only the movements of this item. An unknown item has none.",
+      ),
+    ),
+  ),
+  type: v.optional(
+    v.pipe(
+      v.picklist([
+        "sale",
+        "refund_return",
+        "goods_in",
+        "adjustment",
+        "waste",
+        "count",
+      ]),
+      v.description(
+        "Only the movements of this type. `waste` with no `reason` is the waste log.",
+      ),
+    ),
+  ),
+  reason: v.optional(
+    v.pipe(
+      v.picklist([
+        "expired",
+        "spoiled",
+        "damaged",
+        "mistake",
+        "staff_meal",
+        "opening_balance",
+        "correction",
+        "refund",
+        "other",
+      ]),
+      v.description("Only the movements with this reason."),
+    ),
+  ),
+  businessDateFrom: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "Only the movements whose business date is this day or later, written `YYYY-MM-DD`.",
+      ),
+    ),
+  ),
+  businessDateTo: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "Only the movements whose business date is this day or earlier, written `YYYY-MM-DD`.",
+      ),
+    ),
+  ),
+});
+export type ListStockMovementsParams = v.InferInput<
+  typeof ListStockMovementsParams
+>;
+export type ListStockMovementsParamsOutput = v.InferOutput<
+  typeof ListStockMovementsParams
+>;
+
+export const ListStockMovementsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListStockMovementsHeaders = v.InferInput<
+  typeof ListStockMovementsHeaders
+>;
+export type ListStockMovementsHeadersOutput = v.InferOutput<
+  typeof ListStockMovementsHeaders
+>;
+
+export const CreateStockReceiptHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateStockReceiptHeaders = v.InferInput<
+  typeof CreateStockReceiptHeaders
+>;
+export type CreateStockReceiptHeadersOutput = v.InferOutput<
+  typeof CreateStockReceiptHeaders
+>;
+
+export const ListOutletTendersParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many tenders a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+});
+export type ListOutletTendersParams = v.InferInput<
+  typeof ListOutletTendersParams
+>;
+export type ListOutletTendersParamsOutput = v.InferOutput<
+  typeof ListOutletTendersParams
+>;
+
+export const ListOutletTendersHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListOutletTendersHeaders = v.InferInput<
+  typeof ListOutletTendersHeaders
+>;
+export type ListOutletTendersHeadersOutput = v.InferOutput<
+  typeof ListOutletTendersHeaders
+>;
+
+export const ReplaceOutletTendersHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ReplaceOutletTendersHeaders = v.InferInput<
+  typeof ReplaceOutletTendersHeaders
+>;
+export type ReplaceOutletTendersHeadersOutput = v.InferOutput<
+  typeof ReplaceOutletTendersHeaders
+>;
+
+export const CreateWasteEntryHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateWasteEntryHeaders = v.InferInput<
+  typeof CreateWasteEntryHeaders
+>;
+export type CreateWasteEntryHeadersOutput = v.InferOutput<
+  typeof CreateWasteEntryHeaders
+>;
+
+export const ListPermissionsParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many permissions a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+});
+export type ListPermissionsParams = v.InferInput<typeof ListPermissionsParams>;
+export type ListPermissionsParamsOutput = v.InferOutput<
+  typeof ListPermissionsParams
+>;
+
+export const ListPermissionsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListPermissionsHeaders = v.InferInput<
+  typeof ListPermissionsHeaders
+>;
+export type ListPermissionsHeadersOutput = v.InferOutput<
+  typeof ListPermissionsHeaders
+>;
+
+export const ListRefundsParams = v.object({
+  cursor: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Where the page starts: the `meta.nextCursor` of the previous page, sent unchanged, with the same `sort`. Absent starts at the first refund.",
+      ),
+    ),
+  ),
+  limit: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many refunds a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`createdAt`, or `-createdAt` for the newest first. Default `-createdAt`.",
+      ),
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the refunds of this outlet."),
+    ),
+  ),
+  saleId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the refunds of this sale."),
+    ),
+  ),
+  shiftId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the refunds that name this shift."),
+    ),
+  ),
+  staffId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the refunds made by this staff member."),
+    ),
+  ),
+  tenderKind: v.optional(
+    v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description("Only the refunds paid back by this kind of tender."),
+    ),
+  ),
+  reason: v.optional(
+    v.pipe(
+      v.picklist([
+        "customer_returned",
+        "wrong_item",
+        "quality_issue",
+        "cashier_error",
+        "other",
+      ]),
+      v.description("Only the refunds with this reason."),
+    ),
+  ),
+  businessDateFrom: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "Only the refunds whose business date is this day or later, written `YYYY-MM-DD`.",
+      ),
+    ),
+  ),
+  businessDateTo: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "Only the refunds whose business date is this day or earlier, written `YYYY-MM-DD`.",
+      ),
+    ),
+  ),
+});
+export type ListRefundsParams = v.InferInput<typeof ListRefundsParams>;
+export type ListRefundsParamsOutput = v.InferOutput<typeof ListRefundsParams>;
+
+export const ListRefundsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListRefundsHeaders = v.InferInput<typeof ListRefundsHeaders>;
+export type ListRefundsHeadersOutput = v.InferOutput<typeof ListRefundsHeaders>;
+
+export const GetRefundHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetRefundHeaders = v.InferInput<typeof GetRefundHeaders>;
+export type GetRefundHeadersOutput = v.InferOutput<typeof GetRefundHeaders>;
 
 export const ListItemSalesReportParams = v.object({
   businessDateFrom: v.pipe(
@@ -2640,6 +15194,331 @@ export type GetSalesSummaryReportHeadersOutput = v.InferOutput<
   typeof GetSalesSummaryReportHeaders
 >;
 
+export const ExportReportParams = v.object({
+  businessDateFrom: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The first business date of the range, included, written `YYYY-MM-DD`.",
+    ),
+  ),
+  businessDateTo: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The last business date of the range, included, written `YYYY-MM-DD`. At most 92 days after `businessDateFrom`, so a range covers at most 93 days.",
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only this outlet. Absent covers every outlet the user works in.",
+      ),
+    ),
+  ),
+});
+export type ExportReportParams = v.InferInput<typeof ExportReportParams>;
+export type ExportReportParamsOutput = v.InferOutput<typeof ExportReportParams>;
+
+export const ExportReportHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ExportReportHeaders = v.InferInput<typeof ExportReportHeaders>;
+export type ExportReportHeadersOutput = v.InferOutput<
+  typeof ExportReportHeaders
+>;
+
+export const ListRolesParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many roles a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`name` or `createdAt`, with `-` in front for descending order. Default `name`. Roles with the same value come in the order of `id`.",
+      ),
+    ),
+  ),
+});
+export type ListRolesParams = v.InferInput<typeof ListRolesParams>;
+export type ListRolesParamsOutput = v.InferOutput<typeof ListRolesParams>;
+
+export const ListRolesHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListRolesHeaders = v.InferInput<typeof ListRolesHeaders>;
+export type ListRolesHeadersOutput = v.InferOutput<typeof ListRolesHeaders>;
+
+export const CreateRoleHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateRoleHeaders = v.InferInput<typeof CreateRoleHeaders>;
+export type CreateRoleHeadersOutput = v.InferOutput<typeof CreateRoleHeaders>;
+
+export const GetRoleHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetRoleHeaders = v.InferInput<typeof GetRoleHeaders>;
+export type GetRoleHeadersOutput = v.InferOutput<typeof GetRoleHeaders>;
+
+export const DeleteRoleHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type DeleteRoleHeaders = v.InferInput<typeof DeleteRoleHeaders>;
+export type DeleteRoleHeadersOutput = v.InferOutput<typeof DeleteRoleHeaders>;
+
+export const UpdateRoleHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateRoleHeaders = v.InferInput<typeof UpdateRoleHeaders>;
+export type UpdateRoleHeadersOutput = v.InferOutput<typeof UpdateRoleHeaders>;
+
+export const ListSalesParams = v.object({
+  cursor: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Where the page starts: the `meta.nextCursor` of the previous page, sent unchanged, with the same `sort`. Absent starts at the first sale.",
+      ),
+    ),
+  ),
+  limit: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many sales a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`soldAt`, or `-soldAt` for the newest first. Default `-soldAt`.",
+      ),
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the sales of this outlet."),
+    ),
+  ),
+  businessDateFrom: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "Only the sales whose business date is this day or later, written `YYYY-MM-DD`.",
+      ),
+    ),
+  ),
+  businessDateTo: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "Only the sales whose business date is this day or earlier, written `YYYY-MM-DD`.",
+      ),
+    ),
+  ),
+  shiftId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the sales of this shift."),
+    ),
+  ),
+  staffId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the sales rung by this staff member."),
+    ),
+  ),
+  deviceId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the sales made on this till."),
+    ),
+  ),
+  tenderId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description("Only the sales with a payment on this tender."),
+    ),
+  ),
+  tenderKind: v.optional(
+    v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description(
+        "Only the sales with a payment of this kind. With `tenderId`, one payment must match both.",
+      ),
+    ),
+  ),
+  orderNumber: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Only the sales with this order number, matched whole and ignoring letter case. Needs `outletId`, or `businessDateFrom` and `businessDateTo`.",
+      ),
+    ),
+  ),
+  receiptNumber: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Only the sales with this receipt number, matched whole. Needs `outletId`, or `businessDateFrom` and `businessDateTo`.",
+      ),
+    ),
+  ),
+  status: v.optional(
+    v.pipe(
+      v.picklist(["paid", "partially_refunded", "refunded"]),
+      v.description("Only the sales in this refund state."),
+    ),
+  ),
+});
+export type ListSalesParams = v.InferInput<typeof ListSalesParams>;
+export type ListSalesParamsOutput = v.InferOutput<typeof ListSalesParams>;
+
+export const ListSalesHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListSalesHeaders = v.InferInput<typeof ListSalesHeaders>;
+export type ListSalesHeadersOutput = v.InferOutput<typeof ListSalesHeaders>;
+
+export const GetSaleHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetSaleHeaders = v.InferInput<typeof GetSaleHeaders>;
+export type GetSaleHeadersOutput = v.InferOutput<typeof GetSaleHeaders>;
+
+export const CreateRefundHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateRefundHeaders = v.InferInput<typeof CreateRefundHeaders>;
+export type CreateRefundHeadersOutput = v.InferOutput<
+  typeof CreateRefundHeaders
+>;
+
 export const ListShiftsParams = v.object({
   cursor: v.optional(
     v.pipe(
@@ -2724,6 +15603,199 @@ export const ListShiftsHeaders = v.object({
 export type ListShiftsHeaders = v.InferInput<typeof ListShiftsHeaders>;
 export type ListShiftsHeadersOutput = v.InferOutput<typeof ListShiftsHeaders>;
 
+export const GetShiftHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetShiftHeaders = v.InferInput<typeof GetShiftHeaders>;
+export type GetShiftHeadersOutput = v.InferOutput<typeof GetShiftHeaders>;
+
+export const ListShiftCashMovementsParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many movements a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`createdAt`, or `-createdAt` for the newest first. Default `createdAt`.",
+      ),
+    ),
+  ),
+  kind: v.optional(
+    v.pipe(
+      v.picklist(["pay_in", "pay_out", "cash_refund"]),
+      v.description("Only the movements of this kind."),
+    ),
+  ),
+});
+export type ListShiftCashMovementsParams = v.InferInput<
+  typeof ListShiftCashMovementsParams
+>;
+export type ListShiftCashMovementsParamsOutput = v.InferOutput<
+  typeof ListShiftCashMovementsParams
+>;
+
+export const ListShiftCashMovementsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListShiftCashMovementsHeaders = v.InferInput<
+  typeof ListShiftCashMovementsHeaders
+>;
+export type ListShiftCashMovementsHeadersOutput = v.InferOutput<
+  typeof ListShiftCashMovementsHeaders
+>;
+
+export const ForceCloseShiftHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ForceCloseShiftHeaders = v.InferInput<
+  typeof ForceCloseShiftHeaders
+>;
+export type ForceCloseShiftHeadersOutput = v.InferOutput<
+  typeof ForceCloseShiftHeaders
+>;
+
+export const GetShiftReportHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetShiftReportHeaders = v.InferInput<typeof GetShiftReportHeaders>;
+export type GetShiftReportHeadersOutput = v.InferOutput<
+  typeof GetShiftReportHeaders
+>;
+
+export const ListStaffParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many profiles a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`name` or `createdAt`, with `-` in front for descending order. Default `name`. Profiles with the same value come in the order of `id`.",
+      ),
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only the profiles that work in this outlet, those that work in all outlets included.",
+      ),
+    ),
+  ),
+  isActive: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        "`true` lists active profiles only and `false` deactivated ones only. Absent lists both.",
+      ),
+    ),
+  ),
+});
+export type ListStaffParams = v.InferInput<typeof ListStaffParams>;
+export type ListStaffParamsOutput = v.InferOutput<typeof ListStaffParams>;
+
+export const ListStaffHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListStaffHeaders = v.InferInput<typeof ListStaffHeaders>;
+export type ListStaffHeadersOutput = v.InferOutput<typeof ListStaffHeaders>;
+
+export const CreateStaffHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateStaffHeaders = v.InferInput<typeof CreateStaffHeaders>;
+export type CreateStaffHeadersOutput = v.InferOutput<typeof CreateStaffHeaders>;
+
 export const GetStaffHeaders = v.object({
   "x-request-id": v.optional(
     v.pipe(
@@ -2739,6 +15811,94 @@ export const GetStaffHeaders = v.object({
 });
 export type GetStaffHeaders = v.InferInput<typeof GetStaffHeaders>;
 export type GetStaffHeadersOutput = v.InferOutput<typeof GetStaffHeaders>;
+
+export const DeleteStaffHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type DeleteStaffHeaders = v.InferInput<typeof DeleteStaffHeaders>;
+export type DeleteStaffHeadersOutput = v.InferOutput<typeof DeleteStaffHeaders>;
+
+export const UpdateStaffHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateStaffHeaders = v.InferInput<typeof UpdateStaffHeaders>;
+export type UpdateStaffHeadersOutput = v.InferOutput<typeof UpdateStaffHeaders>;
+
+export const DeactivateStaffHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type DeactivateStaffHeaders = v.InferInput<
+  typeof DeactivateStaffHeaders
+>;
+export type DeactivateStaffHeadersOutput = v.InferOutput<
+  typeof DeactivateStaffHeaders
+>;
+
+export const SetStaffPinHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type SetStaffPinHeaders = v.InferInput<typeof SetStaffPinHeaders>;
+export type SetStaffPinHeadersOutput = v.InferOutput<typeof SetStaffPinHeaders>;
+
+export const ReactivateStaffHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ReactivateStaffHeaders = v.InferInput<
+  typeof ReactivateStaffHeaders
+>;
+export type ReactivateStaffHeadersOutput = v.InferOutput<
+  typeof ReactivateStaffHeaders
+>;
 
 export const ListStockAlertsParams = v.object({
   outletId: v.optional(
@@ -2791,6 +15951,66 @@ export type ListStockAlertsHeadersOutput = v.InferOutput<
   typeof ListStockAlertsHeaders
 >;
 
+export const GetSubscriptionHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetSubscriptionHeaders = v.InferInput<
+  typeof GetSubscriptionHeaders
+>;
+export type GetSubscriptionHeadersOutput = v.InferOutput<
+  typeof GetSubscriptionHeaders
+>;
+
+export const UpdateSubscriptionIntervalHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateSubscriptionIntervalHeaders = v.InferInput<
+  typeof UpdateSubscriptionIntervalHeaders
+>;
+export type UpdateSubscriptionIntervalHeadersOutput = v.InferOutput<
+  typeof UpdateSubscriptionIntervalHeaders
+>;
+
+export const GetSubscriptionStatusHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetSubscriptionStatusHeaders = v.InferInput<
+  typeof GetSubscriptionStatusHeaders
+>;
+export type GetSubscriptionStatusHeadersOutput = v.InferOutput<
+  typeof GetSubscriptionStatusHeaders
+>;
+
 export const GetTenantHeaders = v.object({
   "x-request-id": v.optional(
     v.pipe(
@@ -2806,6 +16026,126 @@ export const GetTenantHeaders = v.object({
 });
 export type GetTenantHeaders = v.InferInput<typeof GetTenantHeaders>;
 export type GetTenantHeadersOutput = v.InferOutput<typeof GetTenantHeaders>;
+
+export const UpdateTenantHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateTenantHeaders = v.InferInput<typeof UpdateTenantHeaders>;
+export type UpdateTenantHeadersOutput = v.InferOutput<
+  typeof UpdateTenantHeaders
+>;
+
+export const ListTendersParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many tenders a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`sortOrder`, `name` or `createdAt`, with `-` in front for descending order. Default `sortOrder`. Tenders with the same value come in the order of `id`.",
+      ),
+    ),
+  ),
+  isActive: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        "`true` lists tenders that are on and `false` those that are off. Absent lists both.",
+      ),
+    ),
+  ),
+  kind: v.optional(
+    v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description("Only the tenders of this kind. Absent lists every kind."),
+    ),
+  ),
+});
+export type ListTendersParams = v.InferInput<typeof ListTendersParams>;
+export type ListTendersParamsOutput = v.InferOutput<typeof ListTendersParams>;
+
+export const ListTendersHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListTendersHeaders = v.InferInput<typeof ListTendersHeaders>;
+export type ListTendersHeadersOutput = v.InferOutput<typeof ListTendersHeaders>;
+
+export const CreateTenderHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateTenderHeaders = v.InferInput<typeof CreateTenderHeaders>;
+export type CreateTenderHeadersOutput = v.InferOutput<
+  typeof CreateTenderHeaders
+>;
+
+export const UpdateTenderHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdateTenderHeaders = v.InferInput<typeof UpdateTenderHeaders>;
+export type UpdateTenderHeadersOutput = v.InferOutput<
+  typeof UpdateTenderHeaders
+>;
 
 export const NotSignedInResponse = v.pipe(
   v.object({
@@ -3296,103 +16636,6 @@ export type PayloadTooLargeResponseOutput = v.InferOutput<
   typeof PayloadTooLargeResponse
 >;
 
-export const RateLimitedResponse = v.pipe(
-  v.object({
-    errors: v.pipe(
-      v.array(ErrorDetail),
-      v.minLength(1),
-      v.description(
-        "Why the request failed, never empty. A reason that is not about one request field has the field `_root`.",
-      ),
-    ),
-    message: v.pipe(
-      v.string(),
-      v.minLength(1),
-      v.description(
-        "Explanation in English for developers. Not meant to be shown to end users.",
-      ),
-    ),
-    meta: v.pipe(
-      v.object({
-        hasMore: v.optional(
-          v.pipe(
-            v.boolean(),
-            v.description(
-              "Only on a list that pages by cursor. True when rows follow the page.",
-            ),
-          ),
-        ),
-        nextCursor: v.optional(
-          v.pipe(
-            v.string(),
-            v.minLength(1),
-            v.description(
-              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
-            ),
-          ),
-        ),
-        page: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(1),
-            v.description(
-              "Only on a list that pages by offset. The page returned, counted from 1.",
-            ),
-          ),
-        ),
-        pageSize: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(1),
-            v.maxValue(200),
-            v.description(
-              "Only on a list that pages by offset. The most rows a page holds.",
-            ),
-          ),
-        ),
-        retryAfterSeconds: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(1),
-            v.description(
-              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
-            ),
-          ),
-        ),
-        total: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(0),
-            v.description(
-              "Only on a list that pages by offset. How many rows match, over all pages.",
-            ),
-          ),
-        ),
-      }),
-      v.description(
-        "Metadata about the response. An empty object unless a field below says otherwise.",
-      ),
-    ),
-    result: v.pipe(
-      v.null(),
-      v.description("Always `null`: this response returns no data."),
-    ),
-    success: v.pipe(
-      v.literal(false),
-      v.description("Always `false` on an error response."),
-    ),
-  }),
-  v.description("Body of every error response."),
-);
-export type RateLimitedResponse = v.InferInput<typeof RateLimitedResponse>;
-export type RateLimitedResponseOutput = v.InferOutput<
-  typeof RateLimitedResponse
->;
-
 export const RateLimitedOrBusyResponse = v.pipe(
   v.object({
     errors: v.pipe(
@@ -3490,4 +16733,101 @@ export type RateLimitedOrBusyResponse = v.InferInput<
 >;
 export type RateLimitedOrBusyResponseOutput = v.InferOutput<
   typeof RateLimitedOrBusyResponse
+>;
+
+export const RateLimitedResponse = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.minLength(1),
+      v.description(
+        "Why the request failed, never empty. A reason that is not about one request field has the field `_root`.",
+      ),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.null(),
+      v.description("Always `null`: this response returns no data."),
+    ),
+    success: v.pipe(
+      v.literal(false),
+      v.description("Always `false` on an error response."),
+    ),
+  }),
+  v.description("Body of every error response."),
+);
+export type RateLimitedResponse = v.InferInput<typeof RateLimitedResponse>;
+export type RateLimitedResponseOutput = v.InferOutput<
+  typeof RateLimitedResponse
 >;

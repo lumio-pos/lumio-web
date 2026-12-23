@@ -26,6 +26,25 @@ export function formatCompactRupiah(intl: IntlShape, amount: number): string {
 // browser further west it would be the day before.
 const businessDate = { timeZone: "UTC" } as const;
 
+const dayMonthYear = {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+} as const;
+
+/** "18 Des 2026" */
+export function formatDate(intl: IntlShape, date: string): string {
+  return intl.formatDate(date, { ...businessDate, ...dayMonthYear });
+}
+
+/** "14–20 Des 2026", or one date when both ends are the same. */
+export function formatDates(intl: IntlShape, from: string, to: string): string {
+  return intl.formatDateTimeRange(from, to, {
+    ...businessDate,
+    ...dayMonthYear,
+  });
+}
+
 /** "Minggu, 20 Des 2026", or both ends when they differ. */
 export function formatDateRange(
   intl: IntlShape,
@@ -34,10 +53,8 @@ export function formatDateRange(
 ): string {
   return intl.formatDateTimeRange(from, to, {
     ...businessDate,
+    ...dayMonthYear,
     weekday: "long",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
   });
 }
 
@@ -64,11 +81,47 @@ export function formatWeekday(intl: IntlShape, date: string): string {
   return intl.formatDate(date, { ...businessDate, weekday: "long" });
 }
 
-/** "14.32", or "14.32 WIB" with the label of the zone. */
+type Zone = {
+  timeZone: string;
+  /** Adds WIB, WITA or WIT. */
+  hasZoneLabel?: boolean;
+};
+
+/** "18 Des 2026, 14.32", or "18 Des 2026, 14.32 WIB" with the label. */
+export function formatDateTime(
+  intl: IntlShape,
+  instant: string,
+  zone: Zone,
+): string {
+  const { timeZone } = zone;
+  const date = intl.formatDate(instant, { timeZone, ...dayMonthYear });
+  // In one format, the engine decides what stands between the two.
+  return `${date}, ${formatTime(intl, instant, zone)}`;
+}
+
+/** "20 Des, 14.32", with the year when it is not the one of today. */
+export function formatShortDateTime(
+  intl: IntlShape,
+  instant: string,
+  zone: Zone,
+): string {
+  const { timeZone } = zone;
+  const yearOf = (time: string | number) =>
+    intl.formatDate(time, { timeZone, year: "numeric" });
+  const isThisYear = yearOf(instant) === yearOf(Date.now());
+  const date = intl.formatDate(instant, {
+    timeZone,
+    ...dayMonthYear,
+    year: isThisYear ? undefined : "numeric",
+  });
+  return `${date}, ${formatTime(intl, instant, zone)}`;
+}
+
+/** "14.32", or "14.32 WIB" with the label. */
 export function formatTime(
   intl: IntlShape,
   instant: string,
-  { timeZone, hasZoneLabel }: { timeZone: string; hasZoneLabel: boolean },
+  { timeZone, hasZoneLabel = false }: Zone,
 ): string {
   return intl.formatTime(instant, {
     timeZone,

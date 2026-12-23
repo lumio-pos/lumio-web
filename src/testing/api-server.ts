@@ -1,34 +1,11 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll } from "vitest";
-import type {
-  DeviceListBody,
-  EmptySuccessBody,
-  ErrorBody,
-  ItemSalesListBody,
-  OutletListBody,
-  SalesSummaryReportBody,
-  SessionBody,
-  ShiftListBody,
-  StaffBody,
-  StockAlertListBody,
-  TenantBody,
-} from "../lib/api/generated/model/index.valibot.ts";
+import type { ErrorBody } from "../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../lib/api/request.ts";
 import { salesSummary } from "./sales.ts";
+import type { SuccessBody } from "./success-body.ts";
 import { tenant } from "./tenant.ts";
-
-type SuccessBody =
-  | SessionBody
-  | TenantBody
-  | StaffBody
-  | OutletListBody
-  | SalesSummaryReportBody
-  | ShiftListBody
-  | ItemSalesListBody
-  | StockAlertListBody
-  | DeviceListBody
-  | EmptySuccessBody;
 
 /**
  * Importing this file starts the server for the tests of the importing file.
@@ -62,7 +39,9 @@ export function ok(
     meta,
     errors: [],
     result,
-  } satisfies SuccessBody;
+    // Field by field, because TypeScript tries no value against so many bodies
+    // one by one.
+  } satisfies Pick<SuccessBody, keyof SuccessBody>;
   return HttpResponse.json(body);
 }
 

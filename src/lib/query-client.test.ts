@@ -1,10 +1,17 @@
 import {
   MutationObserver,
   onlineManager,
+  type QueryClient,
+  type QueryKey,
   QueryObserver,
 } from "@tanstack/react-query";
 import { expect, onTestFinished, test, vi } from "vitest";
-import { ApiError, ApiTimeoutError } from "./api/request.ts";
+import {
+  getGetSessionQueryKey,
+  getGetStaffQueryKey,
+  getListOutletsQueryKey,
+} from "./api/generated/endpoints.ts";
+import { ApiError, ApiTimeoutError, type ErrorCode } from "./api/request.ts";
 import { createQueryClient } from "./query-client.ts";
 
 test.each([
@@ -81,4 +88,84 @@ test("offline, a query fails and runs again when the connection is back", async 
   await vi.waitFor(() =>
     expect(observer.getCurrentResult().data).toBe("answer"),
   );
+});
+
+/** Reads as a page does that is open, and counts how often. */
+async function read(client: QueryClient, queryKey: QueryKey) {
+  const queryFn = vi.fn(() => Promise.resolve("answer"));
+  const observer = new QueryObserver(client, {
+    queryKey,
+    queryFn,
+    staleTime: Infinity,
+  });
+  onTestFinished(observer.subscribe(() => {}));
+  await vi.waitFor(() =>
+    expect(observer.getCurrentResult().data).toBe("answer"),
+  );
+  return queryFn;
+}
+
+const refusal = (code: ErrorCode) =>
+  new ApiError(403, [{ code, field: "_root", message: "Refused." }]);
+
+test.each([
+  { name: "a read-only business", error: refusal("E-100010"), session: 2 },
+  { name: "an old token", error: refusal("E-110007"), session: 2 },
+  { name: "a missing permission", error: refusal("E-110011"), session: 2 },
+  { name: "a role above the own", error: refusal("E-130005"), session: 2 },
+  {
+    name: "an outlet of others",
+    error: refusal("E-180002"),
+    session: 2,
+    outlets: 2,
+    staff: 2,
+  },
+  { name: "a wrong field", error: refusal("E-100005"), session: 1 },
+  { name: "a lost connection", error: new ApiError(null), session: 1 },
+])(
+  "after a write that failed for $name the session was read $session time(s)",
+  async ({ error, session, outlets = 1, staff = 1 }) => {
+    const client = createQueryClient();
+    const readSession = await read(client, getGetSessionQueryKey());
+    const readOutlets = await read(client, getListOutletsQueryKey());
+    const readStaff = await read(client, getGetStaffQueryKey("rina"));
+    const write = new MutationObserver(client, {
+      mutationFn: () => Promise.reject(error),
+    });
+
+    await expect(write.mutate()).rejects.toBe(error);
+
+    expect(readSession).toHaveBeenCalledTimes(session);
+    expect(readOutlets).toHaveBeenCalledTimes(outlets);
+    expect(readStaff).toHaveBeenCalledTimes(staff);
+  },
+);
+
+test("a refused write does not wait for the session", async () => {
+  const client = createQueryClient();
+  const readSession = await read(client, getGetSessionQueryKey());
+  readSession.mockReturnValue(new Promise(() => {}));
+  const error = refusal("E-110011");
+  const write = new MutationObserver(client, {
+    mutationFn: () => Promise.reject(error),
+  });
+
+  await expect(write.mutate()).rejects.toBe(error);
+
+  expect(client.isFetching()).toBe(1);
+});
+
+test("a refused read leaves the session alone", async () => {
+  const client = createQueryClient();
+  const readSession = await read(client, getGetSessionQueryKey());
+  const error = refusal("E-110011");
+
+  await expect(
+    client.fetchQuery({
+      queryKey: getListOutletsQueryKey(),
+      queryFn: () => Promise.reject(error),
+    }),
+  ).rejects.toBe(error);
+
+  expect(readSession).toHaveBeenCalledOnce();
 });

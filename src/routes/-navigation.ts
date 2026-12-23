@@ -1,23 +1,44 @@
-import { HouseIcon } from "@phosphor-icons/react";
-import { defineMessages } from "react-intl";
 import type { SidebarItem } from "../components/layout/sidebar.tsx";
-import type { Session } from "../lib/api/generated/model/index.valibot.ts";
+import type {
+  Permission,
+  Session,
+} from "../lib/api/generated/model/index.valibot.ts";
 
-const messages = defineMessages({
-  home: { id: "app.navigation.home", defaultMessage: "Beranda" },
-});
-
-type NavigationItem = SidebarItem & {
-  /** The role needs all of them. The API checks every request by itself. */
-  permissions: Session["permissions"];
+export type NavigationItem = SidebarItem & {
+  /** Its place in the sidebar. */
+  position: number;
+  /** The role needs all of them. */
+  permissions: Permission[];
+  /** And at least one of these, when there are any. */
+  anyOf?: Permission[];
 };
 
-/** The pages of the sidebar in its order. Each new page adds its own line. */
-export const navigation: NavigationItem[] = [
-  {
-    to: "/",
-    icon: HouseIcon,
-    name: messages.home,
-    permissions: ["reports.view", "outlets.view"],
-  },
-];
+// One file for each page, so that pages built side by side do not meet in one
+// list.
+const files = import.meta.glob<NavigationItem>("./-navigation/*.ts", {
+  eager: true,
+  import: "item",
+});
+
+/** The pages of the sidebar in its order. */
+export const navigation = Object.values(files).sort(
+  (a, b) => a.position - b.position,
+);
+
+/** Whether the role may open the page. The API checks every request by itself. */
+export function canOpen(
+  { permissions, anyOf }: NavigationItem,
+  session: Session,
+): boolean {
+  const has = (permission: Permission) =>
+    session.permissions.includes(permission);
+  return permissions.every(has) && (!anyOf || anyOf.some(has));
+}
+
+/** The page of an address. The addresses below its own belong to it too. */
+export function pageAt(pathname: string): NavigationItem | undefined {
+  return navigation.find(
+    ({ to }) =>
+      pathname === to || (to !== "/" && pathname.startsWith(`${to}/`)),
+  );
+}

@@ -15,8 +15,9 @@ import type {
   StockAlert,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { addDays } from "../../lib/business-date.ts";
+import { outletScope } from "../../lib/outlets.ts";
 import { isSilent } from "./devices.ts";
-import { type HomeOutlet, outletScope, todayRange } from "./outlets.ts";
+import { type HomeOutlet, todayRange } from "./outlets.ts";
 
 export function stockAlertsQuery(session: Session) {
   return queryOptions({

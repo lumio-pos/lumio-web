@@ -1,15 +1,15 @@
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useId } from "react";
 import { defineMessages, FormattedMessage } from "react-intl";
-import { Button } from "../../components/ui/button/button.tsx";
-import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
+import { Button } from "../ui/button/button.tsx";
+import { EmptyState } from "../ui/empty-state/empty-state.tsx";
 
 const messages = defineMessages({
   description: {
-    id: "home.loadFailed.description",
+    id: "app.partFailed.description",
     defaultMessage: "Bagian lain tetap bisa dipakai. Coba lagi sebentar lagi.",
   },
-  retry: { id: "home.loadFailed.retry", defaultMessage: "Coba lagi" },
+  retry: { id: "app.partFailed.retry", defaultMessage: "Coba lagi" },
 });
 
 type LoadFailedProps = {

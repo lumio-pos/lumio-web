@@ -1,4 +1,5 @@
-import { fail, ok, session } from "./answers.ts";
+import { session } from "../../src/testing/session.ts";
+import { fail, ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
 
 // Playwright turns off the cache that lets Back bring a whole page back, and

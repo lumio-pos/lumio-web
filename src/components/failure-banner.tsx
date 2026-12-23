@@ -4,33 +4,33 @@ import {
   FormattedMessage,
   type TypedMessageDescriptor,
 } from "react-intl";
-import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
-import { ApiError } from "../../../lib/api/request.ts";
+import { ApiError } from "../lib/api/request.ts";
+import { StatusBanner } from "./ui/status-banner/status-banner.tsx";
 
 type RateLimitMessage = TypedMessageDescriptor<{ minutes: number }>;
 
 const messages = defineMessages({
   noAnswer: {
-    id: "auth.failure.noAnswer",
+    id: "app.failure.noAnswer",
     defaultMessage:
       "Tidak bisa terhubung ke Lumio. Cek internetmu, lalu coba lagi.",
   },
   busy: {
-    id: "auth.failure.busy",
+    id: "app.failure.busy",
     defaultMessage: "Server sedang sibuk. Coba lagi sebentar.",
   },
   outage: {
-    id: "auth.failure.outage",
+    id: "app.failure.outage",
     defaultMessage: "Lumio sedang ada gangguan. Coba lagi beberapa menit lagi.",
   },
   brokenPage: {
-    id: "auth.failure.brokenPage",
+    id: "app.failure.brokenPage",
     defaultMessage: "Halaman ini bermasalah. Muat ulang, lalu coba lagi.",
   },
 });
 const rateLimitMessages = defineMessages<{ tooOften: { minutes: number } }>({
   tooOften: {
-    id: "auth.failure.tooOften",
+    id: "app.failure.tooOften",
     defaultMessage: "Terlalu sering. Coba lagi dalam {minutes} menit.",
   },
 });

@@ -7,15 +7,8 @@ import type {
 import { addDays, businessDateAt } from "../../lib/business-date.ts";
 import { createQueryClient } from "../../lib/query-client.ts";
 import { apiServer, ok } from "../../testing/api-server.ts";
-import {
-  bintaro,
-  denpasar,
-  kemang,
-  salesRow,
-  salesRows,
-  salesSummary,
-  sudirman,
-} from "../../testing/sales.ts";
+import { bintaro, denpasar, kemang, sudirman } from "../../testing/outlets.ts";
+import { salesRow, salesRows, salesSummary } from "../../testing/sales.ts";
 import { session } from "../../testing/session.ts";
 import type { HomeOutlet } from "./outlets.ts";
 import {

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { fail, held, noConnection, ok, session } from "./answers.ts";
+import { session } from "../../src/testing/session.ts";
+import { fail, held, noConnection, ok } from "./answers.ts";
 import { expect, keptInBrowser, test } from "./test.ts";
 
 const token =

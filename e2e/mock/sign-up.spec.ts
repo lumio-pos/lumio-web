@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { fail, held, noConnection, ok, proxyPage, session } from "./answers.ts";
+import { session } from "../../src/testing/session.ts";
+import { fail, held, noConnection, ok, proxyPage } from "./answers.ts";
 import { expect, expectSignedIn, keptInBrowser, test } from "./test.ts";
 
 const rina = {

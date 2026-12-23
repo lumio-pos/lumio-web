@@ -181,6 +181,21 @@ test("the focus of the window shows a session that changed, and no outage", asyn
   expect(screen.getByText("budi@warungsiti.example")).toBeInTheDocument();
 });
 
+test("a check that failed does not close the next page", async () => {
+  answerSession(() => ok(session()));
+  const { user, untilIdle } = renderApp("/tidak-ada");
+  const homeLink = await screen.findByRole("link", { name: "Ke Beranda" });
+  answerSession(() => fail(503, "E-100003"));
+  focusWindow();
+  await untilIdle();
+
+  await user.click(homeLink);
+
+  expect(
+    await screen.findByRole("heading", { name: /^Selamat/ }),
+  ).toBeInTheDocument();
+});
+
 test("another account leaves nothing of the last one", async () => {
   const { queryClient } = await openStartPage();
   queryClient.setQueryData(["reports"], "data of the last account");

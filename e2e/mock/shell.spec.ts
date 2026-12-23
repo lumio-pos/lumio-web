@@ -1,4 +1,7 @@
-import { fail, held, ok, session, staff, tenant } from "./answers.ts";
+import { session } from "../../src/testing/session.ts";
+import { staff } from "../../src/testing/staff.ts";
+import { tenant } from "../../src/testing/tenant.ts";
+import { fail, held, ok } from "./answers.ts";
 import { expect, expectSignedIn, test } from "./test.ts";
 
 const staffId = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cd1";
@@ -89,7 +92,10 @@ test("works with the keyboard, from the skip link to the sign-out", async ({
   const signOut = page.getByRole("button", { name: "Keluar" });
   await expect(signOut).toBeFocused();
   await page.keyboard.press(`Shift+${tab}`);
-  await expect(page.getByRole("link", { name: "Beranda" })).toBeFocused();
+  // Whichever page is the last one of the list.
+  await expect(
+    page.getByRole("navigation").getByRole("link").and(page.locator(":focus")),
+  ).toBeVisible();
   await page.keyboard.press(tab);
 
   const answer = held(ok(null));
@@ -152,10 +158,12 @@ test("keeps the brand and the sign-out in view while eleven items and the page s
   await page.setViewportSize({ width: 1280, height: 400 });
   await page.goto("/");
   await expectSignedIn(page, "Rina Wijaya");
-  // Beranda is the only page so far, so copies stand in for the others.
+  // Copies stand in for the pages that do not exist yet.
   const items = page.getByRole("navigation").getByRole("listitem");
-  await items.evaluate((item) => {
-    for (let count = 1; count < 11; count++) item.after(item.cloneNode(true));
+  await items.filter({ hasText: "Beranda" }).evaluate((item) => {
+    while (item.parentElement!.children.length < 11) {
+      item.after(item.cloneNode(true));
+    }
   });
   await page.getByRole("main").evaluate((main) => {
     main.style.height = "2000px";

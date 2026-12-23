@@ -1,17 +1,6 @@
-import type {
-  Device,
-  ErrorBody,
-  ItemSalesRow,
-  Outlet,
-  OutletListBody,
-  SalesSummaryReport,
-  Session,
-  Shift,
-  Staff,
-  StockAlert,
-  Tenant,
-} from "../../src/lib/api/generated/model/index.valibot.ts";
+import type { ErrorBody } from "../../src/lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../../src/lib/api/request.ts";
+import type { SuccessBody } from "../../src/testing/success-body.ts";
 
 export type Answer<Body> = {
   /** Null when no answer comes. */
@@ -28,19 +17,10 @@ export const proxyPage: Answer<never> = {
   body: "<!doctype html><title>502 Bad Gateway</title><h1>502 Bad Gateway</h1>",
 };
 
-export function ok<
-  Result extends
-    | Session
-    | Tenant
-    | Staff
-    | Outlet[]
-    | SalesSummaryReport
-    | Shift[]
-    | ItemSalesRow[]
-    | StockAlert[]
-    | Device[]
-    | null,
->(result: Result, meta: OutletListBody["meta"] = {}) {
+export function ok<Result extends SuccessBody["result"]>(
+  result: Result,
+  meta: SuccessBody["meta"] = {},
+) {
   return {
     status: 200,
     body: {
@@ -80,80 +60,4 @@ export function held<Body>(answer: Answer<Body>) {
     release = resolve;
   });
   return { ...answer, released, release };
-}
-
-const id = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9d";
-const createdAt = "2026-12-23T09:00:00.000Z";
-
-export function session(changes: Partial<Session> = {}): Session {
-  return {
-    accountId: id,
-    tenantId: id,
-    staffId: id,
-    email: "siti@warungsiti.example",
-    csrfToken: "a".repeat(64),
-    idleExpiresAt: "2026-12-23T09:30:00.000Z",
-    expiresAt: "2026-12-23T21:00:00.000Z",
-    role: { id, name: "Owner" },
-    permissions: ["reports.view", "outlets.view", "staff.view"],
-    outletIds: [id],
-    subscriptionStatus: {
-      state: "trial",
-      sellingAllowed: true,
-      stateEndsAt: null,
-      changedAt: "2026-12-23T09:00:00.000Z",
-    },
-    ...changes,
-  };
-}
-
-export function tenant(changes: Partial<Tenant> = {}): Tenant {
-  return {
-    id,
-    name: "Kopi Senja",
-    createdAt,
-    updatedAt: createdAt,
-    ...changes,
-  };
-}
-
-export function staff(changes: Partial<Staff> = {}): Staff {
-  return {
-    id,
-    name: "Rina Wijaya",
-    roleId: id,
-    hasAllOutlets: true,
-    outletIds: [],
-    isActive: true,
-    hasBackOfficeAccess: true,
-    isPinSet: false,
-    lockState: "none",
-    createdAt,
-    updatedAt: createdAt,
-    ...changes,
-  };
-}
-
-export function openShift(changes: Partial<Shift> = {}): Shift {
-  return {
-    id,
-    outletId: id,
-    deviceId: id,
-    deviceName: "Kasir A",
-    status: "open",
-    businessDate: "2026-12-20",
-    openedAt: "2026-12-20T08:00:00+07:00",
-    openReceivedAt: "2026-12-20T08:00:01+07:00",
-    openedBy: { id, name: "Budi Santoso" },
-    openingFloat: 500_000,
-    expectedCash: 500_000,
-    closedAt: null,
-    closeReceivedAt: null,
-    closedBy: null,
-    closeSource: null,
-    countedCash: null,
-    cashDifference: null,
-    flags: [],
-    ...changes,
-  };
 }

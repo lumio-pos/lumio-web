@@ -4,7 +4,8 @@ import { expect, test } from "vitest";
 import { apiServer, fail } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { findChart, openHome, textOf } from "../../testing/open-home.tsx";
-import { bintaro, denpasar, kemang, salesRow } from "../../testing/sales.ts";
+import { bintaro, denpasar, kemang } from "../../testing/outlets.ts";
+import { salesRow } from "../../testing/sales.ts";
 
 const SALES = "/api/reports/sales-summary";
 

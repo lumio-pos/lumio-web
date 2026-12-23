@@ -18,36 +18,152 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AuditEventListBody,
+  BillSettingsBody,
+  BillSettingsUpdate,
+  BrowserErrorReport,
+  CashMovementListBody,
+  CategoryBody,
+  CategoryCreate,
+  CategoryInput,
+  CategoryListBody,
   CrossSiteRequestResponse,
   DatabaseUnavailableResponse,
+  DayCloseReportBody,
+  DayCloseSummaryListBody,
+  DayCloseTenderPaymentListBody,
+  DeviceBody,
   DeviceListBody,
+  DevicePrinterBody,
+  DevicePrinterCreate,
+  DevicePrinterListBody,
+  DevicePrinterUpdate,
+  DeviceUpdate,
+  DiscountBody,
+  DiscountCreate,
+  DiscountListBody,
+  DiscountUpdate,
   EmptySuccessBody,
+  EnrolmentCodeBody,
+  EnrolmentCodeCreate,
   ErrorBody,
+  ExportReportParams,
   GetSalesSummaryReportParams,
   InternalResponse,
   InvitationAccept,
+  InvitationBody,
+  InvitationCreate,
+  InvitationListBody,
+  InvoiceBody,
+  InvoiceListBody,
+  ItemBody,
+  ItemCreate,
+  ItemInput,
+  ItemListBody,
+  ItemPhotoBody,
   ItemSalesListBody,
+  LegalEntityBody,
+  LegalEntityCreate,
+  LegalEntityListBody,
+  LegalEntityUpdate,
+  ListAuditEventsParams,
+  ListCategoriesParams,
+  ListDayCloseReportsParams,
+  ListDayCloseTenderPaymentsParams,
+  ListDevicePrintersParams,
   ListDevicesParams,
+  ListDiscountsParams,
+  ListInvitationsParams,
+  ListInvoicesParams,
   ListItemSalesReportParams,
+  ListItemsParams,
+  ListLegalEntitiesParams,
+  ListModifierGroupsParams,
+  ListOutletTendersParams,
   ListOutletsParams,
+  ListPermissionsParams,
+  ListRecipeVersionsParams,
+  ListRefundsParams,
+  ListRolesParams,
+  ListSalesParams,
+  ListShiftCashMovementsParams,
   ListShiftsParams,
+  ListStaffParams,
   ListStockAlertsParams,
+  ListStockCountsParams,
+  ListStockLevelsParams,
+  ListStockMovementsParams,
+  ListTendersParams,
+  LowStockThresholdUpdate,
+  ModifierGroupBody,
+  ModifierGroupCreate,
+  ModifierGroupInput,
+  ModifierGroupListBody,
   NotSignedInResponse,
+  OutletBillSettingsBody,
+  OutletBillSettingsUpdate,
+  OutletBody,
+  OutletCreate,
   OutletListBody,
+  OutletTenderSelection,
+  OutletUpdate,
+  PasswordChange,
   PasswordResetConfirm,
   PasswordResetRequest,
   PayloadTooLargeResponse,
+  PermissionListBody,
+  PlanPriceBody,
   RateLimitedOrBusyResponse,
   RateLimitedResponse,
+  ReceiptSettingsBody,
+  ReceiptSettingsUpdate,
+  RecipeVersionBody,
+  RecipeVersionCreate,
+  RecipeVersionListBody,
+  RefundBody,
+  RefundCreate,
+  RefundListBody,
   RegistrationConfirm,
   RegistrationStart,
+  ReportKind,
+  RoleBody,
+  RoleCreate,
+  RoleListBody,
+  RoleUpdate,
+  SaleBody,
+  SaleListBody,
   SalesSummaryReportBody,
   SessionBody,
   SessionCreate,
+  ShiftDetailBody,
+  ShiftForceCloseRequest,
   ShiftListBody,
+  ShiftReportBody,
   StaffBody,
+  StaffCreate,
+  StaffListBody,
+  StaffPinSet,
+  StaffUpdate,
+  StockAdjustmentCreate,
   StockAlertListBody,
+  StockCountBody,
+  StockCountCreate,
+  StockCountListBody,
+  StockLevelBody,
+  StockLevelListBody,
+  StockMovementBody,
+  StockMovementListBody,
+  StockReceiptCreate,
+  SubscriptionBody,
+  SubscriptionIntervalUpdate,
+  SubscriptionStatusBody,
   TenantBody,
+  TenantUpdate,
+  TenderBody,
+  TenderCreate,
+  TenderListBody,
+  TenderUpdate,
+  WasteEntryCreate,
 } from "./model/index.valibot.ts";
 
 import { request } from "../request.ts";
@@ -108,6 +224,342 @@ const withQueryKey = <T extends object, K>(
     });
   }
   return result;
+};
+
+export const getListAuditEventsUrl = (params?: ListAuditEventsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/audit-events?${stringifiedParams}`
+    : `/api/audit-events`;
+};
+
+/**
+ * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * @summary List the audit log of the tenant
+ */
+export const listAuditEvents = async (
+  params?: ListAuditEventsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<AuditEventListBody> => {
+  return request<AuditEventListBody>(getListAuditEventsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAuditEventsQueryKey = (params?: ListAuditEventsParams) => {
+  return [`/api/audit-events`, ...(params ? [params] : [])] as const;
+};
+
+export const getListAuditEventsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAuditEvents>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListAuditEventsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAuditEvents>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAuditEventsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listAuditEvents>>> = ({
+    signal,
+  }) => listAuditEvents(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAuditEvents>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListAuditEventsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAuditEvents>>
+>;
+export type ListAuditEventsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * @summary List the audit log of the tenant
+ */
+export function useListAuditEvents<
+  TData = Awaited<ReturnType<typeof listAuditEvents>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListAuditEventsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAuditEvents>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAuditEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listAuditEvents>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * @summary List the audit log of the tenant
+ */
+export function useListAuditEvents<
+  TData = Awaited<ReturnType<typeof listAuditEvents>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListAuditEventsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAuditEvents>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAuditEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listAuditEvents>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * @summary List the audit log of the tenant
+ */
+export function useListAuditEvents<
+  TData = Awaited<ReturnType<typeof listAuditEvents>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListAuditEventsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAuditEvents>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * @summary List the audit log of the tenant
+ */
+export function useListAuditEvents<
+  TData = Awaited<ReturnType<typeof listAuditEvents>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListAuditEventsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAuditEvents>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListAuditEventsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getChangePasswordUrl = () => {
+  return `/api/auth/change-password`;
+};
+
+/**
+ * Takes the session cookie only: a bearer token answers 401 `E-110006`. Checks the current password and sets the new one, hashing the new one only when the current one is right. A wrong current password answers 400 `E-110010`, not 401, because a 401 would send the client back to sign in. It counts toward the same lock of five tries as sign-in, and a locked account answers `E-110010` too. On success every other session and every app token of the account ends and the calling session stays. A tenant in `read_only` can change the password. It shares the budget of 20 requests an hour per client address with `requestPasswordReset`, and over it answers 429 `E-100007`.
+ * @summary Change the password of the signed-in user
+ */
+export const changePassword = async (
+  passwordChange: PasswordChange,
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getChangePasswordUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(passwordChange),
+  });
+};
+
+export const getChangePasswordMutationKey = () => ["changePassword"] as const;
+
+export const getChangePasswordMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedOrBusyResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof changePassword>>,
+    TError,
+    ChangePasswordMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof changePassword>>,
+  TError,
+  ChangePasswordMutationVariables,
+  TContext
+> => {
+  const mutationKey = getChangePasswordMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof changePassword>>,
+    ChangePasswordMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return changePassword(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ChangePasswordMutationResult = NonNullable<
+  Awaited<ReturnType<typeof changePassword>>
+>;
+export type ChangePasswordMutationBody = PasswordChange;
+export type ChangePasswordMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | CrossSiteRequestResponse
+  | PayloadTooLargeResponse
+  | RateLimitedOrBusyResponse
+  | DatabaseUnavailableResponse
+>;
+export type ChangePasswordMutationVariables = { data: PasswordChange };
+
+/**
+ * Takes the session cookie only: a bearer token answers 401 `E-110006`. Checks the current password and sets the new one, hashing the new one only when the current one is right. A wrong current password answers 400 `E-110010`, not 401, because a 401 would send the client back to sign in. It counts toward the same lock of five tries as sign-in, and a locked account answers `E-110010` too. On success every other session and every app token of the account ends and the calling session stays. A tenant in `read_only` can change the password. It shares the budget of 20 requests an hour per client address with `requestPasswordReset`, and over it answers 429 `E-100007`.
+ * @summary Change the password of the signed-in user
+ */
+export const useChangePassword = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedOrBusyResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof changePassword>>,
+      TError,
+      ChangePasswordMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof changePassword>>,
+  TError,
+  ChangePasswordMutationVariables,
+  TContext
+> => {
+  return useMutation(getChangePasswordMutationOptions(options), queryClient);
 };
 
 export const getGetSessionUrl = () => {
@@ -961,6 +1413,1236 @@ export const useConfirmRegistration = <
   );
 };
 
+export const getGetBillSettingsUrl = () => {
+  return `/api/bill-settings`;
+};
+
+/**
+ * Returns the PBJT rate of the tenant and the switch that says whether item prices include PBJT. A new tenant has rate `0` and the switch false. It needs `selling-settings.view`.
+ * @summary Get the bill settings of the tenant
+ */
+export const getBillSettings = async (
+  options?: Parameters<typeof request>[1],
+): Promise<BillSettingsBody> => {
+  return request<BillSettingsBody>(getGetBillSettingsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBillSettingsQueryKey = () => {
+  return [`/api/bill-settings`] as const;
+};
+
+export const getGetBillSettingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBillSettings>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getBillSettings>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof request>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBillSettingsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBillSettings>>> = ({
+    signal,
+  }) => getBillSettings({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBillSettings>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetBillSettingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBillSettings>>
+>;
+export type GetBillSettingsQueryError = ErrorType<
+  | NotSignedInResponse
+  | ErrorBody
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns the PBJT rate of the tenant and the switch that says whether item prices include PBJT. A new tenant has rate `0` and the switch false. It needs `selling-settings.view`.
+ * @summary Get the bill settings of the tenant
+ */
+export function useGetBillSettings<
+  TData = Awaited<ReturnType<typeof getBillSettings>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBillSettings>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBillSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getBillSettings>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the PBJT rate of the tenant and the switch that says whether item prices include PBJT. A new tenant has rate `0` and the switch false. It needs `selling-settings.view`.
+ * @summary Get the bill settings of the tenant
+ */
+export function useGetBillSettings<
+  TData = Awaited<ReturnType<typeof getBillSettings>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBillSettings>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBillSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getBillSettings>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the PBJT rate of the tenant and the switch that says whether item prices include PBJT. A new tenant has rate `0` and the switch false. It needs `selling-settings.view`.
+ * @summary Get the bill settings of the tenant
+ */
+export function useGetBillSettings<
+  TData = Awaited<ReturnType<typeof getBillSettings>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBillSettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the PBJT rate of the tenant and the switch that says whether item prices include PBJT. A new tenant has rate `0` and the switch false. It needs `selling-settings.view`.
+ * @summary Get the bill settings of the tenant
+ */
+export function useGetBillSettings<
+  TData = Awaited<ReturnType<typeof getBillSettings>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBillSettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetBillSettingsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateBillSettingsUrl = () => {
+  return `/api/bill-settings`;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs `bill-settings.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a change reaches every outlet. A `pbjtRate` above 10 is refused as `E-140006`. The change reaches the tills at their next pull, and a sale that exists keeps the rate and the mode it was billed with. Changing `isTaxInclusive` changes no item price. A body that changes nothing records no audit entry. The write is recorded as `bill_settings.update`, with the changed fields only.
+ * @summary Change the bill settings of the tenant
+ */
+export const updateBillSettings = async (
+  billSettingsUpdate: BillSettingsUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<BillSettingsBody> => {
+  return request<BillSettingsBody>(getUpdateBillSettingsUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(billSettingsUpdate),
+  });
+};
+
+export const getUpdateBillSettingsMutationKey = () =>
+  ["updateBillSettings"] as const;
+
+export const getUpdateBillSettingsMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateBillSettings>>,
+    TError,
+    UpdateBillSettingsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateBillSettings>>,
+  TError,
+  UpdateBillSettingsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateBillSettingsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateBillSettings>>,
+    UpdateBillSettingsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateBillSettings(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateBillSettingsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateBillSettings>>
+>;
+export type UpdateBillSettingsMutationBody = BillSettingsUpdate;
+export type UpdateBillSettingsMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateBillSettingsMutationVariables = { data: BillSettingsUpdate };
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs `bill-settings.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a change reaches every outlet. A `pbjtRate` above 10 is refused as `E-140006`. The change reaches the tills at their next pull, and a sale that exists keeps the rate and the mode it was billed with. Changing `isTaxInclusive` changes no item price. A body that changes nothing records no audit entry. The write is recorded as `bill_settings.update`, with the changed fields only.
+ * @summary Change the bill settings of the tenant
+ */
+export const useUpdateBillSettings = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateBillSettings>>,
+      TError,
+      UpdateBillSettingsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateBillSettings>>,
+  TError,
+  UpdateBillSettingsMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateBillSettingsMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getGetBillingPlanUrl = () => {
+  return `/api/billing/plan`;
+};
+
+/**
+ * Returns what one outlet costs for a month and for a year. There is one plan with everything included. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, because no Android app may show a price. It works in every state, `read_only` included. A change of price applies from the next invoice that is issued.
+ * @summary Get the price of the plan
+ */
+export const getBillingPlan = async (
+  options?: Parameters<typeof request>[1],
+): Promise<PlanPriceBody> => {
+  return request<PlanPriceBody>(getGetBillingPlanUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBillingPlanQueryKey = () => {
+  return [`/api/billing/plan`] as const;
+};
+
+export const getGetBillingPlanQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBillingPlan>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getBillingPlan>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof request>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBillingPlanQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBillingPlan>>> = ({
+    signal,
+  }) => getBillingPlan({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBillingPlan>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetBillingPlanQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBillingPlan>>
+>;
+export type GetBillingPlanQueryError = ErrorType<
+  | NotSignedInResponse
+  | ErrorBody
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns what one outlet costs for a month and for a year. There is one plan with everything included. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, because no Android app may show a price. It works in every state, `read_only` included. A change of price applies from the next invoice that is issued.
+ * @summary Get the price of the plan
+ */
+export function useGetBillingPlan<
+  TData = Awaited<ReturnType<typeof getBillingPlan>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBillingPlan>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBillingPlan>>,
+          TError,
+          Awaited<ReturnType<typeof getBillingPlan>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns what one outlet costs for a month and for a year. There is one plan with everything included. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, because no Android app may show a price. It works in every state, `read_only` included. A change of price applies from the next invoice that is issued.
+ * @summary Get the price of the plan
+ */
+export function useGetBillingPlan<
+  TData = Awaited<ReturnType<typeof getBillingPlan>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBillingPlan>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBillingPlan>>,
+          TError,
+          Awaited<ReturnType<typeof getBillingPlan>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns what one outlet costs for a month and for a year. There is one plan with everything included. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, because no Android app may show a price. It works in every state, `read_only` included. A change of price applies from the next invoice that is issued.
+ * @summary Get the price of the plan
+ */
+export function useGetBillingPlan<
+  TData = Awaited<ReturnType<typeof getBillingPlan>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBillingPlan>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns what one outlet costs for a month and for a year. There is one plan with everything included. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, because no Android app may show a price. It works in every state, `read_only` included. A change of price applies from the next invoice that is issued.
+ * @summary Get the price of the plan
+ */
+export function useGetBillingPlan<
+  TData = Awaited<ReturnType<typeof getBillingPlan>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBillingPlan>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetBillingPlanQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateBrowserErrorUrl = () => {
+  return `/api/browser-errors`;
+};
+
+/**
+ * Writes the report as one line of the server log. Nothing is stored. It needs no session, no permission and no CSRF token, because errors also happen on the sign-in page. A request that carries the session cookie of a live session adds the tenant to the log line. A missing, malformed, unknown or expired cookie is not an error: the report is logged without a tenant and the answer is the same 200, and the call never ends or extends a session. It works in a tenant in `read_only`. Before logging, the server cuts the query and the fragment of every URL and path in the text, drops the user name and password of a URL, replaces email addresses and runs of 32 or more hex digits, which are tokens, with `[email]` and `[hex]`, and replaces DEL, the C1 control characters and the bidirectional control characters with U+FFFD. It logs no header, no cookie and no client address. The body is at most 64 KiB and must be sent as `application/json`. A client address may send 30 reports a minute and the whole service 60 a minute, and over either budget the call answers 429 `E-100007`. Any other site than the web back office gets 403 `E-110007`.
+ * @summary Report an error from the web back office
+ */
+export const createBrowserError = async (
+  browserErrorReport: BrowserErrorReport,
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getCreateBrowserErrorUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(browserErrorReport),
+  });
+};
+
+export const getCreateBrowserErrorMutationKey = () =>
+  ["createBrowserError"] as const;
+
+export const getCreateBrowserErrorMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBrowserError>>,
+    TError,
+    CreateBrowserErrorMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createBrowserError>>,
+  TError,
+  CreateBrowserErrorMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateBrowserErrorMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createBrowserError>>,
+    CreateBrowserErrorMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createBrowserError(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateBrowserErrorMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createBrowserError>>
+>;
+export type CreateBrowserErrorMutationBody = BrowserErrorReport;
+export type CreateBrowserErrorMutationError = ErrorType<
+  | ErrorBody
+  | CrossSiteRequestResponse
+  | PayloadTooLargeResponse
+  | RateLimitedResponse
+>;
+export type CreateBrowserErrorMutationVariables = { data: BrowserErrorReport };
+
+/**
+ * Writes the report as one line of the server log. Nothing is stored. It needs no session, no permission and no CSRF token, because errors also happen on the sign-in page. A request that carries the session cookie of a live session adds the tenant to the log line. A missing, malformed, unknown or expired cookie is not an error: the report is logged without a tenant and the answer is the same 200, and the call never ends or extends a session. It works in a tenant in `read_only`. Before logging, the server cuts the query and the fragment of every URL and path in the text, drops the user name and password of a URL, replaces email addresses and runs of 32 or more hex digits, which are tokens, with `[email]` and `[hex]`, and replaces DEL, the C1 control characters and the bidirectional control characters with U+FFFD. It logs no header, no cookie and no client address. The body is at most 64 KiB and must be sent as `application/json`. A client address may send 30 reports a minute and the whole service 60 a minute, and over either budget the call answers 429 `E-100007`. Any other site than the web back office gets 403 `E-110007`.
+ * @summary Report an error from the web back office
+ */
+export const useCreateBrowserError = <
+  TError = ErrorType<
+    | ErrorBody
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createBrowserError>>,
+      TError,
+      CreateBrowserErrorMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createBrowserError>>,
+  TError,
+  CreateBrowserErrorMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateBrowserErrorMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListCategoriesUrl = (params?: ListCategoriesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/categories?${stringifiedParams}`
+    : `/api/categories`;
+};
+
+/**
+ * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A cashier device does not call it: it gets the categories that are on in its pull.
+ * @summary List the categories of the tenant
+ */
+export const listCategories = async (
+  params?: ListCategoriesParams,
+  options?: Parameters<typeof request>[1],
+): Promise<CategoryListBody> => {
+  return request<CategoryListBody>(getListCategoriesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCategoriesQueryKey = (params?: ListCategoriesParams) => {
+  return [`/api/categories`, ...(params ? [params] : [])] as const;
+};
+
+export const getListCategoriesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCategories>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListCategoriesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCategories>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCategoriesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listCategories>>> = ({
+    signal,
+  }) => listCategories(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listCategories>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListCategoriesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCategories>>
+>;
+export type ListCategoriesQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A cashier device does not call it: it gets the categories that are on in its pull.
+ * @summary List the categories of the tenant
+ */
+export function useListCategories<
+  TData = Awaited<ReturnType<typeof listCategories>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListCategoriesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCategories>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listCategories>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A cashier device does not call it: it gets the categories that are on in its pull.
+ * @summary List the categories of the tenant
+ */
+export function useListCategories<
+  TData = Awaited<ReturnType<typeof listCategories>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListCategoriesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCategories>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listCategories>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A cashier device does not call it: it gets the categories that are on in its pull.
+ * @summary List the categories of the tenant
+ */
+export function useListCategories<
+  TData = Awaited<ReturnType<typeof listCategories>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListCategoriesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCategories>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A cashier device does not call it: it gets the categories that are on in its pull.
+ * @summary List the categories of the tenant
+ */
+export function useListCategories<
+  TData = Awaited<ReturnType<typeof listCategories>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListCategoriesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCategories>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListCategoriesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateCategoryUrl = () => {
+  return `/api/categories`;
+};
+
+/**
+ * Creates a category with the `id` the client made. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a category applies in every outlet. A name that another category has, ignoring letter case, answers 409 `E-210003`, an archived category included. A category that is on reaches the tills at their next pull, and one that is created archived reaches none. A repeat of the same `id` with the same values answers 200 with the stored category and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `category.create`.
+ * @summary Create a category
+ */
+export const createCategory = async (
+  categoryCreate: CategoryCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<CategoryBody> => {
+  return request<CategoryBody>(getCreateCategoryUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(categoryCreate),
+  });
+};
+
+export const getCreateCategoryMutationKey = () => ["createCategory"] as const;
+
+export const getCreateCategoryMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCategory>>,
+    TError,
+    CreateCategoryMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createCategory>>,
+  TError,
+  CreateCategoryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateCategoryMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createCategory>>,
+    CreateCategoryMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createCategory(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createCategory>>
+>;
+export type CreateCategoryMutationBody = CategoryCreate;
+export type CreateCategoryMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateCategoryMutationVariables = { data: CategoryCreate };
+
+/**
+ * Creates a category with the `id` the client made. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a category applies in every outlet. A name that another category has, ignoring letter case, answers 409 `E-210003`, an archived category included. A category that is on reaches the tills at their next pull, and one that is created archived reaches none. A repeat of the same `id` with the same values answers 200 with the stored category and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `category.create`.
+ * @summary Create a category
+ */
+export const useCreateCategory = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createCategory>>,
+      TError,
+      CreateCategoryMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createCategory>>,
+  TError,
+  CreateCategoryMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateCategoryMutationOptions(options), queryClient);
+};
+
+export const getGetCategoryUrl = (categoryId: string) => {
+  return `/api/categories/${categoryId}`;
+};
+
+/**
+ * Returns one category, whether it is on or archived. It needs `catalogue.view`. A category that does not exist, or belongs to another tenant, answers 404 `E-210004`.
+ * @summary Get a category
+ */
+export const getCategory = async (
+  categoryId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<CategoryBody> => {
+  return request<CategoryBody>(getGetCategoryUrl(categoryId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCategoryQueryKey = (categoryId: string) => {
+  return [`/api/categories/${categoryId}`] as const;
+};
+
+export const getGetCategoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCategory>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  categoryId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCategory>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCategoryQueryKey(categoryId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCategory>>> = ({
+    signal,
+  }) => getCategory(categoryId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: categoryId !== null && categoryId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCategory>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetCategoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCategory>>
+>;
+export type GetCategoryQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one category, whether it is on or archived. It needs `catalogue.view`. A category that does not exist, or belongs to another tenant, answers 404 `E-210004`.
+ * @summary Get a category
+ */
+export function useGetCategory<
+  TData = Awaited<ReturnType<typeof getCategory>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  categoryId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCategory>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCategory>>,
+          TError,
+          Awaited<ReturnType<typeof getCategory>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one category, whether it is on or archived. It needs `catalogue.view`. A category that does not exist, or belongs to another tenant, answers 404 `E-210004`.
+ * @summary Get a category
+ */
+export function useGetCategory<
+  TData = Awaited<ReturnType<typeof getCategory>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  categoryId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCategory>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCategory>>,
+          TError,
+          Awaited<ReturnType<typeof getCategory>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one category, whether it is on or archived. It needs `catalogue.view`. A category that does not exist, or belongs to another tenant, answers 404 `E-210004`.
+ * @summary Get a category
+ */
+export function useGetCategory<
+  TData = Awaited<ReturnType<typeof getCategory>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  categoryId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCategory>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one category, whether it is on or archived. It needs `catalogue.view`. A category that does not exist, or belongs to another tenant, answers 404 `E-210004`.
+ * @summary Get a category
+ */
+export function useGetCategory<
+  TData = Awaited<ReturnType<typeof getCategory>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  categoryId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCategory>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetCategoryQueryOptions(categoryId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateCategoryUrl = (categoryId: string) => {
+  return `/api/categories/${categoryId}`;
+};
+
+/**
+ * Replaces the name, the position and the switch of the category: every field of the body is needed. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a category applies in every outlet. Archiving a category that holds an active item answers 409 `E-210005` on `isActive`. A name that another category has, ignoring letter case, answers 409 `E-210003`, and an unknown category answers 404 `E-210004`. A change reaches the tills at their next pull: a category that is archived leaves them, and one that is turned on again returns. A body that changes nothing records no audit entry. The write is recorded as `category.update`, with the changed fields only.
+ * @summary Replace a category or archive it
+ */
+export const updateCategory = async (
+  categoryId: string,
+  categoryInput: CategoryInput,
+  options?: Parameters<typeof request>[1],
+): Promise<CategoryBody> => {
+  return request<CategoryBody>(getUpdateCategoryUrl(categoryId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(categoryInput),
+  });
+};
+
+export const getUpdateCategoryMutationKey = () => ["updateCategory"] as const;
+
+export const getUpdateCategoryMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCategory>>,
+    TError,
+    UpdateCategoryMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateCategory>>,
+  TError,
+  UpdateCategoryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateCategoryMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateCategory>>,
+    UpdateCategoryMutationVariables
+  > = (props) => {
+    const { categoryId, data } = props ?? {};
+
+    return updateCategory(categoryId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateCategory>>
+>;
+export type UpdateCategoryMutationBody = CategoryInput;
+export type UpdateCategoryMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateCategoryMutationVariables = {
+  categoryId: string;
+  data: CategoryInput;
+};
+
+/**
+ * Replaces the name, the position and the switch of the category: every field of the body is needed. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a category applies in every outlet. Archiving a category that holds an active item answers 409 `E-210005` on `isActive`. A name that another category has, ignoring letter case, answers 409 `E-210003`, and an unknown category answers 404 `E-210004`. A change reaches the tills at their next pull: a category that is archived leaves them, and one that is turned on again returns. A body that changes nothing records no audit entry. The write is recorded as `category.update`, with the changed fields only.
+ * @summary Replace a category or archive it
+ */
+export const useUpdateCategory = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateCategory>>,
+      TError,
+      UpdateCategoryMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateCategory>>,
+  TError,
+  UpdateCategoryMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateCategoryMutationOptions(options), queryClient);
+};
+
 export const getListDevicesUrl = (params?: ListDevicesParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -1159,6 +2841,2003 @@ export function useListDevices<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetDeviceUrl = (deviceId: string) => {
+  return `/api/devices/${deviceId}`;
+};
+
+/**
+ * Returns one device, revoked or not. It needs `devices.view`. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`.
+ * @summary Get a cashier device
+ */
+export const getDevice = async (
+  deviceId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<DeviceBody> => {
+  return request<DeviceBody>(getGetDeviceUrl(deviceId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDeviceQueryKey = (deviceId: string) => {
+  return [`/api/devices/${deviceId}`] as const;
+};
+
+export const getGetDeviceQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDevice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  deviceId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDevice>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDeviceQueryKey(deviceId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDevice>>> = ({
+    signal,
+  }) => getDevice(deviceId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: deviceId !== null && deviceId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getDevice>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetDeviceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDevice>>
+>;
+export type GetDeviceQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one device, revoked or not. It needs `devices.view`. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`.
+ * @summary Get a cashier device
+ */
+export function useGetDevice<
+  TData = Awaited<ReturnType<typeof getDevice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  deviceId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDevice>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDevice>>,
+          TError,
+          Awaited<ReturnType<typeof getDevice>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one device, revoked or not. It needs `devices.view`. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`.
+ * @summary Get a cashier device
+ */
+export function useGetDevice<
+  TData = Awaited<ReturnType<typeof getDevice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  deviceId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDevice>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDevice>>,
+          TError,
+          Awaited<ReturnType<typeof getDevice>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one device, revoked or not. It needs `devices.view`. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`.
+ * @summary Get a cashier device
+ */
+export function useGetDevice<
+  TData = Awaited<ReturnType<typeof getDevice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  deviceId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDevice>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one device, revoked or not. It needs `devices.view`. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`.
+ * @summary Get a cashier device
+ */
+export function useGetDevice<
+  TData = Awaited<ReturnType<typeof getDevice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  deviceId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDevice>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetDeviceQueryOptions(deviceId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateDeviceUrl = (deviceId: string) => {
+  return `/api/devices/${deviceId}`;
+};
+
+/**
+ * Changes the name of a device, which is all that can change. It needs `devices.manage`. The name has the rules of `name` of the device, else `E-100005` on that field. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`. A name equal to the current one changes nothing and records no audit entry. A tenant in `read_only` gets 403 `E-100010`. The write is recorded as `device.update`, with the name before and after.
+ * @summary Rename a cashier device
+ */
+export const updateDevice = async (
+  deviceId: string,
+  deviceUpdate: DeviceUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<DeviceBody> => {
+  return request<DeviceBody>(getUpdateDeviceUrl(deviceId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(deviceUpdate),
+  });
+};
+
+export const getUpdateDeviceMutationKey = () => ["updateDevice"] as const;
+
+export const getUpdateDeviceMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDevice>>,
+    TError,
+    UpdateDeviceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateDevice>>,
+  TError,
+  UpdateDeviceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateDeviceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateDevice>>,
+    UpdateDeviceMutationVariables
+  > = (props) => {
+    const { deviceId, data } = props ?? {};
+
+    return updateDevice(deviceId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateDeviceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateDevice>>
+>;
+export type UpdateDeviceMutationBody = DeviceUpdate;
+export type UpdateDeviceMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateDeviceMutationVariables = {
+  deviceId: string;
+  data: DeviceUpdate;
+};
+
+/**
+ * Changes the name of a device, which is all that can change. It needs `devices.manage`. The name has the rules of `name` of the device, else `E-100005` on that field. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`. A name equal to the current one changes nothing and records no audit entry. A tenant in `read_only` gets 403 `E-100010`. The write is recorded as `device.update`, with the name before and after.
+ * @summary Rename a cashier device
+ */
+export const useUpdateDevice = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateDevice>>,
+      TError,
+      UpdateDeviceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateDevice>>,
+  TError,
+  UpdateDeviceMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateDeviceMutationOptions(options), queryClient);
+};
+
+export const getListDevicePrintersUrl = (
+  deviceId: string,
+  params?: ListDevicePrintersParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/devices/${deviceId}/printers?${stringifiedParams}`
+    : `/api/devices/${deviceId}/printers`;
+};
+
+/**
+ * Returns one page of the printers of one device, the oldest first. It needs `selling-settings.view` for a user, and the device must be in an outlet the user works in. A cashier device calls it with its own access token and no other permission, and only for itself. A cashier device that is locked can call it, and the call is not a contact that unlocks it. A device that does not exist, belongs to another tenant, is in an outlet the user does not work in, or is not the device that calls answers 404 `E-170001`. A revoked device answers 403 `E-170005`.
+ * @summary List the printers of a cashier device
+ */
+export const listDevicePrinters = async (
+  deviceId: string,
+  params?: ListDevicePrintersParams,
+  options?: Parameters<typeof request>[1],
+): Promise<DevicePrinterListBody> => {
+  return request<DevicePrinterListBody>(
+    getListDevicePrintersUrl(deviceId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListDevicePrintersQueryKey = (
+  deviceId: string,
+  params?: ListDevicePrintersParams,
+) => {
+  return [
+    `/api/devices/${deviceId}/printers`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListDevicePrintersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDevicePrinters>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  deviceId: string,
+  params?: ListDevicePrintersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDevicePrinters>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListDevicePrintersQueryKey(deviceId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listDevicePrinters>>
+  > = ({ signal }) =>
+    listDevicePrinters(deviceId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: deviceId !== null && deviceId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDevicePrinters>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListDevicePrintersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDevicePrinters>>
+>;
+export type ListDevicePrintersQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the printers of one device, the oldest first. It needs `selling-settings.view` for a user, and the device must be in an outlet the user works in. A cashier device calls it with its own access token and no other permission, and only for itself. A cashier device that is locked can call it, and the call is not a contact that unlocks it. A device that does not exist, belongs to another tenant, is in an outlet the user does not work in, or is not the device that calls answers 404 `E-170001`. A revoked device answers 403 `E-170005`.
+ * @summary List the printers of a cashier device
+ */
+export function useListDevicePrinters<
+  TData = Awaited<ReturnType<typeof listDevicePrinters>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  deviceId: string,
+  params: undefined | ListDevicePrintersParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDevicePrinters>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDevicePrinters>>,
+          TError,
+          Awaited<ReturnType<typeof listDevicePrinters>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the printers of one device, the oldest first. It needs `selling-settings.view` for a user, and the device must be in an outlet the user works in. A cashier device calls it with its own access token and no other permission, and only for itself. A cashier device that is locked can call it, and the call is not a contact that unlocks it. A device that does not exist, belongs to another tenant, is in an outlet the user does not work in, or is not the device that calls answers 404 `E-170001`. A revoked device answers 403 `E-170005`.
+ * @summary List the printers of a cashier device
+ */
+export function useListDevicePrinters<
+  TData = Awaited<ReturnType<typeof listDevicePrinters>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  deviceId: string,
+  params?: ListDevicePrintersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDevicePrinters>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDevicePrinters>>,
+          TError,
+          Awaited<ReturnType<typeof listDevicePrinters>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the printers of one device, the oldest first. It needs `selling-settings.view` for a user, and the device must be in an outlet the user works in. A cashier device calls it with its own access token and no other permission, and only for itself. A cashier device that is locked can call it, and the call is not a contact that unlocks it. A device that does not exist, belongs to another tenant, is in an outlet the user does not work in, or is not the device that calls answers 404 `E-170001`. A revoked device answers 403 `E-170005`.
+ * @summary List the printers of a cashier device
+ */
+export function useListDevicePrinters<
+  TData = Awaited<ReturnType<typeof listDevicePrinters>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  deviceId: string,
+  params?: ListDevicePrintersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDevicePrinters>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the printers of one device, the oldest first. It needs `selling-settings.view` for a user, and the device must be in an outlet the user works in. A cashier device calls it with its own access token and no other permission, and only for itself. A cashier device that is locked can call it, and the call is not a contact that unlocks it. A device that does not exist, belongs to another tenant, is in an outlet the user does not work in, or is not the device that calls answers 404 `E-170001`. A revoked device answers 403 `E-170005`.
+ * @summary List the printers of a cashier device
+ */
+export function useListDevicePrinters<
+  TData = Awaited<ReturnType<typeof listDevicePrinters>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  deviceId: string,
+  params?: ListDevicePrintersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDevicePrinters>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListDevicePrintersQueryOptions(
+    deviceId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateDevicePrinterUrl = (deviceId: string) => {
+  return `/api/devices/${deviceId}/printers`;
+};
+
+/**
+ * Adds a printer with the `id` the client made. It needs `printers.manage` for a user, and the device must be in an outlet the user works in. A cashier device calls it with its own access token and no other permission, and only for itself. A cashier device that is locked can call it, and the call is not a contact that unlocks it. A device holds at most 5 printers, and a sixth answers 409 `E-140010`. The first printer of a device is the default whatever `isDefault` says, and `isDefault` true on a later one takes the default from the printer that has it. A repeat of the same `id` with the same values answers 200 with the stored printer and changes nothing, and the same `id` with other values, or on another device, answers 409 `E-100009`. A repeat is told by the values sent, so a first printer that was made the default still matches a body that left `isDefault` out. A device that does not exist, belongs to another tenant, is in an outlet the user does not work in, or is not the device that calls answers 404 `E-170001`. The write reaches the other tills of the outlet as a changed outlet at their next pull, and they ignore the printer, which is not theirs. The write is recorded as `device_printer.create`, and a printer that loses the default is recorded as `device_printer.update`.
+ * @summary Add a printer to a cashier device
+ */
+export const createDevicePrinter = async (
+  deviceId: string,
+  devicePrinterCreate: DevicePrinterCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<DevicePrinterBody> => {
+  return request<DevicePrinterBody>(getCreateDevicePrinterUrl(deviceId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(devicePrinterCreate),
+  });
+};
+
+export const getCreateDevicePrinterMutationKey = () =>
+  ["createDevicePrinter"] as const;
+
+export const getCreateDevicePrinterMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDevicePrinter>>,
+    TError,
+    CreateDevicePrinterMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createDevicePrinter>>,
+  TError,
+  CreateDevicePrinterMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateDevicePrinterMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createDevicePrinter>>,
+    CreateDevicePrinterMutationVariables
+  > = (props) => {
+    const { deviceId, data } = props ?? {};
+
+    return createDevicePrinter(deviceId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateDevicePrinterMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createDevicePrinter>>
+>;
+export type CreateDevicePrinterMutationBody = DevicePrinterCreate;
+export type CreateDevicePrinterMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateDevicePrinterMutationVariables = {
+  deviceId: string;
+  data: DevicePrinterCreate;
+};
+
+/**
+ * Adds a printer with the `id` the client made. It needs `printers.manage` for a user, and the device must be in an outlet the user works in. A cashier device calls it with its own access token and no other permission, and only for itself. A cashier device that is locked can call it, and the call is not a contact that unlocks it. A device holds at most 5 printers, and a sixth answers 409 `E-140010`. The first printer of a device is the default whatever `isDefault` says, and `isDefault` true on a later one takes the default from the printer that has it. A repeat of the same `id` with the same values answers 200 with the stored printer and changes nothing, and the same `id` with other values, or on another device, answers 409 `E-100009`. A repeat is told by the values sent, so a first printer that was made the default still matches a body that left `isDefault` out. A device that does not exist, belongs to another tenant, is in an outlet the user does not work in, or is not the device that calls answers 404 `E-170001`. The write reaches the other tills of the outlet as a changed outlet at their next pull, and they ignore the printer, which is not theirs. The write is recorded as `device_printer.create`, and a printer that loses the default is recorded as `device_printer.update`.
+ * @summary Add a printer to a cashier device
+ */
+export const useCreateDevicePrinter = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createDevicePrinter>>,
+      TError,
+      CreateDevicePrinterMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createDevicePrinter>>,
+  TError,
+  CreateDevicePrinterMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateDevicePrinterMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getDeleteDevicePrinterUrl = (
+  deviceId: string,
+  printerId: string,
+) => {
+  return `/api/devices/${deviceId}/printers/${printerId}`;
+};
+
+/**
+ * Deletes a printer. It needs `printers.manage` for a user, and the device must be in an outlet the user works in. A cashier device calls it with its own access token and no other permission, and only for itself. When the printer is the default, the oldest printer that remains becomes the default. No sale names a printer, so the record is gone for good. A device that does not exist, belongs to another tenant, is in an outlet the user does not work in, or is not the device that calls answers 404 `E-170001`, and a printer that the device does not hold answers 404 `E-140011`. The write is recorded as `device_printer.delete`, and a printer that becomes the default is recorded as `device_printer.update`.
+ * @summary Remove a printer from a cashier device
+ */
+export const deleteDevicePrinter = async (
+  deviceId: string,
+  printerId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(
+    getDeleteDevicePrinterUrl(deviceId, printerId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getDeleteDevicePrinterMutationKey = () =>
+  ["deleteDevicePrinter"] as const;
+
+export const getDeleteDevicePrinterMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDevicePrinter>>,
+    TError,
+    DeleteDevicePrinterMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteDevicePrinter>>,
+  TError,
+  DeleteDevicePrinterMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteDevicePrinterMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteDevicePrinter>>,
+    DeleteDevicePrinterMutationVariables
+  > = (props) => {
+    const { deviceId, printerId } = props ?? {};
+
+    return deleteDevicePrinter(deviceId, printerId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteDevicePrinterMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteDevicePrinter>>
+>;
+
+export type DeleteDevicePrinterMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type DeleteDevicePrinterMutationVariables = {
+  deviceId: string;
+  printerId: string;
+};
+
+/**
+ * Deletes a printer. It needs `printers.manage` for a user, and the device must be in an outlet the user works in. A cashier device calls it with its own access token and no other permission, and only for itself. When the printer is the default, the oldest printer that remains becomes the default. No sale names a printer, so the record is gone for good. A device that does not exist, belongs to another tenant, is in an outlet the user does not work in, or is not the device that calls answers 404 `E-170001`, and a printer that the device does not hold answers 404 `E-140011`. The write is recorded as `device_printer.delete`, and a printer that becomes the default is recorded as `device_printer.update`.
+ * @summary Remove a printer from a cashier device
+ */
+export const useDeleteDevicePrinter = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteDevicePrinter>>,
+      TError,
+      DeleteDevicePrinterMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteDevicePrinter>>,
+  TError,
+  DeleteDevicePrinterMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteDevicePrinterMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getUpdateDevicePrinterUrl = (
+  deviceId: string,
+  printerId: string,
+) => {
+  return `/api/devices/${deviceId}/printers/${printerId}`;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs `printers.manage` for a user, and the device must be in an outlet the user works in. A cashier device calls it with its own access token and no other permission, and only for itself. A null `paperWidth` clears the override, and an absent one leaves it. Any other field cannot be null. `isDefault` true takes the default from the printer that has it. `isDefault` false on the printer that is the default answers 400 `E-100005` on `isDefault`, because a device with a printer always has one default: make another printer the default instead. A device that does not exist, belongs to another tenant, is in an outlet the user does not work in, or is not the device that calls answers 404 `E-170001`, and a printer that the device does not hold answers 404 `E-140011`. A body that changes nothing records no audit entry and reaches no till. The write is recorded as `device_printer.update`, with the changed fields only, and a printer that loses the default is recorded the same way.
+ * @summary Change a printer of a cashier device
+ */
+export const updateDevicePrinter = async (
+  deviceId: string,
+  printerId: string,
+  devicePrinterUpdate: DevicePrinterUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<DevicePrinterBody> => {
+  return request<DevicePrinterBody>(
+    getUpdateDevicePrinterUrl(deviceId, printerId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(devicePrinterUpdate),
+    },
+  );
+};
+
+export const getUpdateDevicePrinterMutationKey = () =>
+  ["updateDevicePrinter"] as const;
+
+export const getUpdateDevicePrinterMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDevicePrinter>>,
+    TError,
+    UpdateDevicePrinterMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateDevicePrinter>>,
+  TError,
+  UpdateDevicePrinterMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateDevicePrinterMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateDevicePrinter>>,
+    UpdateDevicePrinterMutationVariables
+  > = (props) => {
+    const { deviceId, printerId, data } = props ?? {};
+
+    return updateDevicePrinter(deviceId, printerId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateDevicePrinterMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateDevicePrinter>>
+>;
+export type UpdateDevicePrinterMutationBody = DevicePrinterUpdate;
+export type UpdateDevicePrinterMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateDevicePrinterMutationVariables = {
+  deviceId: string;
+  printerId: string;
+  data: DevicePrinterUpdate;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs `printers.manage` for a user, and the device must be in an outlet the user works in. A cashier device calls it with its own access token and no other permission, and only for itself. A null `paperWidth` clears the override, and an absent one leaves it. Any other field cannot be null. `isDefault` true takes the default from the printer that has it. `isDefault` false on the printer that is the default answers 400 `E-100005` on `isDefault`, because a device with a printer always has one default: make another printer the default instead. A device that does not exist, belongs to another tenant, is in an outlet the user does not work in, or is not the device that calls answers 404 `E-170001`, and a printer that the device does not hold answers 404 `E-140011`. A body that changes nothing records no audit entry and reaches no till. The write is recorded as `device_printer.update`, with the changed fields only, and a printer that loses the default is recorded the same way.
+ * @summary Change a printer of a cashier device
+ */
+export const useUpdateDevicePrinter = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateDevicePrinter>>,
+      TError,
+      UpdateDevicePrinterMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateDevicePrinter>>,
+  TError,
+  UpdateDevicePrinterMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateDevicePrinterMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getRevokeDeviceUrl = (deviceId: string) => {
+  return `/api/devices/${deviceId}/revoke`;
+};
+
+/**
+ * Revokes a device at once, for a till that is lost or retired. It needs `devices.manage`. A revoked device gets 403 `E-170005` on every route except `pushOperations`, and no enrolment code can enrol it again. Its credential is kept, so it can push the operations it has not sent and then wipe itself. Its live enrolment codes end in the same transaction. Its letter is free for a later enrolment, and its outlet can be archived. A device that is revoked already is returned as it is, with the first `revokedAt`, so a repeat is safe, and only the first revoke is recorded, as `device.revoke`. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`. It works when the tenant is `read_only`, because it only removes access.
+ * @summary Revoke a cashier device
+ */
+export const revokeDevice = async (
+  deviceId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<DeviceBody> => {
+  return request<DeviceBody>(getRevokeDeviceUrl(deviceId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRevokeDeviceMutationKey = () => ["revokeDevice"] as const;
+
+export const getRevokeDeviceMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof revokeDevice>>,
+    TError,
+    RevokeDeviceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof revokeDevice>>,
+  TError,
+  RevokeDeviceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRevokeDeviceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof revokeDevice>>,
+    RevokeDeviceMutationVariables
+  > = (props) => {
+    const { deviceId } = props ?? {};
+
+    return revokeDevice(deviceId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RevokeDeviceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof revokeDevice>>
+>;
+
+export type RevokeDeviceMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type RevokeDeviceMutationVariables = { deviceId: string };
+
+/**
+ * Revokes a device at once, for a till that is lost or retired. It needs `devices.manage`. A revoked device gets 403 `E-170005` on every route except `pushOperations`, and no enrolment code can enrol it again. Its credential is kept, so it can push the operations it has not sent and then wipe itself. Its live enrolment codes end in the same transaction. Its letter is free for a later enrolment, and its outlet can be archived. A device that is revoked already is returned as it is, with the first `revokedAt`, so a repeat is safe, and only the first revoke is recorded, as `device.revoke`. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`. It works when the tenant is `read_only`, because it only removes access.
+ * @summary Revoke a cashier device
+ */
+export const useRevokeDevice = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof revokeDevice>>,
+      TError,
+      RevokeDeviceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof revokeDevice>>,
+  TError,
+  RevokeDeviceMutationVariables,
+  TContext
+> => {
+  return useMutation(getRevokeDeviceMutationOptions(options), queryClient);
+};
+
+export const getListDiscountsUrl = (params?: ListDiscountsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/discounts?${stringifiedParams}`
+    : `/api/discounts`;
+};
+
+/**
+ * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the discounts that are on in its pull.
+ * @summary List the discounts of the tenant
+ */
+export const listDiscounts = async (
+  params?: ListDiscountsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<DiscountListBody> => {
+  return request<DiscountListBody>(getListDiscountsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListDiscountsQueryKey = (params?: ListDiscountsParams) => {
+  return [`/api/discounts`, ...(params ? [params] : [])] as const;
+};
+
+export const getListDiscountsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDiscounts>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListDiscountsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listDiscounts>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListDiscountsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listDiscounts>>> = ({
+    signal,
+  }) => listDiscounts(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDiscounts>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListDiscountsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDiscounts>>
+>;
+export type ListDiscountsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the discounts that are on in its pull.
+ * @summary List the discounts of the tenant
+ */
+export function useListDiscounts<
+  TData = Awaited<ReturnType<typeof listDiscounts>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListDiscountsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listDiscounts>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDiscounts>>,
+          TError,
+          Awaited<ReturnType<typeof listDiscounts>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the discounts that are on in its pull.
+ * @summary List the discounts of the tenant
+ */
+export function useListDiscounts<
+  TData = Awaited<ReturnType<typeof listDiscounts>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListDiscountsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listDiscounts>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDiscounts>>,
+          TError,
+          Awaited<ReturnType<typeof listDiscounts>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the discounts that are on in its pull.
+ * @summary List the discounts of the tenant
+ */
+export function useListDiscounts<
+  TData = Awaited<ReturnType<typeof listDiscounts>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListDiscountsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listDiscounts>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the discounts that are on in its pull.
+ * @summary List the discounts of the tenant
+ */
+export function useListDiscounts<
+  TData = Awaited<ReturnType<typeof listDiscounts>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListDiscountsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listDiscounts>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListDiscountsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateDiscountUrl = () => {
+  return `/api/discounts`;
+};
+
+/**
+ * Creates a discount with the `id` the client made. It needs `discounts.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a discount applies in every outlet. A `percent` discount takes `percent` and no `amount`, and an `amount` discount takes `amount` and no `percent`. A value that does not fit the `kind`, or a `percent` of 0, answers 400 `E-140008` on the field that is wrong. Nothing else limits the value: `percent` can be 100. A name that another discount has, ignoring letter case, answers 409 `E-140007`, a discount that is off included. A discount that is on reaches the tills at their next pull, and one that is created off reaches none. A repeat of the same `id` with the same values answers 200 with the stored discount and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `discount.create`.
+ * @summary Create a discount
+ */
+export const createDiscount = async (
+  discountCreate: DiscountCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<DiscountBody> => {
+  return request<DiscountBody>(getCreateDiscountUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(discountCreate),
+  });
+};
+
+export const getCreateDiscountMutationKey = () => ["createDiscount"] as const;
+
+export const getCreateDiscountMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDiscount>>,
+    TError,
+    CreateDiscountMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createDiscount>>,
+  TError,
+  CreateDiscountMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateDiscountMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createDiscount>>,
+    CreateDiscountMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createDiscount(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateDiscountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createDiscount>>
+>;
+export type CreateDiscountMutationBody = DiscountCreate;
+export type CreateDiscountMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateDiscountMutationVariables = { data: DiscountCreate };
+
+/**
+ * Creates a discount with the `id` the client made. It needs `discounts.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a discount applies in every outlet. A `percent` discount takes `percent` and no `amount`, and an `amount` discount takes `amount` and no `percent`. A value that does not fit the `kind`, or a `percent` of 0, answers 400 `E-140008` on the field that is wrong. Nothing else limits the value: `percent` can be 100. A name that another discount has, ignoring letter case, answers 409 `E-140007`, a discount that is off included. A discount that is on reaches the tills at their next pull, and one that is created off reaches none. A repeat of the same `id` with the same values answers 200 with the stored discount and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `discount.create`.
+ * @summary Create a discount
+ */
+export const useCreateDiscount = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createDiscount>>,
+      TError,
+      CreateDiscountMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createDiscount>>,
+  TError,
+  CreateDiscountMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateDiscountMutationOptions(options), queryClient);
+};
+
+export const getGetDiscountUrl = (discountId: string) => {
+  return `/api/discounts/${discountId}`;
+};
+
+/**
+ * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`.
+ * @summary Get a discount
+ */
+export const getDiscount = async (
+  discountId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<DiscountBody> => {
+  return request<DiscountBody>(getGetDiscountUrl(discountId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDiscountQueryKey = (discountId: string) => {
+  return [`/api/discounts/${discountId}`] as const;
+};
+
+export const getGetDiscountQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDiscount>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  discountId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDiscount>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDiscountQueryKey(discountId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDiscount>>> = ({
+    signal,
+  }) => getDiscount(discountId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: discountId !== null && discountId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDiscount>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetDiscountQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDiscount>>
+>;
+export type GetDiscountQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`.
+ * @summary Get a discount
+ */
+export function useGetDiscount<
+  TData = Awaited<ReturnType<typeof getDiscount>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  discountId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDiscount>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDiscount>>,
+          TError,
+          Awaited<ReturnType<typeof getDiscount>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`.
+ * @summary Get a discount
+ */
+export function useGetDiscount<
+  TData = Awaited<ReturnType<typeof getDiscount>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  discountId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDiscount>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDiscount>>,
+          TError,
+          Awaited<ReturnType<typeof getDiscount>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`.
+ * @summary Get a discount
+ */
+export function useGetDiscount<
+  TData = Awaited<ReturnType<typeof getDiscount>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  discountId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDiscount>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`.
+ * @summary Get a discount
+ */
+export function useGetDiscount<
+  TData = Awaited<ReturnType<typeof getDiscount>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  discountId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDiscount>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetDiscountQueryOptions(discountId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateDiscountUrl = (discountId: string) => {
+  return `/api/discounts/${discountId}`;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. The `kind` never changes, and there is no delete: a manager sets `isActive` to false. It needs `discounts.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a discount applies in every outlet. A `percent` for an `amount` discount, an `amount` for a `percent` discount, or a `percent` of 0 answers 400 `E-140008` on the field that is wrong. A name that another discount has, ignoring letter case, answers 409 `E-140007`, and an unknown discount answers 404 `E-140009`. A change reaches the tills at their next pull: a discount that is turned off leaves them, and one that is turned on again returns. A sale that a till made offline with the old values is still accepted. A body that changes nothing records no audit entry. The write is recorded as `discount.update`, with the changed fields only.
+ * @summary Change a discount or turn it on or off
+ */
+export const updateDiscount = async (
+  discountId: string,
+  discountUpdate: DiscountUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<DiscountBody> => {
+  return request<DiscountBody>(getUpdateDiscountUrl(discountId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(discountUpdate),
+  });
+};
+
+export const getUpdateDiscountMutationKey = () => ["updateDiscount"] as const;
+
+export const getUpdateDiscountMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDiscount>>,
+    TError,
+    UpdateDiscountMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateDiscount>>,
+  TError,
+  UpdateDiscountMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateDiscountMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateDiscount>>,
+    UpdateDiscountMutationVariables
+  > = (props) => {
+    const { discountId, data } = props ?? {};
+
+    return updateDiscount(discountId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateDiscountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateDiscount>>
+>;
+export type UpdateDiscountMutationBody = DiscountUpdate;
+export type UpdateDiscountMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateDiscountMutationVariables = {
+  discountId: string;
+  data: DiscountUpdate;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. The `kind` never changes, and there is no delete: a manager sets `isActive` to false. It needs `discounts.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a discount applies in every outlet. A `percent` for an `amount` discount, an `amount` for a `percent` discount, or a `percent` of 0 answers 400 `E-140008` on the field that is wrong. A name that another discount has, ignoring letter case, answers 409 `E-140007`, and an unknown discount answers 404 `E-140009`. A change reaches the tills at their next pull: a discount that is turned off leaves them, and one that is turned on again returns. A sale that a till made offline with the old values is still accepted. A body that changes nothing records no audit entry. The write is recorded as `discount.update`, with the changed fields only.
+ * @summary Change a discount or turn it on or off
+ */
+export const useUpdateDiscount = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateDiscount>>,
+      TError,
+      UpdateDiscountMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateDiscount>>,
+  TError,
+  UpdateDiscountMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateDiscountMutationOptions(options), queryClient);
+};
+
+export const getListInvitationsUrl = (params?: ListInvitationsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/invitations?${stringifiedParams}`
+    : `/api/invitations`;
+};
+
+/**
+ * Returns one page of the invitations of the profiles the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.manage`. `status` keeps the invitations in one state, worked out as `status` of the invitation is, and `staffId` keeps those of one profile. Without them the list holds every state. The order is `sort`, then `id`.
+ * @summary List the invitations of the tenant
+ */
+export const listInvitations = async (
+  params?: ListInvitationsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<InvitationListBody> => {
+  return request<InvitationListBody>(getListInvitationsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListInvitationsQueryKey = (params?: ListInvitationsParams) => {
+  return [`/api/invitations`, ...(params ? [params] : [])] as const;
+};
+
+export const getListInvitationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listInvitations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListInvitationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listInvitations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListInvitationsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listInvitations>>> = ({
+    signal,
+  }) => listInvitations(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listInvitations>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListInvitationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listInvitations>>
+>;
+export type ListInvitationsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the invitations of the profiles the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.manage`. `status` keeps the invitations in one state, worked out as `status` of the invitation is, and `staffId` keeps those of one profile. Without them the list holds every state. The order is `sort`, then `id`.
+ * @summary List the invitations of the tenant
+ */
+export function useListInvitations<
+  TData = Awaited<ReturnType<typeof listInvitations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListInvitationsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listInvitations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof listInvitations>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the invitations of the profiles the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.manage`. `status` keeps the invitations in one state, worked out as `status` of the invitation is, and `staffId` keeps those of one profile. Without them the list holds every state. The order is `sort`, then `id`.
+ * @summary List the invitations of the tenant
+ */
+export function useListInvitations<
+  TData = Awaited<ReturnType<typeof listInvitations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListInvitationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listInvitations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof listInvitations>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the invitations of the profiles the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.manage`. `status` keeps the invitations in one state, worked out as `status` of the invitation is, and `staffId` keeps those of one profile. Without them the list holds every state. The order is `sort`, then `id`.
+ * @summary List the invitations of the tenant
+ */
+export function useListInvitations<
+  TData = Awaited<ReturnType<typeof listInvitations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListInvitationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listInvitations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the invitations of the profiles the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.manage`. `status` keeps the invitations in one state, worked out as `status` of the invitation is, and `staffId` keeps those of one profile. Without them the list holds every state. The order is `sort`, then `id`.
+ * @summary List the invitations of the tenant
+ */
+export function useListInvitations<
+  TData = Awaited<ReturnType<typeof listInvitations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListInvitationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listInvitations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListInvitationsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateInvitationUrl = () => {
+  return `/api/invitations`;
+};
+
+/**
+ * Emails a single-use link that lets the person of a staff profile set a password and sign in to the back office. It needs `staff.manage`. The role and the outlets of the person stay those of the profile. The profile must be one the user can see, else 404 `E-160001`, and its role must not hold a permission the user lacks, else 403 `E-130005`, so a manager cannot invite an owner. A profile that is inactive, has an account or has a pending invitation answers 409 `E-110016`. An invitation that has expired is not pending, so a new one can be made, and the old one stays `expired`. The token is 32 random bytes shown as 64 lowercase hex characters, valid 7 days and single use. Only its hash is stored. The link is built from the configured web origin, never from the `Host` header, and holds the token after `#`. The email goes out after the answer, and a send that fails is logged without the link and does not change the answer: cancel the invitation and make a new one. An email that already has an account, here or in another tenant, is not refused here, so the answer does not tell which emails have accounts. It is refused when the link is accepted. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored invitation and sends no second email, and the same `id` with other values answers 409 `E-100009`. A tenant can make at most 20 invitations an hour, counted by the `invitation.create` entries, so cancelling does not free the budget, and the next ones answer 429 `E-100007` with the time to retry. A repeat is not counted, because it sends nothing. The write is recorded as `invitation.create`, with the profile only.
+ * @summary Invite a staff profile to the back office
+ */
+export const createInvitation = async (
+  invitationCreate: InvitationCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<InvitationBody> => {
+  return request<InvitationBody>(getCreateInvitationUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(invitationCreate),
+  });
+};
+
+export const getCreateInvitationMutationKey = () =>
+  ["createInvitation"] as const;
+
+export const getCreateInvitationMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createInvitation>>,
+    TError,
+    CreateInvitationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createInvitation>>,
+  TError,
+  CreateInvitationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateInvitationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createInvitation>>,
+    CreateInvitationMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createInvitation(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateInvitationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createInvitation>>
+>;
+export type CreateInvitationMutationBody = InvitationCreate;
+export type CreateInvitationMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | RateLimitedResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateInvitationMutationVariables = { data: InvitationCreate };
+
+/**
+ * Emails a single-use link that lets the person of a staff profile set a password and sign in to the back office. It needs `staff.manage`. The role and the outlets of the person stay those of the profile. The profile must be one the user can see, else 404 `E-160001`, and its role must not hold a permission the user lacks, else 403 `E-130005`, so a manager cannot invite an owner. A profile that is inactive, has an account or has a pending invitation answers 409 `E-110016`. An invitation that has expired is not pending, so a new one can be made, and the old one stays `expired`. The token is 32 random bytes shown as 64 lowercase hex characters, valid 7 days and single use. Only its hash is stored. The link is built from the configured web origin, never from the `Host` header, and holds the token after `#`. The email goes out after the answer, and a send that fails is logged without the link and does not change the answer: cancel the invitation and make a new one. An email that already has an account, here or in another tenant, is not refused here, so the answer does not tell which emails have accounts. It is refused when the link is accepted. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored invitation and sends no second email, and the same `id` with other values answers 409 `E-100009`. A tenant can make at most 20 invitations an hour, counted by the `invitation.create` entries, so cancelling does not free the budget, and the next ones answer 429 `E-100007` with the time to retry. A repeat is not counted, because it sends nothing. The write is recorded as `invitation.create`, with the profile only.
+ * @summary Invite a staff profile to the back office
+ */
+export const useCreateInvitation = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createInvitation>>,
+      TError,
+      CreateInvitationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createInvitation>>,
+  TError,
+  CreateInvitationMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateInvitationMutationOptions(options), queryClient);
+};
+
 export const getAcceptInvitationUrl = () => {
   return `/api/invitations/accept`;
 };
@@ -1276,6 +4955,2840 @@ export const useAcceptInvitation = <
   TContext
 > => {
   return useMutation(getAcceptInvitationMutationOptions(options), queryClient);
+};
+
+export const getCancelInvitationUrl = (invitationId: string) => {
+  return `/api/invitations/${invitationId}/cancel`;
+};
+
+/**
+ * Ends a pending invitation, so its link stops working at once. It needs `staff.manage`. An invitation that is accepted, cancelled or expired changes nothing and is returned as it is, so a repeat is safe, and only the first cancel is recorded, as `invitation.cancel`. An invitation that does not exist, belongs to another tenant or belongs to a profile the user cannot see answers 404 `E-110015`. A profile whose role holds a permission the user lacks answers 403 `E-130005`, so a manager cannot cancel the invitation of an owner. It works when the tenant is `read_only`, because it only removes access. To send the link again, cancel the invitation and make a new one.
+ * @summary Cancel a pending invitation
+ */
+export const cancelInvitation = async (
+  invitationId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<InvitationBody> => {
+  return request<InvitationBody>(getCancelInvitationUrl(invitationId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getCancelInvitationMutationKey = () =>
+  ["cancelInvitation"] as const;
+
+export const getCancelInvitationMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cancelInvitation>>,
+    TError,
+    CancelInvitationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cancelInvitation>>,
+  TError,
+  CancelInvitationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCancelInvitationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cancelInvitation>>,
+    CancelInvitationMutationVariables
+  > = (props) => {
+    const { invitationId } = props ?? {};
+
+    return cancelInvitation(invitationId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CancelInvitationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cancelInvitation>>
+>;
+
+export type CancelInvitationMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CancelInvitationMutationVariables = { invitationId: string };
+
+/**
+ * Ends a pending invitation, so its link stops working at once. It needs `staff.manage`. An invitation that is accepted, cancelled or expired changes nothing and is returned as it is, so a repeat is safe, and only the first cancel is recorded, as `invitation.cancel`. An invitation that does not exist, belongs to another tenant or belongs to a profile the user cannot see answers 404 `E-110015`. A profile whose role holds a permission the user lacks answers 403 `E-130005`, so a manager cannot cancel the invitation of an owner. It works when the tenant is `read_only`, because it only removes access. To send the link again, cancel the invitation and make a new one.
+ * @summary Cancel a pending invitation
+ */
+export const useCancelInvitation = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof cancelInvitation>>,
+      TError,
+      CancelInvitationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof cancelInvitation>>,
+  TError,
+  CancelInvitationMutationVariables,
+  TContext
+> => {
+  return useMutation(getCancelInvitationMutationOptions(options), queryClient);
+};
+
+export const getListInvoicesUrl = (params?: ListInvoicesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/invoices?${stringifiedParams}`
+    : `/api/invoices`;
+};
+
+/**
+ * Returns one page of the invoices of the tenant with their lines, the newest first unless `sort` says otherwise. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. An open invoice carries the bank details in `transfer`. It works in every state, `read_only` included.
+ * @summary List the invoices of the tenant
+ */
+export const listInvoices = async (
+  params?: ListInvoicesParams,
+  options?: Parameters<typeof request>[1],
+): Promise<InvoiceListBody> => {
+  return request<InvoiceListBody>(getListInvoicesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListInvoicesQueryKey = (params?: ListInvoicesParams) => {
+  return [`/api/invoices`, ...(params ? [params] : [])] as const;
+};
+
+export const getListInvoicesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listInvoices>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListInvoicesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListInvoicesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listInvoices>>> = ({
+    signal,
+  }) => listInvoices(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listInvoices>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListInvoicesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listInvoices>>
+>;
+export type ListInvoicesQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the invoices of the tenant with their lines, the newest first unless `sort` says otherwise. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. An open invoice carries the bank details in `transfer`. It works in every state, `read_only` included.
+ * @summary List the invoices of the tenant
+ */
+export function useListInvoices<
+  TData = Awaited<ReturnType<typeof listInvoices>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListInvoicesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvoices>>,
+          TError,
+          Awaited<ReturnType<typeof listInvoices>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the invoices of the tenant with their lines, the newest first unless `sort` says otherwise. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. An open invoice carries the bank details in `transfer`. It works in every state, `read_only` included.
+ * @summary List the invoices of the tenant
+ */
+export function useListInvoices<
+  TData = Awaited<ReturnType<typeof listInvoices>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListInvoicesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvoices>>,
+          TError,
+          Awaited<ReturnType<typeof listInvoices>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the invoices of the tenant with their lines, the newest first unless `sort` says otherwise. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. An open invoice carries the bank details in `transfer`. It works in every state, `read_only` included.
+ * @summary List the invoices of the tenant
+ */
+export function useListInvoices<
+  TData = Awaited<ReturnType<typeof listInvoices>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListInvoicesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the invoices of the tenant with their lines, the newest first unless `sort` says otherwise. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. An open invoice carries the bank details in `transfer`. It works in every state, `read_only` included.
+ * @summary List the invoices of the tenant
+ */
+export function useListInvoices<
+  TData = Awaited<ReturnType<typeof listInvoices>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListInvoicesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listInvoices>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListInvoicesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetInvoiceUrl = (invoiceId: string) => {
+  return `/api/invoices/${invoiceId}`;
+};
+
+/**
+ * Returns one invoice as it was issued, or as it was amended while it was open, with its lines and, while it is open, the bank details to pay it. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. An invoice that does not exist, or belongs to another tenant, answers 404 `E-120002`. It works in every state, `read_only` included.
+ * @summary Get an invoice
+ */
+export const getInvoice = async (
+  invoiceId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<InvoiceBody> => {
+  return request<InvoiceBody>(getGetInvoiceUrl(invoiceId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetInvoiceQueryKey = (invoiceId: string) => {
+  return [`/api/invoices/${invoiceId}`] as const;
+};
+
+export const getGetInvoiceQueryOptions = <
+  TData = Awaited<ReturnType<typeof getInvoice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  invoiceId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getInvoice>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetInvoiceQueryKey(invoiceId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getInvoice>>> = ({
+    signal,
+  }) => getInvoice(invoiceId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: invoiceId !== null && invoiceId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getInvoice>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetInvoiceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getInvoice>>
+>;
+export type GetInvoiceQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one invoice as it was issued, or as it was amended while it was open, with its lines and, while it is open, the bank details to pay it. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. An invoice that does not exist, or belongs to another tenant, answers 404 `E-120002`. It works in every state, `read_only` included.
+ * @summary Get an invoice
+ */
+export function useGetInvoice<
+  TData = Awaited<ReturnType<typeof getInvoice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  invoiceId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getInvoice>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInvoice>>,
+          TError,
+          Awaited<ReturnType<typeof getInvoice>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one invoice as it was issued, or as it was amended while it was open, with its lines and, while it is open, the bank details to pay it. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. An invoice that does not exist, or belongs to another tenant, answers 404 `E-120002`. It works in every state, `read_only` included.
+ * @summary Get an invoice
+ */
+export function useGetInvoice<
+  TData = Awaited<ReturnType<typeof getInvoice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  invoiceId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getInvoice>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInvoice>>,
+          TError,
+          Awaited<ReturnType<typeof getInvoice>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one invoice as it was issued, or as it was amended while it was open, with its lines and, while it is open, the bank details to pay it. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. An invoice that does not exist, or belongs to another tenant, answers 404 `E-120002`. It works in every state, `read_only` included.
+ * @summary Get an invoice
+ */
+export function useGetInvoice<
+  TData = Awaited<ReturnType<typeof getInvoice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  invoiceId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getInvoice>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one invoice as it was issued, or as it was amended while it was open, with its lines and, while it is open, the bank details to pay it. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. An invoice that does not exist, or belongs to another tenant, answers 404 `E-120002`. It works in every state, `read_only` included.
+ * @summary Get an invoice
+ */
+export function useGetInvoice<
+  TData = Awaited<ReturnType<typeof getInvoice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  invoiceId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getInvoice>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetInvoiceQueryOptions(invoiceId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListItemsUrl = (params?: ListItemsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/items?${stringifiedParams}`
+    : `/api/items`;
+};
+
+/**
+ * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device does not call it: it gets the items that are on sale in its outlet in its pull.
+ * @summary List the items of the tenant
+ */
+export const listItems = async (
+  params?: ListItemsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<ItemListBody> => {
+  return request<ItemListBody>(getListItemsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListItemsQueryKey = (params?: ListItemsParams) => {
+  return [`/api/items`, ...(params ? [params] : [])] as const;
+};
+
+export const getListItemsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listItems>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listItems>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListItemsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listItems>>> = ({
+    signal,
+  }) => listItems(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listItems>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListItemsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listItems>>
+>;
+export type ListItemsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device does not call it: it gets the items that are on sale in its outlet in its pull.
+ * @summary List the items of the tenant
+ */
+export function useListItems<
+  TData = Awaited<ReturnType<typeof listItems>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListItemsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listItems>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listItems>>,
+          TError,
+          Awaited<ReturnType<typeof listItems>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device does not call it: it gets the items that are on sale in its outlet in its pull.
+ * @summary List the items of the tenant
+ */
+export function useListItems<
+  TData = Awaited<ReturnType<typeof listItems>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listItems>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listItems>>,
+          TError,
+          Awaited<ReturnType<typeof listItems>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device does not call it: it gets the items that are on sale in its outlet in its pull.
+ * @summary List the items of the tenant
+ */
+export function useListItems<
+  TData = Awaited<ReturnType<typeof listItems>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listItems>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device does not call it: it gets the items that are on sale in its outlet in its pull.
+ * @summary List the items of the tenant
+ */
+export function useListItems<
+  TData = Awaited<ReturnType<typeof listItems>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listItems>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListItemsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateItemUrl = () => {
+  return `/api/items`;
+};
+
+/**
+ * Creates an item with the `id` the client made. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A `price` that is null while `isIngredient` is false answers 400 `E-100005` on `price`. A category, an outlet or a modifier group that does not exist answers 400 `E-210007` on the field that names it, and an archived category answers 409 `E-210005` on `categoryId` while the item is active. A barcode that another active item has answers 409 `E-210006`, and an archived item never blocks a barcode. An item that is on sale reaches the tills of every outlet except the ones in `unavailableOutletIds` at their next pull. An ingredient, an archived item and an item turned off everywhere reach none. A repeat of the same `id` with the same values answers 200 with the stored item and changes nothing, and the same `id` with other values answers 409 `E-100009`. `modifierGroupIds` lists the modifier groups the item offers, at most 20, in display order, and may be left out for none. An archived group is accepted. The write is recorded as `item.create`.
+ * @summary Create an item
+ */
+export const createItem = async (
+  itemCreate: ItemCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<ItemBody> => {
+  return request<ItemBody>(getCreateItemUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(itemCreate),
+  });
+};
+
+export const getCreateItemMutationKey = () => ["createItem"] as const;
+
+export const getCreateItemMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createItem>>,
+    TError,
+    CreateItemMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createItem>>,
+  TError,
+  CreateItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateItemMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createItem>>,
+    CreateItemMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createItem(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createItem>>
+>;
+export type CreateItemMutationBody = ItemCreate;
+export type CreateItemMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateItemMutationVariables = { data: ItemCreate };
+
+/**
+ * Creates an item with the `id` the client made. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A `price` that is null while `isIngredient` is false answers 400 `E-100005` on `price`. A category, an outlet or a modifier group that does not exist answers 400 `E-210007` on the field that names it, and an archived category answers 409 `E-210005` on `categoryId` while the item is active. A barcode that another active item has answers 409 `E-210006`, and an archived item never blocks a barcode. An item that is on sale reaches the tills of every outlet except the ones in `unavailableOutletIds` at their next pull. An ingredient, an archived item and an item turned off everywhere reach none. A repeat of the same `id` with the same values answers 200 with the stored item and changes nothing, and the same `id` with other values answers 409 `E-100009`. `modifierGroupIds` lists the modifier groups the item offers, at most 20, in display order, and may be left out for none. An archived group is accepted. The write is recorded as `item.create`.
+ * @summary Create an item
+ */
+export const useCreateItem = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createItem>>,
+      TError,
+      CreateItemMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createItem>>,
+  TError,
+  CreateItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateItemMutationOptions(options), queryClient);
+};
+
+export const getGetItemUrl = (itemId: string) => {
+  return `/api/items/${itemId}`;
+};
+
+/**
+ * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * @summary Get an item
+ */
+export const getItem = async (
+  itemId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<ItemBody> => {
+  return request<ItemBody>(getGetItemUrl(itemId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetItemQueryKey = (itemId: string) => {
+  return [`/api/items/${itemId}`] as const;
+};
+
+export const getGetItemQueryOptions = <
+  TData = Awaited<ReturnType<typeof getItem>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getItem>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetItemQueryKey(itemId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getItem>>> = ({
+    signal,
+  }) => getItem(itemId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: itemId !== null && itemId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getItem>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetItemQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getItem>>
+>;
+export type GetItemQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * @summary Get an item
+ */
+export function useGetItem<
+  TData = Awaited<ReturnType<typeof getItem>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  itemId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getItem>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItem>>,
+          TError,
+          Awaited<ReturnType<typeof getItem>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * @summary Get an item
+ */
+export function useGetItem<
+  TData = Awaited<ReturnType<typeof getItem>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getItem>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItem>>,
+          TError,
+          Awaited<ReturnType<typeof getItem>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * @summary Get an item
+ */
+export function useGetItem<
+  TData = Awaited<ReturnType<typeof getItem>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getItem>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * @summary Get an item
+ */
+export function useGetItem<
+  TData = Awaited<ReturnType<typeof getItem>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getItem>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetItemQueryOptions(itemId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateItemUrl = (itemId: string) => {
+  return `/api/items/${itemId}`;
+};
+
+/**
+ * Replaces the fields of the item: every field of the body is needed, and a field that can be null counts as null when it is left out. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. The checks of `createItem` apply, except that `modifierGroupIds` is needed: leaving it out answers 400 `E-100005` on the body, so a client that does not know the field cannot remove the groups of an item by mistake. Turning an archived item on again checks its barcode and its category again. An unknown item answers 404 `E-210009`, but the category is checked first, so an unknown item sent with a category that does not exist or is archived answers 400 `E-210007` or 409 `E-210005` instead. A change reaches the tills at their next pull: an item that is archived, made an ingredient or turned off in an outlet leaves the tills it was on, and one that is turned on again or made available returns. A new list of `modifierGroupIds`, or the same groups in another order, reaches them too. The recipe of the item is not part of the body: `createRecipeVersion` changes it. A sale that a till made offline with the old price is still accepted. A body that changes nothing records no audit entry. The write is recorded as `item.update`, with the changed fields only, so a change of the price records the old and the new price.
+ * @summary Replace an item or archive it
+ */
+export const updateItem = async (
+  itemId: string,
+  itemInput: ItemInput,
+  options?: Parameters<typeof request>[1],
+): Promise<ItemBody> => {
+  return request<ItemBody>(getUpdateItemUrl(itemId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(itemInput),
+  });
+};
+
+export const getUpdateItemMutationKey = () => ["updateItem"] as const;
+
+export const getUpdateItemMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateItem>>,
+    TError,
+    UpdateItemMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateItem>>,
+  TError,
+  UpdateItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateItemMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateItem>>,
+    UpdateItemMutationVariables
+  > = (props) => {
+    const { itemId, data } = props ?? {};
+
+    return updateItem(itemId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateItem>>
+>;
+export type UpdateItemMutationBody = ItemInput;
+export type UpdateItemMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateItemMutationVariables = { itemId: string; data: ItemInput };
+
+/**
+ * Replaces the fields of the item: every field of the body is needed, and a field that can be null counts as null when it is left out. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. The checks of `createItem` apply, except that `modifierGroupIds` is needed: leaving it out answers 400 `E-100005` on the body, so a client that does not know the field cannot remove the groups of an item by mistake. Turning an archived item on again checks its barcode and its category again. An unknown item answers 404 `E-210009`, but the category is checked first, so an unknown item sent with a category that does not exist or is archived answers 400 `E-210007` or 409 `E-210005` instead. A change reaches the tills at their next pull: an item that is archived, made an ingredient or turned off in an outlet leaves the tills it was on, and one that is turned on again or made available returns. A new list of `modifierGroupIds`, or the same groups in another order, reaches them too. The recipe of the item is not part of the body: `createRecipeVersion` changes it. A sale that a till made offline with the old price is still accepted. A body that changes nothing records no audit entry. The write is recorded as `item.update`, with the changed fields only, so a change of the price records the old and the new price.
+ * @summary Replace an item or archive it
+ */
+export const useUpdateItem = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateItem>>,
+      TError,
+      UpdateItemMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateItem>>,
+  TError,
+  UpdateItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateItemMutationOptions(options), queryClient);
+};
+
+export const getUploadItemPhotoUrl = (itemId: string) => {
+  return `/api/items/${itemId}/photo`;
+};
+
+/**
+ * Stores the image in the body as the photo of the item and replaces the one it has. The body is the file itself, not multipart, and its `Content-Type` must be `image/jpeg`, `image/png` or `image/webp`. The file is at most 5 MiB and at most 8000 pixels on a side and 16 megapixels. The API reads the bytes to know the format, so a file that is a valid image of one of the three formats is accepted under a wrong `Content-Type`, and it is stored with the type of its bytes. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A content type that is not allowed answers 415 `E-210010`, a file over 5 MiB answers 413 `E-100006`, bytes that are not a readable image answer 400 `E-210011`, and an image that is too large answers 400 `E-210018`. An unknown item answers 404 `E-210009`. The answer has `status` `processing`: a background job makes the thumbnails within a few minutes, and the photo is then `ready`, or `failed` when the file cannot be decoded, which says to upload another. The item reaches the tills with its thumbnails at their next pull after the job ends, and until then they keep the thumbnails of the earlier photo. The file keeps a URL that never changes what it serves, and a new upload has new URLs. The photo that was replaced is deleted from the storage two hours later. When the photo storage is not set up or cannot take the file, the answer is 503 `E-210019` and nothing is stored. The write is recorded as `item_photo.upload`.
+ * @summary Upload the photo of an item
+ */
+export const uploadItemPhoto = async (
+  itemId: string,
+  uploadItemPhotoBody: Blob,
+  options?: Parameters<typeof request>[1],
+): Promise<ItemPhotoBody> => {
+  return request<ItemPhotoBody>(getUploadItemPhotoUrl(itemId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "image/jpeg" }, options?.headers),
+    body: uploadItemPhotoBody,
+  });
+};
+
+export const getUploadItemPhotoMutationKey = () => ["uploadItemPhoto"] as const;
+
+export const getUploadItemPhotoMutationOptions = <
+  TError = ErrorType<
+    ErrorBody | NotSignedInResponse | PayloadTooLargeResponse | InternalResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadItemPhoto>>,
+    TError,
+    UploadItemPhotoMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadItemPhoto>>,
+  TError,
+  UploadItemPhotoMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUploadItemPhotoMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadItemPhoto>>,
+    UploadItemPhotoMutationVariables
+  > = (props) => {
+    const { itemId, data } = props ?? {};
+
+    return uploadItemPhoto(itemId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UploadItemPhotoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadItemPhoto>>
+>;
+export type UploadItemPhotoMutationBody = Blob;
+export type UploadItemPhotoMutationError = ErrorType<
+  ErrorBody | NotSignedInResponse | PayloadTooLargeResponse | InternalResponse
+>;
+export type UploadItemPhotoMutationVariables = { itemId: string; data: Blob };
+
+/**
+ * Stores the image in the body as the photo of the item and replaces the one it has. The body is the file itself, not multipart, and its `Content-Type` must be `image/jpeg`, `image/png` or `image/webp`. The file is at most 5 MiB and at most 8000 pixels on a side and 16 megapixels. The API reads the bytes to know the format, so a file that is a valid image of one of the three formats is accepted under a wrong `Content-Type`, and it is stored with the type of its bytes. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A content type that is not allowed answers 415 `E-210010`, a file over 5 MiB answers 413 `E-100006`, bytes that are not a readable image answer 400 `E-210011`, and an image that is too large answers 400 `E-210018`. An unknown item answers 404 `E-210009`. The answer has `status` `processing`: a background job makes the thumbnails within a few minutes, and the photo is then `ready`, or `failed` when the file cannot be decoded, which says to upload another. The item reaches the tills with its thumbnails at their next pull after the job ends, and until then they keep the thumbnails of the earlier photo. The file keeps a URL that never changes what it serves, and a new upload has new URLs. The photo that was replaced is deleted from the storage two hours later. When the photo storage is not set up or cannot take the file, the answer is 503 `E-210019` and nothing is stored. The write is recorded as `item_photo.upload`.
+ * @summary Upload the photo of an item
+ */
+export const useUploadItemPhoto = <
+  TError = ErrorType<
+    ErrorBody | NotSignedInResponse | PayloadTooLargeResponse | InternalResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof uploadItemPhoto>>,
+      TError,
+      UploadItemPhotoMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof uploadItemPhoto>>,
+  TError,
+  UploadItemPhotoMutationVariables,
+  TContext
+> => {
+  return useMutation(getUploadItemPhotoMutationOptions(options), queryClient);
+};
+
+export const getDeleteItemPhotoUrl = (itemId: string) => {
+  return `/api/items/${itemId}/photo`;
+};
+
+/**
+ * Removes the photo of the item. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. It succeeds when the item has no photo, and then changes and records nothing. An unknown item answers 404 `E-210009`. The files are deleted from the storage two hours later by a background job. An item that is on sale reaches the tills without its thumbnails at their next pull. It works when the photo storage is not set up. The write is recorded as `item_photo.delete`.
+ * @summary Remove the photo of an item
+ */
+export const deleteItemPhoto = async (
+  itemId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getDeleteItemPhotoUrl(itemId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteItemPhotoMutationKey = () => ["deleteItemPhoto"] as const;
+
+export const getDeleteItemPhotoMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteItemPhoto>>,
+    TError,
+    DeleteItemPhotoMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteItemPhoto>>,
+  TError,
+  DeleteItemPhotoMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteItemPhotoMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteItemPhoto>>,
+    DeleteItemPhotoMutationVariables
+  > = (props) => {
+    const { itemId } = props ?? {};
+
+    return deleteItemPhoto(itemId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteItemPhotoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteItemPhoto>>
+>;
+
+export type DeleteItemPhotoMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type DeleteItemPhotoMutationVariables = { itemId: string };
+
+/**
+ * Removes the photo of the item. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. It succeeds when the item has no photo, and then changes and records nothing. An unknown item answers 404 `E-210009`. The files are deleted from the storage two hours later by a background job. An item that is on sale reaches the tills without its thumbnails at their next pull. It works when the photo storage is not set up. The write is recorded as `item_photo.delete`.
+ * @summary Remove the photo of an item
+ */
+export const useDeleteItemPhoto = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteItemPhoto>>,
+      TError,
+      DeleteItemPhotoMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteItemPhoto>>,
+  TError,
+  DeleteItemPhotoMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteItemPhotoMutationOptions(options), queryClient);
+};
+
+export const getListRecipeVersionsUrl = (
+  itemId: string,
+  params?: ListRecipeVersionsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/items/${itemId}/recipe-versions?${stringifiedParams}`
+    : `/api/items/${itemId}/recipe-versions`;
+};
+
+/**
+ * Returns one page of every recipe version the item ever had, with its lines. It needs `catalogue.view`. The newest version comes first by default, so the first version of the first page is the recipe that new sales use. An item with no recipe returns an empty list. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * @summary List the recipe versions of an item
+ */
+export const listRecipeVersions = async (
+  itemId: string,
+  params?: ListRecipeVersionsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<RecipeVersionListBody> => {
+  return request<RecipeVersionListBody>(
+    getListRecipeVersionsUrl(itemId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListRecipeVersionsQueryKey = (
+  itemId: string,
+  params?: ListRecipeVersionsParams,
+) => {
+  return [
+    `/api/items/${itemId}/recipe-versions`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListRecipeVersionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRecipeVersions>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  itemId: string,
+  params?: ListRecipeVersionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listRecipeVersions>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListRecipeVersionsQueryKey(itemId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listRecipeVersions>>
+  > = ({ signal }) =>
+    listRecipeVersions(itemId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: itemId !== null && itemId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRecipeVersions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListRecipeVersionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRecipeVersions>>
+>;
+export type ListRecipeVersionsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of every recipe version the item ever had, with its lines. It needs `catalogue.view`. The newest version comes first by default, so the first version of the first page is the recipe that new sales use. An item with no recipe returns an empty list. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * @summary List the recipe versions of an item
+ */
+export function useListRecipeVersions<
+  TData = Awaited<ReturnType<typeof listRecipeVersions>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  itemId: string,
+  params: undefined | ListRecipeVersionsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listRecipeVersions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecipeVersions>>,
+          TError,
+          Awaited<ReturnType<typeof listRecipeVersions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of every recipe version the item ever had, with its lines. It needs `catalogue.view`. The newest version comes first by default, so the first version of the first page is the recipe that new sales use. An item with no recipe returns an empty list. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * @summary List the recipe versions of an item
+ */
+export function useListRecipeVersions<
+  TData = Awaited<ReturnType<typeof listRecipeVersions>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  itemId: string,
+  params?: ListRecipeVersionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listRecipeVersions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecipeVersions>>,
+          TError,
+          Awaited<ReturnType<typeof listRecipeVersions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of every recipe version the item ever had, with its lines. It needs `catalogue.view`. The newest version comes first by default, so the first version of the first page is the recipe that new sales use. An item with no recipe returns an empty list. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * @summary List the recipe versions of an item
+ */
+export function useListRecipeVersions<
+  TData = Awaited<ReturnType<typeof listRecipeVersions>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  itemId: string,
+  params?: ListRecipeVersionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listRecipeVersions>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of every recipe version the item ever had, with its lines. It needs `catalogue.view`. The newest version comes first by default, so the first version of the first page is the recipe that new sales use. An item with no recipe returns an empty list. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * @summary List the recipe versions of an item
+ */
+export function useListRecipeVersions<
+  TData = Awaited<ReturnType<typeof listRecipeVersions>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  itemId: string,
+  params?: ListRecipeVersionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listRecipeVersions>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListRecipeVersionsQueryOptions(
+    itemId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateRecipeVersionUrl = (itemId: string) => {
+  return `/api/items/${itemId}/recipe-versions`;
+};
+
+/**
+ * Creates the next recipe version of the item with the `id` the client made, and makes it the recipe that new sales use, in one step. This is how a recipe is changed: a version is never edited. The version number is one above the last, and `validFrom` is the server time. It needs `recipes.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a recipe applies in every outlet. An empty `lines` is allowed and means the item has no recipe, which is how a recipe is removed. A quantity of zero or below answers 400 `E-210017` on its field, an ingredient named twice answers 400 `E-210014` on the second one, and an `ingredientId` that names no item, or an item that is not an ingredient, answers 400 `E-210007` on its field. The item may be archived. An unknown item answers 404 `E-210009`. The item reaches the tills again at their next pull when it is on sale, because the recipe it points at changed. A repeat of the same `id` with the same lines on the same item answers 200 with the stored version and makes no new one, and the same `id` with other lines or another item answers 409 `E-100009`. The write is recorded as `recipe_version.create`.
+ * @summary Create a recipe version for an item
+ */
+export const createRecipeVersion = async (
+  itemId: string,
+  recipeVersionCreate: RecipeVersionCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<RecipeVersionBody> => {
+  return request<RecipeVersionBody>(getCreateRecipeVersionUrl(itemId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(recipeVersionCreate),
+  });
+};
+
+export const getCreateRecipeVersionMutationKey = () =>
+  ["createRecipeVersion"] as const;
+
+export const getCreateRecipeVersionMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRecipeVersion>>,
+    TError,
+    CreateRecipeVersionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createRecipeVersion>>,
+  TError,
+  CreateRecipeVersionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateRecipeVersionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createRecipeVersion>>,
+    CreateRecipeVersionMutationVariables
+  > = (props) => {
+    const { itemId, data } = props ?? {};
+
+    return createRecipeVersion(itemId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateRecipeVersionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createRecipeVersion>>
+>;
+export type CreateRecipeVersionMutationBody = RecipeVersionCreate;
+export type CreateRecipeVersionMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateRecipeVersionMutationVariables = {
+  itemId: string;
+  data: RecipeVersionCreate;
+};
+
+/**
+ * Creates the next recipe version of the item with the `id` the client made, and makes it the recipe that new sales use, in one step. This is how a recipe is changed: a version is never edited. The version number is one above the last, and `validFrom` is the server time. It needs `recipes.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a recipe applies in every outlet. An empty `lines` is allowed and means the item has no recipe, which is how a recipe is removed. A quantity of zero or below answers 400 `E-210017` on its field, an ingredient named twice answers 400 `E-210014` on the second one, and an `ingredientId` that names no item, or an item that is not an ingredient, answers 400 `E-210007` on its field. The item may be archived. An unknown item answers 404 `E-210009`. The item reaches the tills again at their next pull when it is on sale, because the recipe it points at changed. A repeat of the same `id` with the same lines on the same item answers 200 with the stored version and makes no new one, and the same `id` with other lines or another item answers 409 `E-100009`. The write is recorded as `recipe_version.create`.
+ * @summary Create a recipe version for an item
+ */
+export const useCreateRecipeVersion = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createRecipeVersion>>,
+      TError,
+      CreateRecipeVersionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createRecipeVersion>>,
+  TError,
+  CreateRecipeVersionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateRecipeVersionMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListLegalEntitiesUrl = (params?: ListLegalEntitiesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/legal-entities?${stringifiedParams}`
+    : `/api/legal-entities`;
+};
+
+/**
+ * Returns one page of the legal entities of the tenant. It needs `outlets.view`. A legal entity belongs to the tenant, not to an outlet, so the list ignores the outlets the user works in. The order is `sort`, then `id`.
+ * @summary List the legal entities
+ */
+export const listLegalEntities = async (
+  params?: ListLegalEntitiesParams,
+  options?: Parameters<typeof request>[1],
+): Promise<LegalEntityListBody> => {
+  return request<LegalEntityListBody>(getListLegalEntitiesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListLegalEntitiesQueryKey = (
+  params?: ListLegalEntitiesParams,
+) => {
+  return [`/api/legal-entities`, ...(params ? [params] : [])] as const;
+};
+
+export const getListLegalEntitiesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listLegalEntities>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListLegalEntitiesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listLegalEntities>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListLegalEntitiesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listLegalEntities>>
+  > = ({ signal }) => listLegalEntities(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listLegalEntities>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListLegalEntitiesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listLegalEntities>>
+>;
+export type ListLegalEntitiesQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the legal entities of the tenant. It needs `outlets.view`. A legal entity belongs to the tenant, not to an outlet, so the list ignores the outlets the user works in. The order is `sort`, then `id`.
+ * @summary List the legal entities
+ */
+export function useListLegalEntities<
+  TData = Awaited<ReturnType<typeof listLegalEntities>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListLegalEntitiesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listLegalEntities>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listLegalEntities>>,
+          TError,
+          Awaited<ReturnType<typeof listLegalEntities>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the legal entities of the tenant. It needs `outlets.view`. A legal entity belongs to the tenant, not to an outlet, so the list ignores the outlets the user works in. The order is `sort`, then `id`.
+ * @summary List the legal entities
+ */
+export function useListLegalEntities<
+  TData = Awaited<ReturnType<typeof listLegalEntities>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListLegalEntitiesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listLegalEntities>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listLegalEntities>>,
+          TError,
+          Awaited<ReturnType<typeof listLegalEntities>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the legal entities of the tenant. It needs `outlets.view`. A legal entity belongs to the tenant, not to an outlet, so the list ignores the outlets the user works in. The order is `sort`, then `id`.
+ * @summary List the legal entities
+ */
+export function useListLegalEntities<
+  TData = Awaited<ReturnType<typeof listLegalEntities>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListLegalEntitiesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listLegalEntities>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the legal entities of the tenant. It needs `outlets.view`. A legal entity belongs to the tenant, not to an outlet, so the list ignores the outlets the user works in. The order is `sort`, then `id`.
+ * @summary List the legal entities
+ */
+export function useListLegalEntities<
+  TData = Awaited<ReturnType<typeof listLegalEntities>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListLegalEntitiesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listLegalEntities>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListLegalEntitiesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateLegalEntityUrl = () => {
+  return `/api/legal-entities`;
+};
+
+/**
+ * Creates a legal entity with the `id` the client made. It needs `outlets.manage`. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored legal entity and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `legal_entity.create`.
+ * @summary Create a legal entity
+ */
+export const createLegalEntity = async (
+  legalEntityCreate: LegalEntityCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<LegalEntityBody> => {
+  return request<LegalEntityBody>(getCreateLegalEntityUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(legalEntityCreate),
+  });
+};
+
+export const getCreateLegalEntityMutationKey = () =>
+  ["createLegalEntity"] as const;
+
+export const getCreateLegalEntityMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createLegalEntity>>,
+    TError,
+    CreateLegalEntityMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createLegalEntity>>,
+  TError,
+  CreateLegalEntityMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateLegalEntityMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createLegalEntity>>,
+    CreateLegalEntityMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createLegalEntity(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateLegalEntityMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createLegalEntity>>
+>;
+export type CreateLegalEntityMutationBody = LegalEntityCreate;
+export type CreateLegalEntityMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateLegalEntityMutationVariables = { data: LegalEntityCreate };
+
+/**
+ * Creates a legal entity with the `id` the client made. It needs `outlets.manage`. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored legal entity and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `legal_entity.create`.
+ * @summary Create a legal entity
+ */
+export const useCreateLegalEntity = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createLegalEntity>>,
+      TError,
+      CreateLegalEntityMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createLegalEntity>>,
+  TError,
+  CreateLegalEntityMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateLegalEntityMutationOptions(options), queryClient);
+};
+
+export const getUpdateLegalEntityUrl = (legalEntityId: string) => {
+  return `/api/legal-entities/${legalEntityId}`;
+};
+
+/**
+ * Changes the registered name. It needs `outlets.manage`. A tenant in `read_only` gets 403 `E-100010`. A name equal to the current one changes nothing and records no audit entry. The write is recorded as `legal_entity.update`.
+ * @summary Rename a legal entity
+ */
+export const updateLegalEntity = async (
+  legalEntityId: string,
+  legalEntityUpdate: LegalEntityUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<LegalEntityBody> => {
+  return request<LegalEntityBody>(getUpdateLegalEntityUrl(legalEntityId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(legalEntityUpdate),
+  });
+};
+
+export const getUpdateLegalEntityMutationKey = () =>
+  ["updateLegalEntity"] as const;
+
+export const getUpdateLegalEntityMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateLegalEntity>>,
+    TError,
+    UpdateLegalEntityMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateLegalEntity>>,
+  TError,
+  UpdateLegalEntityMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateLegalEntityMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateLegalEntity>>,
+    UpdateLegalEntityMutationVariables
+  > = (props) => {
+    const { legalEntityId, data } = props ?? {};
+
+    return updateLegalEntity(legalEntityId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateLegalEntityMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateLegalEntity>>
+>;
+export type UpdateLegalEntityMutationBody = LegalEntityUpdate;
+export type UpdateLegalEntityMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateLegalEntityMutationVariables = {
+  legalEntityId: string;
+  data: LegalEntityUpdate;
+};
+
+/**
+ * Changes the registered name. It needs `outlets.manage`. A tenant in `read_only` gets 403 `E-100010`. A name equal to the current one changes nothing and records no audit entry. The write is recorded as `legal_entity.update`.
+ * @summary Rename a legal entity
+ */
+export const useUpdateLegalEntity = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateLegalEntity>>,
+      TError,
+      UpdateLegalEntityMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateLegalEntity>>,
+  TError,
+  UpdateLegalEntityMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateLegalEntityMutationOptions(options), queryClient);
+};
+
+export const getListModifierGroupsUrl = (params?: ListModifierGroupsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/modifier-groups?${stringifiedParams}`
+    : `/api/modifier-groups`;
+};
+
+/**
+ * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device does not call it: it gets the groups that are on in its pull.
+ * @summary List the modifier groups of the tenant
+ */
+export const listModifierGroups = async (
+  params?: ListModifierGroupsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<ModifierGroupListBody> => {
+  return request<ModifierGroupListBody>(getListModifierGroupsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListModifierGroupsQueryKey = (
+  params?: ListModifierGroupsParams,
+) => {
+  return [`/api/modifier-groups`, ...(params ? [params] : [])] as const;
+};
+
+export const getListModifierGroupsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listModifierGroups>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListModifierGroupsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listModifierGroups>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListModifierGroupsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listModifierGroups>>
+  > = ({ signal }) => listModifierGroups(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listModifierGroups>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListModifierGroupsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listModifierGroups>>
+>;
+export type ListModifierGroupsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device does not call it: it gets the groups that are on in its pull.
+ * @summary List the modifier groups of the tenant
+ */
+export function useListModifierGroups<
+  TData = Awaited<ReturnType<typeof listModifierGroups>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListModifierGroupsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listModifierGroups>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listModifierGroups>>,
+          TError,
+          Awaited<ReturnType<typeof listModifierGroups>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device does not call it: it gets the groups that are on in its pull.
+ * @summary List the modifier groups of the tenant
+ */
+export function useListModifierGroups<
+  TData = Awaited<ReturnType<typeof listModifierGroups>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListModifierGroupsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listModifierGroups>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listModifierGroups>>,
+          TError,
+          Awaited<ReturnType<typeof listModifierGroups>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device does not call it: it gets the groups that are on in its pull.
+ * @summary List the modifier groups of the tenant
+ */
+export function useListModifierGroups<
+  TData = Awaited<ReturnType<typeof listModifierGroups>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListModifierGroupsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listModifierGroups>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device does not call it: it gets the groups that are on in its pull.
+ * @summary List the modifier groups of the tenant
+ */
+export function useListModifierGroups<
+  TData = Awaited<ReturnType<typeof listModifierGroups>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListModifierGroupsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listModifierGroups>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListModifierGroupsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateModifierGroupUrl = () => {
+  return `/api/modifier-groups`;
+};
+
+/**
+ * Creates a modifier group and its options with the `id` the client made. The server makes the id of each option. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a group applies in every outlet. `minChoices` above `maxChoices` answers 400 `E-210012` on `minChoices`. An active group needs at least as many active options as the larger of `minChoices` and 1, or it answers 400 `E-210013` on `options`. An option that names an ingredient twice answers 400 `E-210014`, and one that names an item that does not exist or is not an ingredient answers 400 `E-210007`, both on the field of the ingredient. An option `id` answers 400 `E-210016`, because a new group has no option yet. A group is offered on an item through `modifierGroupIds` of the item, and a group on no item is allowed. A group that is on reaches the tills at their next pull with its active options, and one that is created archived reaches none. A repeat of the same `id` with the same values answers 200 with the stored group and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `modifier_group.create`.
+ * @summary Create a modifier group
+ */
+export const createModifierGroup = async (
+  modifierGroupCreate: ModifierGroupCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<ModifierGroupBody> => {
+  return request<ModifierGroupBody>(getCreateModifierGroupUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(modifierGroupCreate),
+  });
+};
+
+export const getCreateModifierGroupMutationKey = () =>
+  ["createModifierGroup"] as const;
+
+export const getCreateModifierGroupMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createModifierGroup>>,
+    TError,
+    CreateModifierGroupMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createModifierGroup>>,
+  TError,
+  CreateModifierGroupMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateModifierGroupMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createModifierGroup>>,
+    CreateModifierGroupMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createModifierGroup(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateModifierGroupMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createModifierGroup>>
+>;
+export type CreateModifierGroupMutationBody = ModifierGroupCreate;
+export type CreateModifierGroupMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateModifierGroupMutationVariables = {
+  data: ModifierGroupCreate;
+};
+
+/**
+ * Creates a modifier group and its options with the `id` the client made. The server makes the id of each option. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a group applies in every outlet. `minChoices` above `maxChoices` answers 400 `E-210012` on `minChoices`. An active group needs at least as many active options as the larger of `minChoices` and 1, or it answers 400 `E-210013` on `options`. An option that names an ingredient twice answers 400 `E-210014`, and one that names an item that does not exist or is not an ingredient answers 400 `E-210007`, both on the field of the ingredient. An option `id` answers 400 `E-210016`, because a new group has no option yet. A group is offered on an item through `modifierGroupIds` of the item, and a group on no item is allowed. A group that is on reaches the tills at their next pull with its active options, and one that is created archived reaches none. A repeat of the same `id` with the same values answers 200 with the stored group and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `modifier_group.create`.
+ * @summary Create a modifier group
+ */
+export const useCreateModifierGroup = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createModifierGroup>>,
+      TError,
+      CreateModifierGroupMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createModifierGroup>>,
+  TError,
+  CreateModifierGroupMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateModifierGroupMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getGetModifierGroupUrl = (modifierGroupId: string) => {
+  return `/api/modifier-groups/${modifierGroupId}`;
+};
+
+/**
+ * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`.
+ * @summary Get a modifier group
+ */
+export const getModifierGroup = async (
+  modifierGroupId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<ModifierGroupBody> => {
+  return request<ModifierGroupBody>(getGetModifierGroupUrl(modifierGroupId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetModifierGroupQueryKey = (modifierGroupId: string) => {
+  return [`/api/modifier-groups/${modifierGroupId}`] as const;
+};
+
+export const getGetModifierGroupQueryOptions = <
+  TData = Awaited<ReturnType<typeof getModifierGroup>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  modifierGroupId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getModifierGroup>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetModifierGroupQueryKey(modifierGroupId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getModifierGroup>>
+  > = ({ signal }) =>
+    getModifierGroup(modifierGroupId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: modifierGroupId !== null && modifierGroupId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getModifierGroup>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetModifierGroupQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getModifierGroup>>
+>;
+export type GetModifierGroupQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`.
+ * @summary Get a modifier group
+ */
+export function useGetModifierGroup<
+  TData = Awaited<ReturnType<typeof getModifierGroup>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  modifierGroupId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getModifierGroup>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getModifierGroup>>,
+          TError,
+          Awaited<ReturnType<typeof getModifierGroup>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`.
+ * @summary Get a modifier group
+ */
+export function useGetModifierGroup<
+  TData = Awaited<ReturnType<typeof getModifierGroup>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  modifierGroupId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getModifierGroup>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getModifierGroup>>,
+          TError,
+          Awaited<ReturnType<typeof getModifierGroup>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`.
+ * @summary Get a modifier group
+ */
+export function useGetModifierGroup<
+  TData = Awaited<ReturnType<typeof getModifierGroup>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  modifierGroupId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getModifierGroup>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`.
+ * @summary Get a modifier group
+ */
+export function useGetModifierGroup<
+  TData = Awaited<ReturnType<typeof getModifierGroup>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  modifierGroupId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getModifierGroup>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetModifierGroupQueryOptions(
+    modifierGroupId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateModifierGroupUrl = (modifierGroupId: string) => {
+  return `/api/modifier-groups/${modifierGroupId}`;
+};
+
+/**
+ * Replaces the group and its list of options: every field of the body is needed. An option with an `id` is kept and changed, one with a null `id` is created, and an existing option that the list leaves out is archived, never deleted, because past sales name it. The options of the body come first in its order, and the archived ones follow in their old order. The list of `ingredientDeltas` of an option replaces its old one. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a group applies in every outlet. The checks of `createModifierGroup` apply, except that an option `id` is allowed when it belongs to this group, and any other `id` answers 400 `E-210016` on its field. An unknown group answers 404 `E-210015`. A change reaches the tills at their next pull: a group or an option that is archived leaves them, and one that is turned on again returns. A change of an ingredient amount applies to sales made after a till pulls it, and a sale line keeps the amounts it used. A body that changes nothing records no audit entry. The write is recorded as `modifier_group.update`, with the changed fields of the group and, when an option changed, the whole list of options before and after.
+ * @summary Replace a modifier group and its options
+ */
+export const updateModifierGroup = async (
+  modifierGroupId: string,
+  modifierGroupInput: ModifierGroupInput,
+  options?: Parameters<typeof request>[1],
+): Promise<ModifierGroupBody> => {
+  return request<ModifierGroupBody>(
+    getUpdateModifierGroupUrl(modifierGroupId),
+    {
+      ...options,
+      method: "PUT",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(modifierGroupInput),
+    },
+  );
+};
+
+export const getUpdateModifierGroupMutationKey = () =>
+  ["updateModifierGroup"] as const;
+
+export const getUpdateModifierGroupMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateModifierGroup>>,
+    TError,
+    UpdateModifierGroupMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateModifierGroup>>,
+  TError,
+  UpdateModifierGroupMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateModifierGroupMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateModifierGroup>>,
+    UpdateModifierGroupMutationVariables
+  > = (props) => {
+    const { modifierGroupId, data } = props ?? {};
+
+    return updateModifierGroup(modifierGroupId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateModifierGroupMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateModifierGroup>>
+>;
+export type UpdateModifierGroupMutationBody = ModifierGroupInput;
+export type UpdateModifierGroupMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateModifierGroupMutationVariables = {
+  modifierGroupId: string;
+  data: ModifierGroupInput;
+};
+
+/**
+ * Replaces the group and its list of options: every field of the body is needed. An option with an `id` is kept and changed, one with a null `id` is created, and an existing option that the list leaves out is archived, never deleted, because past sales name it. The options of the body come first in its order, and the archived ones follow in their old order. The list of `ingredientDeltas` of an option replaces its old one. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a group applies in every outlet. The checks of `createModifierGroup` apply, except that an option `id` is allowed when it belongs to this group, and any other `id` answers 400 `E-210016` on its field. An unknown group answers 404 `E-210015`. A change reaches the tills at their next pull: a group or an option that is archived leaves them, and one that is turned on again returns. A change of an ingredient amount applies to sales made after a till pulls it, and a sale line keeps the amounts it used. A body that changes nothing records no audit entry. The write is recorded as `modifier_group.update`, with the changed fields of the group and, when an option changed, the whole list of options before and after.
+ * @summary Replace a modifier group and its options
+ */
+export const useUpdateModifierGroup = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateModifierGroup>>,
+      TError,
+      UpdateModifierGroupMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateModifierGroup>>,
+  TError,
+  UpdateModifierGroupMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateModifierGroupMutationOptions(options),
+    queryClient,
+  );
 };
 
 export const getListOutletsUrl = (params?: ListOutletsParams) => {
@@ -1467,6 +7980,4826 @@ export function useListOutlets<
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions = getListOutletsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateOutletUrl = () => {
+  return `/api/outlets`;
+};
+
+/**
+ * Creates an outlet with the `id` the client made. It needs `outlets.manage`, and a user who works in some outlets only gets 403 `E-180002`, because the new outlet would be outside their scope. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored outlet and changes nothing, and the same `id` with other values answers 409 `E-100009`. A `legalEntityId` that is not a legal entity of the tenant is refused as `E-100005` on that field. The new outlet starts with no devices and no staff, accepts the cash tender only, and has no PBJT rate of its own. Adding an outlet changes the next invoice. The write is recorded as `outlet.create`.
+ * @summary Create an outlet
+ */
+export const createOutlet = async (
+  outletCreate: OutletCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<OutletBody> => {
+  return request<OutletBody>(getCreateOutletUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(outletCreate),
+  });
+};
+
+export const getCreateOutletMutationKey = () => ["createOutlet"] as const;
+
+export const getCreateOutletMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createOutlet>>,
+    TError,
+    CreateOutletMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createOutlet>>,
+  TError,
+  CreateOutletMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateOutletMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createOutlet>>,
+    CreateOutletMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createOutlet(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateOutletMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createOutlet>>
+>;
+export type CreateOutletMutationBody = OutletCreate;
+export type CreateOutletMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateOutletMutationVariables = { data: OutletCreate };
+
+/**
+ * Creates an outlet with the `id` the client made. It needs `outlets.manage`, and a user who works in some outlets only gets 403 `E-180002`, because the new outlet would be outside their scope. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored outlet and changes nothing, and the same `id` with other values answers 409 `E-100009`. A `legalEntityId` that is not a legal entity of the tenant is refused as `E-100005` on that field. The new outlet starts with no devices and no staff, accepts the cash tender only, and has no PBJT rate of its own. Adding an outlet changes the next invoice. The write is recorded as `outlet.create`.
+ * @summary Create an outlet
+ */
+export const useCreateOutlet = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createOutlet>>,
+      TError,
+      CreateOutletMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createOutlet>>,
+  TError,
+  CreateOutletMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateOutletMutationOptions(options), queryClient);
+};
+
+export const getGetOutletUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}`;
+};
+
+/**
+ * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get an outlet
+ */
+export const getOutlet = async (
+  outletId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<OutletBody> => {
+  return request<OutletBody>(getGetOutletUrl(outletId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetOutletQueryKey = (outletId: string) => {
+  return [`/api/outlets/${outletId}`] as const;
+};
+
+export const getGetOutletQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOutlet>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getOutlet>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetOutletQueryKey(outletId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getOutlet>>> = ({
+    signal,
+  }) => getOutlet(outletId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: outletId !== null && outletId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getOutlet>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetOutletQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getOutlet>>
+>;
+export type GetOutletQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get an outlet
+ */
+export function useGetOutlet<
+  TData = Awaited<ReturnType<typeof getOutlet>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getOutlet>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOutlet>>,
+          TError,
+          Awaited<ReturnType<typeof getOutlet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get an outlet
+ */
+export function useGetOutlet<
+  TData = Awaited<ReturnType<typeof getOutlet>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getOutlet>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOutlet>>,
+          TError,
+          Awaited<ReturnType<typeof getOutlet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get an outlet
+ */
+export function useGetOutlet<
+  TData = Awaited<ReturnType<typeof getOutlet>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getOutlet>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get an outlet
+ */
+export function useGetOutlet<
+  TData = Awaited<ReturnType<typeof getOutlet>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getOutlet>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetOutletQueryOptions(outletId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateOutletUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}`;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs `outlets.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. A change to `timeZone` or `businessDayCutoff` does not apply at once. T1 is the next start of a business date under the values in force. T2 is the first instant at or after T1 at which the new values also start a business date. The new values apply from T2, which `businessDayEffectiveFrom` returns, and until then the old ones stay, so the business date that starts at T1 runs until T2. A second change before T2 replaces the first. The business date of a stored sale, refund or shift never changes. `timeZone` and `businessDayCutoff` in the answer are the new values. A body that changes nothing records no audit entry. A new `timeZone` and `businessDayCutoff` that would start a business date that has already run, which happens only when the zone moves west and the cut-off is late in the evening, are refused as `E-100005` on `businessDayCutoff`, and the two can be changed in two steps. A `legalEntityId` that is not a legal entity of the tenant is refused as `E-100005` on that field. The write is recorded as `outlet.update`, with the changed fields only.
+ * @summary Change an outlet
+ */
+export const updateOutlet = async (
+  outletId: string,
+  outletUpdate: OutletUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<OutletBody> => {
+  return request<OutletBody>(getUpdateOutletUrl(outletId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(outletUpdate),
+  });
+};
+
+export const getUpdateOutletMutationKey = () => ["updateOutlet"] as const;
+
+export const getUpdateOutletMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateOutlet>>,
+    TError,
+    UpdateOutletMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateOutlet>>,
+  TError,
+  UpdateOutletMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateOutletMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateOutlet>>,
+    UpdateOutletMutationVariables
+  > = (props) => {
+    const { outletId, data } = props ?? {};
+
+    return updateOutlet(outletId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateOutletMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateOutlet>>
+>;
+export type UpdateOutletMutationBody = OutletUpdate;
+export type UpdateOutletMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateOutletMutationVariables = {
+  outletId: string;
+  data: OutletUpdate;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs `outlets.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. A change to `timeZone` or `businessDayCutoff` does not apply at once. T1 is the next start of a business date under the values in force. T2 is the first instant at or after T1 at which the new values also start a business date. The new values apply from T2, which `businessDayEffectiveFrom` returns, and until then the old ones stay, so the business date that starts at T1 runs until T2. A second change before T2 replaces the first. The business date of a stored sale, refund or shift never changes. `timeZone` and `businessDayCutoff` in the answer are the new values. A body that changes nothing records no audit entry. A new `timeZone` and `businessDayCutoff` that would start a business date that has already run, which happens only when the zone moves west and the cut-off is late in the evening, are refused as `E-100005` on `businessDayCutoff`, and the two can be changed in two steps. A `legalEntityId` that is not a legal entity of the tenant is refused as `E-100005` on that field. The write is recorded as `outlet.update`, with the changed fields only.
+ * @summary Change an outlet
+ */
+export const useUpdateOutlet = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateOutlet>>,
+      TError,
+      UpdateOutletMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateOutlet>>,
+  TError,
+  UpdateOutletMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateOutletMutationOptions(options), queryClient);
+};
+
+export const getArchiveOutletUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}/archive`;
+};
+
+/**
+ * Archives an outlet, which stays in reports and keeps its staff assignments. There is no unarchive and no delete. It needs `outlets.manage`, and the outlet must be one the user works in. It is refused with 409 `E-180003` while a device of the outlet exists that is not revoked. An outlet that is archived already is returned as it is, so a repeat is safe, and only the first archive is recorded, as `outlet.archive`. The outlet counts for billing until the end of the paid period.
+ * @summary Archive an outlet
+ */
+export const archiveOutlet = async (
+  outletId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<OutletBody> => {
+  return request<OutletBody>(getArchiveOutletUrl(outletId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getArchiveOutletMutationKey = () => ["archiveOutlet"] as const;
+
+export const getArchiveOutletMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof archiveOutlet>>,
+    TError,
+    ArchiveOutletMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof archiveOutlet>>,
+  TError,
+  ArchiveOutletMutationVariables,
+  TContext
+> => {
+  const mutationKey = getArchiveOutletMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof archiveOutlet>>,
+    ArchiveOutletMutationVariables
+  > = (props) => {
+    const { outletId } = props ?? {};
+
+    return archiveOutlet(outletId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ArchiveOutletMutationResult = NonNullable<
+  Awaited<ReturnType<typeof archiveOutlet>>
+>;
+
+export type ArchiveOutletMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type ArchiveOutletMutationVariables = { outletId: string };
+
+/**
+ * Archives an outlet, which stays in reports and keeps its staff assignments. There is no unarchive and no delete. It needs `outlets.manage`, and the outlet must be one the user works in. It is refused with 409 `E-180003` while a device of the outlet exists that is not revoked. An outlet that is archived already is returned as it is, so a repeat is safe, and only the first archive is recorded, as `outlet.archive`. The outlet counts for billing until the end of the paid period.
+ * @summary Archive an outlet
+ */
+export const useArchiveOutlet = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof archiveOutlet>>,
+      TError,
+      ArchiveOutletMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof archiveOutlet>>,
+  TError,
+  ArchiveOutletMutationVariables,
+  TContext
+> => {
+  return useMutation(getArchiveOutletMutationOptions(options), queryClient);
+};
+
+export const getGetOutletBillSettingsUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}/bill-settings`;
+};
+
+/**
+ * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get the bill settings of an outlet
+ */
+export const getOutletBillSettings = async (
+  outletId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<OutletBillSettingsBody> => {
+  return request<OutletBillSettingsBody>(
+    getGetOutletBillSettingsUrl(outletId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetOutletBillSettingsQueryKey = (outletId: string) => {
+  return [`/api/outlets/${outletId}/bill-settings`] as const;
+};
+
+export const getGetOutletBillSettingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOutletBillSettings>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOutletBillSettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetOutletBillSettingsQueryKey(outletId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getOutletBillSettings>>
+  > = ({ signal }) =>
+    getOutletBillSettings(outletId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: outletId !== null && outletId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getOutletBillSettings>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetOutletBillSettingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getOutletBillSettings>>
+>;
+export type GetOutletBillSettingsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get the bill settings of an outlet
+ */
+export function useGetOutletBillSettings<
+  TData = Awaited<ReturnType<typeof getOutletBillSettings>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOutletBillSettings>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOutletBillSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getOutletBillSettings>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get the bill settings of an outlet
+ */
+export function useGetOutletBillSettings<
+  TData = Awaited<ReturnType<typeof getOutletBillSettings>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOutletBillSettings>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOutletBillSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getOutletBillSettings>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get the bill settings of an outlet
+ */
+export function useGetOutletBillSettings<
+  TData = Awaited<ReturnType<typeof getOutletBillSettings>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOutletBillSettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get the bill settings of an outlet
+ */
+export function useGetOutletBillSettings<
+  TData = Awaited<ReturnType<typeof getOutletBillSettings>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOutletBillSettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetOutletBillSettingsQueryOptions(outletId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateOutletBillSettingsUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}/bill-settings`;
+};
+
+/**
+ * Sets or clears the PBJT rate of one outlet. It needs `bill-settings.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. A `pbjtRate` above 10 is refused as `E-140006`. The switch `isTaxInclusive` has no override: it is the same for every outlet. The change reaches the tills of the outlet at their next pull, and a sale that exists keeps the rate it was billed with. A body that changes nothing records no audit entry. The write is recorded as `outlet_bill_settings.update`, with the changed field only.
+ * @summary Change the bill settings of an outlet
+ */
+export const updateOutletBillSettings = async (
+  outletId: string,
+  outletBillSettingsUpdate: OutletBillSettingsUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<OutletBillSettingsBody> => {
+  return request<OutletBillSettingsBody>(
+    getUpdateOutletBillSettingsUrl(outletId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(outletBillSettingsUpdate),
+    },
+  );
+};
+
+export const getUpdateOutletBillSettingsMutationKey = () =>
+  ["updateOutletBillSettings"] as const;
+
+export const getUpdateOutletBillSettingsMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateOutletBillSettings>>,
+    TError,
+    UpdateOutletBillSettingsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateOutletBillSettings>>,
+  TError,
+  UpdateOutletBillSettingsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateOutletBillSettingsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateOutletBillSettings>>,
+    UpdateOutletBillSettingsMutationVariables
+  > = (props) => {
+    const { outletId, data } = props ?? {};
+
+    return updateOutletBillSettings(outletId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateOutletBillSettingsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateOutletBillSettings>>
+>;
+export type UpdateOutletBillSettingsMutationBody = OutletBillSettingsUpdate;
+export type UpdateOutletBillSettingsMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateOutletBillSettingsMutationVariables = {
+  outletId: string;
+  data: OutletBillSettingsUpdate;
+};
+
+/**
+ * Sets or clears the PBJT rate of one outlet. It needs `bill-settings.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. A `pbjtRate` above 10 is refused as `E-140006`. The switch `isTaxInclusive` has no override: it is the same for every outlet. The change reaches the tills of the outlet at their next pull, and a sale that exists keeps the rate it was billed with. A body that changes nothing records no audit entry. The write is recorded as `outlet_bill_settings.update`, with the changed field only.
+ * @summary Change the bill settings of an outlet
+ */
+export const useUpdateOutletBillSettings = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateOutletBillSettings>>,
+      TError,
+      UpdateOutletBillSettingsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateOutletBillSettings>>,
+  TError,
+  UpdateOutletBillSettingsMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateOutletBillSettingsMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListDayCloseReportsUrl = (
+  outletId: string,
+  params: ListDayCloseReportsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/outlets/${outletId}/day-close-reports?${stringifiedParams}`
+    : `/api/outlets/${outletId}/day-close-reports`;
+};
+
+/**
+ * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the day closes of an outlet over a range of business dates
+ */
+export const listDayCloseReports = async (
+  outletId: string,
+  params: ListDayCloseReportsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<DayCloseSummaryListBody> => {
+  return request<DayCloseSummaryListBody>(
+    getListDayCloseReportsUrl(outletId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListDayCloseReportsQueryKey = (
+  outletId: string,
+  params?: ListDayCloseReportsParams,
+) => {
+  return [
+    `/api/outlets/${outletId}/day-close-reports`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListDayCloseReportsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDayCloseReports>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params: ListDayCloseReportsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDayCloseReports>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListDayCloseReportsQueryKey(outletId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listDayCloseReports>>
+  > = ({ signal }) =>
+    listDayCloseReports(outletId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: outletId !== null && outletId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDayCloseReports>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListDayCloseReportsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDayCloseReports>>
+>;
+export type ListDayCloseReportsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the day closes of an outlet over a range of business dates
+ */
+export function useListDayCloseReports<
+  TData = Awaited<ReturnType<typeof listDayCloseReports>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params: ListDayCloseReportsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDayCloseReports>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDayCloseReports>>,
+          TError,
+          Awaited<ReturnType<typeof listDayCloseReports>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the day closes of an outlet over a range of business dates
+ */
+export function useListDayCloseReports<
+  TData = Awaited<ReturnType<typeof listDayCloseReports>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params: ListDayCloseReportsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDayCloseReports>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDayCloseReports>>,
+          TError,
+          Awaited<ReturnType<typeof listDayCloseReports>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the day closes of an outlet over a range of business dates
+ */
+export function useListDayCloseReports<
+  TData = Awaited<ReturnType<typeof listDayCloseReports>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params: ListDayCloseReportsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDayCloseReports>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the day closes of an outlet over a range of business dates
+ */
+export function useListDayCloseReports<
+  TData = Awaited<ReturnType<typeof listDayCloseReports>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params: ListDayCloseReportsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDayCloseReports>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListDayCloseReportsQueryOptions(
+    outletId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetDayCloseReportUrl = (
+  outletId: string,
+  businessDate: string,
+) => {
+  return `/api/outlets/${outletId}/day-close-reports/${businessDate}`;
+};
+
+/**
+ * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the day close of an outlet for a business date
+ */
+export const getDayCloseReport = async (
+  outletId: string,
+  businessDate: string,
+  options?: Parameters<typeof request>[1],
+): Promise<DayCloseReportBody> => {
+  return request<DayCloseReportBody>(
+    getGetDayCloseReportUrl(outletId, businessDate),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetDayCloseReportQueryKey = (
+  outletId: string,
+  businessDate: string,
+) => {
+  return [
+    `/api/outlets/${outletId}/day-close-reports/${businessDate}`,
+  ] as const;
+};
+
+export const getGetDayCloseReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDayCloseReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  businessDate: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getDayCloseReport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGetDayCloseReportQueryKey(outletId, businessDate);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getDayCloseReport>>
+  > = ({ signal }) =>
+    getDayCloseReport(outletId, businessDate, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      outletId !== null &&
+      outletId !== undefined &&
+      businessDate !== null &&
+      businessDate !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDayCloseReport>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetDayCloseReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDayCloseReport>>
+>;
+export type GetDayCloseReportQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the day close of an outlet for a business date
+ */
+export function useGetDayCloseReport<
+  TData = Awaited<ReturnType<typeof getDayCloseReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  businessDate: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getDayCloseReport>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDayCloseReport>>,
+          TError,
+          Awaited<ReturnType<typeof getDayCloseReport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the day close of an outlet for a business date
+ */
+export function useGetDayCloseReport<
+  TData = Awaited<ReturnType<typeof getDayCloseReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  businessDate: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getDayCloseReport>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDayCloseReport>>,
+          TError,
+          Awaited<ReturnType<typeof getDayCloseReport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the day close of an outlet for a business date
+ */
+export function useGetDayCloseReport<
+  TData = Awaited<ReturnType<typeof getDayCloseReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  businessDate: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getDayCloseReport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the day close of an outlet for a business date
+ */
+export function useGetDayCloseReport<
+  TData = Awaited<ReturnType<typeof getDayCloseReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  businessDate: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getDayCloseReport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetDayCloseReportQueryOptions(
+    outletId,
+    businessDate,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListDayCloseTenderPaymentsUrl = (
+  outletId: string,
+  businessDate: string,
+  params?: ListDayCloseTenderPaymentsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/outlets/${outletId}/day-close-reports/${businessDate}/non-cash-payments?${stringifiedParams}`
+    : `/api/outlets/${outletId}/day-close-reports/${businessDate}/non-cash-payments`;
+};
+
+/**
+ * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view` and the session cookie of the back office, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the non-cash payments of a business day
+ */
+export const listDayCloseTenderPayments = async (
+  outletId: string,
+  businessDate: string,
+  params?: ListDayCloseTenderPaymentsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<DayCloseTenderPaymentListBody> => {
+  return request<DayCloseTenderPaymentListBody>(
+    getListDayCloseTenderPaymentsUrl(outletId, businessDate, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListDayCloseTenderPaymentsQueryKey = (
+  outletId: string,
+  businessDate: string,
+  params?: ListDayCloseTenderPaymentsParams,
+) => {
+  return [
+    `/api/outlets/${outletId}/day-close-reports/${businessDate}/non-cash-payments`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListDayCloseTenderPaymentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  businessDate: string,
+  params?: ListDayCloseTenderPaymentsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListDayCloseTenderPaymentsQueryKey(outletId, businessDate, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listDayCloseTenderPayments>>
+  > = ({ signal }) =>
+    listDayCloseTenderPayments(outletId, businessDate, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      outletId !== null &&
+      outletId !== undefined &&
+      businessDate !== null &&
+      businessDate !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListDayCloseTenderPaymentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDayCloseTenderPayments>>
+>;
+export type ListDayCloseTenderPaymentsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view` and the session cookie of the back office, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the non-cash payments of a business day
+ */
+export function useListDayCloseTenderPayments<
+  TData = Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  businessDate: string,
+  params: undefined | ListDayCloseTenderPaymentsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+          TError,
+          Awaited<ReturnType<typeof listDayCloseTenderPayments>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view` and the session cookie of the back office, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the non-cash payments of a business day
+ */
+export function useListDayCloseTenderPayments<
+  TData = Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  businessDate: string,
+  params?: ListDayCloseTenderPaymentsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+          TError,
+          Awaited<ReturnType<typeof listDayCloseTenderPayments>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view` and the session cookie of the back office, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the non-cash payments of a business day
+ */
+export function useListDayCloseTenderPayments<
+  TData = Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  businessDate: string,
+  params?: ListDayCloseTenderPaymentsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view` and the session cookie of the back office, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the non-cash payments of a business day
+ */
+export function useListDayCloseTenderPayments<
+  TData = Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  businessDate: string,
+  params?: ListDayCloseTenderPaymentsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listDayCloseTenderPayments>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListDayCloseTenderPaymentsQueryOptions(
+    outletId,
+    businessDate,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateEnrolmentCodeUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}/enrolment-codes`;
+};
+
+/**
+ * Makes the code that enrols a till to the outlet, and shows it once, in this response. It needs `devices.manage`, and the outlet must be one the user works in. The code is 10 characters of Crockford base32, valid 10 minutes, usable once, and ended by 5 wrong secrets. Only a hash is stored, and the code is in no log and no audit entry. There is no replay: each call makes a new code, and an older live code of the outlet stays valid. With `deviceId` the code enrols that device again, and a new code for a device ends every earlier live code of the same device. The device must be one of the tenant in an outlet the user works in, else 404 `E-170001`, and not revoked, else 403 `E-170005`. A code for a new device, or for a device that moves to another outlet, needs a free device letter in the outlet, else 409 `E-170006`. An archived outlet answers 409 `E-180004`. A tenant in `read_only` gets 403 `E-100010` for a code for a new device, and can make a code for a device that exists. The write is recorded as `enrolment_code.create`, with the outlet, the device and the expiry only.
+ * @summary Make an enrolment code for an outlet
+ */
+export const createEnrolmentCode = async (
+  outletId: string,
+  enrolmentCodeCreate: EnrolmentCodeCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<EnrolmentCodeBody> => {
+  return request<EnrolmentCodeBody>(getCreateEnrolmentCodeUrl(outletId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(enrolmentCodeCreate),
+  });
+};
+
+export const getCreateEnrolmentCodeMutationKey = () =>
+  ["createEnrolmentCode"] as const;
+
+export const getCreateEnrolmentCodeMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createEnrolmentCode>>,
+    TError,
+    CreateEnrolmentCodeMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createEnrolmentCode>>,
+  TError,
+  CreateEnrolmentCodeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateEnrolmentCodeMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createEnrolmentCode>>,
+    CreateEnrolmentCodeMutationVariables
+  > = (props) => {
+    const { outletId, data } = props ?? {};
+
+    return createEnrolmentCode(outletId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateEnrolmentCodeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createEnrolmentCode>>
+>;
+export type CreateEnrolmentCodeMutationBody = EnrolmentCodeCreate;
+export type CreateEnrolmentCodeMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateEnrolmentCodeMutationVariables = {
+  outletId: string;
+  data: EnrolmentCodeCreate;
+};
+
+/**
+ * Makes the code that enrols a till to the outlet, and shows it once, in this response. It needs `devices.manage`, and the outlet must be one the user works in. The code is 10 characters of Crockford base32, valid 10 minutes, usable once, and ended by 5 wrong secrets. Only a hash is stored, and the code is in no log and no audit entry. There is no replay: each call makes a new code, and an older live code of the outlet stays valid. With `deviceId` the code enrols that device again, and a new code for a device ends every earlier live code of the same device. The device must be one of the tenant in an outlet the user works in, else 404 `E-170001`, and not revoked, else 403 `E-170005`. A code for a new device, or for a device that moves to another outlet, needs a free device letter in the outlet, else 409 `E-170006`. An archived outlet answers 409 `E-180004`. A tenant in `read_only` gets 403 `E-100010` for a code for a new device, and can make a code for a device that exists. The write is recorded as `enrolment_code.create`, with the outlet, the device and the expiry only.
+ * @summary Make an enrolment code for an outlet
+ */
+export const useCreateEnrolmentCode = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createEnrolmentCode>>,
+      TError,
+      CreateEnrolmentCodeMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createEnrolmentCode>>,
+  TError,
+  CreateEnrolmentCodeMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateEnrolmentCodeMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getGetOutletReceiptSettingsUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}/receipt-settings`;
+};
+
+/**
+ * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get the receipt settings of an outlet
+ */
+export const getOutletReceiptSettings = async (
+  outletId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<ReceiptSettingsBody> => {
+  return request<ReceiptSettingsBody>(
+    getGetOutletReceiptSettingsUrl(outletId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetOutletReceiptSettingsQueryKey = (outletId: string) => {
+  return [`/api/outlets/${outletId}/receipt-settings`] as const;
+};
+
+export const getGetOutletReceiptSettingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetOutletReceiptSettingsQueryKey(outletId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getOutletReceiptSettings>>
+  > = ({ signal }) =>
+    getOutletReceiptSettings(outletId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: outletId !== null && outletId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetOutletReceiptSettingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getOutletReceiptSettings>>
+>;
+export type GetOutletReceiptSettingsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get the receipt settings of an outlet
+ */
+export function useGetOutletReceiptSettings<
+  TData = Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getOutletReceiptSettings>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get the receipt settings of an outlet
+ */
+export function useGetOutletReceiptSettings<
+  TData = Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getOutletReceiptSettings>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get the receipt settings of an outlet
+ */
+export function useGetOutletReceiptSettings<
+  TData = Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary Get the receipt settings of an outlet
+ */
+export function useGetOutletReceiptSettings<
+  TData = Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getOutletReceiptSettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetOutletReceiptSettingsQueryOptions(
+    outletId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateOutletReceiptSettingsUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}/receipt-settings`;
+};
+
+/**
+ * Replaces the header, the footer, the paper width and the order ticket switch of one outlet, so the body names all four. A text that is not null is 1 to 300 characters, with line breaks allowed and no other control character, and an empty text answers 400 `E-100005` on that field: null is how to print nothing. It needs `receipt-settings.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. The change reaches the tills of the outlet at their next pull. Turning the order ticket off stops the second slip and does not touch the daily order number of an order. A body that changes nothing records no audit entry. The write is recorded as `receipt_settings.update`, with the changed fields only.
+ * @summary Replace the receipt settings of an outlet
+ */
+export const updateOutletReceiptSettings = async (
+  outletId: string,
+  receiptSettingsUpdate: ReceiptSettingsUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<ReceiptSettingsBody> => {
+  return request<ReceiptSettingsBody>(
+    getUpdateOutletReceiptSettingsUrl(outletId),
+    {
+      ...options,
+      method: "PUT",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(receiptSettingsUpdate),
+    },
+  );
+};
+
+export const getUpdateOutletReceiptSettingsMutationKey = () =>
+  ["updateOutletReceiptSettings"] as const;
+
+export const getUpdateOutletReceiptSettingsMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateOutletReceiptSettings>>,
+    TError,
+    UpdateOutletReceiptSettingsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateOutletReceiptSettings>>,
+  TError,
+  UpdateOutletReceiptSettingsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateOutletReceiptSettingsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateOutletReceiptSettings>>,
+    UpdateOutletReceiptSettingsMutationVariables
+  > = (props) => {
+    const { outletId, data } = props ?? {};
+
+    return updateOutletReceiptSettings(outletId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateOutletReceiptSettingsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateOutletReceiptSettings>>
+>;
+export type UpdateOutletReceiptSettingsMutationBody = ReceiptSettingsUpdate;
+export type UpdateOutletReceiptSettingsMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateOutletReceiptSettingsMutationVariables = {
+  outletId: string;
+  data: ReceiptSettingsUpdate;
+};
+
+/**
+ * Replaces the header, the footer, the paper width and the order ticket switch of one outlet, so the body names all four. A text that is not null is 1 to 300 characters, with line breaks allowed and no other control character, and an empty text answers 400 `E-100005` on that field: null is how to print nothing. It needs `receipt-settings.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. The change reaches the tills of the outlet at their next pull. Turning the order ticket off stops the second slip and does not touch the daily order number of an order. A body that changes nothing records no audit entry. The write is recorded as `receipt_settings.update`, with the changed fields only.
+ * @summary Replace the receipt settings of an outlet
+ */
+export const useUpdateOutletReceiptSettings = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateOutletReceiptSettings>>,
+      TError,
+      UpdateOutletReceiptSettingsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateOutletReceiptSettings>>,
+  TError,
+  UpdateOutletReceiptSettingsMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateOutletReceiptSettingsMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getCreateStockAdjustmentUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}/stock-adjustments`;
+};
+
+/**
+ * Adds or takes off a quantity of one item or ingredient with a reason, and writes one `adjustment` movement. It needs `stock.manage`, and the outlet must be one the user works in. The `id` becomes the id of the movement. The movement costs the quantity at the average cost of the level, and the average cost does not change. An item that has no average cost yet costs 0. The reason is `opening_balance`, `correction` or `other`. Another listed reason, such as `expired` or `refund`, answers 400 `E-220005` on `reason`, and so does `other` with no `note`, on `note`. A value that is not a listed reason answers 400 `E-100005`. A change of 0, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `quantityDelta`. The quantity on hand may go below 0, and the movement then shows `isNegativeAfter` true. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `itemId`. An archived item is accepted. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored movement and changes nothing. The same `id` with other values, or the `id` of any other kind of movement, answers 409 `E-100009`. The movement shows the cost fields only to a user with `costs.view`, and they are null otherwise. The write is recorded as `stock_adjustment.create`, without any cost.
+ * @summary Correct the stock of an item in an outlet
+ */
+export const createStockAdjustment = async (
+  outletId: string,
+  stockAdjustmentCreate: StockAdjustmentCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<StockMovementBody> => {
+  return request<StockMovementBody>(getCreateStockAdjustmentUrl(outletId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(stockAdjustmentCreate),
+  });
+};
+
+export const getCreateStockAdjustmentMutationKey = () =>
+  ["createStockAdjustment"] as const;
+
+export const getCreateStockAdjustmentMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStockAdjustment>>,
+    TError,
+    CreateStockAdjustmentMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStockAdjustment>>,
+  TError,
+  CreateStockAdjustmentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateStockAdjustmentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStockAdjustment>>,
+    CreateStockAdjustmentMutationVariables
+  > = (props) => {
+    const { outletId, data } = props ?? {};
+
+    return createStockAdjustment(outletId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateStockAdjustmentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createStockAdjustment>>
+>;
+export type CreateStockAdjustmentMutationBody = StockAdjustmentCreate;
+export type CreateStockAdjustmentMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateStockAdjustmentMutationVariables = {
+  outletId: string;
+  data: StockAdjustmentCreate;
+};
+
+/**
+ * Adds or takes off a quantity of one item or ingredient with a reason, and writes one `adjustment` movement. It needs `stock.manage`, and the outlet must be one the user works in. The `id` becomes the id of the movement. The movement costs the quantity at the average cost of the level, and the average cost does not change. An item that has no average cost yet costs 0. The reason is `opening_balance`, `correction` or `other`. Another listed reason, such as `expired` or `refund`, answers 400 `E-220005` on `reason`, and so does `other` with no `note`, on `note`. A value that is not a listed reason answers 400 `E-100005`. A change of 0, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `quantityDelta`. The quantity on hand may go below 0, and the movement then shows `isNegativeAfter` true. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `itemId`. An archived item is accepted. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored movement and changes nothing. The same `id` with other values, or the `id` of any other kind of movement, answers 409 `E-100009`. The movement shows the cost fields only to a user with `costs.view`, and they are null otherwise. The write is recorded as `stock_adjustment.create`, without any cost.
+ * @summary Correct the stock of an item in an outlet
+ */
+export const useCreateStockAdjustment = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createStockAdjustment>>,
+      TError,
+      CreateStockAdjustmentMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createStockAdjustment>>,
+  TError,
+  CreateStockAdjustmentMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateStockAdjustmentMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListStockCountsUrl = (
+  outletId: string,
+  params?: ListStockCountsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/outlets/${outletId}/stock-counts?${stringifiedParams}`
+    : `/api/outlets/${outletId}/stock-counts`;
+};
+
+/**
+ * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary List the stock counts of an outlet
+ */
+export const listStockCounts = async (
+  outletId: string,
+  params?: ListStockCountsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<StockCountListBody> => {
+  return request<StockCountListBody>(getListStockCountsUrl(outletId, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListStockCountsQueryKey = (
+  outletId: string,
+  params?: ListStockCountsParams,
+) => {
+  return [
+    `/api/outlets/${outletId}/stock-counts`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListStockCountsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStockCounts>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListStockCountsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockCounts>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListStockCountsQueryKey(outletId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listStockCounts>>> = ({
+    signal,
+  }) => listStockCounts(outletId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: outletId !== null && outletId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStockCounts>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListStockCountsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listStockCounts>>
+>;
+export type ListStockCountsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary List the stock counts of an outlet
+ */
+export function useListStockCounts<
+  TData = Awaited<ReturnType<typeof listStockCounts>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params: undefined | ListStockCountsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockCounts>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStockCounts>>,
+          TError,
+          Awaited<ReturnType<typeof listStockCounts>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary List the stock counts of an outlet
+ */
+export function useListStockCounts<
+  TData = Awaited<ReturnType<typeof listStockCounts>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListStockCountsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockCounts>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStockCounts>>,
+          TError,
+          Awaited<ReturnType<typeof listStockCounts>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary List the stock counts of an outlet
+ */
+export function useListStockCounts<
+  TData = Awaited<ReturnType<typeof listStockCounts>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListStockCountsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockCounts>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary List the stock counts of an outlet
+ */
+export function useListStockCounts<
+  TData = Awaited<ReturnType<typeof listStockCounts>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListStockCountsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockCounts>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListStockCountsQueryOptions(
+    outletId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateStockCountUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}/stock-counts`;
+};
+
+/**
+ * Records what was found on the shelf for the items listed, in one step with no draft. For each line the quantity on hand at that moment is `expectedQuantity`, `difference` is `countedQuantity` minus it, and afterwards the quantity on hand is `countedQuantity`. A line with a difference writes one `count` movement of that change at the average cost of the item, and the average cost does not change. A line with no difference writes no movement. Items that are not listed are not changed. The difference is fixed: a sale that syncs later takes stock off afterwards and does not alter it. It needs `stock.manage`, and the outlet must be one the user works in. `pendingDeviceCount` says how many devices of the outlet still held unsent operations, so the back office can warn that the count may be off by sales that arrive later. Each item must be stocked and be named once. An archived item is accepted. An item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `lines.<n>.itemId`. A counted quantity below 0 answers 400 `E-220003` on `lines.<n>.countedQuantity`, and so does one that differs from the quantity on hand by more than 999999999999 thousandths of a unit, which is the most a movement holds, or whose cost is too large to keep (on the line, or on `lines` for the total). Lines that are empty, more than 500, or name an item twice answer 400 `E-220006`, on `lines` or on the second `lines.<n>.itemId`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Nothing is written when any line fails. A repeat of the same `id` with the same outlet, name and lines, in any order, answers 200 with the stored count and changes nothing. The same `id` with other values answers 409 `E-100009`. The cost fields are null without `costs.view`. The write is recorded as `stock_count.create`, with the quantities and without any cost.
+ * @summary Record a stock count of an outlet
+ */
+export const createStockCount = async (
+  outletId: string,
+  stockCountCreate: StockCountCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<StockCountBody> => {
+  return request<StockCountBody>(getCreateStockCountUrl(outletId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(stockCountCreate),
+  });
+};
+
+export const getCreateStockCountMutationKey = () =>
+  ["createStockCount"] as const;
+
+export const getCreateStockCountMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStockCount>>,
+    TError,
+    CreateStockCountMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStockCount>>,
+  TError,
+  CreateStockCountMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateStockCountMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStockCount>>,
+    CreateStockCountMutationVariables
+  > = (props) => {
+    const { outletId, data } = props ?? {};
+
+    return createStockCount(outletId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateStockCountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createStockCount>>
+>;
+export type CreateStockCountMutationBody = StockCountCreate;
+export type CreateStockCountMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateStockCountMutationVariables = {
+  outletId: string;
+  data: StockCountCreate;
+};
+
+/**
+ * Records what was found on the shelf for the items listed, in one step with no draft. For each line the quantity on hand at that moment is `expectedQuantity`, `difference` is `countedQuantity` minus it, and afterwards the quantity on hand is `countedQuantity`. A line with a difference writes one `count` movement of that change at the average cost of the item, and the average cost does not change. A line with no difference writes no movement. Items that are not listed are not changed. The difference is fixed: a sale that syncs later takes stock off afterwards and does not alter it. It needs `stock.manage`, and the outlet must be one the user works in. `pendingDeviceCount` says how many devices of the outlet still held unsent operations, so the back office can warn that the count may be off by sales that arrive later. Each item must be stocked and be named once. An archived item is accepted. An item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `lines.<n>.itemId`. A counted quantity below 0 answers 400 `E-220003` on `lines.<n>.countedQuantity`, and so does one that differs from the quantity on hand by more than 999999999999 thousandths of a unit, which is the most a movement holds, or whose cost is too large to keep (on the line, or on `lines` for the total). Lines that are empty, more than 500, or name an item twice answer 400 `E-220006`, on `lines` or on the second `lines.<n>.itemId`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Nothing is written when any line fails. A repeat of the same `id` with the same outlet, name and lines, in any order, answers 200 with the stored count and changes nothing. The same `id` with other values answers 409 `E-100009`. The cost fields are null without `costs.view`. The write is recorded as `stock_count.create`, with the quantities and without any cost.
+ * @summary Record a stock count of an outlet
+ */
+export const useCreateStockCount = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createStockCount>>,
+      TError,
+      CreateStockCountMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createStockCount>>,
+  TError,
+  CreateStockCountMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateStockCountMutationOptions(options), queryClient);
+};
+
+export const getGetStockCountUrl = (outletId: string, stockCountId: string) => {
+  return `/api/outlets/${outletId}/stock-counts/${stockCountId}`;
+};
+
+/**
+ * Returns one count with what it found for each item, ordered by item name. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary Get a stock count with its lines
+ */
+export const getStockCount = async (
+  outletId: string,
+  stockCountId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<StockCountBody> => {
+  return request<StockCountBody>(getGetStockCountUrl(outletId, stockCountId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStockCountQueryKey = (
+  outletId: string,
+  stockCountId: string,
+) => {
+  return [`/api/outlets/${outletId}/stock-counts/${stockCountId}`] as const;
+};
+
+export const getGetStockCountQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStockCount>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  stockCountId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockCount>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetStockCountQueryKey(outletId, stockCountId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStockCount>>> = ({
+    signal,
+  }) => getStockCount(outletId, stockCountId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      outletId !== null &&
+      outletId !== undefined &&
+      stockCountId !== null &&
+      stockCountId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStockCount>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetStockCountQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStockCount>>
+>;
+export type GetStockCountQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one count with what it found for each item, ordered by item name. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary Get a stock count with its lines
+ */
+export function useGetStockCount<
+  TData = Awaited<ReturnType<typeof getStockCount>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  stockCountId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockCount>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStockCount>>,
+          TError,
+          Awaited<ReturnType<typeof getStockCount>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one count with what it found for each item, ordered by item name. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary Get a stock count with its lines
+ */
+export function useGetStockCount<
+  TData = Awaited<ReturnType<typeof getStockCount>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  stockCountId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockCount>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStockCount>>,
+          TError,
+          Awaited<ReturnType<typeof getStockCount>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one count with what it found for each item, ordered by item name. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary Get a stock count with its lines
+ */
+export function useGetStockCount<
+  TData = Awaited<ReturnType<typeof getStockCount>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  stockCountId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockCount>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one count with what it found for each item, ordered by item name. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary Get a stock count with its lines
+ */
+export function useGetStockCount<
+  TData = Awaited<ReturnType<typeof getStockCount>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  stockCountId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockCount>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetStockCountQueryOptions(
+    outletId,
+    stockCountId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListStockLevelsUrl = (
+  outletId: string,
+  params?: ListStockLevelsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/outlets/${outletId}/stock-levels?${stringifiedParams}`
+    : `/api/outlets/${outletId}/stock-levels`;
+};
+
+/**
+ * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. It needs `stock.view`, and the outlet must be one the user works in. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
+ * @summary List the stock levels of an outlet
+ */
+export const listStockLevels = async (
+  outletId: string,
+  params?: ListStockLevelsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<StockLevelListBody> => {
+  return request<StockLevelListBody>(getListStockLevelsUrl(outletId, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListStockLevelsQueryKey = (
+  outletId: string,
+  params?: ListStockLevelsParams,
+) => {
+  return [
+    `/api/outlets/${outletId}/stock-levels`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListStockLevelsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStockLevels>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListStockLevelsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockLevels>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListStockLevelsQueryKey(outletId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listStockLevels>>> = ({
+    signal,
+  }) => listStockLevels(outletId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: outletId !== null && outletId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStockLevels>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListStockLevelsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listStockLevels>>
+>;
+export type ListStockLevelsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. It needs `stock.view`, and the outlet must be one the user works in. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
+ * @summary List the stock levels of an outlet
+ */
+export function useListStockLevels<
+  TData = Awaited<ReturnType<typeof listStockLevels>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params: undefined | ListStockLevelsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockLevels>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStockLevels>>,
+          TError,
+          Awaited<ReturnType<typeof listStockLevels>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. It needs `stock.view`, and the outlet must be one the user works in. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
+ * @summary List the stock levels of an outlet
+ */
+export function useListStockLevels<
+  TData = Awaited<ReturnType<typeof listStockLevels>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListStockLevelsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockLevels>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStockLevels>>,
+          TError,
+          Awaited<ReturnType<typeof listStockLevels>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. It needs `stock.view`, and the outlet must be one the user works in. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
+ * @summary List the stock levels of an outlet
+ */
+export function useListStockLevels<
+  TData = Awaited<ReturnType<typeof listStockLevels>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListStockLevelsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockLevels>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. It needs `stock.view`, and the outlet must be one the user works in. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
+ * @summary List the stock levels of an outlet
+ */
+export function useListStockLevels<
+  TData = Awaited<ReturnType<typeof listStockLevels>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListStockLevelsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockLevels>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListStockLevelsQueryOptions(
+    outletId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetStockLevelUrl = (outletId: string, itemId: string) => {
+  return `/api/outlets/${outletId}/stock-levels/${itemId}`;
+};
+
+/**
+ * Returns the level of one item in the outlet. It needs `stock.view`, and the outlet must be one the user works in. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary Get the stock level of an item in an outlet
+ */
+export const getStockLevel = async (
+  outletId: string,
+  itemId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<StockLevelBody> => {
+  return request<StockLevelBody>(getGetStockLevelUrl(outletId, itemId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStockLevelQueryKey = (outletId: string, itemId: string) => {
+  return [`/api/outlets/${outletId}/stock-levels/${itemId}`] as const;
+};
+
+export const getGetStockLevelQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStockLevel>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockLevel>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetStockLevelQueryKey(outletId, itemId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStockLevel>>> = ({
+    signal,
+  }) => getStockLevel(outletId, itemId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      outletId !== null &&
+      outletId !== undefined &&
+      itemId !== null &&
+      itemId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStockLevel>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetStockLevelQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStockLevel>>
+>;
+export type GetStockLevelQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns the level of one item in the outlet. It needs `stock.view`, and the outlet must be one the user works in. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary Get the stock level of an item in an outlet
+ */
+export function useGetStockLevel<
+  TData = Awaited<ReturnType<typeof getStockLevel>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  itemId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockLevel>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStockLevel>>,
+          TError,
+          Awaited<ReturnType<typeof getStockLevel>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the level of one item in the outlet. It needs `stock.view`, and the outlet must be one the user works in. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary Get the stock level of an item in an outlet
+ */
+export function useGetStockLevel<
+  TData = Awaited<ReturnType<typeof getStockLevel>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockLevel>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStockLevel>>,
+          TError,
+          Awaited<ReturnType<typeof getStockLevel>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the level of one item in the outlet. It needs `stock.view`, and the outlet must be one the user works in. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary Get the stock level of an item in an outlet
+ */
+export function useGetStockLevel<
+  TData = Awaited<ReturnType<typeof getStockLevel>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockLevel>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the level of one item in the outlet. It needs `stock.view`, and the outlet must be one the user works in. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary Get the stock level of an item in an outlet
+ */
+export function useGetStockLevel<
+  TData = Awaited<ReturnType<typeof getStockLevel>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockLevel>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetStockLevelQueryOptions(outletId, itemId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSetLowStockThresholdUrl = (
+  outletId: string,
+  itemId: string,
+) => {
+  return `/api/outlets/${outletId}/stock-levels/${itemId}/low-stock-threshold`;
+};
+
+/**
+ * Sets the quantity at or below which the item counts as low in the outlet, or removes it with null. It needs `stock.manage`, and the outlet must be one the user works in. The level is made at zero when the item has none yet. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`. A negative threshold, or one that is not a decimal number with up to 9 whole digits and 3 decimals, answers 400 `E-220003` or `E-100005` on `lowStockThreshold`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Setting the value the level has already answers 200 and changes nothing. A write that changes the threshold is recorded as `stock_level.update`. Setting a threshold at or above the quantity on hand does not alert by itself.
+ * @summary Set the low-stock threshold of an item in an outlet
+ */
+export const setLowStockThreshold = async (
+  outletId: string,
+  itemId: string,
+  lowStockThresholdUpdate: LowStockThresholdUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<StockLevelBody> => {
+  return request<StockLevelBody>(getSetLowStockThresholdUrl(outletId, itemId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(lowStockThresholdUpdate),
+  });
+};
+
+export const getSetLowStockThresholdMutationKey = () =>
+  ["setLowStockThreshold"] as const;
+
+export const getSetLowStockThresholdMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setLowStockThreshold>>,
+    TError,
+    SetLowStockThresholdMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setLowStockThreshold>>,
+  TError,
+  SetLowStockThresholdMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetLowStockThresholdMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setLowStockThreshold>>,
+    SetLowStockThresholdMutationVariables
+  > = (props) => {
+    const { outletId, itemId, data } = props ?? {};
+
+    return setLowStockThreshold(outletId, itemId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetLowStockThresholdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setLowStockThreshold>>
+>;
+export type SetLowStockThresholdMutationBody = LowStockThresholdUpdate;
+export type SetLowStockThresholdMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type SetLowStockThresholdMutationVariables = {
+  outletId: string;
+  itemId: string;
+  data: LowStockThresholdUpdate;
+};
+
+/**
+ * Sets the quantity at or below which the item counts as low in the outlet, or removes it with null. It needs `stock.manage`, and the outlet must be one the user works in. The level is made at zero when the item has none yet. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`. A negative threshold, or one that is not a decimal number with up to 9 whole digits and 3 decimals, answers 400 `E-220003` or `E-100005` on `lowStockThreshold`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Setting the value the level has already answers 200 and changes nothing. A write that changes the threshold is recorded as `stock_level.update`. Setting a threshold at or above the quantity on hand does not alert by itself.
+ * @summary Set the low-stock threshold of an item in an outlet
+ */
+export const useSetLowStockThreshold = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setLowStockThreshold>>,
+      TError,
+      SetLowStockThresholdMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setLowStockThreshold>>,
+  TError,
+  SetLowStockThresholdMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getSetLowStockThresholdMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListStockMovementsUrl = (
+  outletId: string,
+  params?: ListStockMovementsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/outlets/${outletId}/stock-movements?${stringifiedParams}`
+    : `/api/outlets/${outletId}/stock-movements`;
+};
+
+/**
+ * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A page read oldest first can miss a movement that a slower write commits later with an earlier time, so read the newest first when following the ledger. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary List the stock ledger of an outlet
+ */
+export const listStockMovements = async (
+  outletId: string,
+  params?: ListStockMovementsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<StockMovementListBody> => {
+  return request<StockMovementListBody>(
+    getListStockMovementsUrl(outletId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListStockMovementsQueryKey = (
+  outletId: string,
+  params?: ListStockMovementsParams,
+) => {
+  return [
+    `/api/outlets/${outletId}/stock-movements`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListStockMovementsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStockMovements>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListStockMovementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockMovements>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListStockMovementsQueryKey(outletId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listStockMovements>>
+  > = ({ signal }) =>
+    listStockMovements(outletId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: outletId !== null && outletId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStockMovements>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListStockMovementsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listStockMovements>>
+>;
+export type ListStockMovementsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A page read oldest first can miss a movement that a slower write commits later with an earlier time, so read the newest first when following the ledger. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary List the stock ledger of an outlet
+ */
+export function useListStockMovements<
+  TData = Awaited<ReturnType<typeof listStockMovements>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params: undefined | ListStockMovementsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockMovements>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStockMovements>>,
+          TError,
+          Awaited<ReturnType<typeof listStockMovements>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A page read oldest first can miss a movement that a slower write commits later with an earlier time, so read the newest first when following the ledger. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary List the stock ledger of an outlet
+ */
+export function useListStockMovements<
+  TData = Awaited<ReturnType<typeof listStockMovements>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListStockMovementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockMovements>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStockMovements>>,
+          TError,
+          Awaited<ReturnType<typeof listStockMovements>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A page read oldest first can miss a movement that a slower write commits later with an earlier time, so read the newest first when following the ledger. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary List the stock ledger of an outlet
+ */
+export function useListStockMovements<
+  TData = Awaited<ReturnType<typeof listStockMovements>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListStockMovementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockMovements>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A page read oldest first can miss a movement that a slower write commits later with an earlier time, so read the newest first when following the ledger. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
+ * @summary List the stock ledger of an outlet
+ */
+export function useListStockMovements<
+  TData = Awaited<ReturnType<typeof listStockMovements>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListStockMovementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStockMovements>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListStockMovementsQueryOptions(
+    outletId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateStockReceiptUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}/stock-receipts`;
+};
+
+/**
+ * Records one delivery in one step: for each line the quantity on hand goes up and the average cost is worked out again, and one `goods_in` movement is written. It needs `stock.manage`, and the outlet must be one the user works in. The `id` is the id of the receipt, and every movement carries it as `documentId`. The server makes the ids of the movements. With a quantity on hand above 0, the new average cost is the weighted mean of the old average and the price paid, rounded half up to 4 decimals. With 0 or less on hand, it is the price paid. The `reference` and the `note` are kept on every movement. Each item must be stocked and be named once. An archived item is accepted. An item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `lines.<n>.itemId`. A quantity of zero or below, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `lines.<n>.quantity`. A negative unit cost answers 400 `E-220004` on `lines.<n>.unitCostAmount`. Lines that are empty, more than 200, or name an item twice answer 400 `E-220006`, on `lines` or on the second `lines.<n>.itemId`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Nothing is written when any line fails. A repeat of the same `id` with the same outlet, reference, note and lines answers 200 with the stored movements, in the order of this request, and changes nothing. The same `id` with other values answers 409 `E-100009`. Each movement shows the cost fields only to a user with `costs.view`, and they are null otherwise. The write is recorded as `stock_receipt.create`, with the quantities and without any cost.
+ * @summary Record goods received in an outlet
+ */
+export const createStockReceipt = async (
+  outletId: string,
+  stockReceiptCreate: StockReceiptCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<StockMovementListBody> => {
+  return request<StockMovementListBody>(getCreateStockReceiptUrl(outletId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(stockReceiptCreate),
+  });
+};
+
+export const getCreateStockReceiptMutationKey = () =>
+  ["createStockReceipt"] as const;
+
+export const getCreateStockReceiptMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStockReceipt>>,
+    TError,
+    CreateStockReceiptMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStockReceipt>>,
+  TError,
+  CreateStockReceiptMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateStockReceiptMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStockReceipt>>,
+    CreateStockReceiptMutationVariables
+  > = (props) => {
+    const { outletId, data } = props ?? {};
+
+    return createStockReceipt(outletId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateStockReceiptMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createStockReceipt>>
+>;
+export type CreateStockReceiptMutationBody = StockReceiptCreate;
+export type CreateStockReceiptMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateStockReceiptMutationVariables = {
+  outletId: string;
+  data: StockReceiptCreate;
+};
+
+/**
+ * Records one delivery in one step: for each line the quantity on hand goes up and the average cost is worked out again, and one `goods_in` movement is written. It needs `stock.manage`, and the outlet must be one the user works in. The `id` is the id of the receipt, and every movement carries it as `documentId`. The server makes the ids of the movements. With a quantity on hand above 0, the new average cost is the weighted mean of the old average and the price paid, rounded half up to 4 decimals. With 0 or less on hand, it is the price paid. The `reference` and the `note` are kept on every movement. Each item must be stocked and be named once. An archived item is accepted. An item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `lines.<n>.itemId`. A quantity of zero or below, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `lines.<n>.quantity`. A negative unit cost answers 400 `E-220004` on `lines.<n>.unitCostAmount`. Lines that are empty, more than 200, or name an item twice answer 400 `E-220006`, on `lines` or on the second `lines.<n>.itemId`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Nothing is written when any line fails. A repeat of the same `id` with the same outlet, reference, note and lines answers 200 with the stored movements, in the order of this request, and changes nothing. The same `id` with other values answers 409 `E-100009`. Each movement shows the cost fields only to a user with `costs.view`, and they are null otherwise. The write is recorded as `stock_receipt.create`, with the quantities and without any cost.
+ * @summary Record goods received in an outlet
+ */
+export const useCreateStockReceipt = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createStockReceipt>>,
+      TError,
+      CreateStockReceiptMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createStockReceipt>>,
+  TError,
+  CreateStockReceiptMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateStockReceiptMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListOutletTendersUrl = (
+  outletId: string,
+  params?: ListOutletTendersParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/outlets/${outletId}/tenders?${stringifiedParams}`
+    : `/api/outlets/${outletId}/tenders`;
+};
+
+/**
+ * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary List the tenders an outlet accepts
+ */
+export const listOutletTenders = async (
+  outletId: string,
+  params?: ListOutletTendersParams,
+  options?: Parameters<typeof request>[1],
+): Promise<TenderListBody> => {
+  return request<TenderListBody>(getListOutletTendersUrl(outletId, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListOutletTendersQueryKey = (
+  outletId: string,
+  params?: ListOutletTendersParams,
+) => {
+  return [
+    `/api/outlets/${outletId}/tenders`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListOutletTendersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listOutletTenders>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListOutletTendersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listOutletTenders>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListOutletTendersQueryKey(outletId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listOutletTenders>>
+  > = ({ signal }) =>
+    listOutletTenders(outletId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: outletId !== null && outletId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listOutletTenders>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListOutletTendersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listOutletTenders>>
+>;
+export type ListOutletTendersQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary List the tenders an outlet accepts
+ */
+export function useListOutletTenders<
+  TData = Awaited<ReturnType<typeof listOutletTenders>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params: undefined | ListOutletTendersParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listOutletTenders>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOutletTenders>>,
+          TError,
+          Awaited<ReturnType<typeof listOutletTenders>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary List the tenders an outlet accepts
+ */
+export function useListOutletTenders<
+  TData = Awaited<ReturnType<typeof listOutletTenders>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListOutletTendersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listOutletTenders>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOutletTenders>>,
+          TError,
+          Awaited<ReturnType<typeof listOutletTenders>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary List the tenders an outlet accepts
+ */
+export function useListOutletTenders<
+  TData = Awaited<ReturnType<typeof listOutletTenders>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListOutletTendersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listOutletTenders>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * @summary List the tenders an outlet accepts
+ */
+export function useListOutletTenders<
+  TData = Awaited<ReturnType<typeof listOutletTenders>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  outletId: string,
+  params?: ListOutletTendersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listOutletTenders>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListOutletTendersQueryOptions(
+    outletId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReplaceOutletTendersUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}/tenders`;
+};
+
+/**
+ * Replaces the whole list of the outlet. The order of `tenderIds` is the order a cashier sees. It needs `tenders.manage`, and the outlet must be one the user works in. The list holds 1 to 20 ids, none twice, and a malformed id is refused as `E-100005` on its position. A list that lacks the `cash` tender, or holds an unknown tender or one that is off, answers 400 `E-140005`. An archived outlet answers 409 `E-180004`. The same list in the same order changes nothing and records no audit entry. The change reaches the tills of the outlet at their next pull. The write is recorded as `outlet_tenders.replace`, with the ids before and after.
+ * @summary Replace the tenders an outlet accepts
+ */
+export const replaceOutletTenders = async (
+  outletId: string,
+  outletTenderSelection: OutletTenderSelection,
+  options?: Parameters<typeof request>[1],
+): Promise<TenderListBody> => {
+  return request<TenderListBody>(getReplaceOutletTendersUrl(outletId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(outletTenderSelection),
+  });
+};
+
+export const getReplaceOutletTendersMutationKey = () =>
+  ["replaceOutletTenders"] as const;
+
+export const getReplaceOutletTendersMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof replaceOutletTenders>>,
+    TError,
+    ReplaceOutletTendersMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof replaceOutletTenders>>,
+  TError,
+  ReplaceOutletTendersMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReplaceOutletTendersMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof replaceOutletTenders>>,
+    ReplaceOutletTendersMutationVariables
+  > = (props) => {
+    const { outletId, data } = props ?? {};
+
+    return replaceOutletTenders(outletId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReplaceOutletTendersMutationResult = NonNullable<
+  Awaited<ReturnType<typeof replaceOutletTenders>>
+>;
+export type ReplaceOutletTendersMutationBody = OutletTenderSelection;
+export type ReplaceOutletTendersMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type ReplaceOutletTendersMutationVariables = {
+  outletId: string;
+  data: OutletTenderSelection;
+};
+
+/**
+ * Replaces the whole list of the outlet. The order of `tenderIds` is the order a cashier sees. It needs `tenders.manage`, and the outlet must be one the user works in. The list holds 1 to 20 ids, none twice, and a malformed id is refused as `E-100005` on its position. A list that lacks the `cash` tender, or holds an unknown tender or one that is off, answers 400 `E-140005`. An archived outlet answers 409 `E-180004`. The same list in the same order changes nothing and records no audit entry. The change reaches the tills of the outlet at their next pull. The write is recorded as `outlet_tenders.replace`, with the ids before and after.
+ * @summary Replace the tenders an outlet accepts
+ */
+export const useReplaceOutletTenders = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof replaceOutletTenders>>,
+      TError,
+      ReplaceOutletTendersMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof replaceOutletTenders>>,
+  TError,
+  ReplaceOutletTendersMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getReplaceOutletTendersMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getCreateWasteEntryUrl = (outletId: string) => {
+  return `/api/outlets/${outletId}/waste-entries`;
+};
+
+/**
+ * Takes a quantity of one item or ingredient off the stock with a reason, and writes one `waste` movement with a negative change. It needs `stock.manage`, and the outlet must be one the user works in. The `id` becomes the id of the movement. The movement costs the quantity at the average cost of the level, so `totalCostAmount` is the value lost, and the average cost does not change. The reason is `expired`, `spoiled`, `damaged`, `mistake`, `staff_meal` or `other`, and `other` needs a `note`. `refund` is written by the server only. A listed reason that does not fit a waste entry, `refund` included, answers 400 `E-220005` on `reason`, and `other` with no note answers it on `note`. A value that is not a listed reason answers 400 `E-100005`. A quantity of 0 or below, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `quantity`. The quantity on hand may go below 0, and the movement then shows `isNegativeAfter` true: waste is recorded, not refused. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `itemId`. An archived item is accepted. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored movement and changes nothing. The same `id` with other values, or the `id` of any other kind of movement, answers 409 `E-100009`. The movement shows the cost fields only to a user with `costs.view`, and they are null otherwise. The write is recorded as `waste_entry.create`, without any cost.
+ * @summary Record stock lost as waste in an outlet
+ */
+export const createWasteEntry = async (
+  outletId: string,
+  wasteEntryCreate: WasteEntryCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<StockMovementBody> => {
+  return request<StockMovementBody>(getCreateWasteEntryUrl(outletId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(wasteEntryCreate),
+  });
+};
+
+export const getCreateWasteEntryMutationKey = () =>
+  ["createWasteEntry"] as const;
+
+export const getCreateWasteEntryMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createWasteEntry>>,
+    TError,
+    CreateWasteEntryMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createWasteEntry>>,
+  TError,
+  CreateWasteEntryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateWasteEntryMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createWasteEntry>>,
+    CreateWasteEntryMutationVariables
+  > = (props) => {
+    const { outletId, data } = props ?? {};
+
+    return createWasteEntry(outletId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateWasteEntryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createWasteEntry>>
+>;
+export type CreateWasteEntryMutationBody = WasteEntryCreate;
+export type CreateWasteEntryMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateWasteEntryMutationVariables = {
+  outletId: string;
+  data: WasteEntryCreate;
+};
+
+/**
+ * Takes a quantity of one item or ingredient off the stock with a reason, and writes one `waste` movement with a negative change. It needs `stock.manage`, and the outlet must be one the user works in. The `id` becomes the id of the movement. The movement costs the quantity at the average cost of the level, so `totalCostAmount` is the value lost, and the average cost does not change. The reason is `expired`, `spoiled`, `damaged`, `mistake`, `staff_meal` or `other`, and `other` needs a `note`. `refund` is written by the server only. A listed reason that does not fit a waste entry, `refund` included, answers 400 `E-220005` on `reason`, and `other` with no note answers it on `note`. A value that is not a listed reason answers 400 `E-100005`. A quantity of 0 or below, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `quantity`. The quantity on hand may go below 0, and the movement then shows `isNegativeAfter` true: waste is recorded, not refused. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `itemId`. An archived item is accepted. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored movement and changes nothing. The same `id` with other values, or the `id` of any other kind of movement, answers 409 `E-100009`. The movement shows the cost fields only to a user with `costs.view`, and they are null otherwise. The write is recorded as `waste_entry.create`, without any cost.
+ * @summary Record stock lost as waste in an outlet
+ */
+export const useCreateWasteEntry = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createWasteEntry>>,
+      TError,
+      CreateWasteEntryMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createWasteEntry>>,
+  TError,
+  CreateWasteEntryMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateWasteEntryMutationOptions(options), queryClient);
+};
+
+export const getListPermissionsUrl = (params?: ListPermissionsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/permissions?${stringifiedParams}`
+    : `/api/permissions`;
+};
+
+/**
+ * Returns one page of every permission that Lumio defines, in a fixed order, so a client can show the choices of a role. It needs `roles.view`.
+ * @summary List the permissions
+ */
+export const listPermissions = async (
+  params?: ListPermissionsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<PermissionListBody> => {
+  return request<PermissionListBody>(getListPermissionsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPermissionsQueryKey = (params?: ListPermissionsParams) => {
+  return [`/api/permissions`, ...(params ? [params] : [])] as const;
+};
+
+export const getListPermissionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPermissions>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPermissionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPermissions>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListPermissionsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listPermissions>>> = ({
+    signal,
+  }) => listPermissions(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPermissions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListPermissionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPermissions>>
+>;
+export type ListPermissionsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of every permission that Lumio defines, in a fixed order, so a client can show the choices of a role. It needs `roles.view`.
+ * @summary List the permissions
+ */
+export function useListPermissions<
+  TData = Awaited<ReturnType<typeof listPermissions>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListPermissionsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPermissions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPermissions>>,
+          TError,
+          Awaited<ReturnType<typeof listPermissions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of every permission that Lumio defines, in a fixed order, so a client can show the choices of a role. It needs `roles.view`.
+ * @summary List the permissions
+ */
+export function useListPermissions<
+  TData = Awaited<ReturnType<typeof listPermissions>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPermissionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPermissions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPermissions>>,
+          TError,
+          Awaited<ReturnType<typeof listPermissions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of every permission that Lumio defines, in a fixed order, so a client can show the choices of a role. It needs `roles.view`.
+ * @summary List the permissions
+ */
+export function useListPermissions<
+  TData = Awaited<ReturnType<typeof listPermissions>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPermissionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPermissions>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of every permission that Lumio defines, in a fixed order, so a client can show the choices of a role. It needs `roles.view`.
+ * @summary List the permissions
+ */
+export function useListPermissions<
+  TData = Awaited<ReturnType<typeof listPermissions>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPermissionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPermissions>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListPermissionsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListRefundsUrl = (params?: ListRefundsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/refunds?${stringifiedParams}`
+    : `/api/refunds`;
+};
+
+/**
+ * Returns one page of refunds, newest first unless `sort` says otherwise. A user needs `sales.view` and sees the refunds of the outlets the user works in. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound the business date of the refund, which is not the business date of its sale, and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `reason` or `tenderKind` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so refunds made at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether refunds follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
+ * @summary List the refunds of the outlets the user can see
+ */
+export const listRefunds = async (
+  params?: ListRefundsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<RefundListBody> => {
+  return request<RefundListBody>(getListRefundsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListRefundsQueryKey = (params?: ListRefundsParams) => {
+  return [`/api/refunds`, ...(params ? [params] : [])] as const;
+};
+
+export const getListRefundsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRefunds>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListRefundsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRefunds>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListRefundsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listRefunds>>> = ({
+    signal,
+  }) => listRefunds(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRefunds>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListRefundsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRefunds>>
+>;
+export type ListRefundsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of refunds, newest first unless `sort` says otherwise. A user needs `sales.view` and sees the refunds of the outlets the user works in. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound the business date of the refund, which is not the business date of its sale, and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `reason` or `tenderKind` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so refunds made at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether refunds follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
+ * @summary List the refunds of the outlets the user can see
+ */
+export function useListRefunds<
+  TData = Awaited<ReturnType<typeof listRefunds>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListRefundsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRefunds>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRefunds>>,
+          TError,
+          Awaited<ReturnType<typeof listRefunds>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of refunds, newest first unless `sort` says otherwise. A user needs `sales.view` and sees the refunds of the outlets the user works in. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound the business date of the refund, which is not the business date of its sale, and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `reason` or `tenderKind` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so refunds made at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether refunds follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
+ * @summary List the refunds of the outlets the user can see
+ */
+export function useListRefunds<
+  TData = Awaited<ReturnType<typeof listRefunds>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListRefundsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRefunds>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRefunds>>,
+          TError,
+          Awaited<ReturnType<typeof listRefunds>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of refunds, newest first unless `sort` says otherwise. A user needs `sales.view` and sees the refunds of the outlets the user works in. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound the business date of the refund, which is not the business date of its sale, and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `reason` or `tenderKind` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so refunds made at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether refunds follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
+ * @summary List the refunds of the outlets the user can see
+ */
+export function useListRefunds<
+  TData = Awaited<ReturnType<typeof listRefunds>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListRefundsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRefunds>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of refunds, newest first unless `sort` says otherwise. A user needs `sales.view` and sees the refunds of the outlets the user works in. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound the business date of the refund, which is not the business date of its sale, and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `reason` or `tenderKind` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so refunds made at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether refunds follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
+ * @summary List the refunds of the outlets the user can see
+ */
+export function useListRefunds<
+  TData = Awaited<ReturnType<typeof listRefunds>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListRefundsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRefunds>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListRefundsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetRefundUrl = (refundId: string) => {
+  return `/api/refunds/${refundId}`;
+};
+
+/**
+ * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and for a line that took no stock out when it was sold. It works when the tenant is `read_only`.
+ * @summary Get a refund with its lines
+ */
+export const getRefund = async (
+  refundId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<RefundBody> => {
+  return request<RefundBody>(getGetRefundUrl(refundId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRefundQueryKey = (refundId: string) => {
+  return [`/api/refunds/${refundId}`] as const;
+};
+
+export const getGetRefundQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRefund>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  refundId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRefund>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRefundQueryKey(refundId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRefund>>> = ({
+    signal,
+  }) => getRefund(refundId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: refundId !== null && refundId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getRefund>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetRefundQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRefund>>
+>;
+export type GetRefundQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and for a line that took no stock out when it was sold. It works when the tenant is `read_only`.
+ * @summary Get a refund with its lines
+ */
+export function useGetRefund<
+  TData = Awaited<ReturnType<typeof getRefund>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  refundId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRefund>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRefund>>,
+          TError,
+          Awaited<ReturnType<typeof getRefund>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and for a line that took no stock out when it was sold. It works when the tenant is `read_only`.
+ * @summary Get a refund with its lines
+ */
+export function useGetRefund<
+  TData = Awaited<ReturnType<typeof getRefund>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  refundId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRefund>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRefund>>,
+          TError,
+          Awaited<ReturnType<typeof getRefund>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and for a line that took no stock out when it was sold. It works when the tenant is `read_only`.
+ * @summary Get a refund with its lines
+ */
+export function useGetRefund<
+  TData = Awaited<ReturnType<typeof getRefund>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  refundId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRefund>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and for a line that took no stock out when it was sold. It works when the tenant is `read_only`.
+ * @summary Get a refund with its lines
+ */
+export function useGetRefund<
+  TData = Awaited<ReturnType<typeof getRefund>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  refundId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRefund>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetRefundQueryOptions(refundId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
@@ -1924,6 +13257,1431 @@ export function useGetSalesSummaryReport<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getExportReportUrl = (
+  report: ReportKind,
+  params: ExportReportParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/reports/${report}/export?${stringifiedParams}`
+    : `/api/reports/${report}/export`;
+};
+
+/**
+ * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads it right, with commas between cells and a CRLF after every record, the last one included. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and the clock of the server for a refund, in UTC with milliseconds. A cell with no value is empty. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows add up to the lines of `listItemSalesReport`, and the `amount` of the refund rows to `refundAmount` of `getSalesSummaryReport`. Money is whole rupiah. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows of the current business date can come from slightly different moments and the rows of past dates are exact. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
+ * @summary Export a report of a range of business dates as a CSV file
+ */
+export const exportReport = async (
+  report: ReportKind,
+  params: ExportReportParams,
+  options?: Parameters<typeof request>[1],
+): Promise<string> => {
+  return request<string>(getExportReportUrl(report, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getExportReportQueryKey = (
+  report: ReportKind,
+  params?: ExportReportParams,
+) => {
+  return [
+    `/api/reports/${report}/export`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getExportReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof exportReport>>,
+  TError = ErrorType<ErrorBody | NotSignedInResponse | InternalResponse>,
+>(
+  report: ReportKind,
+  params: ExportReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof exportReport>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getExportReportQueryKey(report, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof exportReport>>> = ({
+    signal,
+  }) => exportReport(report, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: report !== null && report !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof exportReport>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ExportReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof exportReport>>
+>;
+export type ExportReportQueryError = ErrorType<
+  ErrorBody | NotSignedInResponse | InternalResponse
+>;
+
+/**
+ * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads it right, with commas between cells and a CRLF after every record, the last one included. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and the clock of the server for a refund, in UTC with milliseconds. A cell with no value is empty. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows add up to the lines of `listItemSalesReport`, and the `amount` of the refund rows to `refundAmount` of `getSalesSummaryReport`. Money is whole rupiah. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows of the current business date can come from slightly different moments and the rows of past dates are exact. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
+ * @summary Export a report of a range of business dates as a CSV file
+ */
+export function useExportReport<
+  TData = Awaited<ReturnType<typeof exportReport>>,
+  TError = ErrorType<ErrorBody | NotSignedInResponse | InternalResponse>,
+>(
+  report: ReportKind,
+  params: ExportReportParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof exportReport>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportReport>>,
+          TError,
+          Awaited<ReturnType<typeof exportReport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads it right, with commas between cells and a CRLF after every record, the last one included. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and the clock of the server for a refund, in UTC with milliseconds. A cell with no value is empty. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows add up to the lines of `listItemSalesReport`, and the `amount` of the refund rows to `refundAmount` of `getSalesSummaryReport`. Money is whole rupiah. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows of the current business date can come from slightly different moments and the rows of past dates are exact. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
+ * @summary Export a report of a range of business dates as a CSV file
+ */
+export function useExportReport<
+  TData = Awaited<ReturnType<typeof exportReport>>,
+  TError = ErrorType<ErrorBody | NotSignedInResponse | InternalResponse>,
+>(
+  report: ReportKind,
+  params: ExportReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof exportReport>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportReport>>,
+          TError,
+          Awaited<ReturnType<typeof exportReport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads it right, with commas between cells and a CRLF after every record, the last one included. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and the clock of the server for a refund, in UTC with milliseconds. A cell with no value is empty. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows add up to the lines of `listItemSalesReport`, and the `amount` of the refund rows to `refundAmount` of `getSalesSummaryReport`. Money is whole rupiah. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows of the current business date can come from slightly different moments and the rows of past dates are exact. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
+ * @summary Export a report of a range of business dates as a CSV file
+ */
+export function useExportReport<
+  TData = Awaited<ReturnType<typeof exportReport>>,
+  TError = ErrorType<ErrorBody | NotSignedInResponse | InternalResponse>,
+>(
+  report: ReportKind,
+  params: ExportReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof exportReport>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads it right, with commas between cells and a CRLF after every record, the last one included. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and the clock of the server for a refund, in UTC with milliseconds. A cell with no value is empty. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows add up to the lines of `listItemSalesReport`, and the `amount` of the refund rows to `refundAmount` of `getSalesSummaryReport`. Money is whole rupiah. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows of the current business date can come from slightly different moments and the rows of past dates are exact. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
+ * @summary Export a report of a range of business dates as a CSV file
+ */
+export function useExportReport<
+  TData = Awaited<ReturnType<typeof exportReport>>,
+  TError = ErrorType<ErrorBody | NotSignedInResponse | InternalResponse>,
+>(
+  report: ReportKind,
+  params: ExportReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof exportReport>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getExportReportQueryOptions(report, params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListRolesUrl = (params?: ListRolesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/roles?${stringifiedParams}`
+    : `/api/roles`;
+};
+
+/**
+ * Returns one page of the roles of the tenant. It needs `roles.view`. The order is `sort`, then `id`.
+ * @summary List the roles
+ */
+export const listRoles = async (
+  params?: ListRolesParams,
+  options?: Parameters<typeof request>[1],
+): Promise<RoleListBody> => {
+  return request<RoleListBody>(getListRolesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListRolesQueryKey = (params?: ListRolesParams) => {
+  return [`/api/roles`, ...(params ? [params] : [])] as const;
+};
+
+export const getListRolesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRoles>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListRolesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRoles>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListRolesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listRoles>>> = ({
+    signal,
+  }) => listRoles(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRoles>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListRolesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRoles>>
+>;
+export type ListRolesQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the roles of the tenant. It needs `roles.view`. The order is `sort`, then `id`.
+ * @summary List the roles
+ */
+export function useListRoles<
+  TData = Awaited<ReturnType<typeof listRoles>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListRolesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRoles>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRoles>>,
+          TError,
+          Awaited<ReturnType<typeof listRoles>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the roles of the tenant. It needs `roles.view`. The order is `sort`, then `id`.
+ * @summary List the roles
+ */
+export function useListRoles<
+  TData = Awaited<ReturnType<typeof listRoles>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListRolesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRoles>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRoles>>,
+          TError,
+          Awaited<ReturnType<typeof listRoles>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the roles of the tenant. It needs `roles.view`. The order is `sort`, then `id`.
+ * @summary List the roles
+ */
+export function useListRoles<
+  TData = Awaited<ReturnType<typeof listRoles>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListRolesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRoles>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the roles of the tenant. It needs `roles.view`. The order is `sort`, then `id`.
+ * @summary List the roles
+ */
+export function useListRoles<
+  TData = Awaited<ReturnType<typeof listRoles>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListRolesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRoles>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListRolesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateRoleUrl = () => {
+  return `/api/roles`;
+};
+
+/**
+ * Creates a role with the `id` the client made, as a copy of the permissions of `sourceRoleId`, with version 1. The Owner role can be the source. `roles.manage` is never copied, so a copy of the Owner role lacks it. It needs `roles.manage`. A source role with a permission that the user lacks answers 403 `E-130005`, because the copy would give it. A source role that is not one of the tenant answers 404 `E-130003`. A tenant in `read_only` gets 403 `E-100010`. A name that another role has, ignoring letter case, answers 409 `E-130002`. A repeat of the same `id` with the same values answers 200 with the stored role and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `role.create`.
+ * @summary Create a role as a copy of another
+ */
+export const createRole = async (
+  roleCreate: RoleCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<RoleBody> => {
+  return request<RoleBody>(getCreateRoleUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(roleCreate),
+  });
+};
+
+export const getCreateRoleMutationKey = () => ["createRole"] as const;
+
+export const getCreateRoleMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRole>>,
+    TError,
+    CreateRoleMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createRole>>,
+  TError,
+  CreateRoleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateRoleMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createRole>>,
+    CreateRoleMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createRole(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateRoleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createRole>>
+>;
+export type CreateRoleMutationBody = RoleCreate;
+export type CreateRoleMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateRoleMutationVariables = { data: RoleCreate };
+
+/**
+ * Creates a role with the `id` the client made, as a copy of the permissions of `sourceRoleId`, with version 1. The Owner role can be the source. `roles.manage` is never copied, so a copy of the Owner role lacks it. It needs `roles.manage`. A source role with a permission that the user lacks answers 403 `E-130005`, because the copy would give it. A source role that is not one of the tenant answers 404 `E-130003`. A tenant in `read_only` gets 403 `E-100010`. A name that another role has, ignoring letter case, answers 409 `E-130002`. A repeat of the same `id` with the same values answers 200 with the stored role and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `role.create`.
+ * @summary Create a role as a copy of another
+ */
+export const useCreateRole = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createRole>>,
+      TError,
+      CreateRoleMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createRole>>,
+  TError,
+  CreateRoleMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateRoleMutationOptions(options), queryClient);
+};
+
+export const getGetRoleUrl = (roleId: string) => {
+  return `/api/roles/${roleId}`;
+};
+
+/**
+ * Returns one role. It needs `roles.view`. A role that does not exist, or belongs to another tenant, answers 404 `E-130003`.
+ * @summary Get a role
+ */
+export const getRole = async (
+  roleId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<RoleBody> => {
+  return request<RoleBody>(getGetRoleUrl(roleId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRoleQueryKey = (roleId: string) => {
+  return [`/api/roles/${roleId}`] as const;
+};
+
+export const getGetRoleQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRole>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  roleId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRole>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRoleQueryKey(roleId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRole>>> = ({
+    signal,
+  }) => getRole(roleId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: roleId !== null && roleId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getRole>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetRoleQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRole>>
+>;
+export type GetRoleQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one role. It needs `roles.view`. A role that does not exist, or belongs to another tenant, answers 404 `E-130003`.
+ * @summary Get a role
+ */
+export function useGetRole<
+  TData = Awaited<ReturnType<typeof getRole>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  roleId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRole>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRole>>,
+          TError,
+          Awaited<ReturnType<typeof getRole>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one role. It needs `roles.view`. A role that does not exist, or belongs to another tenant, answers 404 `E-130003`.
+ * @summary Get a role
+ */
+export function useGetRole<
+  TData = Awaited<ReturnType<typeof getRole>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  roleId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRole>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRole>>,
+          TError,
+          Awaited<ReturnType<typeof getRole>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one role. It needs `roles.view`. A role that does not exist, or belongs to another tenant, answers 404 `E-130003`.
+ * @summary Get a role
+ */
+export function useGetRole<
+  TData = Awaited<ReturnType<typeof getRole>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  roleId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRole>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one role. It needs `roles.view`. A role that does not exist, or belongs to another tenant, answers 404 `E-130003`.
+ * @summary Get a role
+ */
+export function useGetRole<
+  TData = Awaited<ReturnType<typeof getRole>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  roleId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRole>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetRoleQueryOptions(roleId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getDeleteRoleUrl = (roleId: string) => {
+  return `/api/roles/${roleId}`;
+};
+
+/**
+ * Deletes a role. It needs `roles.manage`. The Owner role answers 403 `E-130001`. A role that a staff profile holds answers 409 `E-130004`, so the caller changes the role of those staff first. The database refuses the delete while a profile holds the role, so an assignment made at the same time cannot slip past. A deleted role reaches devices as a tombstone in the sync pull. The write is recorded as `role.delete`.
+ * @summary Delete a role that nobody holds
+ */
+export const deleteRole = async (
+  roleId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getDeleteRoleUrl(roleId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteRoleMutationKey = () => ["deleteRole"] as const;
+
+export const getDeleteRoleMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteRole>>,
+    TError,
+    DeleteRoleMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteRole>>,
+  TError,
+  DeleteRoleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteRoleMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteRole>>,
+    DeleteRoleMutationVariables
+  > = (props) => {
+    const { roleId } = props ?? {};
+
+    return deleteRole(roleId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteRoleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteRole>>
+>;
+
+export type DeleteRoleMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type DeleteRoleMutationVariables = { roleId: string };
+
+/**
+ * Deletes a role. It needs `roles.manage`. The Owner role answers 403 `E-130001`. A role that a staff profile holds answers 409 `E-130004`, so the caller changes the role of those staff first. The database refuses the delete while a profile holds the role, so an assignment made at the same time cannot slip past. A deleted role reaches devices as a tombstone in the sync pull. The write is recorded as `role.delete`.
+ * @summary Delete a role that nobody holds
+ */
+export const useDeleteRole = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteRole>>,
+      TError,
+      DeleteRoleMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteRole>>,
+  TError,
+  DeleteRoleMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteRoleMutationOptions(options), queryClient);
+};
+
+export const getUpdateRoleUrl = (roleId: string) => {
+  return `/api/roles/${roleId}`;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs `roles.manage`. The Owner role answers 403 `E-130001`. A list that holds `roles.manage` is refused as 400 `E-130008` on its position, because only the Owner role holds it. A list that adds a permission the user lacks answers 403 `E-130005`. A permission name that Lumio does not define, or a name twice, is refused as `E-100005` on its position. A name that another role has, ignoring letter case, answers 409 `E-130002`. `version` goes up by one when `name` or `permissions` change. A body that changes nothing, a list with the same permissions in another order included, writes nothing and records no audit entry. A signed-in user gets a change at the next request, and a device at its next sync. The write is recorded as `role.update`, with the changed fields only.
+ * @summary Change the name or the permissions of a role
+ */
+export const updateRole = async (
+  roleId: string,
+  roleUpdate: RoleUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<RoleBody> => {
+  return request<RoleBody>(getUpdateRoleUrl(roleId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(roleUpdate),
+  });
+};
+
+export const getUpdateRoleMutationKey = () => ["updateRole"] as const;
+
+export const getUpdateRoleMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRole>>,
+    TError,
+    UpdateRoleMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateRole>>,
+  TError,
+  UpdateRoleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateRoleMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateRole>>,
+    UpdateRoleMutationVariables
+  > = (props) => {
+    const { roleId, data } = props ?? {};
+
+    return updateRole(roleId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateRoleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateRole>>
+>;
+export type UpdateRoleMutationBody = RoleUpdate;
+export type UpdateRoleMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateRoleMutationVariables = { roleId: string; data: RoleUpdate };
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs `roles.manage`. The Owner role answers 403 `E-130001`. A list that holds `roles.manage` is refused as 400 `E-130008` on its position, because only the Owner role holds it. A list that adds a permission the user lacks answers 403 `E-130005`. A permission name that Lumio does not define, or a name twice, is refused as `E-100005` on its position. A name that another role has, ignoring letter case, answers 409 `E-130002`. `version` goes up by one when `name` or `permissions` change. A body that changes nothing, a list with the same permissions in another order included, writes nothing and records no audit entry. A signed-in user gets a change at the next request, and a device at its next sync. The write is recorded as `role.update`, with the changed fields only.
+ * @summary Change the name or the permissions of a role
+ */
+export const useUpdateRole = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateRole>>,
+      TError,
+      UpdateRoleMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateRole>>,
+  TError,
+  UpdateRoleMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateRoleMutationOptions(options), queryClient);
+};
+
+export const getListSalesUrl = (params?: ListSalesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/sales?${stringifiedParams}`
+    : `/api/sales`;
+};
+
+/**
+ * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * @summary List the sales of the outlets the caller can see
+ */
+export const listSales = async (
+  params?: ListSalesParams,
+  options?: Parameters<typeof request>[1],
+): Promise<SaleListBody> => {
+  return request<SaleListBody>(getListSalesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSalesQueryKey = (params?: ListSalesParams) => {
+  return [`/api/sales`, ...(params ? [params] : [])] as const;
+};
+
+export const getListSalesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSales>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListSalesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSalesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSales>>> = ({
+    signal,
+  }) => listSales(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSales>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListSalesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSales>>
+>;
+export type ListSalesQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * @summary List the sales of the outlets the caller can see
+ */
+export function useListSales<
+  TData = Awaited<ReturnType<typeof listSales>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListSalesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSales>>,
+          TError,
+          Awaited<ReturnType<typeof listSales>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * @summary List the sales of the outlets the caller can see
+ */
+export function useListSales<
+  TData = Awaited<ReturnType<typeof listSales>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListSalesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSales>>,
+          TError,
+          Awaited<ReturnType<typeof listSales>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * @summary List the sales of the outlets the caller can see
+ */
+export function useListSales<
+  TData = Awaited<ReturnType<typeof listSales>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListSalesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * @summary List the sales of the outlets the caller can see
+ */
+export function useListSales<
+  TData = Awaited<ReturnType<typeof listSales>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListSalesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listSales>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListSalesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetSaleUrl = (saleId: string) => {
+  return `/api/sales/${saleId}`;
+};
+
+/**
+ * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. A later change of the catalogue, a price, a staff name or a tender name never changes it. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and for a line that moved no stock. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * @summary Get a sale with its lines, taxes and payments
+ */
+export const getSale = async (
+  saleId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<SaleBody> => {
+  return request<SaleBody>(getGetSaleUrl(saleId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSaleQueryKey = (saleId: string) => {
+  return [`/api/sales/${saleId}`] as const;
+};
+
+export const getGetSaleQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSale>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  saleId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSale>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSaleQueryKey(saleId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSale>>> = ({
+    signal,
+  }) => getSale(saleId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: saleId !== null && saleId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getSale>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetSaleQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSale>>
+>;
+export type GetSaleQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. A later change of the catalogue, a price, a staff name or a tender name never changes it. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and for a line that moved no stock. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * @summary Get a sale with its lines, taxes and payments
+ */
+export function useGetSale<
+  TData = Awaited<ReturnType<typeof getSale>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  saleId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSale>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSale>>,
+          TError,
+          Awaited<ReturnType<typeof getSale>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. A later change of the catalogue, a price, a staff name or a tender name never changes it. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and for a line that moved no stock. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * @summary Get a sale with its lines, taxes and payments
+ */
+export function useGetSale<
+  TData = Awaited<ReturnType<typeof getSale>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  saleId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSale>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSale>>,
+          TError,
+          Awaited<ReturnType<typeof getSale>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. A later change of the catalogue, a price, a staff name or a tender name never changes it. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and for a line that moved no stock. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * @summary Get a sale with its lines, taxes and payments
+ */
+export function useGetSale<
+  TData = Awaited<ReturnType<typeof getSale>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  saleId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSale>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. A later change of the catalogue, a price, a staff name or a tender name never changes it. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and for a line that moved no stock. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * @summary Get a sale with its lines, taxes and payments
+ */
+export function useGetSale<
+  TData = Awaited<ReturnType<typeof getSale>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  saleId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSale>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetSaleQueryOptions(saleId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateRefundUrl = (saleId: string) => {
+  return `/api/sales/${saleId}/refunds`;
+};
+
+/**
+ * Pays back the lines of one sale by one tender, in one step. The back office calls it with `sales.refund`, for a sale of an outlet the user works in, an archived one included. A cashier device that is online calls it for a sale of its own outlet, and then `staffId` and `staffPin` name and prove the staff member, whose role needs `sales.refund`. The back office sends neither. For a device the checks run in this order: the shape of the body, the state of the device and of the tenant, the PIN, the staff member, then every other rule. A wrong PIN counts whatever else the refund is refused for, and a profile that does not exist, has no PIN or does not work in the outlet is not told apart from one (403 `E-160005`). The fifth wrong PIN in a row locks the profile for 15 minutes and the tenth until a manager sets a new PIN, and a locked profile answers 403 `E-160006` even for the right PIN. Too many checks from one device answer 429 `E-100007` or `E-110009`, and nothing is counted. The `id` is the id of the refund. Each line names a sale line, a whole `quantity` and a `stockAction`, and the server works out the amount: the line total times the units refunded over the units sold, rounded half up, so the refunds of one line never add up to more than the line total and the last unit takes the rest. A line that was free pays back 0 and can still go back to stock. The tax inside the amount follows from it. `tenderId` is a tender that is on and accepted at the outlet of the sale, which need not be the one the sale was paid with. Cash needs a `shiftId`, an open shift of that outlet, and the cash is taken out of it so its expected cash falls and a cash movement of the kind `cash_refund` is listed for it. From a device the shift must be an open shift of that device, and the device gets the movement with its next pull, not in this answer. Another tender takes a `shiftId` only if the refund should count in that shift. `reason` is `customer_returned`, `wrong_item`, `quality_issue`, `cashier_error` or `other`, and `other` needs a `note`. Each line goes back to stock or is written off as waste, and `costAmount` shows the cost only to a user with `costs.view`, never to a device. The status of the sale becomes `partially_refunded` or `refunded`, and `refundedQuantity` and `refundedAmount` of its lines go up. A line is named once, and a quantity above what remains answers 409 `E-400004` on `lines.<n>.quantity`. A line that is not on the sale answers 400 `E-400003` on `lines.<n>.saleLineId`, a tender that cannot be used 400 `E-400005`, a cash refund without a shift 400 `E-400006`, a shift that is unknown, closed, of another outlet or, from a device, of another device 409 `E-400007`, and `other` without a note 400 `E-400008`. A tenant in `read_only` answers 403 `E-100010`. Nothing of the refund is written when a rule fails, but the count of a PIN stays. A repeat of the same `id` with the same values answers 200 with the stored refund and changes nothing, and from a device it needs the right PIN again. The same `id` with other values, or for another sale, or another `staffId`, answers 409 `E-100009`. The write is recorded as `refund.create`, without any cost, and never with a PIN.
+ * @summary Refund part or all of a sale
+ */
+export const createRefund = async (
+  saleId: string,
+  refundCreate: RefundCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<RefundBody> => {
+  return request<RefundBody>(getCreateRefundUrl(saleId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(refundCreate),
+  });
+};
+
+export const getCreateRefundMutationKey = () => ["createRefund"] as const;
+
+export const getCreateRefundMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | RateLimitedOrBusyResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRefund>>,
+    TError,
+    CreateRefundMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createRefund>>,
+  TError,
+  CreateRefundMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateRefundMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createRefund>>,
+    CreateRefundMutationVariables
+  > = (props) => {
+    const { saleId, data } = props ?? {};
+
+    return createRefund(saleId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateRefundMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createRefund>>
+>;
+export type CreateRefundMutationBody = RefundCreate;
+export type CreateRefundMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | RateLimitedOrBusyResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateRefundMutationVariables = {
+  saleId: string;
+  data: RefundCreate;
+};
+
+/**
+ * Pays back the lines of one sale by one tender, in one step. The back office calls it with `sales.refund`, for a sale of an outlet the user works in, an archived one included. A cashier device that is online calls it for a sale of its own outlet, and then `staffId` and `staffPin` name and prove the staff member, whose role needs `sales.refund`. The back office sends neither. For a device the checks run in this order: the shape of the body, the state of the device and of the tenant, the PIN, the staff member, then every other rule. A wrong PIN counts whatever else the refund is refused for, and a profile that does not exist, has no PIN or does not work in the outlet is not told apart from one (403 `E-160005`). The fifth wrong PIN in a row locks the profile for 15 minutes and the tenth until a manager sets a new PIN, and a locked profile answers 403 `E-160006` even for the right PIN. Too many checks from one device answer 429 `E-100007` or `E-110009`, and nothing is counted. The `id` is the id of the refund. Each line names a sale line, a whole `quantity` and a `stockAction`, and the server works out the amount: the line total times the units refunded over the units sold, rounded half up, so the refunds of one line never add up to more than the line total and the last unit takes the rest. A line that was free pays back 0 and can still go back to stock. The tax inside the amount follows from it. `tenderId` is a tender that is on and accepted at the outlet of the sale, which need not be the one the sale was paid with. Cash needs a `shiftId`, an open shift of that outlet, and the cash is taken out of it so its expected cash falls and a cash movement of the kind `cash_refund` is listed for it. From a device the shift must be an open shift of that device, and the device gets the movement with its next pull, not in this answer. Another tender takes a `shiftId` only if the refund should count in that shift. `reason` is `customer_returned`, `wrong_item`, `quality_issue`, `cashier_error` or `other`, and `other` needs a `note`. Each line goes back to stock or is written off as waste, and `costAmount` shows the cost only to a user with `costs.view`, never to a device. The status of the sale becomes `partially_refunded` or `refunded`, and `refundedQuantity` and `refundedAmount` of its lines go up. A line is named once, and a quantity above what remains answers 409 `E-400004` on `lines.<n>.quantity`. A line that is not on the sale answers 400 `E-400003` on `lines.<n>.saleLineId`, a tender that cannot be used 400 `E-400005`, a cash refund without a shift 400 `E-400006`, a shift that is unknown, closed, of another outlet or, from a device, of another device 409 `E-400007`, and `other` without a note 400 `E-400008`. A tenant in `read_only` answers 403 `E-100010`. Nothing of the refund is written when a rule fails, but the count of a PIN stays. A repeat of the same `id` with the same values answers 200 with the stored refund and changes nothing, and from a device it needs the right PIN again. The same `id` with other values, or for another sale, or another `staffId`, answers 409 `E-100009`. The write is recorded as `refund.create`, without any cost, and never with a PIN.
+ * @summary Refund part or all of a sale
+ */
+export const useCreateRefund = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | RateLimitedOrBusyResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createRefund>>,
+      TError,
+      CreateRefundMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createRefund>>,
+  TError,
+  CreateRefundMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateRefundMutationOptions(options), queryClient);
+};
+
 export const getListShiftsUrl = (params?: ListShiftsParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -2122,6 +14880,1066 @@ export function useListShifts<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetShiftUrl = (shiftId: string) => {
+  return `/api/shifts/${shiftId}`;
+};
+
+/**
+ * Returns one shift, open or closed, as the tills have pushed it. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. `expectedCash` is the figure kept as the operations of the shift were received, so a shift that is still open shows the figure so far. `tenderTotals` adds up the payments of the sales of the shift and the refunds that name it, one row for each tender. A payment counts as the till sent it, and cash is net of the change given. A refund lowers the totals of the shift it names, whenever it is made. It works when the tenant is `read_only`.
+ * @summary Get a shift with the parts of its expected cash
+ */
+export const getShift = async (
+  shiftId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<ShiftDetailBody> => {
+  return request<ShiftDetailBody>(getGetShiftUrl(shiftId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetShiftQueryKey = (shiftId: string) => {
+  return [`/api/shifts/${shiftId}`] as const;
+};
+
+export const getGetShiftQueryOptions = <
+  TData = Awaited<ReturnType<typeof getShift>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getShift>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetShiftQueryKey(shiftId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getShift>>> = ({
+    signal,
+  }) => getShift(shiftId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: shiftId !== null && shiftId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getShift>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetShiftQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getShift>>
+>;
+export type GetShiftQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one shift, open or closed, as the tills have pushed it. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. `expectedCash` is the figure kept as the operations of the shift were received, so a shift that is still open shows the figure so far. `tenderTotals` adds up the payments of the sales of the shift and the refunds that name it, one row for each tender. A payment counts as the till sent it, and cash is net of the change given. A refund lowers the totals of the shift it names, whenever it is made. It works when the tenant is `read_only`.
+ * @summary Get a shift with the parts of its expected cash
+ */
+export function useGetShift<
+  TData = Awaited<ReturnType<typeof getShift>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getShift>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShift>>,
+          TError,
+          Awaited<ReturnType<typeof getShift>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one shift, open or closed, as the tills have pushed it. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. `expectedCash` is the figure kept as the operations of the shift were received, so a shift that is still open shows the figure so far. `tenderTotals` adds up the payments of the sales of the shift and the refunds that name it, one row for each tender. A payment counts as the till sent it, and cash is net of the change given. A refund lowers the totals of the shift it names, whenever it is made. It works when the tenant is `read_only`.
+ * @summary Get a shift with the parts of its expected cash
+ */
+export function useGetShift<
+  TData = Awaited<ReturnType<typeof getShift>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getShift>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShift>>,
+          TError,
+          Awaited<ReturnType<typeof getShift>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one shift, open or closed, as the tills have pushed it. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. `expectedCash` is the figure kept as the operations of the shift were received, so a shift that is still open shows the figure so far. `tenderTotals` adds up the payments of the sales of the shift and the refunds that name it, one row for each tender. A payment counts as the till sent it, and cash is net of the change given. A refund lowers the totals of the shift it names, whenever it is made. It works when the tenant is `read_only`.
+ * @summary Get a shift with the parts of its expected cash
+ */
+export function useGetShift<
+  TData = Awaited<ReturnType<typeof getShift>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getShift>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one shift, open or closed, as the tills have pushed it. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. `expectedCash` is the figure kept as the operations of the shift were received, so a shift that is still open shows the figure so far. `tenderTotals` adds up the payments of the sales of the shift and the refunds that name it, one row for each tender. A payment counts as the till sent it, and cash is net of the change given. A refund lowers the totals of the shift it names, whenever it is made. It works when the tenant is `read_only`.
+ * @summary Get a shift with the parts of its expected cash
+ */
+export function useGetShift<
+  TData = Awaited<ReturnType<typeof getShift>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getShift>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetShiftQueryOptions(shiftId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListShiftCashMovementsUrl = (
+  shiftId: string,
+  params?: ListShiftCashMovementsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/shifts/${shiftId}/cash-movements?${stringifiedParams}`
+    : `/api/shifts/${shiftId}/cash-movements`;
+};
+
+/**
+ * Returns one page of the pay-ins, pay-outs and cash refunds of a shift, with the total. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. `kind` filters before the page is cut. The order is `sort`, then `id`. It works when the tenant is `read_only`.
+ * @summary List the cash movements of a shift
+ */
+export const listShiftCashMovements = async (
+  shiftId: string,
+  params?: ListShiftCashMovementsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<CashMovementListBody> => {
+  return request<CashMovementListBody>(
+    getListShiftCashMovementsUrl(shiftId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListShiftCashMovementsQueryKey = (
+  shiftId: string,
+  params?: ListShiftCashMovementsParams,
+) => {
+  return [
+    `/api/shifts/${shiftId}/cash-movements`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListShiftCashMovementsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listShiftCashMovements>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  params?: ListShiftCashMovementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listShiftCashMovements>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListShiftCashMovementsQueryKey(shiftId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listShiftCashMovements>>
+  > = ({ signal }) =>
+    listShiftCashMovements(shiftId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: shiftId !== null && shiftId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listShiftCashMovements>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListShiftCashMovementsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listShiftCashMovements>>
+>;
+export type ListShiftCashMovementsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the pay-ins, pay-outs and cash refunds of a shift, with the total. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. `kind` filters before the page is cut. The order is `sort`, then `id`. It works when the tenant is `read_only`.
+ * @summary List the cash movements of a shift
+ */
+export function useListShiftCashMovements<
+  TData = Awaited<ReturnType<typeof listShiftCashMovements>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  params: undefined | ListShiftCashMovementsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listShiftCashMovements>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listShiftCashMovements>>,
+          TError,
+          Awaited<ReturnType<typeof listShiftCashMovements>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the pay-ins, pay-outs and cash refunds of a shift, with the total. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. `kind` filters before the page is cut. The order is `sort`, then `id`. It works when the tenant is `read_only`.
+ * @summary List the cash movements of a shift
+ */
+export function useListShiftCashMovements<
+  TData = Awaited<ReturnType<typeof listShiftCashMovements>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  params?: ListShiftCashMovementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listShiftCashMovements>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listShiftCashMovements>>,
+          TError,
+          Awaited<ReturnType<typeof listShiftCashMovements>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the pay-ins, pay-outs and cash refunds of a shift, with the total. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. `kind` filters before the page is cut. The order is `sort`, then `id`. It works when the tenant is `read_only`.
+ * @summary List the cash movements of a shift
+ */
+export function useListShiftCashMovements<
+  TData = Awaited<ReturnType<typeof listShiftCashMovements>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  params?: ListShiftCashMovementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listShiftCashMovements>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the pay-ins, pay-outs and cash refunds of a shift, with the total. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. `kind` filters before the page is cut. The order is `sort`, then `id`. It works when the tenant is `read_only`.
+ * @summary List the cash movements of a shift
+ */
+export function useListShiftCashMovements<
+  TData = Awaited<ReturnType<typeof listShiftCashMovements>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  params?: ListShiftCashMovementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listShiftCashMovements>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListShiftCashMovementsQueryOptions(
+    shiftId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getForceCloseShiftUrl = (shiftId: string) => {
+  return `/api/shifts/${shiftId}/close`;
+};
+
+/**
+ * Closes a shift that sits on a till the manager cannot reach, such as a lost one. It needs `shifts.force-close`. The shift gets `closeSource` `back_office`, `closedBy` the signed-in user and `closedAt` the server clock. `countedCash` is the count the manager gives, and when it is null the shift has no `cashDifference`. A shift that is closed already answers 409 `E-150003`, so a repeat is refused. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. A tenant in `read_only` gets 403 `E-100010`. A close, a cash movement or a sale that the till pushes for this shift later is accepted and flags the shift `ops_after_close`, and a close from the till replaces the count of the manager in the shift. The write is recorded as `shift.force_close`, with the count and the note.
+ * @summary Close a shift from the back office
+ */
+export const forceCloseShift = async (
+  shiftId: string,
+  shiftForceCloseRequest: ShiftForceCloseRequest,
+  options?: Parameters<typeof request>[1],
+): Promise<ShiftDetailBody> => {
+  return request<ShiftDetailBody>(getForceCloseShiftUrl(shiftId), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(shiftForceCloseRequest),
+  });
+};
+
+export const getForceCloseShiftMutationKey = () => ["forceCloseShift"] as const;
+
+export const getForceCloseShiftMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof forceCloseShift>>,
+    TError,
+    ForceCloseShiftMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof forceCloseShift>>,
+  TError,
+  ForceCloseShiftMutationVariables,
+  TContext
+> => {
+  const mutationKey = getForceCloseShiftMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof forceCloseShift>>,
+    ForceCloseShiftMutationVariables
+  > = (props) => {
+    const { shiftId, data } = props ?? {};
+
+    return forceCloseShift(shiftId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ForceCloseShiftMutationResult = NonNullable<
+  Awaited<ReturnType<typeof forceCloseShift>>
+>;
+export type ForceCloseShiftMutationBody = ShiftForceCloseRequest;
+export type ForceCloseShiftMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type ForceCloseShiftMutationVariables = {
+  shiftId: string;
+  data: ShiftForceCloseRequest;
+};
+
+/**
+ * Closes a shift that sits on a till the manager cannot reach, such as a lost one. It needs `shifts.force-close`. The shift gets `closeSource` `back_office`, `closedBy` the signed-in user and `closedAt` the server clock. `countedCash` is the count the manager gives, and when it is null the shift has no `cashDifference`. A shift that is closed already answers 409 `E-150003`, so a repeat is refused. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. A tenant in `read_only` gets 403 `E-100010`. A close, a cash movement or a sale that the till pushes for this shift later is accepted and flags the shift `ops_after_close`, and a close from the till replaces the count of the manager in the shift. The write is recorded as `shift.force_close`, with the count and the note.
+ * @summary Close a shift from the back office
+ */
+export const useForceCloseShift = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof forceCloseShift>>,
+      TError,
+      ForceCloseShiftMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof forceCloseShift>>,
+  TError,
+  ForceCloseShiftMutationVariables,
+  TContext
+> => {
+  return useMutation(getForceCloseShiftMutationOptions(options), queryClient);
+};
+
+export const getGetShiftReportUrl = (shiftId: string) => {
+  return `/api/shifts/${shiftId}/report`;
+};
+
+/**
+ * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund made after the close lowers the cash and the tender totals of the shift it names, and a sale or a cash movement can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the report of a shift
+ */
+export const getShiftReport = async (
+  shiftId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<ShiftReportBody> => {
+  return request<ShiftReportBody>(getGetShiftReportUrl(shiftId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetShiftReportQueryKey = (shiftId: string) => {
+  return [`/api/shifts/${shiftId}/report`] as const;
+};
+
+export const getGetShiftReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getShiftReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getShiftReport>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetShiftReportQueryKey(shiftId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getShiftReport>>> = ({
+    signal,
+  }) => getShiftReport(shiftId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: shiftId !== null && shiftId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getShiftReport>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetShiftReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getShiftReport>>
+>;
+export type GetShiftReportQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund made after the close lowers the cash and the tender totals of the shift it names, and a sale or a cash movement can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the report of a shift
+ */
+export function useGetShiftReport<
+  TData = Awaited<ReturnType<typeof getShiftReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getShiftReport>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShiftReport>>,
+          TError,
+          Awaited<ReturnType<typeof getShiftReport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund made after the close lowers the cash and the tender totals of the shift it names, and a sale or a cash movement can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the report of a shift
+ */
+export function useGetShiftReport<
+  TData = Awaited<ReturnType<typeof getShiftReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getShiftReport>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShiftReport>>,
+          TError,
+          Awaited<ReturnType<typeof getShiftReport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund made after the close lowers the cash and the tender totals of the shift it names, and a sale or a cash movement can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the report of a shift
+ */
+export function useGetShiftReport<
+  TData = Awaited<ReturnType<typeof getShiftReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getShiftReport>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund made after the close lowers the cash and the tender totals of the shift it names, and a sale or a cash movement can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the report of a shift
+ */
+export function useGetShiftReport<
+  TData = Awaited<ReturnType<typeof getShiftReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  shiftId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getShiftReport>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetShiftReportQueryOptions(shiftId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListStaffUrl = (params?: ListStaffParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/staff?${stringifiedParams}`
+    : `/api/staff`;
+};
+
+/**
+ * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. The order is `sort`, then `id`.
+ * @summary List the staff profiles the user can see
+ */
+export const listStaff = async (
+  params?: ListStaffParams,
+  options?: Parameters<typeof request>[1],
+): Promise<StaffListBody> => {
+  return request<StaffListBody>(getListStaffUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListStaffQueryKey = (params?: ListStaffParams) => {
+  return [`/api/staff`, ...(params ? [params] : [])] as const;
+};
+
+export const getListStaffQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListStaffParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listStaff>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListStaffQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listStaff>>> = ({
+    signal,
+  }) => listStaff(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStaff>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListStaffQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listStaff>>
+>;
+export type ListStaffQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. The order is `sort`, then `id`.
+ * @summary List the staff profiles the user can see
+ */
+export function useListStaff<
+  TData = Awaited<ReturnType<typeof listStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListStaffParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listStaff>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStaff>>,
+          TError,
+          Awaited<ReturnType<typeof listStaff>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. The order is `sort`, then `id`.
+ * @summary List the staff profiles the user can see
+ */
+export function useListStaff<
+  TData = Awaited<ReturnType<typeof listStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListStaffParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listStaff>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStaff>>,
+          TError,
+          Awaited<ReturnType<typeof listStaff>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. The order is `sort`, then `id`.
+ * @summary List the staff profiles the user can see
+ */
+export function useListStaff<
+  TData = Awaited<ReturnType<typeof listStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListStaffParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listStaff>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. The order is `sort`, then `id`.
+ * @summary List the staff profiles the user can see
+ */
+export function useListStaff<
+  TData = Awaited<ReturnType<typeof listStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListStaffParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listStaff>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListStaffQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateStaffUrl = () => {
+  return `/api/staff`;
+};
+
+/**
+ * Creates a staff profile with the `id` the client made, with no account. It needs `staff.manage`. A `roleId` or an outlet that is not one of the tenant is refused as `E-100005` on that field. A role that holds a permission the user lacks answers 403 `E-130005`, so a manager cannot create an owner. An outlet the user does not work in, an unknown one included, and `hasAllOutlets` true from a user who does not work in all outlets, answer 403 `E-180002`. An archived outlet answers 409 `E-180004`. A tenant in `read_only` gets 403 `E-100010`. Two profiles may share a name. A repeat of the same `id` with the same values answers 200 with the stored profile and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `staff.create`.
+ * @summary Create a staff profile
+ */
+export const createStaff = async (
+  staffCreate: StaffCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<StaffBody> => {
+  return request<StaffBody>(getCreateStaffUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(staffCreate),
+  });
+};
+
+export const getCreateStaffMutationKey = () => ["createStaff"] as const;
+
+export const getCreateStaffMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStaff>>,
+    TError,
+    CreateStaffMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStaff>>,
+  TError,
+  CreateStaffMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateStaffMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStaff>>,
+    CreateStaffMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createStaff(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateStaffMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createStaff>>
+>;
+export type CreateStaffMutationBody = StaffCreate;
+export type CreateStaffMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateStaffMutationVariables = { data: StaffCreate };
+
+/**
+ * Creates a staff profile with the `id` the client made, with no account. It needs `staff.manage`. A `roleId` or an outlet that is not one of the tenant is refused as `E-100005` on that field. A role that holds a permission the user lacks answers 403 `E-130005`, so a manager cannot create an owner. An outlet the user does not work in, an unknown one included, and `hasAllOutlets` true from a user who does not work in all outlets, answer 403 `E-180002`. An archived outlet answers 409 `E-180004`. A tenant in `read_only` gets 403 `E-100010`. Two profiles may share a name. A repeat of the same `id` with the same values answers 200 with the stored profile and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `staff.create`.
+ * @summary Create a staff profile
+ */
+export const useCreateStaff = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createStaff>>,
+      TError,
+      CreateStaffMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createStaff>>,
+  TError,
+  CreateStaffMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateStaffMutationOptions(options), queryClient);
+};
+
 export const getGetStaffUrl = (staffId: string) => {
   return `/api/staff/${staffId}`;
 };
@@ -2310,6 +16128,568 @@ export function useGetStaff<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getDeleteStaffUrl = (staffId: string) => {
+  return `/api/staff/${staffId}`;
+};
+
+/**
+ * Deletes a profile that no record names. It needs `staff.manage`. A profile that a record names, such as an audit entry it made, or that is linked to a back-office account or ever had a PIN set, answers 409 `E-160004`: deactivate it instead. The invitations of a profile that is deleted go with it, so a pending, cancelled or expired invitation does not make it undeletable. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. The last active holder of the Owner role answers 409 `E-130007`. A tenant in `read_only` gets 403 `E-100010`. The write is recorded as `staff.delete`.
+ * @summary Delete a staff profile that no record names
+ */
+export const deleteStaff = async (
+  staffId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getDeleteStaffUrl(staffId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteStaffMutationKey = () => ["deleteStaff"] as const;
+
+export const getDeleteStaffMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteStaff>>,
+    TError,
+    DeleteStaffMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteStaff>>,
+  TError,
+  DeleteStaffMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteStaffMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteStaff>>,
+    DeleteStaffMutationVariables
+  > = (props) => {
+    const { staffId } = props ?? {};
+
+    return deleteStaff(staffId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteStaffMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteStaff>>
+>;
+
+export type DeleteStaffMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type DeleteStaffMutationVariables = { staffId: string };
+
+/**
+ * Deletes a profile that no record names. It needs `staff.manage`. A profile that a record names, such as an audit entry it made, or that is linked to a back-office account or ever had a PIN set, answers 409 `E-160004`: deactivate it instead. The invitations of a profile that is deleted go with it, so a pending, cancelled or expired invitation does not make it undeletable. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. The last active holder of the Owner role answers 409 `E-130007`. A tenant in `read_only` gets 403 `E-100010`. The write is recorded as `staff.delete`.
+ * @summary Delete a staff profile that no record names
+ */
+export const useDeleteStaff = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteStaff>>,
+      TError,
+      DeleteStaffMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteStaff>>,
+  TError,
+  DeleteStaffMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteStaffMutationOptions(options), queryClient);
+};
+
+export const getUpdateStaffUrl = (staffId: string) => {
+  return `/api/staff/${staffId}`;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. `roleId` and the outlets are refused as `E-100005` on that field when they are not ones of the tenant, and so is a result that breaks the rules of `outletIds` in `createStaff`. An outlet the user does not work in, an unknown one included, and `hasAllOutlets` true from a user who does not work in all outlets, answer 403 `E-180002`. A user who works in some outlets replaces only the part of the profile's outlets that they work in. A profile whose current role or new role holds a permission the user lacks answers 403 `E-130005`, so a manager cannot edit or move an owner. Moving the last active holder of the Owner role to another role answers 409 `E-130007`. An archived outlet that the request adds answers 409 `E-180004`, and one the profile holds already may stay or go. A tenant in `read_only` gets 403 `E-100010`. A body that changes nothing writes nothing and records no audit entry. A role change reaches a signed-in user at their next request, and cancels the pending invitation of the profile in the same transaction, recorded as `invitation.cancel`. A change of the outlets does not. The write is recorded as `staff.update`, with the changed fields only.
+ * @summary Change a staff profile
+ */
+export const updateStaff = async (
+  staffId: string,
+  staffUpdate: StaffUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<StaffBody> => {
+  return request<StaffBody>(getUpdateStaffUrl(staffId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(staffUpdate),
+  });
+};
+
+export const getUpdateStaffMutationKey = () => ["updateStaff"] as const;
+
+export const getUpdateStaffMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateStaff>>,
+    TError,
+    UpdateStaffMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateStaff>>,
+  TError,
+  UpdateStaffMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateStaffMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateStaff>>,
+    UpdateStaffMutationVariables
+  > = (props) => {
+    const { staffId, data } = props ?? {};
+
+    return updateStaff(staffId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateStaffMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateStaff>>
+>;
+export type UpdateStaffMutationBody = StaffUpdate;
+export type UpdateStaffMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateStaffMutationVariables = {
+  staffId: string;
+  data: StaffUpdate;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. `roleId` and the outlets are refused as `E-100005` on that field when they are not ones of the tenant, and so is a result that breaks the rules of `outletIds` in `createStaff`. An outlet the user does not work in, an unknown one included, and `hasAllOutlets` true from a user who does not work in all outlets, answer 403 `E-180002`. A user who works in some outlets replaces only the part of the profile's outlets that they work in. A profile whose current role or new role holds a permission the user lacks answers 403 `E-130005`, so a manager cannot edit or move an owner. Moving the last active holder of the Owner role to another role answers 409 `E-130007`. An archived outlet that the request adds answers 409 `E-180004`, and one the profile holds already may stay or go. A tenant in `read_only` gets 403 `E-100010`. A body that changes nothing writes nothing and records no audit entry. A role change reaches a signed-in user at their next request, and cancels the pending invitation of the profile in the same transaction, recorded as `invitation.cancel`. A change of the outlets does not. The write is recorded as `staff.update`, with the changed fields only.
+ * @summary Change a staff profile
+ */
+export const useUpdateStaff = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateStaff>>,
+      TError,
+      UpdateStaffMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateStaff>>,
+  TError,
+  UpdateStaffMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateStaffMutationOptions(options), queryClient);
+};
+
+export const getDeactivateStaffUrl = (staffId: string) => {
+  return `/api/staff/${staffId}/deactivate`;
+};
+
+/**
+ * Deactivates a profile, which stays for history with its role and outlets. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. The last active holder of the Owner role answers 409 `E-130007`. It ends every session, owner-app access token and refresh token of the linked account at once, so the next request with one answers 401 `E-110006` (`E-110012` for a refresh token), and a new sign-in answers `E-110005`. It also cancels the pending invitation of the profile, recorded as `invitation.cancel`, and ends the enrolment codes the profile made that are still live. A profile that is deactivated already is returned as it is, so a repeat is safe, and only the first deactivation is recorded, as `staff.deactivate`. It works when the tenant is `read_only`.
+ * @summary Deactivate a staff profile
+ */
+export const deactivateStaff = async (
+  staffId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<StaffBody> => {
+  return request<StaffBody>(getDeactivateStaffUrl(staffId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getDeactivateStaffMutationKey = () => ["deactivateStaff"] as const;
+
+export const getDeactivateStaffMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deactivateStaff>>,
+    TError,
+    DeactivateStaffMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deactivateStaff>>,
+  TError,
+  DeactivateStaffMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeactivateStaffMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deactivateStaff>>,
+    DeactivateStaffMutationVariables
+  > = (props) => {
+    const { staffId } = props ?? {};
+
+    return deactivateStaff(staffId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeactivateStaffMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deactivateStaff>>
+>;
+
+export type DeactivateStaffMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type DeactivateStaffMutationVariables = { staffId: string };
+
+/**
+ * Deactivates a profile, which stays for history with its role and outlets. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. The last active holder of the Owner role answers 409 `E-130007`. It ends every session, owner-app access token and refresh token of the linked account at once, so the next request with one answers 401 `E-110006` (`E-110012` for a refresh token), and a new sign-in answers `E-110005`. It also cancels the pending invitation of the profile, recorded as `invitation.cancel`, and ends the enrolment codes the profile made that are still live. A profile that is deactivated already is returned as it is, so a repeat is safe, and only the first deactivation is recorded, as `staff.deactivate`. It works when the tenant is `read_only`.
+ * @summary Deactivate a staff profile
+ */
+export const useDeactivateStaff = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deactivateStaff>>,
+      TError,
+      DeactivateStaffMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deactivateStaff>>,
+  TError,
+  DeactivateStaffMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeactivateStaffMutationOptions(options), queryClient);
+};
+
+export const getSetStaffPinUrl = (staffId: string) => {
+  return `/api/staff/${staffId}/pin`;
+};
+
+/**
+ * Sets the PIN of a profile, or replaces it, and releases the hard lock of the profile, so it is also the way to release one. It also clears the timed lock and the count of wrong PINs that a refund on a cashier device counted. It needs `staff.manage`. The PIN is exactly 6 digits and not an easy one, else 400 `E-160002` or `E-160003` on `pin`, and the answer never says which easy rule matched. The PIN is not written to a log or an audit entry. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. A tenant in `read_only` gets 403 `E-100010`. It works on a deactivated profile, and the same PIN as before is accepted. A profile that ever had a PIN set cannot be deleted. The write is recorded as `staff.pin_set`, with `isPinSet` and `lockState` only. Too many PIN sets from one address answer 429 `E-100007`, and too many hashes at once answer 429 `E-110009`: nothing is written, retry later.
+ * @summary Set the PIN of a staff profile
+ */
+export const setStaffPin = async (
+  staffId: string,
+  staffPinSet: StaffPinSet,
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getSetStaffPinUrl(staffId), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(staffPinSet),
+  });
+};
+
+export const getSetStaffPinMutationKey = () => ["setStaffPin"] as const;
+
+export const getSetStaffPinMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | RateLimitedOrBusyResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setStaffPin>>,
+    TError,
+    SetStaffPinMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setStaffPin>>,
+  TError,
+  SetStaffPinMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetStaffPinMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setStaffPin>>,
+    SetStaffPinMutationVariables
+  > = (props) => {
+    const { staffId, data } = props ?? {};
+
+    return setStaffPin(staffId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetStaffPinMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setStaffPin>>
+>;
+export type SetStaffPinMutationBody = StaffPinSet;
+export type SetStaffPinMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | RateLimitedOrBusyResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type SetStaffPinMutationVariables = {
+  staffId: string;
+  data: StaffPinSet;
+};
+
+/**
+ * Sets the PIN of a profile, or replaces it, and releases the hard lock of the profile, so it is also the way to release one. It also clears the timed lock and the count of wrong PINs that a refund on a cashier device counted. It needs `staff.manage`. The PIN is exactly 6 digits and not an easy one, else 400 `E-160002` or `E-160003` on `pin`, and the answer never says which easy rule matched. The PIN is not written to a log or an audit entry. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. A tenant in `read_only` gets 403 `E-100010`. It works on a deactivated profile, and the same PIN as before is accepted. A profile that ever had a PIN set cannot be deleted. The write is recorded as `staff.pin_set`, with `isPinSet` and `lockState` only. Too many PIN sets from one address answer 429 `E-100007`, and too many hashes at once answer 429 `E-110009`: nothing is written, retry later.
+ * @summary Set the PIN of a staff profile
+ */
+export const useSetStaffPin = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | RateLimitedOrBusyResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setStaffPin>>,
+      TError,
+      SetStaffPinMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setStaffPin>>,
+  TError,
+  SetStaffPinMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetStaffPinMutationOptions(options), queryClient);
+};
+
+export const getReactivateStaffUrl = (staffId: string) => {
+  return `/api/staff/${staffId}/reactivate`;
+};
+
+/**
+ * Reactivates a deactivated profile with its role, outlets and account link as they were. No earlier session or token comes back, so the person signs in again. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. A tenant in `read_only` gets 403 `E-100010`. A profile that is active already is returned as it is, so a repeat is safe, and only the first reactivation is recorded, as `staff.reactivate`.
+ * @summary Reactivate a staff profile
+ */
+export const reactivateStaff = async (
+  staffId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<StaffBody> => {
+  return request<StaffBody>(getReactivateStaffUrl(staffId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getReactivateStaffMutationKey = () => ["reactivateStaff"] as const;
+
+export const getReactivateStaffMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reactivateStaff>>,
+    TError,
+    ReactivateStaffMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reactivateStaff>>,
+  TError,
+  ReactivateStaffMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReactivateStaffMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reactivateStaff>>,
+    ReactivateStaffMutationVariables
+  > = (props) => {
+    const { staffId } = props ?? {};
+
+    return reactivateStaff(staffId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReactivateStaffMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reactivateStaff>>
+>;
+
+export type ReactivateStaffMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type ReactivateStaffMutationVariables = { staffId: string };
+
+/**
+ * Reactivates a deactivated profile with its role, outlets and account link as they were. No earlier session or token comes back, so the person signs in again. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. A tenant in `read_only` gets 403 `E-100010`. A profile that is active already is returned as it is, so a repeat is safe, and only the first reactivation is recorded, as `staff.reactivate`.
+ * @summary Reactivate a staff profile
+ */
+export const useReactivateStaff = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reactivateStaff>>,
+      TError,
+      ReactivateStaffMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof reactivateStaff>>,
+  TError,
+  ReactivateStaffMutationVariables,
+  TContext
+> => {
+  return useMutation(getReactivateStaffMutationOptions(options), queryClient);
+};
 
 export const getListStockAlertsUrl = (params?: ListStockAlertsParams) => {
   const normalizedParams = new URLSearchParams();
@@ -2529,6 +16909,519 @@ export function useListStockAlerts<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetSubscriptionUrl = () => {
+  return `/api/subscription`;
+};
+
+/**
+ * Returns the subscription with its state, the interval, the trial and the paid period, and how many outlets it has that are not archived. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. It works in every state, `read_only` included, so the owner can see what to pay. `status` is the object `getSubscriptionStatus` returns for the same instant. `deletionScheduledAt` says when the data of a `read_only` tenant is deleted.
+ * @summary Get the subscription of the tenant
+ */
+export const getSubscription = async (
+  options?: Parameters<typeof request>[1],
+): Promise<SubscriptionBody> => {
+  return request<SubscriptionBody>(getGetSubscriptionUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSubscriptionQueryKey = () => {
+  return [`/api/subscription`] as const;
+};
+
+export const getGetSubscriptionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSubscription>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getSubscription>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof request>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSubscriptionQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSubscription>>> = ({
+    signal,
+  }) => getSubscription({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSubscription>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetSubscriptionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSubscription>>
+>;
+export type GetSubscriptionQueryError = ErrorType<
+  | NotSignedInResponse
+  | ErrorBody
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns the subscription with its state, the interval, the trial and the paid period, and how many outlets it has that are not archived. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. It works in every state, `read_only` included, so the owner can see what to pay. `status` is the object `getSubscriptionStatus` returns for the same instant. `deletionScheduledAt` says when the data of a `read_only` tenant is deleted.
+ * @summary Get the subscription of the tenant
+ */
+export function useGetSubscription<
+  TData = Awaited<ReturnType<typeof getSubscription>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getSubscription>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSubscription>>,
+          TError,
+          Awaited<ReturnType<typeof getSubscription>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the subscription with its state, the interval, the trial and the paid period, and how many outlets it has that are not archived. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. It works in every state, `read_only` included, so the owner can see what to pay. `status` is the object `getSubscriptionStatus` returns for the same instant. `deletionScheduledAt` says when the data of a `read_only` tenant is deleted.
+ * @summary Get the subscription of the tenant
+ */
+export function useGetSubscription<
+  TData = Awaited<ReturnType<typeof getSubscription>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getSubscription>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSubscription>>,
+          TError,
+          Awaited<ReturnType<typeof getSubscription>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the subscription with its state, the interval, the trial and the paid period, and how many outlets it has that are not archived. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. It works in every state, `read_only` included, so the owner can see what to pay. `status` is the object `getSubscriptionStatus` returns for the same instant. `deletionScheduledAt` says when the data of a `read_only` tenant is deleted.
+ * @summary Get the subscription of the tenant
+ */
+export function useGetSubscription<
+  TData = Awaited<ReturnType<typeof getSubscription>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getSubscription>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the subscription with its state, the interval, the trial and the paid period, and how many outlets it has that are not archived. It needs `billing.view` and the session cookie of the back office: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. It works in every state, `read_only` included, so the owner can see what to pay. `status` is the object `getSubscriptionStatus` returns for the same instant. `deletionScheduledAt` says when the data of a `read_only` tenant is deleted.
+ * @summary Get the subscription of the tenant
+ */
+export function useGetSubscription<
+  TData = Awaited<ReturnType<typeof getSubscription>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getSubscription>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetSubscriptionQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateSubscriptionIntervalUrl = () => {
+  return `/api/subscription`;
+};
+
+/**
+ * Sets the interval of the next invoice. It needs `billing.manage` and the session cookie of the back office with its CSRF token: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. An open invoice is amended in place for the new interval, with the price of that interval, and keeps its `number` and its `issuedAt`. Inside the 14 days before the next period starts, a tenant that has no invoice yet gets it with this call. A paid invoice never changes. The call moves the tenant to no other state: only the payment of an invoice does. It works in `read_only`, because paying is how a tenant leaves that state. The same interval again answers the same and records no audit entry. The write is recorded as `subscription.update`, with the interval before and after.
+ * @summary Choose monthly or yearly billing
+ */
+export const updateSubscriptionInterval = async (
+  subscriptionIntervalUpdate: SubscriptionIntervalUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<SubscriptionBody> => {
+  return request<SubscriptionBody>(getUpdateSubscriptionIntervalUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(subscriptionIntervalUpdate),
+  });
+};
+
+export const getUpdateSubscriptionIntervalMutationKey = () =>
+  ["updateSubscriptionInterval"] as const;
+
+export const getUpdateSubscriptionIntervalMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSubscriptionInterval>>,
+    TError,
+    UpdateSubscriptionIntervalMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateSubscriptionInterval>>,
+  TError,
+  UpdateSubscriptionIntervalMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateSubscriptionIntervalMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateSubscriptionInterval>>,
+    UpdateSubscriptionIntervalMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateSubscriptionInterval(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateSubscriptionIntervalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateSubscriptionInterval>>
+>;
+export type UpdateSubscriptionIntervalMutationBody = SubscriptionIntervalUpdate;
+export type UpdateSubscriptionIntervalMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateSubscriptionIntervalMutationVariables = {
+  data: SubscriptionIntervalUpdate;
+};
+
+/**
+ * Sets the interval of the next invoice. It needs `billing.manage` and the session cookie of the back office with its CSRF token: a bearer token or a cashier device answers 403 `E-120001`, before the permission is checked. An open invoice is amended in place for the new interval, with the price of that interval, and keeps its `number` and its `issuedAt`. Inside the 14 days before the next period starts, a tenant that has no invoice yet gets it with this call. A paid invoice never changes. The call moves the tenant to no other state: only the payment of an invoice does. It works in `read_only`, because paying is how a tenant leaves that state. The same interval again answers the same and records no audit entry. The write is recorded as `subscription.update`, with the interval before and after.
+ * @summary Choose monthly or yearly billing
+ */
+export const useUpdateSubscriptionInterval = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateSubscriptionInterval>>,
+      TError,
+      UpdateSubscriptionIntervalMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateSubscriptionInterval>>,
+  TError,
+  UpdateSubscriptionIntervalMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateSubscriptionIntervalMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getGetSubscriptionStatusUrl = () => {
+  return `/api/subscription/status`;
+};
+
+/**
+ * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
+ * @summary Get the subscription state of the tenant
+ */
+export const getSubscriptionStatus = async (
+  options?: Parameters<typeof request>[1],
+): Promise<SubscriptionStatusBody> => {
+  return request<SubscriptionStatusBody>(getGetSubscriptionStatusUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSubscriptionStatusQueryKey = () => {
+  return [`/api/subscription/status`] as const;
+};
+
+export const getGetSubscriptionStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSubscriptionStatus>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getSubscriptionStatus>>,
+      TError,
+      TData
+    >
+  >;
+  request?: SecondParameter<typeof request>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSubscriptionStatusQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getSubscriptionStatus>>
+  > = ({ signal }) => getSubscriptionStatus({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSubscriptionStatus>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetSubscriptionStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSubscriptionStatus>>
+>;
+export type GetSubscriptionStatusQueryError = ErrorType<
+  | NotSignedInResponse
+  | ErrorBody
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
+ * @summary Get the subscription state of the tenant
+ */
+export function useGetSubscriptionStatus<
+  TData = Awaited<ReturnType<typeof getSubscriptionStatus>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getSubscriptionStatus>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSubscriptionStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getSubscriptionStatus>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
+ * @summary Get the subscription state of the tenant
+ */
+export function useGetSubscriptionStatus<
+  TData = Awaited<ReturnType<typeof getSubscriptionStatus>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getSubscriptionStatus>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSubscriptionStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getSubscriptionStatus>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
+ * @summary Get the subscription state of the tenant
+ */
+export function useGetSubscriptionStatus<
+  TData = Awaited<ReturnType<typeof getSubscriptionStatus>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getSubscriptionStatus>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
+ * @summary Get the subscription state of the tenant
+ */
+export function useGetSubscriptionStatus<
+  TData = Awaited<ReturnType<typeof getSubscriptionStatus>>,
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getSubscriptionStatus>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetSubscriptionStatusQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getGetTenantUrl = () => {
   return `/api/tenant`;
 };
@@ -2688,3 +17581,550 @@ export function useGetTenant<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getUpdateTenantUrl = () => {
+  return `/api/tenant`;
+};
+
+/**
+ * Changes the business name. It needs `outlets.manage`. A tenant in `read_only` gets 403 `E-100010`. A name equal to the current one changes nothing and records no audit entry. Issued invoices keep the name they were issued with. The write is recorded as `tenant.update`.
+ * @summary Rename the tenant
+ */
+export const updateTenant = async (
+  tenantUpdate: TenantUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<TenantBody> => {
+  return request<TenantBody>(getUpdateTenantUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(tenantUpdate),
+  });
+};
+
+export const getUpdateTenantMutationKey = () => ["updateTenant"] as const;
+
+export const getUpdateTenantMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTenant>>,
+    TError,
+    UpdateTenantMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTenant>>,
+  TError,
+  UpdateTenantMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateTenantMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTenant>>,
+    UpdateTenantMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateTenant(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTenantMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateTenant>>
+>;
+export type UpdateTenantMutationBody = TenantUpdate;
+export type UpdateTenantMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateTenantMutationVariables = { data: TenantUpdate };
+
+/**
+ * Changes the business name. It needs `outlets.manage`. A tenant in `read_only` gets 403 `E-100010`. A name equal to the current one changes nothing and records no audit entry. Issued invoices keep the name they were issued with. The write is recorded as `tenant.update`.
+ * @summary Rename the tenant
+ */
+export const useUpdateTenant = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateTenant>>,
+      TError,
+      UpdateTenantMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateTenant>>,
+  TError,
+  UpdateTenantMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateTenantMutationOptions(options), queryClient);
+};
+
+export const getListTendersUrl = (params?: ListTendersParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/tenders?${stringifiedParams}`
+    : `/api/tenders`;
+};
+
+/**
+ * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the tenders of its outlet in the pull of the outlet.
+ * @summary List the tenders of the tenant
+ */
+export const listTenders = async (
+  params?: ListTendersParams,
+  options?: Parameters<typeof request>[1],
+): Promise<TenderListBody> => {
+  return request<TenderListBody>(getListTendersUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListTendersQueryKey = (params?: ListTendersParams) => {
+  return [`/api/tenders`, ...(params ? [params] : [])] as const;
+};
+
+export const getListTendersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTenders>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListTendersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTenders>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListTendersQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listTenders>>> = ({
+    signal,
+  }) => listTenders(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTenders>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListTendersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTenders>>
+>;
+export type ListTendersQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the tenders of its outlet in the pull of the outlet.
+ * @summary List the tenders of the tenant
+ */
+export function useListTenders<
+  TData = Awaited<ReturnType<typeof listTenders>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListTendersParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTenders>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTenders>>,
+          TError,
+          Awaited<ReturnType<typeof listTenders>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the tenders of its outlet in the pull of the outlet.
+ * @summary List the tenders of the tenant
+ */
+export function useListTenders<
+  TData = Awaited<ReturnType<typeof listTenders>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListTendersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTenders>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTenders>>,
+          TError,
+          Awaited<ReturnType<typeof listTenders>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the tenders of its outlet in the pull of the outlet.
+ * @summary List the tenders of the tenant
+ */
+export function useListTenders<
+  TData = Awaited<ReturnType<typeof listTenders>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListTendersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTenders>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the tenders of its outlet in the pull of the outlet.
+ * @summary List the tenders of the tenant
+ */
+export function useListTenders<
+  TData = Awaited<ReturnType<typeof listTenders>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListTendersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTenders>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListTendersQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateTenderUrl = () => {
+  return `/api/tenders`;
+};
+
+/**
+ * Creates a tender with the `id` the client made. It needs `tenders.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a tender belongs to the tenant. `kind` is one of `edc_card`, `edc_qris`, `static_qris` and `bank_transfer`: every tenant has its `cash` tender already, so `cash` answers 400 `E-140002`. A name that another tender has, ignoring letter case, answers 409 `E-140001`. A new tender is not offered at any outlet until `replaceOutletTenders` adds it. A repeat of the same `id` with the same values answers 200 with the stored tender and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `tender.create`.
+ * @summary Create a tender
+ */
+export const createTender = async (
+  tenderCreate: TenderCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<TenderBody> => {
+  return request<TenderBody>(getCreateTenderUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(tenderCreate),
+  });
+};
+
+export const getCreateTenderMutationKey = () => ["createTender"] as const;
+
+export const getCreateTenderMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTender>>,
+    TError,
+    CreateTenderMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createTender>>,
+  TError,
+  CreateTenderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateTenderMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createTender>>,
+    CreateTenderMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createTender(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateTenderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createTender>>
+>;
+export type CreateTenderMutationBody = TenderCreate;
+export type CreateTenderMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateTenderMutationVariables = { data: TenderCreate };
+
+/**
+ * Creates a tender with the `id` the client made. It needs `tenders.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a tender belongs to the tenant. `kind` is one of `edc_card`, `edc_qris`, `static_qris` and `bank_transfer`: every tenant has its `cash` tender already, so `cash` answers 400 `E-140002`. A name that another tender has, ignoring letter case, answers 409 `E-140001`. A new tender is not offered at any outlet until `replaceOutletTenders` adds it. A repeat of the same `id` with the same values answers 200 with the stored tender and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `tender.create`.
+ * @summary Create a tender
+ */
+export const useCreateTender = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createTender>>,
+      TError,
+      CreateTenderMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createTender>>,
+  TError,
+  CreateTenderMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateTenderMutationOptions(options), queryClient);
+};
+
+export const getUpdateTenderUrl = (tenderId: string) => {
+  return `/api/tenders/${tenderId}`;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. The `kind` never changes. It needs `tenders.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a tender belongs to the tenant. A name that another tender has, ignoring letter case, answers 409 `E-140001`, and an unknown tender answers 404 `E-140003`. Turning the `cash` tender off answers 409 `E-140004`. Turning a tender off takes it out of the list of every outlet in the same transaction, and the tills lose it at their next pull. Turning it on again does not put it back: `replaceOutletTenders` does. A sale that a till made offline with the tender is still accepted. A rename reaches the tills of the outlets that accept the tender. A body that changes nothing records no audit entry. The write is recorded as `tender.update`, with the changed fields only.
+ * @summary Rename, turn on or off, or move a tender
+ */
+export const updateTender = async (
+  tenderId: string,
+  tenderUpdate: TenderUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<TenderBody> => {
+  return request<TenderBody>(getUpdateTenderUrl(tenderId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(tenderUpdate),
+  });
+};
+
+export const getUpdateTenderMutationKey = () => ["updateTender"] as const;
+
+export const getUpdateTenderMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTender>>,
+    TError,
+    UpdateTenderMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTender>>,
+  TError,
+  UpdateTenderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateTenderMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTender>>,
+    UpdateTenderMutationVariables
+  > = (props) => {
+    const { tenderId, data } = props ?? {};
+
+    return updateTender(tenderId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTenderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateTender>>
+>;
+export type UpdateTenderMutationBody = TenderUpdate;
+export type UpdateTenderMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdateTenderMutationVariables = {
+  tenderId: string;
+  data: TenderUpdate;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. The `kind` never changes. It needs `tenders.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a tender belongs to the tenant. A name that another tender has, ignoring letter case, answers 409 `E-140001`, and an unknown tender answers 404 `E-140003`. Turning the `cash` tender off answers 409 `E-140004`. Turning a tender off takes it out of the list of every outlet in the same transaction, and the tills lose it at their next pull. Turning it on again does not put it back: `replaceOutletTenders` does. A sale that a till made offline with the tender is still accepted. A rename reaches the tills of the outlets that accept the tender. A body that changes nothing records no audit entry. The write is recorded as `tender.update`, with the changed fields only.
+ * @summary Rename, turn on or off, or move a tender
+ */
+export const useUpdateTender = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateTender>>,
+      TError,
+      UpdateTenderMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateTender>>,
+  TError,
+  UpdateTenderMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateTenderMutationOptions(options), queryClient);
+};

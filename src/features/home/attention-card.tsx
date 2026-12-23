@@ -1,12 +1,15 @@
 import { CheckCircleIcon } from "@phosphor-icons/react";
 import { useId } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
+import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import type {
   Permission,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import styles from "./attention-card.module.css";
 import { AttentionItem } from "./attention-item.tsx";
 import {
@@ -15,10 +18,8 @@ import {
   stockAlertsQuery,
 } from "./attention.ts";
 import { useDevices } from "./devices.ts";
-import { hasFailed, isLoading, useRetry, useUndatedQuery } from "./failure.ts";
-import { LoadFailed } from "./load-failed.tsx";
 import type { HomeOutlet } from "./outlets.ts";
-import { SkeletonBar } from "./skeleton-bar.tsx";
+import { useUndatedQuery } from "./use-undated-query.ts";
 
 const messages = defineMessages({
   title: { id: "home.attention.title", defaultMessage: "Perlu dicek" },

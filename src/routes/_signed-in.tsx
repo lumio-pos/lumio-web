@@ -3,19 +3,21 @@ import {
   createFileRoute,
   Outlet,
   useMatches,
+  useNavigate,
 } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { FailureBanner } from "../components/failure-banner.tsx";
 import { AppShell } from "../components/layout/app-shell.tsx";
 import { NoAccessPage } from "../components/layout/no-access-page.tsx";
 import { PageCrashed } from "../components/layout/page-crashed.tsx";
 import { Sidebar } from "../components/layout/sidebar.tsx";
 import { PagePending } from "../components/page-pending.tsx";
-import { FailureBanner } from "../features/auth/components/failure-banner.tsx";
 import { SessionCheckFailed } from "../features/auth/session-check.tsx";
 import { requireSession, useSession } from "../features/auth/session.ts";
 import { useSignOut } from "../features/auth/use-sign-out.ts";
 import type { Session } from "../lib/api/generated/model/index.valibot.ts";
 import { useBusinessName, useDisplayName } from "../lib/display-name.ts";
-import { navigation } from "./-navigation.ts";
+import { canOpen, navigation, pageAt } from "./-navigation.ts";
 
 export const Route = createFileRoute("/_signed-in")({
   // Keeps the error page in the main bundle. It says that there is no
@@ -28,11 +30,24 @@ export const Route = createFileRoute("/_signed-in")({
 
 function SignedInLayout() {
   const session = useSession();
+  const accountId = session?.accountId;
+  const navigate = useNavigate();
+  const [addressOwnerId, setAddressOwnerId] = useState(accountId);
+
+  // Another tab can sign in with another account. The address still tells what
+  // the last one was looking at, such as a search.
+  useEffect(() => {
+    if (accountId === undefined || accountId === addressOwnerId) return;
+    void navigate({ to: "/", replace: true }).then(() =>
+      setAddressOwnerId(accountId),
+    );
+  }, [accountId, addressOwnerId, navigate]);
+
   // From the end of the session until the sign-in page shows, nothing that
   // reads the API may stay: it would ask again at its next render.
-  return session ? (
+  return session && accountId === addressOwnerId ? (
     // Another account starts with a new shell and a new page.
-    <Shell key={session.accountId} session={session} />
+    <Shell key={accountId} session={session} />
   ) : (
     <PagePending />
   );
@@ -44,10 +59,8 @@ function Shell({ session }: { session: Session }) {
   const { displayName, isLoading } = useDisplayName(session);
   // Not the location, which changes before the page does.
   const match = useMatches({ select: (matches) => matches.at(-1) });
-  const items = navigation.filter(({ permissions }) =>
-    permissions.every((permission) => session.permissions.includes(permission)),
-  );
-  const page = navigation.find(({ to }) => to === match?.pathname);
+  const items = navigation.filter((item) => canOpen(item, session));
+  const page = match && pageAt(match.pathname);
   return (
     <AppShell
       sidebar={

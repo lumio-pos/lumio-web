@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { fail, held, noConnection, ok, session } from "./answers.ts";
+import { session } from "../../src/testing/session.ts";
+import { fail, held, noConnection, ok } from "./answers.ts";
 import { expect, expectSignedIn, keptInBrowser, test } from "./test.ts";
 
 const email = "budi@kopi.example";
@@ -190,6 +191,41 @@ test.describe("Session", () => {
     await page.reload();
     await expectFreshSignIn(page);
   });
+
+  const lastPage = `/?outletId=${session().outletIds[0]}`;
+  for (const { name, accountId, address } of [
+    {
+      name: "the same account starts at the last page",
+      accountId: session().accountId,
+      address: lastPage,
+    },
+    {
+      name: "another account starts at Beranda",
+      accountId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c00",
+      address: "/",
+    },
+  ]) {
+    test(`after it ended, ${name}`, async ({ page, api }) => {
+      api.answer("getSession", live);
+      await page.goto(lastPage);
+      await expectSignedIn(page);
+      api.answer("getSession", signedOut);
+      await comeBackToTab(page, () => api.requests("getSession"));
+      const password = page.getByRole("textbox", { name: "Kata sandi" });
+      await password.fill("kopi-tubruk-pagi");
+      await expect(page).toHaveURL("/sign-in");
+      const entries = await page.evaluate(() => history.length);
+
+      const next = ok(session({ accountId, email }));
+      api.answer("createSession", [next]);
+      api.answer("getSession", next);
+      await page.keyboard.press("Enter");
+
+      await expectSignedIn(page, email);
+      await expect(page).toHaveURL(address);
+      expect(await page.evaluate(() => history.length)).toBe(entries);
+    });
+  }
 
   // Phones on their side.
   for (const viewport of [

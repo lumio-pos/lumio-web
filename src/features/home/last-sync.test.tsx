@@ -1,16 +1,15 @@
 import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import type { Device } from "../../lib/api/generated/model/index.valibot.ts";
+import { device } from "../../testing/devices.ts";
 import {
   bintaro,
   denpasar,
-  device,
   kemang,
-  minutesAgo,
-  now,
   outlets,
   sudirman,
 } from "../../testing/home.ts";
+import { minutesAgo, now } from "../../testing/now.ts";
 import { renderPart } from "../../testing/render-part.tsx";
 import { LastSync } from "./last-sync.tsx";
 import type { HomeOutlet } from "./outlets.ts";
