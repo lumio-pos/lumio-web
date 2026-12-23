@@ -43,10 +43,8 @@ for (const size of sizes) {
     api,
     checkPage,
   }) => {
-    api.answer(
-      "getSession",
-      ok(session({ permissions: ["outlets.view", "staff.view"] })),
-    );
+    // No page opens with this permission alone.
+    api.answer("getSession", ok(session({ permissions: ["reports.view"] })));
     await page.setViewportSize(size);
     await page.goto("/tidak-ada");
     await page.getByRole("link", { name: "Ke Beranda" }).click();
