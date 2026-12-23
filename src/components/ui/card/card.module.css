@@ -32,7 +32,15 @@
   overflow-wrap: anywhere;
 }
 
+.titleLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-4) var(--lumio-space-8);
+}
+
 .title {
+  min-width: 0;
   margin: 0;
   outline: none;
 }

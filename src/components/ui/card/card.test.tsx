@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 import { expect, test } from "vitest";
+import { Badge } from "../badge/badge.tsx";
 import { Card } from "./card.tsx";
 
 test("is a part of the page that its title names", () => {
@@ -23,6 +24,18 @@ test("is a part of the page that its title names", () => {
   ).toBeInTheDocument();
   expect(card.getByRole("button", { name: "Kosongkan" })).toBeInTheDocument();
   expect(card.getByText("Melayani penjualan")).toBeInTheDocument();
+});
+
+test("a status beside the title is no part of its name", () => {
+  render(
+    <Card title="Item" badge={<Badge tone="neutral">Direfund</Badge>}>
+      Isi
+    </Card>,
+  );
+
+  expect(screen.getByText("Direfund")).toBeVisible();
+  expect(screen.getByRole("region", { name: "Item" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Item" })).toBeInTheDocument();
 });
 
 test("leaves no empty paragraph without a description", () => {

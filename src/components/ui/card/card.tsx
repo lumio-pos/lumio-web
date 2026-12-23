@@ -5,6 +5,8 @@ type CardProps = {
   title: string;
   /** Names a table in the card with `aria-labelledby`. */
   titleId?: string;
+  /** Beside the title: a status. */
+  badge?: ReactNode;
   description?: ReactNode;
   /** Beside the title, or below it in a narrow card. */
   action?: ReactNode;
@@ -17,6 +19,7 @@ type CardProps = {
 export function Card({
   title,
   titleId,
+  badge,
   description,
   action,
   children,
@@ -28,14 +31,17 @@ export function Card({
     <section aria-labelledby={headingId} className={styles.card}>
       <div className={styles.head}>
         <div className={styles.text}>
-          <h2
-            ref={ref}
-            id={headingId}
-            tabIndex={-1}
-            className={`lumio-text-title-m ${styles.title}`}
-          >
-            {title}
-          </h2>
+          <div className={styles.titleLine}>
+            <h2
+              ref={ref}
+              id={headingId}
+              tabIndex={-1}
+              className={`lumio-text-title-m ${styles.title}`}
+            >
+              {title}
+            </h2>
+            {badge}
+          </div>
           {description && (
             <p className={`lumio-text-body-m ${styles.description}`}>
               {description}
