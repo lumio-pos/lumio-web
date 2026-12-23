@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import type { Permission } from "../../lib/api/generated/model/index.valibot.ts";
 import { openPage } from "../../testing/open-page.tsx";
 import { without } from "../../testing/permissions.ts";
 
@@ -15,6 +16,7 @@ test("opens with the first part, and Back does not lead into a circle", async ()
 
   expect((await parts()).map(({ textContent }) => textContent)).toEqual([
     "Usaha",
+    "Pembayaran",
   ]);
   expect(screen.getByRole("link", { name: "Usaha" })).toHaveAttribute(
     "aria-current",
@@ -42,14 +44,15 @@ test("the menu keeps Pengaturan lit on every part", async () => {
   ).toHaveAttribute("aria-current", "page");
 });
 
-test.each(["selling-settings.view", "audit.view", "outlets.manage"] as const)(
-  "%s alone opens the page",
-  async (permission) => {
-    openPage("/settings", { permissions: [permission] });
+test.each<[Permission, string[]]>([
+  ["outlets.manage", ["Usaha"]],
+  ["audit.view", ["Usaha"]],
+  ["selling-settings.view", ["Usaha", "Pembayaran"]],
+])("%s alone opens %j", async (permission, names) => {
+  openPage("/settings", { permissions: [permission] });
 
-    expect((await parts())[0]).toHaveTextContent("Usaha");
-  },
-);
+  expect((await parts()).map(({ textContent }) => textContent)).toEqual(names);
+});
 
 test("a role without any of its rights has no way in", async () => {
   const { asked } = openPage("/settings/business", {
