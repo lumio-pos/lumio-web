@@ -17,6 +17,7 @@ test("opens with the first part, and Back does not lead into a circle", async ()
   expect((await parts()).map(({ textContent }) => textContent)).toEqual([
     "Usaha",
     "Pembayaran",
+    "Pajak",
   ]);
   expect(screen.getByRole("link", { name: "Usaha" })).toHaveAttribute(
     "aria-current",
@@ -47,7 +48,7 @@ test("the menu keeps Pengaturan lit on every part", async () => {
 test.each<[Permission, string[]]>([
   ["outlets.manage", ["Usaha"]],
   ["audit.view", ["Usaha"]],
-  ["selling-settings.view", ["Usaha", "Pembayaran"]],
+  ["selling-settings.view", ["Usaha", "Pembayaran", "Pajak"]],
 ])("%s alone opens %j", async (permission, names) => {
   openPage("/settings", { permissions: [permission] });
 

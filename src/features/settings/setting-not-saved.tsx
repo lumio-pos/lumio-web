@@ -1,6 +1,6 @@
+import type { ComponentProps } from "react";
 import { defineMessages, useIntl } from "react-intl";
 import { SaveFailed } from "../../components/save-failed.tsx";
-import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 
 const texts = defineMessages({
   lostRight: {
@@ -20,28 +20,20 @@ const texts = defineMessages({
   },
 });
 
-type SettingNotSavedProps = {
-  error: Error | null;
-  session: Session;
-  title: string;
-};
-
-/** Why the form of a card was not saved. Stands above the cards. */
+/** Why a setting was not saved. For a form, whose input stays. */
 export function SettingNotSaved({
-  error,
-  session,
-  title,
-}: SettingNotSavedProps) {
+  messages,
+  ...props
+}: ComponentProps<typeof SaveFailed>) {
   const intl = useIntl();
   return (
     <SaveFailed
-      error={error}
-      session={session}
-      title={title}
+      {...props}
       messages={{
         "E-110011": intl.formatMessage(texts.lostRight),
         "E-140005": intl.formatMessage(texts.otherMethods),
         "E-180004": intl.formatMessage(texts.archived),
+        ...messages,
       }}
     />
   );

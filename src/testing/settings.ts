@@ -1,5 +1,7 @@
 import { http } from "msw";
 import type {
+  BillSettings,
+  BillSettingsUpdate,
   Outlet,
   OutletTenderSelection,
   Session,
@@ -8,6 +10,7 @@ import type {
   TenderUpdate,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "./api-server.ts";
+import { billSettings } from "./bill-settings.ts";
 import { openPage } from "./open-page.tsx";
 import { sudirman } from "./outlets.ts";
 import { staff } from "./staff.ts";
@@ -119,6 +122,44 @@ export function openPayments({
       accept: (outlet: Outlet, { id }: Tender) => {
         lists.set(outlet.id, [...(lists.get(outlet.id) ?? []), id]);
       },
+    },
+  };
+}
+
+type TaxOptions = Partial<Session> & {
+  /** The settings of the business. */
+  business?: Partial<BillSettings>;
+  hasAllOutlets?: boolean;
+};
+
+/** Opens the tax, with an API that keeps what it is sent. */
+export function openTax({
+  business,
+  hasAllOutlets = true,
+  ...user
+}: TaxOptions = {}) {
+  let saved = billSettings(business);
+  const sent: BillSettingsUpdate[] = [];
+  apiServer.use(
+    http.get("/api/staff/:staffId", () => ok(staff({ hasAllOutlets }))),
+    http.get("/api/bill-settings", () => ok(saved)),
+    http.patch<never, BillSettingsUpdate>(
+      "/api/bill-settings",
+      async ({ request }) => {
+        const changes = await request.json();
+        sent.push(changes);
+        saved = { ...saved, ...changes } as BillSettings;
+        return ok(saved);
+      },
+    ),
+  );
+  const page = openPage("/settings/tax", user);
+  return {
+    ...page,
+    sent,
+    /** What somebody else does while the page is open. */
+    meanwhile: (changes: Partial<BillSettings>) => {
+      saved = { ...saved, ...changes };
     },
   };
 }

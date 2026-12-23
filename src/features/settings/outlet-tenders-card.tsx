@@ -33,7 +33,7 @@ import {
   toSelection,
   withLaterOnes,
 } from "./outlet-tenders.ts";
-import pageStyles from "./payments-page.module.css";
+import pageStyles from "./cards.module.css";
 import { SettingNotSaved } from "./setting-not-saved.tsx";
 import { TenderChoices } from "./tender-choices.tsx";
 import { tendersQuery } from "./tender-queries.ts";

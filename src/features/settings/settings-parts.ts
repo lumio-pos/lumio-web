@@ -1,4 +1,4 @@
-import { BankIcon, MoneyIcon } from "@phosphor-icons/react";
+import { BankIcon, MoneyIcon, ReceiptIcon } from "@phosphor-icons/react";
 import { defineMessage } from "react-intl";
 import type { SidebarItem } from "../../components/layout/sidebar.tsx";
 import type {
@@ -29,6 +29,12 @@ export const settingsParts = {
       id: "settings.part.payments",
       defaultMessage: "Pembayaran",
     }),
+    permissions: ["selling-settings.view"],
+  },
+  tax: {
+    to: "/settings/tax",
+    icon: ReceiptIcon,
+    name: defineMessage({ id: "settings.part.tax", defaultMessage: "Pajak" }),
     permissions: ["selling-settings.view"],
   },
 } satisfies Record<string, SettingsPart>;
