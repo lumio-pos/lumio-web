@@ -20,10 +20,9 @@ const shownMessage = defineMessage<{
   from: string;
   to: string;
   total: string;
-  noun: string;
 }>({
   id: "ui.pagination.shown",
-  defaultMessage: "Menampilkan {from}–{to} dari {total} {noun}",
+  defaultMessage: "Menampilkan {from}–{to} dari {total}",
 });
 
 /** The rows of a page in every list that the server pages. */
@@ -35,12 +34,20 @@ type PaginationProps = {
   /** Of all pages together. */
   total: number;
   /** What the rows are, as in "312 staf". */
-  noun: string;
+  noun?: string;
+  /** What to know about the rows. It stands below a single page too. */
+  note?: string;
   onChange: (page: number) => void;
 };
 
-/** Shows nothing while all rows fit on one page. */
-export function Pagination({ page, total, noun, onChange }: PaginationProps) {
+/** Shows nothing while all rows fit on one page and there is no note on them. */
+export function Pagination({
+  page,
+  total,
+  noun,
+  note,
+  onChange,
+}: PaginationProps) {
   const intl = useIntl();
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
   const isPastEnd = page > lastPage;
@@ -50,7 +57,8 @@ export function Pagination({ page, total, noun, onChange }: PaginationProps) {
     if (isPastEnd) onChange(lastPage);
   }, [isPastEnd, lastPage, onChange]);
 
-  if (lastPage === 1 || isPastEnd) return null;
+  const hasPages = lastPage > 1;
+  if (isPastEnd || total === 0 || (!hasPages && !note)) return null;
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   return (
@@ -62,35 +70,40 @@ export function Pagination({ page, total, noun, onChange }: PaginationProps) {
             from: intl.formatNumber(from),
             to: intl.formatNumber(to),
             total: intl.formatNumber(total),
-            noun,
           }}
         />
+        {noun && ` ${noun}`}
+        {note && ` · ${note}`}
       </p>
       {/* At an end a button keeps the focus, which a disabled one would lose. */}
-      <Button
-        variant="secondary"
-        size="small"
-        icon={<ArrowLeftIcon />}
-        isIconOnly
-        aria-disabled={page === 1}
-        onPress={() => {
-          if (page > 1) onChange(page - 1);
-        }}
-      >
-        {intl.formatMessage(messages.previous)}
-      </Button>
-      <Button
-        variant="secondary"
-        size="small"
-        icon={<ArrowRightIcon />}
-        isIconOnly
-        aria-disabled={page === lastPage}
-        onPress={() => {
-          if (page < lastPage) onChange(page + 1);
-        }}
-      >
-        {intl.formatMessage(messages.next)}
-      </Button>
+      {hasPages && (
+        <>
+          <Button
+            variant="secondary"
+            size="small"
+            icon={<ArrowLeftIcon />}
+            isIconOnly
+            aria-disabled={page === 1}
+            onPress={() => {
+              if (page > 1) onChange(page - 1);
+            }}
+          >
+            {intl.formatMessage(messages.previous)}
+          </Button>
+          <Button
+            variant="secondary"
+            size="small"
+            icon={<ArrowRightIcon />}
+            isIconOnly
+            aria-disabled={page === lastPage}
+            onPress={() => {
+              if (page < lastPage) onChange(page + 1);
+            }}
+          >
+            {intl.formatMessage(messages.next)}
+          </Button>
+        </>
+      )}
     </div>
   );
 }
