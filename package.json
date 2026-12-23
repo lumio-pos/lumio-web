@@ -6,18 +6,38 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "gen:api": "orval && bun fmt src/lib/api/generated",
+    "test:e2e": "bun run build && playwright test -c e2e",
+    "test:e2e:real": "node e2e/real/check-port.ts && bun run build && playwright test -c e2e/real"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "5.3.1",
+    "@tanstack/react-query": "5.108.7",
+    "@tanstack/react-router": "1.171.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-aria-components": "1.23.0",
+    "react-dom": "19.3.1",
+    "react-intl": "12.2.3",
+    "valibot": "1.6.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@tanstack/router-plugin": "1.170.1",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.1.0",
+    "msw": "3.0.10",
+    "orval": "8.52.0",
     "typescript": "7.1.2",
-    "vite": "8.4.4"
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   }
 }

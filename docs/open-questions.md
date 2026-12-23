@@ -25,7 +25,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - Follow the system setting.
   - Follow the system setting by default, with a switch for light, dark or system that the browser remembers.
 - **Recommendation:** Assessment: light only for now. The Lumio Design System shows light values only, and dark mode needs a second set of colours in Figma first. The same question is open for the Android apps, where the recommendation is light only, and for the desktop cashier, where it is light first. The owner decides them together.
-- **Waits on it:** The colour tokens (layer 6), the screenshot baselines and the chart colour checks.
+- **Waits on it:** The colour tokens (layer 6) and the chart colour checks.
 - **Read more:** [stack.md](stack.md)
 
 ### O10. Is there no cash rounding in release 1?
@@ -37,28 +37,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 - **Waits on it:** A rounding setting on the tax settings screen and a rounding line in the reports, only if the answer is yes.
 - **Read more:** [stack.md](stack.md#what-the-web-app-needs-from-the-api)
 
-## The web developer decides
-
-### D5. Which tool generates the API client?
-
-- **Options:**
-  - Hey API (`@hey-api/openapi-ts`) 0.99.0.
-  - Orval 8.52.0.
-  - openapi-typescript 7.13.0 with openapi-fetch 0.17.0.
-- **Recommendation:** Assessment: run Hey API and Orval on the `openapi.json` of `lumio-api`, which now holds the real routes, and keep the one whose output is correct. Check the `x-request-id` parameter, the `examples` arrays, nullable fields, integer formats and `ErrorBody`. Check the Valibot schemas it writes, because forms use Valibot ([stack.md](stack.md) layer 11). Check that the output passes `bun check`, which matches TypeScript 7.1 ([stack.md](stack.md) layer 1). Pin the version exactly and commit the output. Hey API is 0.x and has had no release since June. Orval ships a minor about every week. openapi-typescript is in maintenance mode and peers on TypeScript 5.
-- **Waits on it:** Every API call and the request layer. Nothing holds the spike back.
-- **Read more:** [research/data-auth-and-forms.md](research/data-auth-and-forms.md)
-
 ## The team decides
-
-### T6. Where do end-to-end tests get an API?
-
-- **Options:**
-  - A mock built from `openapi.json`, with MSW or Playwright routes.
-  - The real API with PostgreSQL started in a Linux CI job, which needs an API build or image in CI.
-- **Recommendation:** Assessment: mocks on every pull request now, and a smoke run against the real API once the API repository publishes a build or image that CI can start. The API has no published container image or test fixtures today.
-- **Waits on it:** The `e2e` job and its fixtures.
-- **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 
 ### T9. How does a release reach the server?
 

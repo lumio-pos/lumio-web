@@ -39,25 +39,36 @@ The index is [docs/README.md](docs/README.md).
 
 ## API contract
 
-The API is REST. Its contract is `openapi.json`, generated from the API code, kept in the `lumio-api` repository and served at `GET /api/openapi.json`. Requests and models follow that file. When the app needs something the file does not describe, ask the owner for the API change instead of guessing. The web developer reads the file from `lumio-api` and commits a copy here. The rules behind it are in `docs/contract/` of `lumio-api`.
+The API is REST. Its contract is `openapi.json`, generated from the API code, kept in the `lumio-api` repository and served at <https://api.lumiopos.com/openapi.json>. The API serves its routes without a prefix, and the proxy of the web app strips `/api`. Requests and models follow that file. When the app needs something the file does not describe, ask the owner for the API change instead of guessing. The web developer commits the unchanged file of a `lumio-api` release here as `openapi.json`. The rules behind it are in `docs/contract/` of `lumio-api`.
 
 ## UI language
 
 Indonesian. Decided by the owner on 22 December 2026. The writing rules are in [docs/stack.md](docs/stack.md), layer 15.
 
+## Run
+
+- `bun run dev`: the app on `http://localhost:5173`. It sends `/api` to an API on `http://127.0.0.1:8080`, which has to run with `LUMIO_WEB_ORIGIN=http://localhost:5173`.
+- `bun run gen:api`: regenerates the API client after a change to `openapi.json` or `orval.config.ts`. Commit the result.
+- `bun run test:e2e`: browser tests with a mocked API. `bun run test:e2e:real`: browser tests with the released API in Docker, on a developer machine only. Both are described in [e2e/README.md](e2e/README.md).
+
 ## Checks
 
-CI runs the same commands on Linux and Windows (`.github/workflows/ci.yml`).
+CI runs the same commands on Linux and Windows, and the browser tests on Linux only (`.github/workflows/ci.yml`).
 
 ```
 bun install
 bun lint
 bun fmt --check
 bun check
+bun check -p e2e
+bun run test
 bun run build
+bun run test:e2e
 ```
 
 - `bun fmt` writes the format and `bun lint --fix` applies the lint fixes. Markdown files are not formatted.
+- Unit tests run with `bun run test`. `bun test` starts bun's own test runner.
+- The browser tests need `bunx playwright install chromium firefox webkit` once per machine.
 - Keep `lint`, `fmt` and `check` out of the `package.json` scripts: a script with that name replaces the bun command.
 
 ## Releases

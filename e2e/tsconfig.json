@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  // The config files in the root run in Node too. Kept out of the root file,
+  // or the app would type check with Node's globals.
+  "include": [".", "../*.config.ts"]
+}
