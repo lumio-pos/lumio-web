@@ -1,5 +1,5 @@
 import { HouseIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   lazyRouteComponent,
   type RouteComponent,
@@ -14,8 +14,11 @@ import {
 } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
-import { getSession } from "../lib/api/generated/endpoints.ts";
-import type { Session } from "../lib/api/generated/model/index.valibot.ts";
+import { getSession, revokeDevice } from "../lib/api/generated/endpoints.ts";
+import type {
+  Permission,
+  Session,
+} from "../lib/api/generated/model/index.valibot.ts";
 import { ApiError, forgetCsrfToken } from "../lib/api/request.ts";
 import type { createAppRouter } from "../router.tsx";
 import { apiServer, fail, ok } from "../testing/api-server.ts";
@@ -30,6 +33,7 @@ const SESSION = "/api/auth/get-session";
 const SIGN_OUT = "/api/auth/sign-out";
 const TENANT = "/api/tenant";
 const STAFF = "/api/staff/:staffId";
+const REVOKE = "/api/devices/:deviceId/revoke";
 const email = session().email;
 
 async function openShell(changes?: Partial<Session>) {
@@ -397,6 +401,74 @@ test("a role that changes while its page is open closes and opens the page", asy
   expect(
     screen.queryByText("Kamu tidak punya akses ke Beranda"),
   ).not.toBeInTheDocument();
+});
+
+function PageWithForm() {
+  const { mutate, error, isSuccess } = useMutation({
+    mutationFn: () => revokeDevice("till"),
+  });
+  return (
+    <>
+      <input aria-label="Alasan" />
+      <button type="button" onClick={() => mutate()}>
+        Cabut
+      </button>
+      {error && <p>Belum dicabut</p>}
+      {isSuccess && <p>Sudah dicabut</p>}
+    </>
+  );
+}
+
+test("a write that the role may not do shows the rights of now and keeps what is typed", async () => {
+  addPage();
+  const permissions: Permission[] = ["reports.view", "outlets.view"];
+  apiServer.use(
+    http.get(SESSION, () =>
+      ok(session({ permissions: [...permissions, "shifts.view"] })),
+    ),
+  );
+  const { user, router } = renderApp("/tidak-ada");
+  replaceHome(router, PageWithForm);
+  await user.click(await screen.findByRole("link", { name: "Ke Beranda" }));
+  await user.type(await screen.findByLabelText("Alasan"), "Tablet hilang");
+  expect(screen.getByRole("link", { name: "Uji" })).toBeInTheDocument();
+  apiServer.use(
+    http.post(REVOKE, () => fail(403, "E-110011")),
+    http.get(SESSION, () => ok(session({ permissions }))),
+  );
+
+  await user.click(screen.getByRole("button", { name: "Cabut" }));
+
+  await waitFor(() =>
+    expect(screen.queryByRole("link", { name: "Uji" })).not.toBeInTheDocument(),
+  );
+  expect(screen.getByText("Belum dicabut")).toBeInTheDocument();
+  expect(screen.getByLabelText("Alasan")).toHaveValue("Tablet hilang");
+});
+
+test("a write that was refused for its token goes through at the next press", async () => {
+  apiServer.use(http.get(SESSION, () => ok(session())));
+  const { user, router, queryClient } = renderApp("/tidak-ada");
+  replaceHome(router, PageWithForm);
+  await user.click(await screen.findByRole("link", { name: "Ke Beranda" }));
+  // Another tab has signed in again in the meantime.
+  const csrfToken = "b".repeat(64);
+  apiServer.use(
+    http.post(REVOKE, ({ request }) =>
+      request.headers.get("x-csrf-token") === csrfToken
+        ? ok(null)
+        : fail(403, "E-110007"),
+    ),
+    http.get(SESSION, () => ok(session({ csrfToken }))),
+  );
+  const revoke = await screen.findByRole("button", { name: "Cabut" });
+
+  await user.click(revoke);
+  expect(await screen.findByText("Belum dicabut")).toBeInTheDocument();
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  await user.click(revoke);
+
+  expect(await screen.findByText("Sudah dicabut")).toBeInTheDocument();
 });
 
 test.each([
