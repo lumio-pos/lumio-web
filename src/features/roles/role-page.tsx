@@ -22,6 +22,7 @@ import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
+import { CreateRole } from "./create-role.tsx";
 import { describeHolders, useHolders } from "./holders.ts";
 import { RoleDetails } from "./role-details.tsx";
 import { RoleForm } from "./role-form.tsx";
@@ -33,6 +34,7 @@ const messages = defineMessages({
     id: "roles.page.failed",
     defaultMessage: "Peran ini belum bisa dibuka",
   },
+  copy: { id: "roles.page.copy", defaultMessage: "Salin peran" },
   save: { id: "roles.page.save", defaultMessage: "Simpan perubahan" },
   notFoundTitle: {
     id: "roles.notFound.title",
@@ -59,12 +61,12 @@ export function RolePage({ session, roleId }: RolePageProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const formId = useId();
+  const canManage = session.permissions.includes("roles.manage");
   const lockReason = readOnlyReason(intl, session);
   // A refused save reads the session again. Asked at every render, this would
   // take the form away with everything that is changed in it.
-  const [mayChange] = useState(
-    session.permissions.includes("roles.manage") && lockReason === undefined,
-  );
+  const [mayChange] = useState(canManage && lockReason === undefined);
+  const [isCopying, setIsCopying] = useState(false);
   const query = roleQuery(queryClient, roleId);
   const role = useQuery({
     ...query,
@@ -96,20 +98,17 @@ export function RolePage({ session, roleId }: RolePageProps) {
         ref={titleRef}
         title={title}
         subtitle={renderSubtitle()}
-        actions={
-          isForm && (
-            <Button
-              type="submit"
-              form={formId}
-              isPending={save.isPending}
-              unavailableReason={lockReason}
-            >
-              <FormattedMessage {...messages.save} />
-            </Button>
-          )
-        }
+        actions={renderActions()}
       />
       {renderContent()}
+      {data && isCopying && (
+        <CreateRole
+          session={session}
+          source={data}
+          onClose={() => setIsCopying(false)}
+          returnFocusTo={titleRef}
+        />
+      )}
     </Page>
   );
 
@@ -130,6 +129,33 @@ export function RolePage({ session, roleId }: RolePageProps) {
     return sentences.filter(Boolean).join(" ");
   }
 
+  function renderActions() {
+    if (isForm) {
+      return (
+        <Button
+          type="submit"
+          form={formId}
+          isPending={save.isPending}
+          unavailableReason={lockReason}
+        >
+          <FormattedMessage {...messages.save} />
+        </Button>
+      );
+    }
+    return (
+      data &&
+      canManage && (
+        <Button
+          variant="secondary"
+          unavailableReason={lockReason}
+          onPress={() => setIsCopying(true)}
+        >
+          <FormattedMessage {...messages.copy} />
+        </Button>
+      )
+    );
+  }
+
   function renderContent() {
     if (hasFailed(role)) {
       return (
@@ -142,7 +168,7 @@ export function RolePage({ session, roleId }: RolePageProps) {
       );
     }
     if (!isForm) {
-      return <RoleDetails role={data} holders={holders} />;
+      return <RoleDetails role={data} holders={holders} canCopy={canManage} />;
     }
     return (
       <RoleForm

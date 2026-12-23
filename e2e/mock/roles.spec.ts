@@ -1,9 +1,11 @@
 import type { Page } from "@playwright/test";
 import { allPermissions, without } from "../../src/testing/permissions.ts";
 import {
+  cashierRole,
   holders,
   ownerRole,
   rina,
+  role,
   roles,
   seniorCashierRole,
   yoga,
@@ -98,7 +100,7 @@ test("the keyboard opens a role, and the back link its list", async ({
 });
 
 for (const width of [1440, 320]) {
-  test(`the menu says why a role cannot be changed, ${width} wide`, async ({
+  test(`the page says why no role can be changed, ${width} wide`, async ({
     page,
     api,
     checkPage,
@@ -116,18 +118,26 @@ for (const width of [1440, 320]) {
     );
     await page.setViewportSize({ width, height: 700 });
     await page.goto("/roles");
+    const reason = "Langganan berhenti. Bayar tagihan untuk mengubah data.";
+    await page.getByRole("button", { name: "Buat peran" }).click({
+      // Playwright waits for a button that can be used.
+      force: true,
+    });
+    await expect(reasonOf(page)).toHaveText(reason);
+    await expect(reasonOf(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(reasonOf(page)).toHaveCount(0);
+
     await menuButton(page, "Kasir senior").click();
     const edit = page.getByRole("menuitem", { name: "Ubah izin" });
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await expect(edit).toBeFocused();
-    await expect(reasonOf(page)).toHaveText(
-      "Langganan berhenti. Bayar tagihan untuk mengubah data.",
-    );
+    await expect(reasonOf(page)).toHaveText(reason);
     await expect(reasonOf(page)).toBeInViewport({ ratio: 1 });
     await checkPage();
 
-    // Playwright waits for an item that can be used.
     await edit.click({ force: true });
     await page.keyboard.press("Enter");
     await expect(edit).toBeVisible();
@@ -221,6 +231,74 @@ test("the search leaves the cards that fit, and its button brings all back", asy
   await expect(cards).toHaveCount(3);
   await search.press("Escape");
   await expect(cards).toHaveCount(8);
+});
+
+test("the keyboard alone makes a role from a copy and changes it", async ({
+  page,
+  api,
+  checkPage,
+  tab,
+}) => {
+  await page.goto("/roles");
+  await page.getByRole("button", { name: "Buat peran" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(nameField(page)).toBeFocused();
+  await checkPage();
+  await page.keyboard.type("Kepala toko");
+  await page.keyboard.press(tab);
+  const source = page.getByRole("button", { name: /Salin izin dari/ });
+  await expect(source).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: "Pemilik" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(source).toBeFocused();
+  await expect(source).toContainText("Kasir");
+  await checkPage();
+
+  // The API keeps what the page sends.
+  let made = role({
+    name: "Kepala toko",
+    permissions: cashierRole.permissions,
+  });
+  api.answer("createRole", () => {
+    made = { ...made, id: api.requests("createRole")[0].body.id };
+    return ok(made);
+  });
+  api.answer("getRole", () => ok(made));
+  api.answer("updateRole", () => {
+    const { permissions } = api.requests("updateRole")[0].body;
+    made = { ...made, permissions: permissions ?? [], version: 2 };
+    return ok(made);
+  });
+  await page.keyboard.press(tab);
+  await page.keyboard.press(tab);
+  await page.keyboard.press("Enter");
+  await expect(title(page, "Kepala toko")).toBeFocused();
+  await expect(page).toHaveURL(`/roles/${made.id}`);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await permission(page, "Mengembalikan uang").focus();
+  await page.keyboard.press("Space");
+  await expect(permission(page, "Melihat transaksi")).toBeChecked();
+  await expect(
+    page.getByText("Melihat transaksi ikut dicentang"),
+  ).toBeInViewport({ ratio: 1 });
+  await checkPage();
+
+  await saveButton(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Perubahan disimpan")).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(saveButton(page)).toBeFocused();
+  expect(api.requests("createRole")).toHaveLength(1);
+  expect(api.requests("updateRole").map(({ body }) => body)).toEqual([
+    {
+      permissions: [...cashierRole.permissions, "sales.refund", "sales.view"],
+    },
+  ]);
 });
 
 test("a save that is refused keeps the changes and shows why", async ({
@@ -348,6 +426,14 @@ test.describe("on a phone", () => {
     await expect(page.getByText("2 izin lain ikut dicentang")).toBeInViewport({
       ratio: 1,
     });
+    await checkPage();
+
+    // Leaves the change behind.
+    await page.goto("/roles");
+    await page.getByRole("button", { name: "Buat peran" }).tap();
+    await page.getByRole("button", { name: /Salin izin dari/ }).tap();
+    await page.getByRole("option", { name: longRole.name }).tap();
+    await expect(page.getByText("8 izin ikut tersalin.")).toBeVisible();
     await checkPage();
   });
 });

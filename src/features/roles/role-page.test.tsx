@@ -57,7 +57,7 @@ test("shows that the owner may do everything", async () => {
   expect(document.title).toBe("Pemilik · Lumio");
   expect(
     screen.getByText(
-      "Peran Pemilik selalu punya semua izin dan tidak bisa diubah atau dihapus.",
+      "Peran Pemilik selalu punya semua izin dan tidak bisa diubah atau dihapus. Salin peran ini kalau butuh peran yang mirip.",
     ),
   ).toBeInTheDocument();
   expect(within(card("Izin")).getByText("35 dari 35")).toBeInTheDocument();
@@ -77,12 +77,29 @@ test("shows that the owner may do everything", async () => {
   ).toBeInTheDocument();
 });
 
-test("without a paid subscription a role is only for reading", async () => {
+test("who may not change roles only reads those of others", async () => {
+  openRole(ownerRole);
+
+  await findTitle("Pemilik");
+  expect(
+    screen.getByText(
+      "Peran Pemilik selalu punya semua izin dan tidak bisa diubah atau dihapus.",
+    ),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /peran$/ })).toBeNull();
+});
+
+test("without a paid subscription a role is there for reading, and says why", async () => {
   openRole(cashierRole, { ...asOwner, ...withoutPaying });
 
   await findTitle("Kasir");
   expect(granted("Di kasir")).toHaveLength(4);
   expect(screen.queryByRole("checkbox")).toBeNull();
+  const copy = screen.getByRole("button", { name: "Salin peran" });
+  expect(copy).toHaveAttribute("aria-disabled", "true");
+  expect(copy).toHaveAccessibleDescription(
+    "Langganan berhenti. Bayar tagihan untuk mengubah data.",
+  );
 });
 
 test("shows what another role may do, and where it may do nothing", async () => {

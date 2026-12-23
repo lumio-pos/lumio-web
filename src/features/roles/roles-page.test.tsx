@@ -139,6 +139,7 @@ test("a manager sees the staff of the own outlets, and the column says so", asyn
     ),
   ).toBeInTheDocument();
   expect(await openMenu(user, cashierRole)).toEqual(["Lihat izin"]);
+  expect(screen.queryByRole("button", { name: "Buat peran" })).toBeNull();
 });
 
 test("a manager is told about the own outlets also when the staff cannot be read", async () => {
@@ -269,9 +270,15 @@ test("the menu of a row opens its role", async () => {
   answerRoles();
   const { user, router } = openPage("/roles", asOwner);
 
-  expect(await openMenu(user, ownerRole)).toEqual(["Lihat izin"]);
+  expect(await openMenu(user, ownerRole)).toEqual([
+    "Lihat izin",
+    "Salin peran",
+  ]);
   await user.keyboard("{Escape}");
-  expect(await openMenu(user, cashierRole)).toEqual(["Ubah izin"]);
+  expect(await openMenu(user, cashierRole)).toEqual([
+    "Ubah izin",
+    "Salin peran",
+  ]);
   expect(router.state.location.pathname).toBe("/roles");
   await user.click(screen.getByRole("menuitem", { name: "Ubah izin" }));
 
@@ -281,20 +288,25 @@ test("the menu of a row opens its role", async () => {
   expect(router.state.location.pathname).toBe(`/roles/${cashierRole.id}`);
 });
 
-test("without a paid subscription the menu says why a role stays as it is", async () => {
+test("without a paid subscription every change says why it waits", async () => {
+  const reason = "Langganan berhenti. Bayar tagihan untuk mengubah data.";
   answerRoles();
   const { user } = openPage("/roles", { ...asOwner, ...withoutPaying });
 
+  const create = await screen.findByRole("button", { name: "Buat peran" });
+  expect(create).toHaveAttribute("aria-disabled", "true");
+  expect(create).toHaveAccessibleDescription(reason);
+
   await openMenu(user, cashierRole);
-  expect(screen.getAllByRole("menuitem")).toHaveLength(2);
+  expect(screen.getAllByRole("menuitem")).toHaveLength(3);
   expect(
     screen.getByRole("menuitem", { name: "Lihat izin" }),
   ).not.toHaveAttribute("aria-disabled");
-  const edit = screen.getByRole("menuitem", { name: "Ubah izin" });
-  expect(edit).toHaveAttribute("aria-disabled", "true");
-  expect(edit).toHaveAccessibleDescription(
-    "Langganan berhenti. Bayar tagihan untuk mengubah data.",
-  );
+  for (const name of ["Ubah izin", "Salin peran"]) {
+    const item = screen.getByRole("menuitem", { name });
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(item).toHaveAccessibleDescription(reason);
+  }
 });
 
 test("without a paid subscription a manager still only looks at a role", async () => {

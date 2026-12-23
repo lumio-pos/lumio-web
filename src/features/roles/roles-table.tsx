@@ -37,6 +37,7 @@ const messages = defineMessages({
   nobody: { id: "roles.table.nobody", defaultMessage: "Belum dipakai" },
   view: { id: "roles.table.view", defaultMessage: "Lihat izin" },
   edit: { id: "roles.table.edit", defaultMessage: "Ubah izin" },
+  copy: { id: "roles.table.copy", defaultMessage: "Salin peran" },
 });
 const countMessages = defineMessages<{
   permissions: { count: number };
@@ -55,6 +56,7 @@ const countMessages = defineMessages<{
 type RowProps = {
   holders: Holders;
   session: Session;
+  onCopy: (role: Role) => void;
 };
 
 type RolesTableProps = RowProps & {
@@ -109,12 +111,12 @@ export function RolesTable({ titleId, roles, ...rowProps }: RolesTableProps) {
 
 type RoleRowProps = RowProps & { role: Role };
 
-function RoleRow({ role, holders, session }: RoleRowProps) {
+function RoleRow({ role, holders, session, onCopy }: RoleRowProps) {
   const intl = useIntl();
   const page = { to: "/roles/$roleId", params: { roleId: role.id } } as const;
   const unavailableReason = readOnlyReason(intl, session);
-  const canChange =
-    session.permissions.includes("roles.manage") && !role.isOwner;
+  const canManage = session.permissions.includes("roles.manage");
+  const canChange = canManage && !role.isOwner;
   const actions: MenuAction[] = [];
   if (!canChange || unavailableReason !== undefined) {
     actions.push({
@@ -129,6 +131,14 @@ function RoleRow({ role, holders, session }: RoleRowProps) {
       label: intl.formatMessage(messages.edit),
       unavailableReason,
       link: page,
+    });
+  }
+  if (canManage) {
+    actions.push({
+      id: "copy",
+      label: intl.formatMessage(messages.copy),
+      unavailableReason,
+      onAction: () => onCopy(role),
     });
   }
   return (

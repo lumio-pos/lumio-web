@@ -13,6 +13,10 @@ const messages = defineMessages({
     defaultMessage:
       "Peran Pemilik selalu punya semua izin dan tidak bisa diubah atau dihapus.",
   },
+  copyNote: {
+    id: "roles.details.copyNote",
+    defaultMessage: "Salin peran ini kalau butuh peran yang mirip.",
+  },
   holders: { id: "roles.details.holders", defaultMessage: "Dipegang" },
   holdersInScope: {
     id: "roles.details.holdersInScope",
@@ -35,10 +39,11 @@ type RoleDetailsProps = {
   /** Undefined while it loads. */
   role: Role | undefined;
   holders: Holders;
+  canCopy: boolean;
 };
 
 /** What a role may do, for reading. */
-export function RoleDetails({ role, holders }: RoleDetailsProps) {
+export function RoleDetails({ role, holders, canCopy }: RoleDetailsProps) {
   const intl = useIntl();
   const names = role && holders.namesOf(role);
   return (
@@ -50,6 +55,12 @@ export function RoleDetails({ role, holders }: RoleDetailsProps) {
         role?.isOwner && (
           <StatusBanner tone="neutral" isStatic>
             <FormattedMessage {...messages.ownerNote} />
+            {canCopy && (
+              <>
+                {" "}
+                <FormattedMessage {...messages.copyNote} />
+              </>
+            )}
           </StatusBanner>
         )
       }
