@@ -9,6 +9,7 @@ import "./styles/global.css";
 import { sessionQuery } from "./features/auth/session.ts";
 import { ApiError } from "./lib/api/request.ts";
 import { createQueryClient } from "./lib/query-client.ts";
+import { reportBrowserError } from "./lib/report-browser-error.ts";
 import { Providers } from "./providers.tsx";
 import { createAppRouter } from "./router.tsx";
 
@@ -30,6 +31,12 @@ window.addEventListener("vite:preloadError", (event) => {
   window.location.reload();
 });
 
+// React hands the errors that no error page catches to the window.
+window.addEventListener("error", ({ error }) => reportBrowserError(error));
+window.addEventListener("unhandledrejection", ({ reason }) =>
+  reportBrowserError(reason),
+);
+
 const queryClient = createQueryClient();
 const router = createAppRouter(queryClient);
 
@@ -47,6 +54,7 @@ createRoot(document.getElementById("root")!, {
   // a bug, and its page already says what to do.
   onCaughtError: (error, { componentStack }) => {
     if (!(error instanceof ApiError)) console.error(error, componentStack);
+    reportBrowserError(error);
   },
 }).render(
   <StrictMode>

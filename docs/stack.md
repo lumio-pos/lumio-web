@@ -303,7 +303,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 23. Error reporting
 
 - **Status.** Fixed: browser errors go to the API, agreed by the owner on 22 December 2026.
-- **Pick.** `POST /api/browser-errors` as the browser sends it, which writes each report to the API's JSON logs and works before sign-in. It takes no CSP reports. The app sends each distinct error once per page load and does not retry a failed report, because the API limits reports per address and in total (assessment). React 19 root error callbacks (`onUncaughtError`, `onCaughtError`, `onRecoverableError`) feed it. Reports never carry page contents, form values or session identifiers.
+- **Pick.** `POST /api/browser-errors` as the browser sends it, which writes each report to the API's JSON logs and works before sign-in. It takes no CSP reports. The app sends each distinct error once per page load, at most ten, and does not retry a failed report, because the API limits reports per address and in total (assessment). `src/lib/report-browser-error.ts` gets what an error page catches from `onCaughtError` of React, and everything else from the `error` and `unhandledrejection` events of the window, where React hands the errors that nothing caught. A failed request is no error in this sense. Reports never carry page contents, form values or session identifiers.
 - **Version.** not a versioned component
 - **Maturity.** stable
 - **Why.** Self-hosted Sentry asks for 4 cores and 16 GB RAM. GlitchTip recommends 512 MB RAM with 256 MB as the all-in-one minimum, too much next to the API and PostgreSQL on 1 GB (assessment). Assessment: a first-party endpoint keeps the data on the owner's server.
