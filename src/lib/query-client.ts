@@ -46,8 +46,6 @@ export function createQueryClient(): QueryClient {
 function readRightsAgain(client: QueryClient, error: Error): void {
   if (!(error instanceof ApiError)) return;
   if (outdatedSessionCodes.some((code) => error.hasCode(code))) {
-    // Not invalidateReads: after a failure the session would stay marked as old,
-    // and no page would open until it is read.
     void client.refetchQueries({ queryKey: getGetSessionQueryKey() });
   }
   if (error.hasCode("E-180002")) {

@@ -37,7 +37,9 @@ export const sessionQuery = queryOptions({
 /** For the `beforeLoad` of the pages behind sign-in. */
 export async function requireSession(queryClient: QueryClient): Promise<void> {
   try {
-    await queryClient.query(sessionQuery);
+    // The static time, because a check that failed marks the session as old. It
+    // still counts until the API says that it is over.
+    await queryClient.query({ ...sessionQuery, staleTime: "static" });
   } catch (error) {
     if (error instanceof ApiError && error.hasCode("E-110006")) {
       redirect({ to: "/sign-in", throw: true });
