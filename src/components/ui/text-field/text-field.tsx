@@ -6,23 +6,14 @@ import {
   Label,
   TextField as AriaTextField,
 } from "react-aria-components";
+import type { FieldProps } from "../../form/field-props.ts";
 import styles from "./text-field.module.css";
 
-export type TextFieldProps = {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  name?: string;
+export type TextFieldProps = FieldProps<string> & {
   type?: "text" | "email" | "password";
   /** Shows a password as plain text. */
   isPasswordShown?: boolean;
   placeholder?: string;
-  /** The error takes its place. */
-  description?: string;
-  error?: string;
-  /** Looks disabled but keeps the focus, for the time a form is being sent. */
-  isReadOnly?: boolean;
-  autoFocus?: boolean;
   autoComplete?: string;
   "aria-describedby"?: string;
   /** Sits against the right edge of the box, at its full height. */
