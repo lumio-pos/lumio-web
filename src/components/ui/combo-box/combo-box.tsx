@@ -181,10 +181,7 @@ function Option({ id, name, secondary }: ComboBoxOption) {
     >
       {({ isSelected }) => (
         <>
-          {/* The line is cut when the menu is too narrow. */}
-          <span className={menuStyles.text} title={text}>
-            {text}
-          </span>
+          <span className={menuStyles.text}>{text}</span>
           {isSelected && <CheckIcon aria-hidden className={menuStyles.icon} />}
         </>
       )}
