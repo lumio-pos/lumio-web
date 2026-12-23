@@ -15,6 +15,31 @@
   background-color: var(--lumio-color-bg-surface);
 }
 
+.withIcon {
+  position: relative;
+  padding-inline-start: calc(
+    var(--lumio-space-48) + var(--lumio-space-4) - 1px
+  );
+}
+
+/* A group of a dl holds terms and descriptions only, so the icon stands in the
+   term. */
+.icon {
+  position: absolute;
+  inset: calc(var(--lumio-space-16) - 1px) auto auto
+    calc(var(--lumio-space-16) - 1px);
+  width: var(--lumio-icon-24);
+  height: var(--lumio-icon-24);
+}
+
+.warning {
+  color: var(--lumio-color-status-warning-fg);
+}
+
+.error {
+  color: var(--lumio-color-status-error-fg);
+}
+
 .tile > dd {
   margin: 0;
 }
@@ -39,6 +64,10 @@
   background-color: var(--lumio-color-bg-subtle);
 }
 
+.withIcon .skeleton {
+  margin-block: 0;
+}
+
 @media (min-width: 600px) {
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -47,6 +76,8 @@
 
 @media (min-width: 1280px) {
   .tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
   }
 }
