@@ -26,7 +26,7 @@ export type MenuAction = {
   unavailableReason?: string;
 } & (
   | { onAction: () => void }
-  // The two left out belong to an <a>, and the item is none.
+  // With the two left out, the props do not fit a MenuItem.
   | { link: Omit<LinkProps, "activeProps" | "inactiveProps"> }
 );
 

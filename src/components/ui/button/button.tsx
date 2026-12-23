@@ -118,7 +118,10 @@ export function Button({
           <span id={reasonId} hidden>
             {unavailableReason}
           </span>
-          <Tooltip placement="bottom end">{unavailableReason}</Tooltip>
+          {/* React Aria leaves a closed one in the page after a press. */}
+          {isReasonOpen && (
+            <Tooltip placement="bottom end">{unavailableReason}</Tooltip>
+          )}
         </>
       )}
       {type === "submit" && (
