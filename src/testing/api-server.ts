@@ -2,13 +2,16 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import type {
+  DeviceListBody,
   EmptySuccessBody,
   ErrorBody,
+  ItemSalesListBody,
   OutletListBody,
   SalesSummaryReportBody,
   SessionBody,
   ShiftListBody,
   StaffBody,
+  StockAlertListBody,
   TenantBody,
 } from "../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../lib/api/request.ts";
@@ -22,6 +25,9 @@ type SuccessBody =
   | OutletListBody
   | SalesSummaryReportBody
   | ShiftListBody
+  | ItemSalesListBody
+  | StockAlertListBody
+  | DeviceListBody
   | EmptySuccessBody;
 
 /**
