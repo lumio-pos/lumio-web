@@ -6,20 +6,21 @@ import {
   Select as AriaSelect,
   SelectValue,
 } from "react-aria-components";
-import type { FieldProps } from "../../form/field-props.ts";
+import type { CompactProps, FieldProps } from "../../form/field-props.ts";
 import { SelectMenu, type SelectOption } from "../select/select-menu.tsx";
 import { FieldHelp } from "../text-field/field-help.tsx";
 import fieldStyles from "../text-field/text-field.module.css";
 import styles from "./select-field.module.css";
 
-type SelectFieldProps = FieldProps<string | null> & {
-  options: (SelectOption & {
-    /** The text of the closed field, when it is not the one of the menu. */
-    chosenName?: string;
-  })[];
-  /** Shows as long as nothing is chosen. */
-  placeholder?: string;
-};
+type SelectFieldProps = FieldProps<string | null> &
+  Pick<CompactProps, "size"> & {
+    options: (SelectOption & {
+      /** The text of the closed field, when it is not the one of the menu. */
+      chosenName?: string;
+    })[];
+    /** Shows as long as nothing is chosen. */
+    placeholder?: string;
+  };
 
 /** A choice in a form. The value is the id of an option. */
 export function SelectField({
@@ -31,6 +32,7 @@ export function SelectField({
   error,
   autoFocus,
   isReadOnly = false,
+  size = "medium",
   options,
   placeholder,
 }: SelectFieldProps) {
@@ -55,7 +57,7 @@ export function SelectField({
       isInvalid={Boolean(error)}
       validationBehavior="aria"
       aria-describedby={helper ? helperId : undefined}
-      className={`${fieldStyles.field} ${styles.field}`}
+      className={`${fieldStyles.field} ${fieldStyles[size]} ${styles.field}`}
       // React Aria knows no read-only select, and a disabled one would lose the
       // focus.
       data-readonly={isReadOnly || undefined}

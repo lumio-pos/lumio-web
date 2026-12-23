@@ -3,10 +3,10 @@
   align-items: center;
   gap: var(--lumio-space-8);
   width: 100%;
-  height: var(--lumio-control-48);
+  height: var(--height);
   margin: 0;
   /* Figma draws the border inside the padding. */
-  padding: 0 calc(var(--lumio-space-16) - 1px);
+  padding: 0 calc(var(--padding-inline) - 1px);
   border: 1px solid var(--lumio-color-border-control);
   border-radius: var(--lumio-radius-12);
   background-color: var(--lumio-color-bg-surface);
@@ -56,7 +56,7 @@
 }
 
 .field[data-invalid]:not([data-readonly]) .trigger {
-  padding: 0 calc(var(--lumio-space-16) - 2px);
+  padding: 0 calc(var(--padding-inline) - 2px);
   border: 2px solid var(--lumio-color-border-error);
   /* Next to a red border of the same width, another colour alone is too faint. */
   outline-offset: var(--lumio-space-2);

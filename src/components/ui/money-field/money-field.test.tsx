@@ -203,3 +203,13 @@ test("has the texts and the read-only state of a text field", async () => {
   expect(field()).toHaveValue("Rp\u00a022.000");
   expect(onChange).not.toHaveBeenCalled();
 });
+
+test("stands small in a column that names it, with a hint while it is empty", async () => {
+  const { user } = renderPart(
+    <Price size="small" isLabelHidden placeholder="Rp 0" />,
+  );
+
+  expect(field()).toHaveAttribute("placeholder", "Rp 0");
+  await user.keyboard("5000");
+  expect(field()).toHaveValue("Rp\u00a05.000");
+});

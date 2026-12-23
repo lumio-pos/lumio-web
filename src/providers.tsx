@@ -2,6 +2,7 @@ import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { I18nProvider } from "react-aria-components";
 import { IntlProvider } from "react-intl";
+import "./lib/react-aria-texts.ts";
 
 type ProvidersProps = {
   queryClient: QueryClient;

@@ -18,6 +18,13 @@ export type FieldProps<Value> = {
   isReadOnly?: boolean;
 };
 
+/** For a field in a table or a toolbar. */
+export type CompactProps = {
+  size?: "medium" | "small";
+  /** For a column that names the field. Screen readers read the label. */
+  isLabelHidden?: boolean;
+};
+
 type FormField<Value> = {
   name: string;
   state: {

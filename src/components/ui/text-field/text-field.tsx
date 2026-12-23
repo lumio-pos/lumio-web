@@ -9,25 +9,28 @@ import {
   Label,
   TextField as AriaTextField,
 } from "react-aria-components";
-import type { FieldProps } from "../../form/field-props.ts";
+import type { CompactProps, FieldProps } from "../../form/field-props.ts";
 import { FieldHelp } from "./field-help.tsx";
 import styles from "./text-field.module.css";
 
-export type TextFieldProps = FieldProps<string> & {
-  type?: "text" | "email" | "password" | "tel";
-  /** The keyboard that a phone shows. */
-  inputMode?: "numeric" | "decimal";
-  /** Shows a password as plain text. */
-  isPasswordShown?: boolean;
-  placeholder?: string;
-  autoComplete?: string;
-  onBlur?: () => void;
-  onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
-  "aria-describedby"?: string;
-  /** Sits against the right edge of the box, at its full height. */
-  trailing?: ReactNode;
-  ref?: Ref<HTMLInputElement>;
-};
+export type TextFieldProps = FieldProps<string> &
+  CompactProps & {
+    type?: "text" | "email" | "password" | "tel";
+    /** The keyboard that a phone shows. */
+    inputMode?: "numeric" | "decimal";
+    /** Shows a password as plain text. */
+    isPasswordShown?: boolean;
+    placeholder?: string;
+    autoComplete?: string;
+    onBlur?: () => void;
+    onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
+    "aria-describedby"?: string;
+    /** Behind the value, such as the unit of a quantity. */
+    suffix?: string;
+    /** Sits against the right edge of the box, at its full height. */
+    trailing?: ReactNode;
+    ref?: Ref<HTMLInputElement>;
+  };
 
 export function TextField({
   label,
@@ -39,12 +42,16 @@ export function TextField({
   isReadOnly = false,
   onKeyDown,
   "aria-describedby": describedBy,
+  size = "medium",
+  isLabelHidden = false,
+  suffix,
   trailing,
   ref,
   ...fieldProps
 }: TextFieldProps) {
   const helperId = useId();
   const helper = error ? undefined : description;
+  const suffixId = useId();
 
   // Spell checkers may send the text to a server, so a password that is shown
   // as plain text must not reach them either.
@@ -61,9 +68,12 @@ export function TextField({
       // The description slot of React Aria misses a helper text that comes or
       // goes after the first render.
       aria-describedby={
-        [helper && helperId, describedBy].filter(Boolean).join(" ") || undefined
+        [suffix && suffixId, helper && helperId, describedBy]
+          .filter(Boolean)
+          .join(" ") || undefined
       }
-      className={styles.field}
+      aria-label={isLabelHidden ? label : undefined}
+      className={`${styles.field} ${styles[size]}`}
       type={isPasswordShown ? "text" : type}
       isReadOnly={isReadOnly}
       // Pale text is allowed only on a field that says it is disabled.
@@ -73,8 +83,19 @@ export function TextField({
       isInvalid={Boolean(error)}
       validationBehavior="aria"
     >
-      <Label className={`lumio-text-body-m ${styles.label}`}>{label}</Label>
+      {!isLabelHidden && (
+        <Label className={`lumio-text-body-m ${styles.label}`}>{label}</Label>
+      )}
       <div className={styles.box}>
+        {suffix && (
+          <span className={`lumio-text-body-l ${styles.suffix}`}>
+            {/* As wide as the text in the input, so the suffix follows it. */}
+            <span aria-hidden className={styles.suffixSpace}>
+              {fieldProps.value || placeholder}
+            </span>
+            <span id={suffixId}>{suffix}</span>
+          </span>
+        )}
         <Input
           ref={ref}
           className={`lumio-text-body-l ${styles.input}`}

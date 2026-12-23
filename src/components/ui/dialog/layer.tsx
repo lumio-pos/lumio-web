@@ -137,11 +137,18 @@ export function Layer({
   );
 }
 
-/** A press on the scrim leaves the focus in the layer. */
+/**
+ * A press on the scrim leaves the focus in the layer. Not while a search shows
+ * its menu, which closes only when the field loses the focus.
+ */
 const keepFocus: ComponentProps<typeof ModalOverlay>["onMouseDown"] = (
   event,
 ) => {
-  if (event.target === event.currentTarget) event.preventDefault();
+  if (event.target !== event.currentTarget) return;
+  if (document.activeElement?.matches("[role=combobox][aria-expanded=true]")) {
+    return;
+  }
+  event.preventDefault();
 };
 
 type LayerFormProps = Pick<LayerProps, "onSubmit" | "formRef"> & {

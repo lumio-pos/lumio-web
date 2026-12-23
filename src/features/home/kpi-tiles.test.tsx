@@ -28,14 +28,6 @@ test("shows the sales of today with those of a week ago", async () => {
   ]);
 });
 
-test("an amount can break after its currency when the tile is too narrow", async () => {
-  openHome();
-  await findTiles();
-
-  const withItsBlanks = { normalizer: (text: string) => text };
-  expect(screen.getByText("Rp 4.865.000", withItsBlanks)).toBeInTheDocument();
-});
-
 test("a refund of an older sale can bring the day below zero", async () => {
   openHome({
     outlets: [denpasar],

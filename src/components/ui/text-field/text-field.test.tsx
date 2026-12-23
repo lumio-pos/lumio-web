@@ -126,3 +126,28 @@ test("keeps the focus, refuses typing and says it is disabled while it is read-o
   // On an element around the input it also covers the label and the helper text.
   expect(field.closest('[aria-disabled="true"]')).toBeInTheDocument();
 });
+
+test("a suffix stands behind the value and is read with the field", () => {
+  render(
+    <EmailField
+      type="text"
+      label="Jumlah"
+      value="1.800"
+      suffix="ml"
+      description="Paling banyak 3 angka di belakang koma."
+    />,
+  );
+
+  const field = screen.getByRole("textbox", { name: "Jumlah" });
+  expect(field).toHaveValue("1.800");
+  expect(field).toHaveAccessibleDescription(
+    "ml Paling banyak 3 angka di belakang koma.",
+  );
+});
+
+test("a label that the column shows already is only read", () => {
+  render(<EmailField size="small" isLabelHidden />);
+
+  expect(screen.getByRole("textbox", { name: "Email" })).toBeInTheDocument();
+  expect(screen.queryByText("Email")).not.toBeInTheDocument();
+});
