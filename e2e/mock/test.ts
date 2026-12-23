@@ -23,6 +23,9 @@ const operations = {
   listOutlets: "GET /api/outlets",
   getSalesSummaryReport: "GET /api/reports/sales-summary",
   listShifts: "GET /api/shifts",
+  listDevices: "GET /api/devices",
+  listStockAlerts: "GET /api/stock-alerts",
+  listItemSalesReport: "GET /api/reports/item-sales",
 } as const;
 
 type Operation = keyof typeof operations;
@@ -82,10 +85,14 @@ export const test = base.extend<{
         // person has none here, so that it shows the email of the session.
         [operations.getTenant, ok(tenant())],
         [operations.getStaff, fail(403, "E-110011")],
-        // The home page opens after every sign-in and finds no outlet here.
+        // The home page opens after every sign-in and finds no outlet here, and
+        // nothing in the other lists.
         [operations.listOutlets, ok([], { total: 0 })],
         [operations.getSalesSummaryReport, ok(salesSummary())],
         [operations.listShifts, ok([], { hasMore: false })],
+        [operations.listDevices, ok([], { total: 0 })],
+        [operations.listStockAlerts, ok([], { total: 0 })],
+        [operations.listItemSalesReport, ok([], { total: 0 })],
       ]);
       const sent: { key: string; body: unknown; headers: object }[] = [];
       const unanswered: string[] = [];
