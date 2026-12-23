@@ -1,0 +1,8 @@
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-selected);
+  color: var(--lumio-color-text-brand);
+}
