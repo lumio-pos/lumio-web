@@ -8,6 +8,8 @@ import type {
   Item,
   ItemCreate,
   ItemInput,
+  ModifierGroup,
+  ModifierGroupInput,
   Outlet,
   Session,
 } from "../lib/api/generated/model/index.valibot.ts";
@@ -18,11 +20,14 @@ import {
   billSettings,
   categories,
   category,
+  listOptionGroups,
   listProducts,
+  optionGroups,
   outlets,
   product,
   products,
   replaceItem,
+  replaceOptionGroup,
 } from "./products.ts";
 import { session } from "./session.ts";
 import { staff } from "./staff.ts";
@@ -30,6 +35,7 @@ import { staff } from "./staff.ts";
 type Catalogue = {
   products?: Item[];
   categories?: Category[];
+  optionGroups?: ModifierGroup[];
   outlets?: Outlet[];
   user?: Partial<Session>;
   /** Whether the person works in every outlet. */
@@ -47,6 +53,7 @@ export function openProducts(
   {
     products: firstProducts = products,
     categories: firstCategories = categories,
+    optionGroups: firstGroups = optionGroups,
     outlets: allOutlets = outlets,
     user,
     hasAllOutlets = true,
@@ -55,8 +62,11 @@ export function openProducts(
 ) {
   let stored = firstProducts;
   let storedCategories = firstCategories;
+  let storedGroups = firstGroups;
   /** The bodies of the writes that were stored, oldest first. */
-  const sent: (ItemCreate | ItemInput | CategoryCreate | CategoryInput)[] = [];
+  const sent: (
+    ItemCreate | ItemInput | CategoryCreate | CategoryInput | ModifierGroupInput
+  )[] = [];
   /** Somebody else changes a product. */
   const changeElsewhere = (changed: Item) => {
     stored = stored.map((item) => (item.id === changed.id ? changed : item));
@@ -91,6 +101,29 @@ export function openProducts(
         sent.push(body);
         const changed = { ...found, ...body };
         storedCategories = storedCategories.map((each) =>
+          each.id === found.id ? changed : each,
+        );
+        return ok(changed);
+      },
+    ),
+    http.get("/api/modifier-groups", ({ request }) => {
+      const url = new URL(request.url);
+      const { result, meta } = listOptionGroups(storedGroups, url);
+      return ok(result, meta);
+    }),
+    http.get("/api/modifier-groups/:groupId", ({ params }) => {
+      const found = storedGroups.find(({ id }) => id === params.groupId);
+      return found ? ok(found) : fail(404, "E-210015");
+    }),
+    http.put<{ groupId: string }, ModifierGroupInput>(
+      "/api/modifier-groups/:groupId",
+      async ({ request, params }) => {
+        const found = storedGroups.find(({ id }) => id === params.groupId);
+        if (!found) return fail(404, "E-210015");
+        const body = await request.json();
+        sent.push(body);
+        const changed = replaceOptionGroup(found, body);
+        storedGroups = storedGroups.map((each) =>
           each.id === found.id ? changed : each,
         );
         return ok(changed);

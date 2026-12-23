@@ -34,6 +34,17 @@ const textsOf = {
       defaultMessage: "Kategori belum diaktifkan",
     },
   }),
+  optionGroups: defineMessages({
+    consequences: {
+      id: "products.turnOn.optionGroup",
+      defaultMessage:
+        "Grup ini muncul lagi di kasir setelah tablet sinkron, juga di produk yang memakainya.",
+    },
+    failed: {
+      id: "products.turnOn.optionGroupFailed",
+      defaultMessage: "Grup pilihan belum diaktifkan",
+    },
+  }),
 };
 const confirmMessage = defineMessage({
   id: "products.turnOn.confirm",

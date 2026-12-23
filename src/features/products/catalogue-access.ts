@@ -7,6 +7,10 @@ import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 export const partNames = defineMessages({
   products: { id: "products.part.products", defaultMessage: "Produk" },
   categories: { id: "products.part.categories", defaultMessage: "Kategori" },
+  optionGroups: {
+    id: "products.part.optionGroups",
+    defaultMessage: "Grup pilihan",
+  },
 });
 export type CataloguePart = keyof typeof partNames;
 
