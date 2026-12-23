@@ -1,0 +1,96 @@
+/* Two beside each other, and one where a card would get too narrow. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(max(180px, 50% - var(--lumio-space-12) / 2), 1fr)
+  );
+  gap: var(--lumio-space-8) var(--lumio-space-12);
+}
+
+.field {
+  display: flex;
+}
+
+.card {
+  /* The browser places the hidden input of the card in here. */
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+  /* As high as a card with a figure and without a description. */
+  min-height: calc(var(--lumio-space-64) + var(--lumio-space-16));
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-16) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+}
+
+.check {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.description {
+  color: var(--lumio-color-text-secondary);
+}
+
+.card[data-hovered] {
+  background-color: var(--lumio-color-action-neutral-hover);
+}
+
+.card[data-selected] {
+  padding: calc(var(--lumio-space-16) - 2px);
+  border: 2px solid var(--lumio-color-border-selected);
+  background-color: var(--lumio-color-bg-selected);
+}
+
+.card[data-selected] .top {
+  color: var(--lumio-color-text-brand);
+}
+
+.card[data-pressed]:not([data-readonly]) {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.card[data-focus-visible] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: var(--lumio-space-2);
+}
+
+.card[data-invalid] {
+  border-color: var(--lumio-color-border-error);
+}
+
+/* A locked form still shows the choice. */
+.card[data-readonly] {
+  border-color: var(--lumio-color-border-default);
+  background-color: var(--lumio-color-bg-subtle);
+  cursor: default;
+}
+
+.card[data-readonly][data-selected] {
+  border-color: var(--lumio-color-border-control);
+}
+
+.card[data-readonly],
+.card[data-readonly] :is(.top, .description) {
+  color: var(--lumio-color-text-disabled);
+}
