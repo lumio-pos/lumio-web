@@ -49,10 +49,14 @@ type OutletTableProps = SalesProps & { session: Session };
 
 export function OutletTable({ sales, outlets, session }: OutletTableProps) {
   const titleId = useId();
-  const { data: openShifts } = useQuery({
+  const canViewShifts = session.permissions.includes("shifts.view");
+  const { data, isError } = useQuery({
     ...openShiftsQuery(session),
-    enabled: session.permissions.includes("shifts.view"),
+    enabled: canViewShifts,
   });
+  // The cache keeps the last count after a failure and for a role that has lost
+  // the permission, and nothing beside a count says how old it is.
+  const openShifts = canViewShifts && !isError ? data : undefined;
   return (
     // No section: the frame of the table is a region of that name already.
     <div className={styles.block} aria-busy={!outlets || isLoading(sales)}>

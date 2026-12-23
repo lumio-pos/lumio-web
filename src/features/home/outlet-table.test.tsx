@@ -146,3 +146,29 @@ test("without the shifts it shows the zone alone and offers no other try", async
     screen.queryByRole("button", { name: "Coba lagi" }),
   ).not.toBeInTheDocument();
 });
+
+test.each([
+  {
+    change: "a later request for them fails",
+    answerNext: () =>
+      apiServer.use(http.get(SHIFTS, () => fail(400, "E-100008"))),
+  },
+  {
+    change: "the role loses the right to see them",
+    answerNext: () =>
+      answerHome({
+        outlets: [denpasar],
+        user: { permissions: ["reports.view", "outlets.view"] },
+      }),
+  },
+])("the count of open shifts goes when $change", async ({ answerNext }) => {
+  const { comeBackAt } = openHome({ outlets: [denpasar] });
+  await findRows("WITA · 1 shift buka");
+
+  answerNext();
+  await comeBackAt("2026-12-20T08:33:00.000Z");
+
+  expect(await findRows("WITA")).toEqual([
+    ["Kopi Senja · DenpasarWITA", "Rp 865.000", "31"],
+  ]);
+});
