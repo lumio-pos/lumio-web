@@ -1,6 +1,7 @@
 .group {
   display: flex;
   flex-direction: column;
+  gap: var(--lumio-space-4);
 }
 
 .boxes {
