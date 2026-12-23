@@ -1,5 +1,6 @@
+import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useId } from "react";
+import { useId, useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -13,15 +14,19 @@ import { Page } from "../../components/layout/page.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { OutletSelect } from "../../components/outlet-select.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import { Pagination } from "../../components/ui/pagination/pagination.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
-import { useWorksInAllOutlets } from "../../lib/access.ts";
+import { readOnlyReason, useWorksInAllOutlets } from "../../lib/access.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
+import { ActionLayer } from "./action-layer.tsx";
+import { AddStaff } from "./add-staff.tsx";
 import emptyStaff from "./assets/empty-staff.svg";
 import { PartlyFailed } from "./partly-failed.tsx";
+import type { StartedAction } from "./profile-actions.ts";
 import { StaffDetails } from "./staff-details.tsx";
 import styles from "./staff-page.module.css";
 import {
@@ -45,6 +50,7 @@ const messages = defineMessages({
     id: "staff.page.ownOutlets",
     defaultMessage: "Atur staf di outlet yang kamu kelola.",
   },
+  add: { id: "staff.page.add", defaultMessage: "Tambah staf" },
   status: { id: "staff.page.status", defaultMessage: "Status" },
   active: { id: "staff.page.active", defaultMessage: "Aktif" },
   inactive: { id: "staff.page.inactive", defaultMessage: "Nonaktif" },
@@ -52,6 +58,15 @@ const messages = defineMessages({
   failed: {
     id: "staff.page.failed",
     defaultMessage: "Daftar staf belum bisa dibuka",
+  },
+  firstTitle: {
+    id: "staff.page.firstTitle",
+    defaultMessage: "Tambahkan staf pertamamu",
+  },
+  first: {
+    id: "staff.page.first",
+    defaultMessage:
+      "Staf masuk ke kasir dengan nama dan PIN. Email hanya perlu kalau mereka juga membuka back office.",
   },
   noInactiveTitle: {
     id: "staff.page.noInactiveTitle",
@@ -102,6 +117,12 @@ export function StaffPage({
   const titleId = useId();
   const worksInAllOutlets = useWorksInAllOutlets(session);
   const { names, areLoading, failed: failedNames } = useStaffNames(session);
+  const canAdd = (
+    ["staff.manage", "roles.view", "outlets.view"] as const
+  ).every((permission) => session.permissions.includes(permission));
+  // What stands above the list, apart from the details in the address.
+  const [started, setStarted] = useState<StartedAction | "add">();
+  const closeLayer = () => setStarted(undefined);
 
   const activeOutlets = names.outlets?.filter(({ isActive }) => isActive);
   const hasOutletSelect =
@@ -128,6 +149,11 @@ export function StaffPage({
   const total = list.data?.meta.total ?? 0;
   // No row at all, and not only on this page or with the filter of before.
   const isEmpty = list.isSuccess && !list.isPlaceholderData && total === 0;
+  const isAlone =
+    total === 1 &&
+    !list.isPlaceholderData &&
+    outletId === undefined &&
+    people[0]?.id === session.staffId;
   const isWaiting = areLoading || (people.length === 0 && !isEmpty);
   const hasList = !isForeign && !hasFailed(list);
 
@@ -147,6 +173,7 @@ export function StaffPage({
                   : messages.ownOutlets,
               )
         }
+        actions={canAdd && renderAddButton("primary")}
       />
       <PendingStatus isPending={hasList && isWaiting} />
       <Toolbar
@@ -190,8 +217,50 @@ export function StaffPage({
           returnFocusTo={titleRef}
         />
       )}
+      {started === "add" ? (
+        <AddStaff
+          session={session}
+          outletId={outletId}
+          onAdded={(profile) => {
+            // They could hide the new person.
+            clearFilters();
+            setStarted({ id: "pin", profile });
+          }}
+          onClose={closeLayer}
+          returnFocusTo={titleRef}
+        />
+      ) : (
+        started && (
+          <ActionLayer
+            started={started}
+            outlets={names.outlets}
+            session={session}
+            onClose={closeLayer}
+            returnFocusTo={titleRef}
+          />
+        )
+      )}
     </Page>
   );
+
+  function clearFilters() {
+    onFilterChange({ outletId: undefined, status: undefined });
+  }
+
+  function renderAddButton(variant: "primary" | "secondary") {
+    return (
+      <Button
+        variant={variant}
+        icon={<PlusIcon />}
+        // The form offers all of them by name.
+        isDisabled={!names.roles || !names.outlets}
+        unavailableReason={readOnlyReason(intl, session)}
+        onPress={() => setStarted("add")}
+      >
+        <FormattedMessage {...messages.add} />
+      </Button>
+    );
+  }
 
   function renderList() {
     if (isForeign) return <NoOutletAccess hasOtherOutlets={hasOutletSelect} />;
@@ -219,7 +288,7 @@ export function StaffPage({
           names={names}
           session={session}
         >
-          {renderEmpty()}
+          {!isWaiting && renderMessage()}
         </StaffTable>
         <Pagination
           page={page}
@@ -231,7 +300,19 @@ export function StaffPage({
     );
   }
 
-  function renderEmpty() {
+  function renderMessage() {
+    if (isAlone && canAdd) {
+      return (
+        <EmptyState
+          illustration={emptyStaff}
+          title={intl.formatMessage(messages.firstTitle)}
+          headingLevel={2}
+          description={<FormattedMessage {...messages.first} />}
+          action={renderAddButton("secondary")}
+        />
+      );
+    }
+    if (people.length > 0) return undefined;
     if (status === "inactive" && outletId === undefined) {
       return (
         <EmptyState
@@ -247,7 +328,7 @@ export function StaffPage({
         title={intl.formatMessage(messages.notFoundTitle)}
         description={intl.formatMessage(messages.notFound)}
         onClear={() => {
-          onFilterChange({ outletId: undefined, status: undefined });
+          clearFilters();
           titleRef.current?.focus({ preventScroll: true });
         }}
       />

@@ -39,8 +39,8 @@ type StaffTableProps = {
   isBusy: boolean;
   names: StaffNames;
   session: Session;
-  /** What to say when there is no row. */
-  children: ReactNode;
+  /** What to say below the rows, or in place of them. */
+  children?: ReactNode;
 };
 
 export function StaffTable({
@@ -85,9 +85,7 @@ export function StaffTable({
         ) : (
           <TableSkeleton rows={6} columns={columns} />
         )}
-        {people?.length === 0 && (
-          <TableMessage columns={columns}>{children}</TableMessage>
-        )}
+        {children && <TableMessage columns={columns}>{children}</TableMessage>}
       </tbody>
     </Table>
   );

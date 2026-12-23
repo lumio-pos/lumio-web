@@ -142,7 +142,7 @@ test("waits with the rows until it knows the names in them", async () => {
   );
   await screen.findByText("Rina Wijaya");
   expect(screen.queryByRole("rowheader")).not.toBeInTheDocument();
-  expect(screen.queryByText(/staf$/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/\d staf$/)).not.toBeInTheDocument();
 
   answer.release();
   await findRow(/^Rina Wijaya Kamu Pemilik/);
