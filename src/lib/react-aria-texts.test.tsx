@@ -102,3 +102,25 @@ test("an empty part of a date says so", () => {
     expect(part).toHaveAttribute("aria-valuetext", "Kosong");
   }
 });
+
+test("no text of a package is missing, because the page breaks where one is needed", () => {
+  const english = import.meta.glob<Record<string, unknown>>(
+    [
+      "/node_modules/react-aria/dist/private/intl/*/en-US.mjs",
+      "/node_modules/react-stately/dist/private/intl/*/en-US.mjs",
+    ],
+    { eager: true, import: "default" },
+  );
+  const texts = (window as unknown as Record<symbol, Record<string, object>>)[
+    Symbol.for("react-aria.i18n.strings")
+  ];
+
+  // The one package that is not here in full has no at sign.
+  for (const name of Object.keys(texts).filter((key) => key.startsWith("@"))) {
+    const [library, part] = name.slice(1).split("/");
+    const path = `/node_modules/${library}/dist/private/intl/${part}/en-US.mjs`;
+    expect(Object.keys(texts[name]).sort(), name).toEqual(
+      Object.keys(english[path]).sort(),
+    );
+  }
+});

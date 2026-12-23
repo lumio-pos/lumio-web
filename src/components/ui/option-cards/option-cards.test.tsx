@@ -118,3 +118,12 @@ test("starts with the focus on the chosen card", () => {
 
   expect(screen.getByRole("radio", { name: "Tahunan" })).toHaveFocus();
 });
+
+test("a form finds the group by its name", () => {
+  render(<Interval name="interval" />);
+
+  expect(screen.getByRole("radiogroup")).toHaveAttribute(
+    "data-field",
+    "interval",
+  );
+});

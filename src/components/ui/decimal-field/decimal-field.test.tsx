@@ -106,3 +106,16 @@ test("names the column of a small field while it is empty", async () => {
   expect(field()).toHaveValue("12");
   expect(field()).toHaveAccessibleName("Jumlah");
 });
+
+test("a locked field keeps its text when the focus passes", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(
+    <Quantity value="1800" isReadOnly onChange={onChange} />,
+  );
+
+  await user.tab();
+  expect(field()).toHaveFocus();
+  await user.tab();
+
+  expect(onChange).not.toHaveBeenCalled();
+});
