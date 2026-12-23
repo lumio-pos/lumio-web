@@ -20,6 +20,12 @@ export default defineConfig({
       },
     },
   },
+  preview: {
+    // The preview would take over the proxy above. The browser tests answer the
+    // API themselves, and a request that a finished test leaves behind must not
+    // reach an API on this machine.
+    proxy: {},
+  },
   test: {
     environment: "jsdom",
     setupFiles: ["src/testing/setup.ts"],

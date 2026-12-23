@@ -66,8 +66,8 @@ export const test = base.extend<{
   /** The key that moves the focus to the next button, link or field. */
   tab: string;
 }>({
-  // The preview would pass a request without an answer on to an API that
-  // happens to run on this machine.
+  // For every test: the preview answers what gets past this with the start page,
+  // and nobody would notice the request.
   api: [
     async ({ context }, use) => {
       const answers = new Map<string, Planned<Answer<unknown>>>([
@@ -119,8 +119,7 @@ export const test = base.extend<{
             .filter(({ key }) => key === operations[operationId])
             .map(({ body, headers }) => ({ body, headers }) as SentRequest<O>),
       });
-      // WebKit sends a request that still waits here on to the server when the
-      // page closes, and vite preview passes it to an API on this machine.
+      // An answer that comes after the page has closed is an error in Playwright.
       endTest();
       await context.unrouteAll({ behavior: "wait" });
       expect(unanswered, "API requests that no test answered").toEqual([]);
