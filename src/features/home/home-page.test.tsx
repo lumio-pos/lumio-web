@@ -143,6 +143,30 @@ test("without an outlet it says when sales will show", async () => {
   expect(page.queryByText(/Rp/)).not.toBeInTheDocument();
 });
 
+test("does not say that there is no outlet before it knows whether an archived one sold today", async () => {
+  const { released, release } = hold();
+  const { answerSales, queryClient } = openHome({
+    outlets: [{ ...kemang, isActive: false }],
+  });
+  apiServer.use(
+    http.get(SALES, async () => {
+      await released;
+      return answerSales();
+    }),
+  );
+  await screen.findByText("Memuat");
+  // Only the sales are still to come.
+  await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+
+  expect(screen.queryByText("Belum ada outlet")).not.toBeInTheDocument();
+
+  release();
+
+  expect(await findOutletNames(1)).toEqual([
+    expect.stringContaining(kemang.name),
+  ]);
+});
+
 test("without the outlets nothing can show, and one try asks for all that failed", async () => {
   const { user, answerSales } = openHome({ outlets: [kemang] });
   const refuse = vi.fn(() => fail(400, "E-100008"));

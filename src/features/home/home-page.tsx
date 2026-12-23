@@ -100,10 +100,13 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
 
   const isForeign =
     outletId !== undefined && !session.outletIds.includes(outletId);
-  const outlets =
+  const inView =
     outletList.data && !isForeign
       ? outletsInView(outletList.data, { outletId, report: sales.data, now })
       : undefined;
+  // An empty list is not the last word before the sales are there: an archived
+  // outlet joins it when it sold today.
+  const outlets = inView?.length === 0 && isLoading(sales) ? undefined : inView;
   const activeOutlets = outletList.data?.filter(({ isActive }) => isActive);
   const outletCount = activeOutlets?.length ?? session.outletIds.length;
   const hasSelect = outletCount > 1;
