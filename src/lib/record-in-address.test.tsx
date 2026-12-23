@@ -9,7 +9,7 @@ import {
   useSearch,
 } from "@tanstack/react-router";
 import { screen } from "@testing-library/react";
-import { expect, onTestFinished, test } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 import { renderPart } from "../testing/render-part.tsx";
 import { opensRecord, useCloseRecord } from "./record-in-address.ts";
 
@@ -43,15 +43,20 @@ function openList(url: string) {
   const router = createRouter({
     routeTree: createRootRoute({ component: List }),
     history,
+    scrollRestoration: true,
   });
   return { ...renderPart(<RouterProvider router={router} />), history };
 }
 
 test("a record that its list opened closes with a step back", async () => {
   const { user, history } = openList("/");
-  await user.click(await screen.findByRole("link", { name: "Kemang" }));
+  const link = await screen.findByRole("link", { name: "Kemang" });
+  const scrollTo = vi.spyOn(window, "scrollTo");
+  await user.click(link);
   const close = await screen.findByRole("button", { name: "Tutup" });
   expect(history.location.href).toBe("/?outletId=kemang");
+  // The list below the record keeps its place.
+  expect(scrollTo).not.toHaveBeenCalled();
 
   await user.click(close);
 

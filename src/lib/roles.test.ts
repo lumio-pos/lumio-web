@@ -1,6 +1,7 @@
 import { http } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, ok } from "../testing/api-server.ts";
+import { getListRolesQueryKey } from "./api/generated/endpoints.ts";
 import type { Role } from "./api/generated/model/index.valibot.ts";
 import { createQueryClient } from "./query-client.ts";
 import { allRolesQuery } from "./roles.ts";
@@ -31,4 +32,8 @@ test("reads every role in the order they were made", async () => {
     isComplete: true,
   });
   expect(asked).toEqual(["?page=1&pageSize=200&sort=createdAt"]);
+});
+
+test("does not share its place in the cache with a single page", () => {
+  expect(allRolesQuery.queryKey).not.toEqual(getListRolesQueryKey());
 });
