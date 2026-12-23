@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
-import type { Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import type * as endpoints from "../../src/lib/api/generated/endpoints.ts";
 import type { ErrorBody } from "../../src/lib/api/generated/model/index.valibot.ts";
 import { fail } from "./answers.ts";
@@ -42,7 +42,12 @@ type Api = {
   requests<O extends Operation>(operationId: O): SentRequest<O>[];
 };
 
-export const test = base.extend<{ api: Api; checkPage: () => Promise<void> }>({
+export const test = base.extend<{
+  api: Api;
+  checkPage: () => Promise<void>;
+  /** The key that moves the focus to the next button, link or field. */
+  tab: string;
+}>({
   // The preview would pass a request without an answer on to an API that
   // happens to run on this machine.
   api: [
@@ -134,7 +139,27 @@ export const test = base.extend<{ api: Api; checkPage: () => Promise<void> }>({
       expect(problems, "console errors").toEqual([]);
     });
   },
+
+  // Safari on a Mac skips buttons and links on Tab, unless Option is held.
+  tab: async ({ browserName }, use) => {
+    const isSafari = browserName === "webkit" && process.platform === "darwin";
+    await use(isSafari ? "Alt+Tab" : "Tab");
+  },
 });
+
+/** All that a page can leave behind in the browser, as one text to search. */
+export function keptInBrowser(page: Page): Promise<string> {
+  return page.evaluate(() =>
+    JSON.stringify([
+      location.href,
+      history.state,
+      document.title,
+      document.cookie,
+      { ...localStorage },
+      { ...sessionStorage },
+    ]),
+  );
+}
 
 async function fulfill(route: Route, answer?: Answer<unknown>) {
   if (!answer || answer.status === null) return route.abort();

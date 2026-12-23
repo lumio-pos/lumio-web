@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { fail, held, noConnection, ok, proxyPage, session } from "./answers.ts";
-import { expect, test } from "./test.ts";
+import { expect, keptInBrowser, test } from "./test.ts";
 
 const rina = {
   businessName: "Kopi Senja",
@@ -59,10 +59,6 @@ async function expectFields(page: Page, account: typeof rina) {
   await expect(emailField(page)).toHaveValue(account.email);
   await expect(passwordField(page)).toHaveValue(account.password);
 }
-
-/** Safari on a Mac walks over buttons and links with Option and Tab. */
-const tabKey = (browserName: string) =>
-  browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 
 /** The test has to answer `startRegistration`. */
 async function openCodePage(page: Page, account = rina) {
@@ -137,9 +133,8 @@ test.describe("Sign-up page", () => {
     );
   });
 
-  test("works with the keyboard only", async ({ page, api, browserName }) => {
+  test("works with the keyboard only", async ({ page, api, tab }) => {
     api.answer("startRegistration", ok(null));
-    const tab = tabKey(browserName);
     await page.goto("/sign-up");
     await expect(signUpHeading(page)).toBeFocused();
 
@@ -579,12 +574,11 @@ test.describe("Code page", () => {
   test("works with the keyboard only and waits for all six digits", async ({
     page,
     api,
-    browserName,
+    tab,
   }) => {
     api.answer("startRegistration", ok(null));
     api.answer("confirmRegistration", [ok(null)]);
     api.answer("createSession", [ok(session())]);
-    const tab = tabKey(browserName);
     await openCodePage(page);
 
     await page.keyboard.type("48219");
@@ -1138,15 +1132,7 @@ test.describe("Code page", () => {
     api.answer("startRegistration", ok(null));
     await openCodePage(page);
 
-    const kept = await page.evaluate(() =>
-      JSON.stringify([
-        location.href,
-        history.state,
-        { ...localStorage },
-        { ...sessionStorage },
-        document.cookie,
-      ]),
-    );
+    const kept = await keptInBrowser(page);
     for (const typed of Object.values(rina)) expect(kept).not.toContain(typed);
   });
 });

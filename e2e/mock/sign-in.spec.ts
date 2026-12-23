@@ -53,6 +53,9 @@ test.describe("Sign in page", () => {
     await expect(form.submit).toBeEnabled();
     await expect(page.getByRole("alert")).toHaveCount(0);
 
+    await expect(
+      page.getByRole("link", { name: "Lupa kata sandi?" }),
+    ).toHaveAttribute("href", "/forgot-password");
     await expect(page.getByText("Belum punya akun?")).toBeVisible();
     await expect(page.getByRole("link", { name: "Daftar" })).toHaveAttribute(
       "href",
@@ -109,16 +112,7 @@ test.describe("Sign in page", () => {
     await expect(page).toHaveTitle("Daftar · Lumio");
   });
 
-  test("signs in with the keyboard only", async ({
-    page,
-    api,
-    browserName,
-  }) => {
-    // Safari on macOS steps over links unless Option is held.
-    const tab =
-      browserName === "webkit" && process.platform === "darwin"
-        ? "Alt+Tab"
-        : "Tab";
+  test("signs in with the keyboard only", async ({ page, api, tab }) => {
     const answer = held(ok(session()));
     api.answer("createSession", [answer]);
     await page.goto("/sign-in");
@@ -142,6 +136,10 @@ test.describe("Sign in page", () => {
       page.getByRole("button", { name: "Sembunyikan kata sandi" }),
     ).toBeFocused();
     await expect(form.password).toHaveAttribute("type", "text");
+    await page.keyboard.press(tab);
+    await expect(
+      page.getByRole("link", { name: "Lupa kata sandi?" }),
+    ).toBeFocused();
     await page.keyboard.press(tab);
     await expect(form.submit).toBeFocused();
     await page.keyboard.press(tab);
@@ -223,6 +221,9 @@ test.describe("Sign in page", () => {
     await expect(form.password).toHaveAttribute("type", "password");
     await expect(
       page.getByRole("button", { name: "Tampilkan kata sandi" }),
+    ).toBeDisabled();
+    await expect(
+      page.getByRole("link", { name: "Lupa kata sandi?" }),
     ).toBeDisabled();
     await expect(page.getByRole("link", { name: "Daftar" })).toBeDisabled();
     await checkPage();
