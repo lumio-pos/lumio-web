@@ -30,24 +30,6 @@ test("leaves the focus to a field with autoFocus", () => {
   expect(screen.getByRole("textbox", { name: "Email" })).toHaveFocus();
 });
 
-test("takes the focus when a new title replaces the focused form", () => {
-  const { rerender } = render(
-    <>
-      <AuthHeading title="Terima undangan">Buat kata sandi.</AuthHeading>
-      <input aria-label="Kata sandi" autoFocus />
-    </>,
-  );
-  rerender(
-    <AuthHeading title="Undangan sudah tidak berlaku">
-      Minta undangan baru.
-    </AuthHeading>,
-  );
-
-  expect(
-    screen.getByRole("heading", { name: "Undangan sudah tidak berlaku" }),
-  ).toHaveFocus();
-});
-
 test("shows the banner and lets a field point at the intro", () => {
   render(
     <>

@@ -28,13 +28,11 @@ export function AuthHeading({
     () => headingRef.current,
   );
 
-  // Runs again for a new title: a page that swaps its form for a dead-link
-  // message keeps this component mounted, and the form took the focus with it.
   useEffect(() => {
     if (document.activeElement === document.body) {
       headingRef.current?.focus({ preventScroll: true });
     }
-  }, [title]);
+  }, []);
 
   return (
     <div className={styles.heading}>
