@@ -1,6 +1,12 @@
 import { DotsThreeIcon } from "@phosphor-icons/react";
 import { createLink, type LinkProps } from "@tanstack/react-router";
-import { type ComponentProps, type RefObject, useId, useRef } from "react";
+import {
+  type ComponentProps,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 import {
   Menu,
   MenuItem,
@@ -39,11 +45,18 @@ type RowMenuProps = {
 
 export function RowMenu({ name, actions }: RowMenuProps) {
   const intl = useIntl();
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   if (actions.length === 0) return null;
   return (
     <MenuTrigger>
-      <Button variant="ghost" size="small" isIconOnly icon={<DotsThreeIcon />}>
+      <Button
+        ref={buttonRef}
+        variant="ghost"
+        size="small"
+        isIconOnly
+        icon={<DotsThreeIcon />}
+      >
         {intl.formatMessage(nameMessage, { name })}
       </Button>
       <Popover
@@ -51,12 +64,34 @@ export function RowMenu({ name, actions }: RowMenuProps) {
         offset={4}
         className={`${menuStyles.menu} ${styles.menu}`}
       >
+        <FocusReturn buttonRef={buttonRef} />
         <Menu ref={menuRef} className={menuStyles.list}>
           {actions.map((action) => toItem(action, menuRef))}
         </Menu>
       </Popover>
     </MenuTrigger>
   );
+}
+
+type FocusReturnProps = { buttonRef: RefObject<HTMLElement | null> };
+
+/**
+ * React Aria gives the focus back one frame after the menu has closed. A drawer
+ * that a link opens is there sooner, and it can only give the focus back to
+ * what had it then.
+ */
+function FocusReturn({ buttonRef }: FocusReturnProps) {
+  useEffect(
+    () => () =>
+      // The button takes no focus until every effect of the menu is cleared.
+      queueMicrotask(() => {
+        if (document.activeElement === document.body) {
+          buttonRef.current?.focus({ preventScroll: true });
+        }
+      }),
+    [buttonRef],
+  );
+  return null;
 }
 
 const LinkItem = createLink(MenuItem);
