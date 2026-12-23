@@ -348,14 +348,37 @@ test("an address that only begins like the one of a page does not belong to it",
   ).toBeInTheDocument();
 });
 
+test("a role without Beranda starts at the first page that it may open", async () => {
+  addPage();
+  apiServer.use(
+    http.get(SESSION, () => ok(session({ permissions: ["shifts.view"] }))),
+  );
+  const { router, queryClient } = renderApp("/");
+  const ask = vi.fn(() => "Penjualan");
+  replaceHome(router, () => <PageWithData ask={ask} />);
+
+  const sidebar = within(await findShell());
+  expect(sidebar.getByRole("link", { name: "Uji" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  expect(router.state.location.href).toBe("/uji");
+  // Back must not lead to an address that only sends on.
+  expect(router.history.length).toBe(1);
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  expect(ask).not.toHaveBeenCalled();
+});
+
 test("a role that changes while its page is open closes and opens the page", async () => {
+  addPage();
   await openShell();
   const comeBackWith = (changes?: Partial<Session>) => {
     apiServer.use(http.get(SESSION, () => ok(session(changes))));
     window.dispatchEvent(new Event("visibilitychange"));
   };
 
-  comeBackWith({ permissions: ["outlets.view"] });
+  // The role has another page now, and the person still learns what happened.
+  comeBackWith({ permissions: ["shifts.view"] });
   expect(
     await screen.findByText("Kamu tidak punya akses ke Beranda"),
   ).toBeInTheDocument();
@@ -365,6 +388,7 @@ test("a role that changes while its page is open closes and opens the page", asy
   expect(
     screen.queryByRole("link", { name: "Beranda" }),
   ).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Uji" })).toBeInTheDocument();
 
   comeBackWith();
   expect(
