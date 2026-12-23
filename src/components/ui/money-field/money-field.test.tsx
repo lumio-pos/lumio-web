@@ -1,0 +1,187 @@
+import { screen } from "@testing-library/react";
+import { type ComponentProps, useState } from "react";
+import { expect, test, vi } from "vitest";
+import { renderPart } from "../../../testing/render-part.tsx";
+import { MoneyField } from "./money-field.tsx";
+
+type Props = Partial<ComponentProps<typeof MoneyField>>;
+
+function Price({ value: initial = null, onChange, ...props }: Props) {
+  const [value, setValue] = useState(initial);
+  return (
+    <MoneyField
+      label="Harga"
+      value={value}
+      onChange={(amount) => {
+        setValue(amount);
+        onChange?.(amount);
+      }}
+      autoFocus
+      {...props}
+    />
+  );
+}
+
+const field = () =>
+  screen.getByRole<HTMLInputElement>("textbox", { name: "Harga" });
+
+/** The text with the caret as a line. */
+function shown() {
+  const { value, selectionStart } = field();
+  const caret = selectionStart ?? 0;
+  return `${value.slice(0, caret)}|${value.slice(caret)}`.replace(
+    "\u00a0",
+    " ",
+  );
+}
+
+test.each([
+  {
+    what: "a digit in the middle",
+    from: "Rp 22.0|00",
+    keys: "{Backspace}5",
+    to: "Rp 22.5|00",
+    amount: 22_500,
+  },
+  {
+    what: "a dot, backwards",
+    from: "Rp 1.022.|000",
+    keys: "{Backspace}{Backspace}",
+    to: "Rp 102|.000",
+    amount: 102_000,
+  },
+  {
+    what: "a dot, forwards",
+    from: "Rp 1.022|.000",
+    keys: "{Delete}{Delete}",
+    to: "Rp 102.2|00",
+    amount: 102_200,
+  },
+  {
+    what: "the first digit",
+    from: "Rp 2|0.000",
+    keys: "{Backspace}3",
+    to: "Rp 3|0.000",
+    amount: 30_000,
+  },
+  {
+    what: "a digit too many",
+    from: "Rp 22|.000",
+    keys: "5",
+    to: "Rp 225|.000",
+    amount: 225_000,
+  },
+  {
+    what: "a digit in front of the currency",
+    from: "|Rp 22.000",
+    keys: "1",
+    to: "Rp 1|22.000",
+    amount: 122_000,
+  },
+  {
+    what: "the currency",
+    from: "Rp |22.000",
+    keys: "{Backspace}",
+    to: "Rp |22.000",
+    amount: 22_000,
+  },
+])("the caret keeps its place: $what", async ({ from, keys, to, amount }) => {
+  const onChange = vi.fn();
+  const start = Number(from.replaceAll(/\D/g, ""));
+  const { user } = renderPart(<Price value={start} onChange={onChange} />);
+  const caret = from.indexOf("|");
+  field().setSelectionRange(caret, caret);
+  expect(shown()).toBe(from);
+
+  await user.keyboard(keys);
+
+  expect(shown()).toBe(to);
+  expect(onChange).toHaveBeenLastCalledWith(amount);
+});
+
+test("groups while typing, keeps digits only, and is null when it is empty", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(<Price onChange={onChange} />);
+  expect(field()).toHaveValue("");
+  expect(field()).toHaveAttribute("inputmode", "numeric");
+
+  await user.keyboard("1a5-0,0.0 0");
+  expect(shown()).toBe("Rp 150.000|");
+  expect(onChange).toHaveBeenLastCalledWith(150_000);
+
+  await user.clear(field());
+  expect(field()).toHaveValue("");
+  expect(onChange).toHaveBeenLastCalledWith(null);
+});
+
+test("0 is an amount, and zeros in front of one go", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(<Price onChange={onChange} />);
+
+  await user.keyboard("0");
+  expect(shown()).toBe("Rp 0|");
+  expect(onChange).toHaveBeenLastCalledWith(0);
+
+  await user.keyboard("5000");
+  expect(shown()).toBe("Rp 5.000|");
+
+  field().setSelectionRange(4, 4);
+  await user.keyboard("{Backspace}");
+  expect(shown()).toBe("Rp |000");
+  expect(onChange).toHaveBeenLastCalledWith(0);
+  await user.tab();
+  expect(field()).toHaveValue("Rp\u00a00");
+});
+
+test("takes a pasted amount without its fraction", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(<Price value={5000} onChange={onChange} />);
+
+  field().select();
+  await user.paste("Rp22.000,00");
+
+  expect(shown()).toBe("Rp 22.000|");
+  expect(onChange).toHaveBeenLastCalledWith(22_000);
+});
+
+test("takes no more digits than a number holds", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(
+    <Price value={999_999_999_999_999} onChange={onChange} />,
+  );
+  field().setSelectionRange(5, 5);
+
+  await user.keyboard("1");
+
+  expect(shown()).toBe("Rp 99|9.999.999.999.999");
+  expect(onChange).toHaveBeenLastCalledWith(999_999_999_999_999);
+});
+
+test("shows an amount that comes from outside", async () => {
+  const { user, rerender } = renderPart(
+    <MoneyField label="Harga" value={null} onChange={() => {}} autoFocus />,
+  );
+  await user.keyboard("5");
+
+  rerender(<MoneyField label="Harga" value={22_000} onChange={() => {}} />);
+
+  expect(field()).toHaveValue("Rp\u00a022.000");
+});
+
+test("has the texts and the read-only state of a text field", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(
+    <Price
+      value={22_000}
+      onChange={onChange}
+      error="Tulis harga."
+      isReadOnly
+    />,
+  );
+
+  await user.keyboard("5");
+
+  expect(field()).toHaveAccessibleDescription("Tulis harga.");
+  expect(field()).toHaveValue("Rp\u00a022.000");
+  expect(onChange).not.toHaveBeenCalled();
+});
