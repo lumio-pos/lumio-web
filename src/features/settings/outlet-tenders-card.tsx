@@ -147,7 +147,10 @@ export function OutletTendersCard({
       setDraft((last) => (last?.outlet.id === id ? undefined : last));
       showSaved(name);
     },
-    onError: async (error) => {
+    onError: async (error, { outlet: { id } }) => {
+      const { queryKey } = getListOutletTendersQueryOptions(id);
+      // It can be saved although no answer came.
+      void queryClient.invalidateQueries({ queryKey });
       if (!(error instanceof ApiError && error.hasCode("E-140005"))) return;
       // Somebody has turned one of them off. This list says which.
       await queryClient.invalidateQueries({ queryKey: tendersQuery.queryKey });

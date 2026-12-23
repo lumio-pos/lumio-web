@@ -26,6 +26,7 @@ import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { FieldSkeleton } from "./field-skeleton.tsx";
 import styles from "./form.module.css";
+import { keepSaved } from "./keep-saved.ts";
 import { SettingNotSaved } from "./setting-not-saved.tsx";
 import { SettingsPage } from "./settings-page.tsx";
 
@@ -126,14 +127,7 @@ function BusinessNameForm({
   );
   const locked = readOnlyReason(intl, session);
   const save = useUpdateTenant({
-    mutation: {
-      onSuccess: async (answer) => {
-        const queryKey = getGetTenantQueryKey();
-        // An older answer that is still on its way would replace this one.
-        await queryClient.cancelQueries({ queryKey });
-        queryClient.setQueryData(queryKey, answer);
-      },
-    },
+    mutation: keepSaved(queryClient, getGetTenantQueryKey()),
   });
   const schema = v.object({
     name: v.pipe(

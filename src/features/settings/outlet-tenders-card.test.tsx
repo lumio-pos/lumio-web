@@ -271,6 +271,32 @@ test("everything that was changed stays after a failure", async () => {
   );
 });
 
+test("a list that was saved without an answer is no change any more", async () => {
+  const { user } = openOne();
+  await findOrder();
+  await user.click(button("Naikkan Tunai"));
+  apiServer.use(
+    http.put("/api/outlets/:outletId/tenders", () => {
+      apiServer.use(
+        http.get("/api/outlets/:outletId/tenders", () =>
+          ok([cash, bcaQris, bcaCard], { total: 3 }),
+        ),
+      );
+      return Response.error();
+    }),
+  );
+
+  await user.click(button("Simpan"));
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.queryByText("Urutan berubah dan belum disimpan."),
+    ).not.toBeInTheDocument(),
+  );
+  expect(order()).toEqual(["Tunai", "QRIS BCA", "BCA EDC"]);
+});
+
 test("says that the outlet was archived meanwhile", async () => {
   const { user } = openOne();
   await findOrder();

@@ -152,6 +152,27 @@ test("keeps the text after a lost answer, and the button sends it again", async 
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
+test("a name that was saved without an answer shows once the input is discarded", async () => {
+  const { user } = await openBusiness();
+  apiServer.use(
+    http.patch("/api/tenant", () => {
+      apiServer.use(
+        http.get("/api/tenant", () => ok(tenant({ name: "Kopi Senja Raya" }))),
+      );
+      return Response.error();
+    }),
+  );
+  await user.type(field(), " Raya");
+  await user.click(save());
+  expect(await screen.findByTitle("Kopi Senja Raya")).toBeInTheDocument();
+
+  await user.type(field(), "!");
+  await user.click(screen.getByRole("link", { name: "Pengaturan" }));
+  await user.click(screen.getByRole("button", { name: "Buang" }));
+
+  await waitFor(() => expect(field()).toHaveValue("Kopi Senja Raya"));
+});
+
 test("a role without the right reads the name and why it cannot change it", async () => {
   await openBusiness({ permissions: without("outlets.manage") });
 
