@@ -1,29 +1,24 @@
 import type { IntlShape } from "react-intl";
 
-const rupiah = {
-  style: "currency",
-  currency: "IDR",
-  // Set by hand, because the default differs by source: ISO 4217 gives the
-  // rupiah two decimals and CLDR none.
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-  // An amount just below zero is rounded to minus zero, which by default reads
-  // "-Rp 0".
-  signDisplay: "negative",
-} as const;
+// Not the currency style of Intl: Safari 27 leaves out the blank after "Rp".
+function withRp(amount: number, digits: string): string {
+  return `${amount < 0 ? "-" : ""}Rp\u00a0${digits}`;
+}
 
 /** "Rp 4.865.000", and "-Rp 54.000" below zero. */
 export function formatRupiah(intl: IntlShape, amount: number): string {
-  return intl.formatNumber(amount, rupiah);
+  return withRp(amount, intl.formatNumber(Math.abs(amount)));
 }
 
 /** "Rp 4,87 jt", for a place that has no room for the whole amount. */
 export function formatCompactRupiah(intl: IntlShape, amount: number): string {
-  return intl.formatNumber(amount, {
-    ...rupiah,
-    notation: "compact",
-    maximumFractionDigits: 2,
-  });
+  return withRp(
+    amount,
+    intl.formatNumber(Math.abs(amount), {
+      notation: "compact",
+      maximumFractionDigits: 2,
+    }),
+  );
 }
 
 // A business date is a text such as "2026-12-20" and not an instant. It is read
