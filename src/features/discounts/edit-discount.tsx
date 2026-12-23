@@ -65,7 +65,7 @@ export function EditDiscount({
       submitLabel={intl.formatMessage(messages.save)}
       isSaving={update.isPending}
       onSave={async (values) => {
-        const changes = changesTo(discount, values);
+        const changes = changesTo(discount, values, update.variables?.data);
         if (Object.keys(changes).length > 0) {
           await update.mutateAsync({ discountId: discount.id, data: changes });
           showToast(intl.formatMessage(messages.done));

@@ -1,6 +1,9 @@
 import { defineMessage, defineMessages, type IntlShape } from "react-intl";
 import * as v from "valibot";
-import type { Discount } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  Discount,
+  DiscountUpdate,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { parseDecimal } from "../../lib/decimal.ts";
 
 const messages = defineMessages({
@@ -135,15 +138,18 @@ export function toDiscountInput(discount: Discount): DiscountInput {
 
 /**
  * What differs from the discount as it was. The rest stays out of the request,
- * or it would undo what somebody else has saved since.
+ * or it would undo what somebody else has saved since. What an earlier try has
+ * sent goes out again, because it can be stored although no answer came.
  */
 export function changesTo(
   discount: Discount,
   values: DiscountValues,
+  sentBefore: DiscountUpdate = {},
 ): Partial<DiscountValues> {
   const changes: Partial<DiscountValues> = { ...values };
   for (const key of Object.keys(values) as (keyof DiscountValues)[]) {
-    if (values[key] === discount[key]) delete changes[key];
+    const isSame = values[key] === discount[key];
+    if (isSame && !(key in sentBefore)) delete changes[key];
   }
   return changes;
 }

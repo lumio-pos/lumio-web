@@ -1,5 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import type {
   Discount,
@@ -22,13 +22,13 @@ const card = (name: string) => screen.getByRole("radio", { name });
 const form = (name: string) => screen.queryByRole("dialog", { name });
 const title = () => screen.getByRole("heading", { level: 1 });
 
-/** Opens the form of a discount, and answers a change the way the API does. */
-async function openForm(
-  first: Discount,
-  options: Parameters<typeof openDiscounts>[0] = {},
-) {
+/**
+ * Opens the form of a discount, and stores a change the way the API does. The
+ * first answers can get lost.
+ */
+async function openForm(first: Discount, { lostAnswers = 0 } = {}) {
   const discounts = [first];
-  const page = openDiscounts({ discounts, ...options });
+  const page = openDiscounts({ discounts });
   const sent: DiscountUpdate[] = [];
   apiServer.use(
     http.patch<never, DiscountUpdate>(
@@ -37,7 +37,9 @@ async function openForm(
         const changes = await request.json();
         sent.push(changes);
         discounts[0] = { ...discounts[0], ...changes } as Discount;
-        return ok(discounts[0]);
+        return sent.length <= lostAnswers
+          ? HttpResponse.error()
+          : ok(discounts[0]);
       },
     ),
   );
@@ -121,6 +123,20 @@ test("with nothing changed it sends nothing and closes", async () => {
   await waitFor(() => expect(form("Diskon teman")).not.toBeInTheDocument());
   expect(sent).toEqual([]);
   expect(screen.queryByText("Perubahan disimpan")).not.toBeInTheDocument();
+});
+
+test("a change that was stored without an answer can be taken back", async () => {
+  const { user, sent } = await openForm(happyHour, { lostAnswers: 1 });
+  await user.type(field("Nama diskon"), " 2{Enter}");
+  await screen.findByRole("alert");
+
+  await user.type(field("Nama diskon"), "{Backspace}{Backspace}{Enter}");
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(sent).toEqual([{ name: "Happy hour 2" }, { name: "Happy hour" }]);
+  expect(
+    await screen.findByRole("rowheader", { name: "Happy hour" }),
+  ).toBeInTheDocument();
 });
 
 test("a value out of range is refused here too", async () => {
