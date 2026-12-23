@@ -35,7 +35,11 @@
   .header {
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
     gap: var(--lumio-space-24);
+  }
+
+  /* It gives way, or the label of a button beside it would break. */
+  .text {
+    flex: 1;
   }
 }
