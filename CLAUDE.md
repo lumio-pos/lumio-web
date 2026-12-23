@@ -73,7 +73,7 @@ bun run test:e2e
 
 ## Releases
 
-Tags follow `CONTRIBUTING.md`, section "Releases". Where the version is set is not set up yet. Who uploads the build to the GitHub Release is T9 in [docs/open-questions.md](docs/open-questions.md).
+Tags follow `CONTRIBUTING.md`, section "Releases". The version stands in `package.json` as `version`, without the `v`, and the reports of browser errors carry it. Who uploads the build to the GitHub Release is T9 in [docs/open-questions.md](docs/open-questions.md).
 
 ## Claude Code
 
