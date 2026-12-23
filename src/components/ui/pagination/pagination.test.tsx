@@ -19,7 +19,7 @@ test("moves through the pages and says which rows it shows", async () => {
   const { user } = renderPart(<StaffPages total={1240} start={24} />);
   expect(
     screen.getByText("Menampilkan 1.151–1.200 dari 1.240 staf"),
-  ).toBeInTheDocument();
+  ).toHaveAttribute("aria-live", "polite");
 
   await user.click(next());
   expect(
