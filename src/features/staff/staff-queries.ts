@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  type QueryClient,
   queryOptions,
   useQuery,
 } from "@tanstack/react-query";
@@ -13,6 +14,7 @@ import type {
   Role,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { outletScope, outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading } from "../../lib/query-state.ts";
 import { allRolesQuery } from "../../lib/roles.ts";
@@ -72,4 +74,13 @@ export function useStaffNames(session: Session) {
       ...(canViewOutlets && hasFailed(outlets) ? [outlets] : []),
     ],
   };
+}
+
+/**
+ * After a write to a profile. The answer to one that failed can have got lost,
+ * and what refused it can be a role or an outlet that changed in the meantime.
+ */
+export function readStaffAgain(queryClient: QueryClient, error: Error | null) {
+  const others = error ? ["/api/roles", "/api/outlets"] : [];
+  return invalidateReads(queryClient, "/api/staff", ...others);
 }

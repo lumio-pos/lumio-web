@@ -8,6 +8,7 @@ import type {
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { openStaff, readOnly } from "../../testing/open-staff.tsx";
 import { andi, budi, maya, rina, sari } from "../../testing/people.ts";
+import { cashierRole, managerRole } from "../../testing/roles.ts";
 
 const DEACTIVATE = "/api/staff/:staffId/deactivate";
 const REACTIVATE = "/api/staff/:staffId/reactivate";
@@ -131,6 +132,31 @@ test("one owner with access always stays", async () => {
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Perubahan belum tersimpanPerlu ada Pemilik lain yang sudah bisa masuk ke back office dulu.",
+  );
+});
+
+test("a role that gained a right in the meantime is out of reach", async () => {
+  const { user, details } = await openDetails(andi, {
+    role: managerRole,
+    permissions: managerRole.permissions,
+  });
+  apiServer.use(
+    http.post(DEACTIVATE, () => fail(403, "E-130005")),
+    http.get("/api/roles", () =>
+      ok([{ ...cashierRole, permissions: ["billing.view"] }], { total: 1 }),
+    ),
+  );
+
+  await user.click(details.getByRole("button", { name: "Nonaktifkan staf" }));
+  await user.click(await screen.findByRole("button", { name: "Nonaktifkan" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Peran ini punya izin yang tidak kamu punya. Minta pemilik usaha melakukannya.",
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Nonaktifkan staf", hidden: true }),
+    ).not.toBeInTheDocument(),
   );
 });
 

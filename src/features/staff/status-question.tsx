@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
-import { SaveFailed } from "../../components/save-failed.tsx";
 import { ConfirmDialog } from "../../components/ui/dialog/confirm-dialog.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { useToast } from "../../components/ui/toast/toast.tsx";
@@ -14,8 +13,9 @@ import type {
   Session,
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { describeOutlets, outletNames, useShortName } from "./staff-names.ts";
+import { readStaffAgain } from "./staff-queries.ts";
+import { StaffSaveFailed } from "./staff-save-failed.tsx";
 
 const messages = defineMessages({
   deactivate: { id: "staff.status.deactivate", defaultMessage: "Nonaktifkan" },
@@ -24,11 +24,6 @@ const messages = defineMessages({
   failed: {
     id: "staff.status.failed",
     defaultMessage: "Perubahan belum tersimpan",
-  },
-  lastOwner: {
-    id: "staff.status.lastOwner",
-    defaultMessage:
-      "Perlu ada Pemilik lain yang sudah bisa masuk ke back office dulu.",
   },
 });
 const messagesWithName = defineMessages<
@@ -135,7 +130,7 @@ export function StatusQuestion({
       onClose();
       showToast(intl.formatMessage(done, { name: profile.name }));
     },
-    onSettled: () => void invalidateReads(queryClient, "/api/staff"),
+    onSettled: (_, refusal) => void readStaffAgain(queryClient, refusal),
   });
 
   return (
@@ -146,11 +141,10 @@ export function StatusQuestion({
       isPending={isPending}
       failure={
         error && (
-          <SaveFailed
+          <StaffSaveFailed
             error={error}
             session={session}
             title={intl.formatMessage(messages.failed)}
-            messages={{ "E-130007": intl.formatMessage(messages.lastOwner) }}
           />
         )
       }

@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { VisuallyHidden } from "react-aria-components";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
-import { SaveFailed } from "../../components/save-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { CodeField } from "../../components/ui/code-field/code-field.tsx";
 import { CloseButton } from "../../components/ui/dialog/close-button.tsx";
@@ -16,11 +15,12 @@ import type {
   Session,
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { ApiError } from "../../lib/api/request.ts";
 import styles from "./pin-dialog.module.css";
 import { randomPin } from "./pin.ts";
 import { useShortName } from "./staff-names.ts";
+import { readStaffAgain } from "./staff-queries.ts";
+import { StaffSaveFailed } from "./staff-save-failed.tsx";
 
 const messages = defineMessages({
   pin: { id: "staff.pinDialog.pin", defaultMessage: "PIN" },
@@ -89,7 +89,7 @@ export function PinDialog({
     onError: () => {
       if (isTyped) fieldRef.current?.focus();
     },
-    onSettled: () => void invalidateReads(queryClient, "/api/staff"),
+    onSettled: (_, failure) => void readStaffAgain(queryClient, failure),
   });
 
   const isRefusedWith = (code: "E-160002" | "E-160003") =>
@@ -128,7 +128,7 @@ export function PinDialog({
             <FormattedMessage {...refusal} />
           </StatusBanner>
         ) : (
-          <SaveFailed
+          <StaffSaveFailed
             error={error}
             session={session}
             title={intl.formatMessage(messages.failed)}
