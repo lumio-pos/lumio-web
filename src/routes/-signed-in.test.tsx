@@ -180,6 +180,23 @@ test("after a change of the account nothing of the last one shows, at any moment
   expect(mixedPages).toEqual([]);
 });
 
+test("another account does not see that the sign-out of the last one failed", async () => {
+  const { user } = await openShell();
+  apiServer.use(http.post(SIGN_OUT, () => fail(503, "E-100003")));
+  await user.click(screen.getByRole("button", { name: "Keluar" }));
+  await screen.findByRole("alert");
+  const next = session({
+    accountId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c00",
+    email: "budi@warungbudi.example",
+  });
+  apiServer.use(http.get(SESSION, () => ok(next)));
+
+  window.dispatchEvent(new Event("visibilitychange"));
+
+  await screen.findByText(next.email);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
 test.each([
   { name: "both", permissions: ["reports.view", "outlets.view"], links: 1 },
   { name: "only one", permissions: ["reports.view"], links: 0 },

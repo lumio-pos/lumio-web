@@ -23,7 +23,12 @@ function SignedInLayout() {
   const session = useSession();
   // From the end of the session until the sign-in page shows, nothing that
   // reads the API may stay: it would ask again at its next render.
-  return session ? <Shell session={session} /> : <PagePending />;
+  return session ? (
+    // Another account starts with a new shell and a new page.
+    <Shell key={session.accountId} session={session} />
+  ) : (
+    <PagePending />
+  );
 }
 
 function Shell({ session }: { session: Session }) {
@@ -47,8 +52,7 @@ function Shell({ session }: { session: Session }) {
       }
       banner={<FailureBanner error={error} />}
     >
-      {/* Another account starts with a new page. */}
-      <Outlet key={session.accountId} />
+      <Outlet />
     </AppShell>
   );
 }
