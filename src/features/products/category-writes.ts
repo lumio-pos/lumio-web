@@ -1,10 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  createCategory,
   getCategory,
   listItems,
   updateCategory,
 } from "../../lib/api/generated/endpoints.ts";
-import type { CategoryInput } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  CategoryCreate,
+  CategoryInput,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { ApiError } from "../../lib/api/request.ts";
 import { categoryInput } from "./inputs.ts";
@@ -21,6 +25,15 @@ export class CategoryInUseError extends ApiError {
     super(status, errors);
     this.activeProducts = activeProducts;
   }
+}
+
+export function useCreateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (category: CategoryCreate) => createCategory(category),
+    // After a failure too: the category can exist although its answer got lost.
+    onSettled: () => void invalidateReads(queryClient, "/api/categories"),
+  });
 }
 
 type CategoryChange = { id: string; changes: Partial<CategoryInput> };

@@ -1,3 +1,4 @@
+import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { VisuallyHidden } from "react-aria-components";
@@ -11,6 +12,7 @@ import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import {
@@ -37,6 +39,7 @@ import emptyCategories from "./assets/empty-categories.svg";
 import { ArchiveCategory } from "./archive-category.tsx";
 import { partNames, useCatalogueAccess } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
+import { CategoryDialog } from "./category-dialog.tsx";
 import { categoriesFailedMessage } from "./category-names.ts";
 import { useChangeCategory } from "./category-writes.ts";
 import { categoriesQuery, productCountsQuery, type Status } from "./queries.ts";
@@ -58,6 +61,8 @@ const messages = defineMessages({
   },
   status: { id: "products.categories.status", defaultMessage: "Status" },
   actions: { id: "products.categories.actions", defaultMessage: "Aksi" },
+  add: { id: "products.categories.add", defaultMessage: "Tambah kategori" },
+  rename: { id: "products.categories.rename", defaultMessage: "Ubah nama" },
   show: { id: "products.categories.show", defaultMessage: "Lihat produk" },
   archive: { id: "products.categories.archive", defaultMessage: "Arsipkan" },
   turnOn: { id: "products.categories.turnOn", defaultMessage: "Aktifkan lagi" },
@@ -105,6 +110,8 @@ export function CategoriesPage({
   const list = useQuery(categoriesQuery);
   const counts = useQuery(productCountsQuery);
   const { titleRef, retry } = useRetry([list]);
+  // Without a category the form is for a new one.
+  const [form, setForm] = useState<{ category?: Category }>();
   const [archived, setArchived] = useState<Category>();
   const { turnOn, failureDialog } = useTurnOn({
     session,
@@ -121,12 +128,23 @@ export function CategoriesPage({
       status === undefined || isActive === (status === "active"),
   );
 
+  const addButton = (
+    <Button
+      icon={<PlusIcon />}
+      unavailableReason={locked}
+      onPress={() => setForm({})}
+    >
+      <FormattedMessage {...messages.add} />
+    </Button>
+  );
+
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
       <CatalogueHeader
         ref={titleRef}
         part="categories"
         lacksOutlets={lacksOutlets}
+        actions={canManage && !isEmpty && addButton}
       />
       {hasFailed(list) ? (
         <LoadFailedPage
@@ -178,6 +196,14 @@ export function CategoriesPage({
           </Table>
         </>
       )}
+      {form && (
+        <CategoryDialog
+          session={session}
+          category={form.category}
+          onClose={() => setForm(undefined)}
+          returnFocusTo={titleRef}
+        />
+      )}
       {archived && (
         <ArchiveCategory
           session={session}
@@ -205,6 +231,7 @@ export function CategoriesPage({
             illustration={emptyCategories}
             title={intl.formatMessage(messages.empty)}
             description={<FormattedMessage {...messages.emptyDescription} />}
+            action={canManage && addButton}
           />
         ) : (
           <NoResults
@@ -250,6 +277,12 @@ export function CategoriesPage({
     };
     if (!canManage) return [show];
     return [
+      {
+        id: "rename",
+        label: intl.formatMessage(messages.rename),
+        unavailableReason: locked,
+        onAction: () => setForm({ category }),
+      },
       show,
       category.isActive
         ? {

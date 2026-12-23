@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import {
@@ -10,16 +10,21 @@ import {
 import { without } from "../../testing/permissions.ts";
 import {
   categories,
+  category,
   coffee,
   product,
   seasonal,
   tea,
 } from "../../testing/products.ts";
+import { session } from "../../testing/session.ts";
 
 const url = "/products/categories";
+const uuid =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const title = () => screen.getByRole("heading", { level: 1 });
 const button = (name: string) => screen.getByRole("button", { name });
+const nameField = () => screen.getByRole("textbox", { name: "Nama kategori" });
 
 test("shows the categories in the order of the till", async () => {
   const { asked, untilIdle } = openProducts("/products/categories");
@@ -110,6 +115,13 @@ test("a business without categories learns what they are for", async () => {
   expect(
     screen.queryByRole("button", { name: /Semua status/ }),
   ).not.toBeInTheDocument();
+  // One, in the card and not beside the title.
+  expect(
+    within(screen.getByRole("table")).getByRole("button", {
+      name: "Tambah kategori",
+    }),
+  ).toBeInTheDocument();
+  expect(button("Tambah kategori")).toBeInTheDocument();
 });
 
 test("counts the products of all pages", async () => {
@@ -164,6 +176,170 @@ test("a list that failed can be asked for again", async () => {
 
   expect(await screen.findByRole("rowheader", { name: "Kopi" })).toBeVisible();
   expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+});
+
+test("adds a category as the last tab of the till", async () => {
+  const { user, sent } = openProducts(url);
+  await findRows();
+
+  await user.click(button("Tambah kategori"));
+  const dialog = screen.getByRole("dialog", { name: "Tambah kategori" });
+  await waitFor(() => expect(nameField()).toHaveFocus());
+  expect(nameField()).toHaveAccessibleDescription(
+    "Jadi tab baru di kasir, paling akhir. Maks. 60 karakter.",
+  );
+  await user.keyboard("  Menu Natal {Enter}");
+
+  expect(await screen.findByText("Kategori disimpan")).toBeInTheDocument();
+  expect(sent).toEqual([
+    {
+      id: expect.stringMatching(uuid) as string,
+      name: "Menu Natal",
+      // After the archived one, which has 5.
+      sortOrder: 6,
+      isActive: true,
+    },
+  ]);
+  expect(dialog).not.toBeInTheDocument();
+  expect(
+    await screen.findByRole("rowheader", { name: "Menu Natal" }),
+  ).toBeInTheDocument();
+  await waitFor(() => expect(title()).toHaveFocus());
+});
+
+test("the first category takes the first place", async () => {
+  const { user, sent } = openProducts(url, { categories: [], products: [] });
+
+  await screen.findByRole("heading", { name: "Belum ada kategori" });
+  await user.click(button("Tambah kategori"));
+  await user.type(nameField(), "Kopi{Enter}");
+
+  await waitFor(() => expect(sent).toMatchObject([{ sortOrder: 0 }]));
+  expect(await screen.findByRole("rowheader", { name: "Kopi" })).toBeVisible();
+  await waitFor(() => expect(title()).toHaveFocus());
+});
+
+test("a lost answer never makes a second category", async () => {
+  const { user, sent } = openProducts(url);
+  await findRows();
+  const tried: unknown[] = [];
+  apiServer.use(
+    http.post(
+      "/api/categories",
+      async ({ request }) => {
+        tried.push(await request.json());
+        return HttpResponse.error();
+      },
+      { once: true },
+    ),
+    // The category is there, although nobody could say so.
+    http.get("/api/categories", () => {
+      const lost = category("06", "Menu Natal");
+      return ok([...categories, lost], { total: categories.length + 1 });
+    }),
+  );
+
+  await user.click(button("Tambah kategori"));
+  await user.type(nameField(), "Menu Natal{Enter}");
+  expect(
+    await screen.findByText(
+      "Tidak bisa terhubung ke Lumio. Cek internetmu, lalu coba lagi.",
+    ),
+  ).toBeInTheDocument();
+  await screen.findByRole("rowheader", { name: "Menu Natal", hidden: true });
+  await user.click(button("Simpan kategori"));
+
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent).toEqual(tried);
+});
+
+test("gives a category another name and nothing else", async () => {
+  const { user, sent } = openProducts(url);
+
+  await pickAction(user, tea.name, "Ubah nama");
+  expect(
+    screen.getByRole("dialog", { name: "Ubah kategori" }),
+  ).toBeInTheDocument();
+  expect(nameField()).toHaveValue(tea.name);
+  await user.clear(nameField());
+  await user.type(nameField(), "Teh");
+  await user.click(button("Simpan perubahan"));
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(sent).toEqual([
+    { name: "Teh", sortOrder: tea.sortOrder, isActive: true },
+  ]);
+  expect(await screen.findByRole("rowheader", { name: "Teh" })).toBeVisible();
+});
+
+test("a name that did not change sends nothing", async () => {
+  const { user, sent } = openProducts(url);
+
+  await pickAction(user, tea.name, "Ubah nama");
+  await user.click(button("Simpan perubahan"));
+
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  expect(sent).toEqual([]);
+});
+
+test.each([
+  ["", "Tulis nama kategori."],
+  ["x".repeat(61), "Nama terlalu panjang. Pakai maksimal 60 karakter."],
+])("a name of %j is refused at its field", async (typed, message) => {
+  const { user, sent } = openProducts(url);
+  await findRows();
+
+  await user.click(button("Tambah kategori"));
+  if (typed) await user.type(nameField(), typed);
+  await user.click(button("Simpan kategori"));
+
+  expect(nameField()).toHaveAccessibleDescription(message);
+  await waitFor(() => expect(nameField()).toHaveFocus());
+  expect(sent).toEqual([]);
+});
+
+test.each([
+  ["KOPI", "Nama ini sudah dipakai kategori Kopi."],
+  [
+    "menu lebaran",
+    "Nama ini sudah dipakai kategori Menu Lebaran yang diarsipkan.",
+  ],
+  ["Nasi", "Nama ini sudah dipakai kategori lain."],
+])("%s is taken, and the field says by whom", async (typed, message) => {
+  const { user } = openProducts(url);
+  await findRows();
+  apiServer.use(
+    http.post("/api/categories", () =>
+      fail(409, "E-210003", { field: "name" }),
+    ),
+  );
+
+  await user.click(button("Tambah kategori"));
+  await user.type(nameField(), `${typed}{Enter}`);
+
+  await waitFor(() => expect(nameField()).toHaveAccessibleDescription(message));
+  expect(nameField()).toHaveValue(typed);
+});
+
+test("a right that went away keeps the name and says why", async () => {
+  const { user, untilIdle } = openProducts(url);
+  await findRows();
+  await user.click(button("Tambah kategori"));
+  apiServer.use(
+    http.post("/api/categories", () => fail(403, "E-110011")),
+    http.get("/api/auth/get-session", () =>
+      ok(session({ permissions: without("catalogue.manage") })),
+    ),
+  );
+  await user.type(nameField(), "Menu Natal{Enter}");
+
+  expect(
+    await screen.findByText("Kategori belum tersimpan"),
+  ).toBeInTheDocument();
+  await untilIdle();
+  expect(nameField()).toHaveValue("Menu Natal");
 });
 
 test("a category without active products is archived after a question", async () => {
@@ -290,6 +466,9 @@ test.each([
   const { user, untilIdle } = openProducts(url, options);
   await findRows();
   await untilIdle();
+  expect(
+    screen.queryByRole("button", { name: "Tambah kategori" }),
+  ).not.toBeInTheDocument();
 
   await user.click(button("Aksi untuk Kopi"));
 
@@ -303,11 +482,14 @@ test("in a business that does not pay the actions say why", async () => {
   const reason = "Langganan berhenti. Bayar tagihan untuk mengubah data.";
   await findRows();
 
+  expect(button("Tambah kategori")).toHaveAccessibleDescription(reason);
+  await user.click(button("Tambah kategori"));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await user.click(button("Aksi untuk Kopi"));
 
-  expect(screen.getByRole("menuitem", { name: /^Arsipkan/ })).toHaveTextContent(
-    reason,
-  );
+  for (const name of [/^Ubah nama/, /^Arsipkan/]) {
+    expect(screen.getByRole("menuitem", { name })).toHaveTextContent(reason);
+  }
   expect(
     screen.getByRole("menuitem", { name: "Lihat produk" }),
   ).toHaveAttribute("href", `/products?categoryId=${coffee.id}`);
