@@ -14,12 +14,18 @@ type Typed = {
 
 const toAmount = (digits: string) => (digits === "" ? null : Number(digits));
 
+type MoneyFieldProps = FieldProps<number | null> & {
+  /** False when the label says it, as in "Besar potongan (Rp)". */
+  hasCurrency?: boolean;
+};
+
 /** Whole rupiah, grouped while typing. An empty field is null and never 0. */
 export function MoneyField({
   value,
   onChange,
+  hasCurrency = true,
   ...fieldProps
-}: FieldProps<number | null>) {
+}: MoneyFieldProps) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
   const isForwardDelete = useRef(false);
@@ -75,7 +81,7 @@ export function MoneyField({
       autoComplete="off"
       value={
         digits &&
-        `Rp\u00a0${intl.formatNumber(Number(digits), {
+        `${hasCurrency ? "Rp\u00a0" : ""}${intl.formatNumber(Number(digits), {
           minimumIntegerDigits: digits.length,
         })}`
       }

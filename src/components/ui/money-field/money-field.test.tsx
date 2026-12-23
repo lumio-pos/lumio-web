@@ -157,6 +157,24 @@ test("takes no more digits than a number holds", async () => {
   expect(onChange).toHaveBeenLastCalledWith(999_999_999_999_999);
 });
 
+test("leaves the currency to a label that has it", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(
+    <Price hasCurrency={false} onChange={onChange} />,
+  );
+
+  await user.keyboard("5000");
+  expect(shown()).toBe("5.000|");
+
+  field().setSelectionRange(1, 1);
+  await user.keyboard("2");
+  expect(shown()).toBe("52|.000");
+  expect(onChange).toHaveBeenLastCalledWith(52_000);
+
+  await user.clear(field());
+  expect(field()).toHaveValue("");
+});
+
 test("shows an amount that comes from outside", async () => {
   const { user, rerender } = renderPart(
     <MoneyField label="Harga" value={null} onChange={() => {}} autoFocus />,
