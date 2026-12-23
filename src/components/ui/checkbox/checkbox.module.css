@@ -92,6 +92,15 @@
   color: inherit;
 }
 
+/* When Windows sets the colours it takes the pale ones away. */
+@media (forced-colors: active) {
+  .button[data-readonly],
+  .button[data-readonly] .box {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
 @media (pointer: coarse) {
   .button {
     padding-block: calc((var(--lumio-control-48) - var(--lumio-icon-20)) / 2);

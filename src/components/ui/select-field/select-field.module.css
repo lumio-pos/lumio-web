@@ -71,3 +71,14 @@
 .field[data-readonly] :is(.text, .caret) {
   color: var(--lumio-color-text-disabled);
 }
+
+/* When Windows sets the colours it takes the pale ones away. */
+@media (forced-colors: active) {
+  .field[data-readonly] .trigger {
+    border-color: GrayText;
+  }
+
+  .field[data-readonly] :is(.text, .caret) {
+    color: GrayText;
+  }
+}
