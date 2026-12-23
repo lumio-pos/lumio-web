@@ -1,8 +1,15 @@
-import { Link } from "@tanstack/react-router";
+import {
+  createBrowserHistory,
+  createRootRoute,
+  createRouter,
+  Link,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { act, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { expect, test, vi } from "vitest";
 import { renderInRouter } from "../testing/render-in-router.tsx";
+import { renderPart } from "../testing/render-part.tsx";
 import { DiscardGuard } from "./discard-guard.tsx";
 
 async function openForm(guard: ComponentProps<typeof DiscardGuard>) {
@@ -71,3 +78,29 @@ test("does not ask when a save leads away", async () => {
   expect(router.state.location.href).toBe("/sign-up");
   expect(question()).not.toBeInTheDocument();
 });
+
+test.each([true, false])(
+  "a reload asks only when something is typed: %s",
+  async (isDirty) => {
+    // The memory history of the other tests knows no reload.
+    const history = createBrowserHistory();
+    const router = createRouter({
+      routeTree: createRootRoute({
+        component: () => (
+          <main>
+            <DiscardGuard isDirty={isDirty} />
+          </main>
+        ),
+      }),
+      history,
+    });
+    renderPart(<RouterProvider router={router} />);
+    await screen.findByRole("main");
+
+    const reload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(reload);
+
+    expect(reload.defaultPrevented).toBe(isDirty);
+    history.destroy();
+  },
+);
