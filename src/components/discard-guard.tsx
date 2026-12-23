@@ -17,6 +17,11 @@ type DiscardQuestionOptions = {
   isDirty: boolean;
   /** A request runs. Nobody can tell what would be lost, so nothing leaves. */
   isBusy?: boolean;
+  /**
+   * Empties the form. A way that leads back to the same page, such as a
+   * redirect or another address of it, leaves the form where it is.
+   */
+  onDiscard?: () => void;
 };
 
 /**
@@ -26,6 +31,7 @@ type DiscardQuestionOptions = {
 export function useDiscardQuestion({
   isDirty,
   isBusy = false,
+  onDiscard,
 }: DiscardQuestionOptions) {
   const intl = useIntl();
   const [answer, setAnswer] = useState<(isDiscarded: boolean) => void>();
@@ -40,7 +46,11 @@ export function useDiscardQuestion({
     });
 
   useBlocker({
-    shouldBlockFn: async () => isBusy || !(await ask()),
+    shouldBlockFn: async () => {
+      if (isBusy || !(await ask())) return true;
+      onDiscard?.();
+      return false;
+    },
     disabled: !isDirty,
   });
 
@@ -63,6 +73,9 @@ export function useDiscardQuestion({
  * For a form on a page, against a link, Back, a change of the address and a
  * reload. A Drawer has it inside.
  */
-export function DiscardGuard({ isDirty }: { isDirty: boolean }) {
-  return useDiscardQuestion({ isDirty }).question;
+export function DiscardGuard({
+  isDirty,
+  onDiscard,
+}: Pick<DiscardQuestionOptions, "isDirty" | "onDiscard">) {
+  return useDiscardQuestion({ isDirty, onDiscard }).question;
 }

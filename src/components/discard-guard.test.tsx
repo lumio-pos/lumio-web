@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { act, screen, waitFor } from "@testing-library/react";
-import { expect, test } from "vitest";
+import type { ComponentProps } from "react";
+import { expect, test, vi } from "vitest";
 import { renderInRouter } from "../testing/render-in-router.tsx";
 import { DiscardGuard } from "./discard-guard.tsx";
 
-async function openForm({ isDirty }: { isDirty: boolean }) {
+async function openForm(guard: ComponentProps<typeof DiscardGuard>) {
   const { user, router } = await renderInRouter(
     <>
-      <DiscardGuard isDirty={isDirty} />
+      <DiscardGuard {...guard} />
       <Link to="/sign-in">Masuk</Link>
     </>,
   );
@@ -47,6 +48,18 @@ test("Buang leads on", async () => {
 
   await waitFor(() => expect(router.state.location.href).toBe("/sign-in"));
   expect(question()).not.toBeInTheDocument();
+});
+
+test("tells the form to empty itself only after Buang", async () => {
+  const onDiscard = vi.fn();
+  const { user, link } = await openForm({ isDirty: true, onDiscard });
+  await user.click(screen.getByRole("button", { name: "Lanjut mengisi" }));
+  expect(onDiscard).not.toHaveBeenCalled();
+
+  await user.click(link);
+  await user.click(screen.getByRole("button", { name: "Buang" }));
+
+  expect(onDiscard).toHaveBeenCalledOnce();
 });
 
 test("does not ask when a save leads away", async () => {
