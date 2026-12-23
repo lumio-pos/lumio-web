@@ -14,12 +14,12 @@ import {
   createSession,
 } from "../../../lib/api/generated/endpoints.ts";
 import { ApiError } from "../../../lib/api/request.ts";
+import { formatCountdown, useCountdown } from "../../../lib/use-countdown.ts";
 import formStyles from "../components/auth-form.module.css";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
 import { startSession } from "../session.ts";
 import { leaveSignInNotice } from "../sign-in-notice.ts";
-import { formatCountdown, useCountdown } from "../use-countdown.ts";
 import {
   codeRequests,
   type SignUpDetails,
