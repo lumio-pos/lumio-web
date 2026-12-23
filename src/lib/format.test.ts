@@ -1,10 +1,21 @@
 import { createIntl } from "react-intl";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from "vitest";
 import {
   formatCompactRupiah,
+  formatDate,
   formatDateRange,
+  formatDates,
+  formatDateTime,
   formatDay,
   formatRupiah,
+  formatShortDateTime,
   formatShortDay,
   formatTime,
   formatWeekday,
@@ -86,4 +97,54 @@ test.each([
 
   expect(write(false)).toBe(time);
   expect(write(true)).toBe(timeAndZone);
+});
+
+test("writes a date", () => {
+  expect(formatDate(intl, "2026-12-18")).toBe("18 Des 2026");
+});
+
+test.each([
+  ["2026-12-14", "2026-12-20", "14–20 Des 2026"],
+  ["2026-12-20", "2026-12-20", "20 Des 2026"],
+  ["2026-11-28", "2026-12-03", "28 Nov–3 Des 2026"],
+  ["2026-12-28", "2027-01-03", "28 Des 2026–3 Jan 2027"],
+])("writes the dates from %s to %s in short as %s", (from, to, text) => {
+  // Not every engine puts blanks around the dash.
+  const range = formatDates(intl, from, to).replace(/\s*–\s*/, "–");
+
+  expect(range).toBe(text);
+});
+
+test.each([
+  // The new year has begun in Jayapura, and in Jakarta not yet.
+  ["2026-12-31T16:30:00.000Z", "Asia/Jakarta", "31 Des 2026, 23.30", "WIB"],
+  ["2026-12-31T16:30:00.000Z", "Asia/Jayapura", "1 Jan 2027, 01.30", "WIT"],
+])("writes %s in %s as %s", (instant, timeZone, text, label) => {
+  const write = (hasZoneLabel?: boolean) =>
+    formatDateTime(intl, instant, { timeZone, hasZoneLabel });
+
+  expect(write()).toBe(text);
+  expect(write(true)).toBe(`${text} ${label}`);
+});
+
+test.each([
+  {
+    name: "this year",
+    now: "2026-12-31T16:30:00.000Z",
+    timeZone: "Asia/Jakarta",
+    text: "20 Des, 14.32",
+  },
+  {
+    name: "last year, which it already is in the zone of the outlet",
+    now: "2026-12-31T16:30:00.000Z",
+    timeZone: "Asia/Jayapura",
+    text: "20 Des 2026, 16.32",
+  },
+])("writes a time of $name as $text", ({ now, timeZone, text }) => {
+  vi.setSystemTime(now);
+  onTestFinished(() => void vi.useRealTimers());
+
+  expect(
+    formatShortDateTime(intl, "2026-12-20T07:32:00.000Z", { timeZone }),
+  ).toBe(text);
 });
