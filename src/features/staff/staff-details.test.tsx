@@ -173,7 +173,11 @@ test("says that a person is gone and reads the list again", async () => {
 
 test("a profile that failed can be read again", async () => {
   const { user } = openStaff({ url: addressOf(maya) });
-  apiServer.use(http.get(PROFILE, () => fail(403, "E-110011"), { once: true }));
+  apiServer.use(
+    http.get(`/api/staff/${maya.id}`, () => fail(403, "E-110011"), {
+      once: true,
+    }),
+  );
 
   const drawer = await findDrawer("Profil staf");
   await within(drawer).findByRole("heading", {
