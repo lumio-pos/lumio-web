@@ -79,6 +79,12 @@ async function rejection(promise: Promise<unknown>): Promise<unknown> {
   );
 }
 
+const busy = {
+  code: "E-110009",
+  field: "_root",
+  message: "",
+} as const;
+
 async function apiError(promise: Promise<unknown>): Promise<ApiError> {
   const error = await rejection(promise);
   if (!(error instanceof ApiError)) throw error;
@@ -202,6 +208,15 @@ test.each([null, "text", { error: "Bad gateway" }])(
     expect(error.errors).toEqual([]);
   },
 );
+
+test.each([
+  { name: "no answer", error: new ApiError(null), expected: true },
+  { name: "an outage", error: new ApiError(500, [busy]), expected: true },
+  { name: "a proxy page", error: new ApiError(413), expected: true },
+  { name: "a refusal", error: new ApiError(429, [busy]), expected: false },
+])("$name is without a clear answer: $expected", ({ error, expected }) => {
+  expect(error.isWithoutClearAnswer).toBe(expected);
+});
 
 test("a lost connection is an ApiError without a status", async () => {
   apiServer.use(http.get(SESSION, () => HttpResponse.error()));
