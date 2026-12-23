@@ -1,0 +1,56 @@
+.panel {
+  align-self: center;
+  justify-self: center;
+  width: calc(100% - 2 * var(--lumio-space-16));
+  max-height: calc(100% - 2 * var(--lumio-space-16));
+  border-radius: var(--lumio-radius-16);
+}
+
+@media (min-width: 600px) {
+  .panel {
+    width: 480px;
+  }
+}
+
+.dialog,
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-24);
+}
+
+.dialog {
+  padding: var(--lumio-space-24);
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+}
+
+.title {
+  margin: 0;
+}
+
+.subtitle {
+  color: var(--lumio-color-text-secondary);
+}
+
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lumio-space-16);
+}
+
+/* A question has none until its answer fails. */
+.content:empty {
+  display: none;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--lumio-space-12);
+}

@@ -1,0 +1,84 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  width: 100%;
+  height: var(--lumio-control-48);
+  margin: 0;
+  /* Figma draws the border inside the padding. */
+  padding: 0 calc(var(--lumio-space-16) - 1px);
+  border: 1px solid var(--lumio-color-border-control);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caret {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.text[data-placeholder],
+.caret {
+  color: var(--lumio-color-text-secondary);
+}
+
+.trigger[data-hovered] {
+  background-color: var(--lumio-color-action-neutral-hover);
+}
+
+.trigger[data-pressed] {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+/* React Aria keeps the field pressed for as long as the menu is open. */
+.trigger[aria-expanded="true"] {
+  background-color: var(--lumio-color-bg-surface);
+}
+
+/* Also after a click, as in a text field. Lies over the border, so its width
+   does not move the text. */
+.trigger:focus,
+.trigger[aria-expanded="true"] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: -2px;
+}
+
+.field[data-invalid]:not([data-readonly]) .trigger {
+  padding: 0 calc(var(--lumio-space-16) - 2px);
+  border: 2px solid var(--lumio-color-border-error);
+  /* Next to a red border of the same width, another colour alone is too faint. */
+  outline-offset: var(--lumio-space-2);
+}
+
+.field[data-readonly] .trigger {
+  border-color: var(--lumio-color-border-default);
+  background-color: var(--lumio-color-bg-subtle);
+  cursor: default;
+}
+
+.field[data-readonly] :is(.text, .caret) {
+  color: var(--lumio-color-text-disabled);
+}
+
+/* When Windows sets the colours it takes the pale ones away. */
+@media (forced-colors: active) {
+  .field[data-readonly] .trigger {
+    border-color: GrayText;
+  }
+
+  .field[data-readonly] :is(.text, .caret) {
+    color: GrayText;
+  }
+}

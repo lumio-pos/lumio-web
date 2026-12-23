@@ -1,29 +1,28 @@
-import { WarningCircleIcon } from "@phosphor-icons/react";
-import { type ReactNode, type Ref, useId } from "react";
 import {
-  FieldError,
+  type KeyboardEventHandler,
+  type ReactNode,
+  type Ref,
+  useId,
+} from "react";
+import {
   Input,
   Label,
   TextField as AriaTextField,
 } from "react-aria-components";
+import type { FieldProps } from "../../form/field-props.ts";
+import { FieldHelp } from "./field-help.tsx";
 import styles from "./text-field.module.css";
 
-export type TextFieldProps = {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  name?: string;
-  type?: "text" | "email" | "password";
+export type TextFieldProps = FieldProps<string> & {
+  type?: "text" | "email" | "password" | "tel";
+  /** The keyboard that a phone shows. */
+  inputMode?: "numeric" | "decimal";
   /** Shows a password as plain text. */
   isPasswordShown?: boolean;
   placeholder?: string;
-  /** The error takes its place. */
-  description?: string;
-  error?: string;
-  /** Looks disabled but keeps the focus, for the time a form is being sent. */
-  isReadOnly?: boolean;
-  autoFocus?: boolean;
   autoComplete?: string;
+  onBlur?: () => void;
+  onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
   "aria-describedby"?: string;
   /** Sits against the right edge of the box, at its full height. */
   trailing?: ReactNode;
@@ -38,6 +37,7 @@ export function TextField({
   description,
   error,
   isReadOnly = false,
+  onKeyDown,
   "aria-describedby": describedBy,
   trailing,
   ref,
@@ -57,6 +57,7 @@ export function TextField({
     <AriaTextField
       {...fieldProps}
       {...literalTextProps}
+      data-field={fieldProps.name}
       // The description slot of React Aria misses a helper text that comes or
       // goes after the first render.
       aria-describedby={
@@ -78,19 +79,14 @@ export function TextField({
           ref={ref}
           className={`lumio-text-body-l ${styles.input}`}
           placeholder={placeholder}
+          // On the field above, React Aria would keep every key to itself, and
+          // Escape would not close a drawer.
+          onKeyDown={onKeyDown}
         />
         {trailing}
         <div className={styles.border} />
       </div>
-      {helper && (
-        <div id={helperId} className={`lumio-text-body-m ${styles.helper}`}>
-          {helper}
-        </div>
-      )}
-      <FieldError className={`lumio-text-body-m ${styles.error}`}>
-        <WarningCircleIcon aria-hidden className={styles.errorIcon} />
-        <span className={styles.errorText}>{error}</span>
-      </FieldError>
+      <FieldHelp helperId={helperId} helper={helper} error={error} />
     </AriaTextField>
   );
 }

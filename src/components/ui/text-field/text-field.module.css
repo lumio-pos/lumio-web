@@ -100,7 +100,7 @@
   background-color: var(--lumio-color-bg-subtle);
 }
 
-.field[data-readonly] .border {
+.field[data-readonly] .input:not(:focus) ~ .border {
   border: 1px solid var(--lumio-color-border-default);
 }
 
@@ -111,4 +111,13 @@
 
 .field[data-readonly] .input:autofill {
   -webkit-text-fill-color: var(--lumio-color-text-disabled);
+}
+
+/* When Windows sets the colours it takes the pale ones away. */
+@media (forced-colors: active) {
+  .field[data-readonly] .input,
+  .field[data-readonly] .input:not(:focus) ~ .border {
+    border-color: GrayText;
+    color: GrayText;
+  }
 }

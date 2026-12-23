@@ -1,5 +1,5 @@
 /* For screen readers only. Fixed, so that it adds no height to the page. */
-.spokenError {
+.region {
   position: fixed;
   top: 0;
   left: 0;

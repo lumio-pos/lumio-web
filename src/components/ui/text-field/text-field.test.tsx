@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useState } from "react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { TextField, type TextFieldProps } from "./text-field.tsx";
 
 function EmailField(props: Partial<TextFieldProps>) {
@@ -76,6 +76,39 @@ test("asks the browser for an email and takes it as it is typed", () => {
   expect(field).toHaveAttribute("spellcheck", "false");
   expect(field).toHaveAttribute("autocapitalize", "none");
   expect(field).toHaveAttribute("autocorrect", "off");
+});
+
+test("asks a phone for a number, or for the digits of a text", () => {
+  render(
+    <>
+      <EmailField label="Nomor telepon" type="tel" />
+      <EmailField label="Harga" type="text" inputMode="numeric" />
+    </>,
+  );
+
+  expect(
+    screen.getByRole("textbox", { name: "Nomor telepon" }),
+  ).toHaveAttribute("type", "tel");
+  expect(screen.getByRole("textbox", { name: "Harga" })).toHaveAttribute(
+    "inputmode",
+    "numeric",
+  );
+});
+
+test("shows its keys to the form and still lets them reach the layer around it", async () => {
+  const user = userEvent.setup();
+  const onKeyDown = vi.fn();
+  const onLayerKeyDown = vi.fn();
+  render(
+    <div onKeyDown={onLayerKeyDown}>
+      <EmailField autoFocus onKeyDown={onKeyDown} />
+    </div>,
+  );
+
+  await user.keyboard("{Escape}");
+
+  expect(onKeyDown).toHaveBeenCalledOnce();
+  expect(onLayerKeyDown).toHaveBeenCalledOnce();
 });
 
 test("keeps the focus, refuses typing and says it is disabled while it is read-only", async () => {

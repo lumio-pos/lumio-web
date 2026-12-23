@@ -1,14 +1,34 @@
-type FormField = {
-  name: string;
-  state: {
-    value: string;
-    meta: { errors: ({ message: string } | undefined)[] };
-  };
-  handleChange: (value: string) => void;
+import type { ReactNode } from "react";
+
+/** What every field part takes, so that a form binds them all the same way. */
+export type FieldProps<Value> = {
+  label: string;
+  /** The name of the form field. */
+  name?: string;
+  value: Value;
+  onChange: (value: Value) => void;
+  /** The error takes its place. */
+  description?: ReactNode;
+  error?: string;
+  autoFocus?: boolean;
+  /**
+   * Looks disabled and keeps the focus: while a form is sent, and when the
+   * person may not change it.
+   */
+  isReadOnly?: boolean;
 };
 
-/** Connects a TextField or PasswordField to its field of TanStack Form. */
-export function fieldProps(field: FormField) {
+type FormField<Value> = {
+  name: string;
+  state: {
+    value: Value;
+    meta: { errors: ({ message: string } | undefined)[] };
+  };
+  handleChange: (value: Value) => void;
+};
+
+/** Connects a field part to its field of TanStack Form. */
+export function fieldProps<Value>(field: FormField<Value>) {
   return {
     name: field.name,
     value: field.state.value,

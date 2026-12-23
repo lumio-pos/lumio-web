@@ -1,0 +1,27 @@
+/* Above every drawer and dialog. It covers what may be pressed, so a press goes
+   through it. */
+.region {
+  position: fixed;
+  z-index: 3;
+  right: var(--lumio-space-16);
+  bottom: var(--lumio-space-24);
+  left: var(--lumio-space-16);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  max-width: 480px;
+  min-height: var(--lumio-control-48);
+  padding: var(--lumio-space-12) var(--lumio-space-16);
+  /* Windows takes the background away and shows this line instead. */
+  outline: 1px solid transparent;
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-inverse);
+  box-shadow: var(--lumio-elevation-raised);
+  color: var(--lumio-color-text-on-inverse);
+  overflow-wrap: anywhere;
+}
