@@ -179,6 +179,32 @@ test("on a phone the whole names stand beside the whole amounts", async ({
   });
 });
 
+test("a name that is too long for the menu goes on in a second line", async ({
+  page,
+  api,
+}) => {
+  const name = "Kopi Senja · Kelapa Gading Boulevard Raya Blok QJ";
+  api.answer("listOutlets", ok([bintaro, { ...kemang, name }], { total: 2 }));
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  await outletField(page).click();
+
+  const [short, long] = await page
+    .getByRole("option")
+    .filter({ hasText: "Kopi Senja" })
+    .evaluateAll((options) =>
+      options.map((option) => ({
+        height: option.clientHeight,
+        isCut: [...option.children].some(
+          ({ scrollWidth, clientWidth }) => scrollWidth > clientWidth,
+        ),
+      })),
+    );
+  expect(short).toEqual({ height: 40, isCut: false });
+  expect(long.isCut).toBe(false);
+  expect(long.height).toBeGreaterThan(short.height);
+});
+
 test("a bar shows its amount to the mouse and to the keyboard, one at a time", async ({
   page,
   checkPage,

@@ -1,11 +1,17 @@
 import { createLink } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
-import type { ButtonProps } from "./button.tsx";
+import { Button, type ButtonProps } from "./button.tsx";
 import styles from "./button.module.css";
 
 type ButtonAnchorProps = Pick<
   ButtonProps,
-  "variant" | "size" | "isFullWidth" | "icon" | "isDisabled" | "children"
+  | "variant"
+  | "size"
+  | "isFullWidth"
+  | "icon"
+  | "isDisabled"
+  | "unavailableReason"
+  | "children"
 > &
   Omit<ComponentProps<"a">, "className" | "style" | "children"> & {
     // Set by the router, also when it refuses the address.
@@ -19,9 +25,18 @@ function ButtonAnchor({
   icon,
   isDisabled,
   disabled,
+  unavailableReason,
   children,
   ...anchorProps
 }: ButtonAnchorProps) {
+  // A link without an address takes no focus, so nobody would learn the reason.
+  if (unavailableReason !== undefined) {
+    return (
+      <Button {...{ variant, size, isFullWidth, icon, unavailableReason }}>
+        {children}
+      </Button>
+    );
+  }
   return (
     <a
       {...anchorProps}

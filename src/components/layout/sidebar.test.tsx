@@ -96,17 +96,3 @@ test("names that are cut off can be read in full", async () => {
     expect(screen.getByText(name)).toHaveAttribute("title", name);
   }
 });
-
-test.each([
-  { userName: "Rina Wijaya", initials: "RW" },
-  { userName: "raden ajeng kartini", initials: "RK" },
-  { userName: "Rina", initials: "R" },
-  { userName: "siti@warungsiti.example", initials: "S" },
-])(
-  "the avatar of $userName shows $initials",
-  async ({ userName, initials }) => {
-    await renderSidebar({ userName });
-
-    expect(screen.getByText(initials)).toBeInTheDocument();
-  },
-);

@@ -1,0 +1,11 @@
+.tooltip {
+  max-width: min(320px, 100vw - 2 * var(--lumio-space-12));
+  padding: var(--lumio-space-8) var(--lumio-space-12);
+  /* Windows takes the background away and shows this line instead. */
+  outline: 1px solid transparent;
+  border-radius: var(--lumio-radius-8);
+  background-color: var(--lumio-color-bg-inverse);
+  box-shadow: var(--lumio-elevation-overlay);
+  color: var(--lumio-color-text-on-inverse);
+  overflow-wrap: anywhere;
+}

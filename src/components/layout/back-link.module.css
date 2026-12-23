@@ -1,0 +1,4 @@
+/* The link is only as wide as its text. */
+.back {
+  display: flex;
+}

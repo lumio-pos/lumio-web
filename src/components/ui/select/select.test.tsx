@@ -123,3 +123,14 @@ test("a value without an option shows no text of React Aria", () => {
     /^$/,
   );
 });
+
+test("without an icon the field is only its text and its arrow", () => {
+  render(
+    <Select label="Outlet" value="all" onChange={vi.fn()} options={outlets} />,
+  );
+  const field = screen.getByRole("button", { name: /Outlet$/ });
+
+  expect(field.querySelectorAll("svg")).toHaveLength(1);
+  // The mouse shows a text that is cut.
+  expect(within(field).getByTitle("Semua outlet")).toBeInTheDocument();
+});

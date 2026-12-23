@@ -14,9 +14,19 @@
   color: var(--lumio-color-text-secondary);
 }
 
+.success {
+  background-color: var(--lumio-color-status-success-bg);
+  color: var(--lumio-color-status-success-fg);
+}
+
 .warning {
   background-color: var(--lumio-color-status-warning-bg);
   color: var(--lumio-color-status-warning-fg);
+}
+
+.error {
+  background-color: var(--lumio-color-status-error-bg);
+  color: var(--lumio-color-status-error-fg);
 }
 
 .icon {

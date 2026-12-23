@@ -6,6 +6,7 @@ import {
   type MessageDescriptor,
   useIntl,
 } from "react-intl";
+import { Avatar } from "../ui/avatar/avatar.tsx";
 import { Button } from "../ui/button/button.tsx";
 import styles from "./sidebar.module.css";
 
@@ -79,9 +80,11 @@ export function Sidebar({
         </ul>
       </nav>
       <div className={styles.user}>
-        <span aria-hidden className={`lumio-text-caption ${styles.avatar}`}>
-          <span className={standIn}>{initials(userName)}</span>
-        </span>
+        <div className={styles.avatar}>
+          <div className={standIn}>
+            <Avatar name={userName} size={32} />
+          </div>
+        </div>
         <div className={styles.who}>
           <p
             title={userName}
@@ -109,14 +112,4 @@ export function Sidebar({
       </div>
     </header>
   );
-}
-
-/** Of the first and the last word. An email is one word and gives one letter. */
-function initials(name: string): string {
-  const words = name.split(" ");
-  const ends = words.length > 1 ? [words[0], words[words.length - 1]] : words;
-  return ends
-    .map((word) => [...word][0])
-    .join("")
-    .toUpperCase();
 }

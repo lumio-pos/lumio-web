@@ -1,0 +1,12 @@
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+}
+
+.shown {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}

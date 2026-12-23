@@ -1,0 +1,84 @@
+/* Of every list that opens below a control. */
+.menu {
+  display: flex;
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  box-shadow: var(--lumio-elevation-overlay);
+}
+
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+  padding: calc(var(--lumio-space-4) - 1px);
+  overflow-y: auto;
+  outline: 0;
+}
+
+.item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  min-height: var(--lumio-control-40);
+  padding: var(--lumio-space-8) var(--lumio-space-12);
+  border-radius: var(--lumio-radius-8);
+  outline: 0;
+  color: var(--lumio-color-text-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Never cut, because on a touch screen nothing shows the rest. */
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.icon {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+/* The mouse moves the focus along, so this is the hover look as well. When
+   Windows sets the colours it takes the background away and shows the line. */
+.item[data-focused] {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  background-color: var(--lumio-color-action-neutral-hover);
+}
+
+.item[data-selected] {
+  background-color: var(--lumio-color-bg-selected);
+  color: var(--lumio-color-text-brand);
+}
+
+.item[data-selected][data-focus-visible] {
+  outline-color: var(--lumio-color-border-focus);
+}
+
+.item[data-pressed]:not([aria-disabled="true"]) {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.item[aria-disabled="true"] {
+  color: var(--lumio-color-text-disabled);
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  .item[aria-disabled="true"] {
+    color: GrayText;
+  }
+}
+
+@media (pointer: coarse) {
+  .item {
+    min-height: var(--lumio-control-48);
+  }
+}

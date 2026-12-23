@@ -1,11 +1,15 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeEach, expect, vi } from "vitest";
 
 // jsdom has no layout. The scroll restoration of the router calls the first,
 // StatusBanner the second.
 window.scrollTo = () => {};
 Element.prototype.scrollIntoView = () => {};
+
+// The first test of a file also loads the code of its page. On a busy machine
+// that takes longer than the usual second.
+configure({ asyncUtilTimeout: 3000 });
 
 // react-intl and React report a missing text, a broken message or a wrong
 // render only through console.error, so an unexpected call fails the test. A

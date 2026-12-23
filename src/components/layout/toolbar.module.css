@@ -1,0 +1,21 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-12);
+  /* As high as with a filter, so that every list starts at the same place. */
+  min-height: var(--lumio-control-40);
+}
+
+.toolbar > * {
+  max-width: 100%;
+}
+
+/* It has its place before its text, or the list below would jump. */
+.end {
+  min-width: 96px;
+  min-height: 1lh;
+  margin: 0 0 0 auto;
+  color: var(--lumio-color-text-secondary);
+  text-align: right;
+}

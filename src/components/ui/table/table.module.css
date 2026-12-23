@@ -1,6 +1,9 @@
 /* The line around the frame is an outline: it lies over the cells, as Figma
    draws it, and stays in place while the table scrolls. */
 .frame {
+  /* Or the texts for screen readers would widen the page past the frame. */
+  position: relative;
+  container-type: inline-size;
   overflow-x: auto;
   outline: 1px solid var(--lumio-color-border-default);
   outline-offset: -1px;
@@ -49,6 +52,26 @@ tr:last-child > .cell {
   border-bottom: 0;
 }
 
+/* The rows above end without a line. */
+tfoot .cell {
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.row:has(.link) {
+  cursor: pointer;
+}
+
+/* Not while the mouse is on a button of the row, which does something else. */
+@media (hover: hover) {
+  .row:has(.link):hover:not(:has(button:hover)) > .cell {
+    background-color: var(--lumio-color-action-neutral-hover);
+  }
+}
+
+.row:has(.link):active:not(:has(button:active)) > .cell {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
 .left {
   text-align: left;
 }
@@ -64,9 +87,12 @@ tr:last-child > .cell {
 }
 
 /* In a narrow window the texts need its room. */
-.tile {
+.avatar {
   display: none;
   flex: none;
+}
+
+.tile {
   align-items: center;
   justify-content: center;
   width: var(--lumio-space-32);
@@ -96,8 +122,42 @@ tr:last-child > .cell {
   color: var(--lumio-color-text-secondary);
 }
 
+/* As wide as its text, so that the focus ring stands around the name. The room
+   at the sides is for the ring too, above and below there is none. */
+.link {
+  display: block;
+  width: fit-content;
+  max-width: calc(100% + 2 * var(--lumio-space-4));
+  margin-inline: calc(-1 * var(--lumio-space-4));
+  padding-inline: var(--lumio-space-4);
+  border-radius: var(--lumio-radius-8);
+  color: inherit;
+  text-decoration: none;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--lumio-color-border-focus);
+}
+
+.action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.messageCell {
+  padding: 0;
+}
+
+/* Stays in the middle of the frame when the table is wider than it. */
+.message {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  padding: var(--lumio-space-48) var(--lumio-space-24);
+}
+
 @media (min-width: 600px) {
-  .tile {
+  .avatar {
     display: flex;
   }
 }

@@ -153,6 +153,24 @@ test("only a button of type submit submits its form", async () => {
   expect(onSubmit).toHaveBeenCalledTimes(1);
 });
 
+test("a submit button that stands beside its form submits it", async () => {
+  const onSubmit = vi.fn((event: { preventDefault: () => void }) =>
+    event.preventDefault(),
+  );
+  const user = renderWithIntl(
+    <>
+      <Button type="submit" form="product">
+        Simpan
+      </Button>
+      <form id="product" onSubmit={onSubmit} />
+    </>,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
 test("a submit from a field is announced while the focus stays in the field", async () => {
   const user = renderWithIntl(<PendingAfterSubmit onSubmit={vi.fn()} />);
   const status = screen.getByRole("status");
@@ -186,4 +204,91 @@ test("a pending submit button stops a second submit by mouse and by Enter", asyn
   await user.keyboard("{Enter}");
   await user.click(screen.getByRole("button", { name: /^Memuat/ }));
   expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
+const reason = "Langganan berhenti. Bayar tagihan untuk mengubah data.";
+
+test("a button that cannot be used says why by hover, by keyboard and by a tap", async () => {
+  const onPress = vi.fn();
+  const user = renderWithIntl(
+    <>
+      <p id="hint">Outlet baru</p>
+      <Button
+        unavailableReason={reason}
+        aria-describedby="hint"
+        onPress={onPress}
+      >
+        Tambah
+      </Button>
+      <p>Isi halaman</p>
+    </>,
+  );
+  const button = screen.getByRole("button", { name: "Tambah" });
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  expect(button).toHaveAccessibleDescription(`Outlet baru ${reason}`);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+  await user.hover(button);
+  expect(screen.getByRole("tooltip")).toHaveTextContent(reason);
+  await user.unhover(button);
+  await waitFor(() =>
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
+  );
+
+  await user.tab();
+  expect(button).toHaveFocus();
+  expect(screen.getByRole("tooltip")).toHaveTextContent(reason);
+  // Not read twice while it is open.
+  expect(button).toHaveAccessibleDescription(`Outlet baru ${reason}`);
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("tooltip")).toBeInTheDocument();
+  await user.tab();
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+  await user.pointer({ keys: "[TouchA]", target: button });
+  expect(screen.getByRole("tooltip")).toBeInTheDocument();
+  await user.pointer({
+    keys: "[TouchA]",
+    target: screen.getByText("Isi halaman"),
+  });
+  await waitFor(() =>
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
+  );
+  expect(onPress).not.toHaveBeenCalled();
+});
+
+test("a submit button that cannot be used sends nothing by press or by Enter", async () => {
+  const onSubmit = vi.fn((event: { preventDefault: () => void }) =>
+    event.preventDefault(),
+  );
+  const user = renderWithIntl(
+    <form onSubmit={onSubmit}>
+      <input aria-label="Nama" />
+      <Button type="submit" unavailableReason={reason}>
+        Simpan
+      </Button>
+    </form>,
+  );
+
+  await user.type(screen.getByRole("textbox", { name: "Nama" }), "Budi{Enter}");
+  await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+test("a button keeps the focus when it becomes unavailable", async () => {
+  const user = userEvent.setup();
+  const save = (unavailableReason?: string) => (
+    <IntlProvider locale="id" defaultLocale="id">
+      <Button unavailableReason={unavailableReason}>Simpan</Button>
+    </IntlProvider>
+  );
+  const { rerender } = render(save());
+  await user.tab();
+
+  rerender(save(reason));
+
+  expect(screen.getByRole("button", { name: "Simpan" })).toHaveFocus();
 });

@@ -7,14 +7,12 @@ import {
   type IntlShape,
   useIntl,
 } from "react-intl";
-import profileLocked from "../../assets/status-profile-locked.svg";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
+import { NoOutletAccess } from "../../components/layout/no-outlet-access.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
-import { StateCard } from "../../components/layout/state-card.tsx";
 import { OutletSelect } from "../../components/outlet-select.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
-import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { shortName, useDisplayName } from "../../lib/display-name.ts";
@@ -39,21 +37,6 @@ const messages = defineMessages({
     id: "home.pageFailed.title",
     defaultMessage: "Beranda belum bisa dibuka",
   },
-  noAccessTitle: {
-    id: "home.noAccess.title",
-    defaultMessage: "Kamu tidak punya akses ke outlet ini",
-  },
-  noAccessDescription: {
-    id: "home.noAccess.description",
-    defaultMessage:
-      "Outlet ini tidak termasuk outlet yang kamu kelola. Pilih outlet lain, atau minta pemilik usaha menambahkannya.",
-  },
-  noAccessOnlyOutletDescription: {
-    id: "home.noAccess.onlyOutletDescription",
-    defaultMessage:
-      "Outlet ini tidak termasuk outlet yang kamu kelola. Minta pemilik usaha menambahkannya.",
-  },
-  home: { id: "home.noAccess.home", defaultMessage: "Ke Beranda" },
   noOutletTitle: {
     id: "home.noOutlet.title",
     defaultMessage: "Belum ada outlet",
@@ -145,11 +128,13 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
         })}
         actions={
           hasSelect && (
-            <OutletSelect
-              outlets={activeOutlets}
-              outletId={isNoChoice ? undefined : outletId}
-              onChange={onOutletChange}
-            />
+            <div className={styles.outletSelect}>
+              <OutletSelect
+                outlets={activeOutlets}
+                outletId={isNoChoice ? undefined : outletId}
+                onChange={onOutletChange}
+              />
+            </div>
           )
         }
       />
@@ -160,28 +145,11 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
   function renderContent() {
     if (isForeign) {
       return (
-        <StateCard
-          illustration={profileLocked}
-          title={intl.formatMessage(messages.noAccessTitle)}
-          headingLevel={2}
-          action={
-            <ButtonLink
-              to="/"
-              // Or the router calls it the open page, whatever the search is.
-              activeOptions={{ exact: true }}
-              // The link goes away with the card, and the header stays.
-              onClick={() => titleRef.current?.focus({ preventScroll: true })}
-            >
-              <FormattedMessage {...messages.home} />
-            </ButtonLink>
-          }
-        >
-          <FormattedMessage
-            {...(hasSelect
-              ? messages.noAccessDescription
-              : messages.noAccessOnlyOutletDescription)}
-          />
-        </StateCard>
+        <NoOutletAccess
+          hasOtherOutlets={hasSelect}
+          // The link goes away with the card, and the header stays.
+          onHome={() => titleRef.current?.focus({ preventScroll: true })}
+        />
       );
     }
     if (hasFailed(outletList)) {
