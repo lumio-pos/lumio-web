@@ -1,5 +1,8 @@
 import type { IntlShape } from "react-intl";
-import type { Subscription } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  Invoice,
+  Subscription,
+} from "../../lib/api/generated/model/index.valibot.ts";
 
 const dayMs = 24 * 60 * 60 * 1000;
 
@@ -28,6 +31,18 @@ export function formatBillDate(
  */
 export function formatLastDay(intl: IntlShape, end: string | null): string {
   return end === null ? "–" : formatBillDate(intl, Date.parse(end) - 1);
+}
+
+/** "1–31 Jan 2027", from the first day of a period to its last. */
+export function formatBillPeriod(
+  intl: IntlShape,
+  { periodStart, periodEnd }: Pick<Invoice, "periodStart" | "periodEnd">,
+): string {
+  return intl.formatDateTimeRange(
+    periodStart,
+    Date.parse(periodEnd) - 1,
+    inJakarta,
+  );
 }
 
 /**

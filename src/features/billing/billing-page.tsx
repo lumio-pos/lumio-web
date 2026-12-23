@@ -16,6 +16,7 @@ import styles from "./billing-page.module.css";
 import { CardSkeleton } from "./card-skeleton.tsx";
 import cardStyles from "./card.module.css";
 import { InvoiceCard } from "./invoice-card.tsx";
+import { InvoiceTable } from "./invoice-table.tsx";
 import { StatusCard } from "./status-card.tsx";
 import { describeBanner, type OpenInvoice } from "./status-texts.ts";
 
@@ -86,7 +87,7 @@ export function BillingPage() {
           <div className={styles.invoice}>
             {renderInvoiceCard(state, openInvoice)}
           </div>
-          <div className={styles.main}>
+          <div className={styles.status}>
             {state && !isLoading(plan) ? (
               <StatusCard
                 subscription={state}
@@ -98,6 +99,12 @@ export function BillingPage() {
             ) : (
               <CardSkeleton />
             )}
+          </div>
+          <div className={styles.history}>
+            <InvoiceTable
+              invoices={invoices.data?.result}
+              hasFailed={hasFailed(invoices)}
+            />
           </div>
         </div>
       </>

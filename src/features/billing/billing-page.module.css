@@ -5,24 +5,34 @@
   gap: var(--lumio-space-24);
 }
 
-.main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lumio-space-24);
-  min-width: 0;
-}
-
 @media (min-width: 1280px) {
   .columns {
-    grid-template: "main invoice" / minmax(0, 1fr) 380px;
+    grid-template:
+      "status invoice"
+      "history history"
+      / minmax(0, 1fr) 380px;
     align-items: start;
   }
 
-  .main {
-    grid-area: main;
+  .status {
+    grid-area: status;
   }
 
   .invoice {
     grid-area: invoice;
+  }
+
+  .history {
+    grid-area: history;
+  }
+}
+
+/* The history has room beside the invoice only from here on. */
+@media (min-width: 1440px) {
+  .columns {
+    grid-template:
+      "status invoice"
+      "history invoice" 1fr
+      / minmax(0, 1fr) 380px;
   }
 }
