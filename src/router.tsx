@@ -3,6 +3,7 @@ import { createRouter } from "@tanstack/react-router";
 import { PagePending } from "./components/page-pending.tsx";
 import { forgetSession, sessionQuery } from "./features/auth/session.ts";
 import { leaveSignInNotice } from "./features/auth/sign-in-notice.ts";
+import { getDeleteSessionMutationKey } from "./lib/api/generated/endpoints.ts";
 import { setSessionEndedHandler } from "./lib/api/request.ts";
 import { routeTree } from "./routeTree.gen.ts";
 
@@ -17,10 +18,15 @@ export function createAppRouter(queryClient: QueryClient) {
   });
 
   setSessionEndedHandler(() => {
-    leaveSignInNotice(queryClient, {
-      kind: "session-ended",
-      email: queryClient.getQueryData(sessionQuery.queryKey)?.email,
-    });
+    const isSigningOut =
+      queryClient.isMutating({ mutationKey: getDeleteSessionMutationKey() }) >
+      0;
+    if (!isSigningOut) {
+      leaveSignInNotice(queryClient, {
+        kind: "session-ended",
+        email: queryClient.getQueryData(sessionQuery.queryKey)?.email,
+      });
+    }
     forgetSession(queryClient);
     void router.navigate({ to: "/sign-in", replace: true });
   });

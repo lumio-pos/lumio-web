@@ -239,6 +239,56 @@ test("a forgotten session leaves no data and no CSRF token", async () => {
   expect(await sentCsrfToken()).toBeNull();
 });
 
+test("a session request that runs during sign-out brings nothing back", async () => {
+  const { router, queryClient, user } = await openStartPage();
+  const old = held(() => ok(session()));
+  apiServer.use(
+    http.get(SESSION, old.answer, { once: true }),
+    http.get(SESSION, () => fail(401, "E-110006")),
+    http.post(SIGN_OUT, () => ok(null)),
+  );
+  focusWindow();
+  await waitFor(() => expect(old.sent).toHaveBeenCalled());
+
+  await user.click(screen.getByRole("button", { name: "Keluar" }));
+  await waitFor(() => expect(document.title).toBe("Masuk · Lumio"));
+  await deliver(old);
+
+  expect(await sentCsrfToken()).toBeNull();
+  expect(queryClient.getQueryData([SESSION])).toBeUndefined();
+  expect(router.state.location.pathname).toBe("/sign-in");
+});
+
+test.each([
+  { name: "a success", answer: () => ok(null) },
+  { name: "a refusal", answer: () => fail(401, "E-110006") },
+])(
+  "$name of a late sign-out leaves the next session alone",
+  async ({ answer }) => {
+    const { router, queryClient, user } = await openStartPage();
+    const late = held(answer);
+    apiServer.use(http.post(SIGN_OUT, late.answer));
+    answerSession(() => fail(401, "E-110006"));
+    await user.click(screen.getByRole("button", { name: "Keluar" }));
+    await waitFor(() => expect(late.sent).toHaveBeenCalled());
+    focusWindow();
+    await waitFor(() => expect(document.title).toBe("Masuk · Lumio"));
+    const next = session({
+      csrfToken: tokenB,
+      email: "budi@warungsiti.example",
+    });
+    await signIn(queryClient, next);
+    await router.navigate({ to: "/" });
+    await screen.findByText(next.email);
+
+    await deliver(late);
+
+    expect(await sentCsrfToken()).toBe(tokenB);
+    expect(queryClient.getQueryData([SESSION])).toEqual(next);
+    expect(router.state.location.pathname).toBe("/");
+  },
+);
+
 test.each([
   {
     name: "an outage",
