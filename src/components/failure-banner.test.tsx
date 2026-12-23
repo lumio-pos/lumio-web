@@ -2,11 +2,11 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { defineMessages } from "react-intl";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
-import { ApiError, type ErrorCode } from "../../../lib/api/request.ts";
-import { createQueryClient } from "../../../lib/query-client.ts";
-import { Providers } from "../../../providers.tsx";
+import { ApiError, type ErrorCode } from "../lib/api/request.ts";
+import { createQueryClient } from "../lib/query-client.ts";
+import { Providers } from "../providers.tsx";
 import { FailureBanner } from "./failure-banner.tsx";
+import { StatusBanner } from "./ui/status-banner/status-banner.tsx";
 
 const messages = defineMessages<{ tooMany: { minutes: number } }>({
   tooMany: {

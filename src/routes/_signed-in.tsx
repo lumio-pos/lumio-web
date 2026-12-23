@@ -4,12 +4,12 @@ import {
   Outlet,
   useMatches,
 } from "@tanstack/react-router";
+import { FailureBanner } from "../components/failure-banner.tsx";
 import { AppShell } from "../components/layout/app-shell.tsx";
 import { NoAccessPage } from "../components/layout/no-access-page.tsx";
 import { PageCrashed } from "../components/layout/page-crashed.tsx";
 import { Sidebar } from "../components/layout/sidebar.tsx";
 import { PagePending } from "../components/page-pending.tsx";
-import { FailureBanner } from "../features/auth/components/failure-banner.tsx";
 import { SessionCheckFailed } from "../features/auth/session-check.tsx";
 import { requireSession, useSession } from "../features/auth/session.ts";
 import { useSignOut } from "../features/auth/use-sign-out.ts";
