@@ -7,6 +7,7 @@ import type {
   OutletListBody,
   SalesSummaryReportBody,
   SessionBody,
+  ShiftListBody,
   StaffBody,
   TenantBody,
 } from "../lib/api/generated/model/index.valibot.ts";
@@ -19,6 +20,7 @@ type SuccessBody =
   | StaffBody
   | OutletListBody
   | SalesSummaryReportBody
+  | ShiftListBody
   | EmptySuccessBody;
 
 /**
