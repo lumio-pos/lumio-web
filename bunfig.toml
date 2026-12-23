@@ -8,7 +8,8 @@ typeAware = true
 denyWarnings = true
 
 # Imports only go down: routes, then features, then components and lib
-# (docs/research/project-structure.md). A new feature adds its own zone.
+# (docs/research/project-structure.md). A new feature adds its own zone. Nothing
+# reports a missing one, so the pages that come next have theirs already.
 [lint.rules]
 "import/no-cycle" = "error"
 "import/no-restricted-paths" = [
@@ -24,6 +25,39 @@ denyWarnings = true
     ] },
     { target = "./src/features/home", from = "./src/features", except = [
       "./home",
+    ] },
+    { target = "./src/features/reports", from = "./src/features", except = [
+      "./reports",
+    ] },
+    { target = "./src/features/products", from = "./src/features", except = [
+      "./products",
+    ] },
+    { target = "./src/features/discounts", from = "./src/features", except = [
+      "./discounts",
+    ] },
+    { target = "./src/features/stock", from = "./src/features", except = [
+      "./stock",
+    ] },
+    { target = "./src/features/staff", from = "./src/features", except = [
+      "./staff",
+    ] },
+    { target = "./src/features/roles", from = "./src/features", except = [
+      "./roles",
+    ] },
+    { target = "./src/features/devices", from = "./src/features", except = [
+      "./devices",
+    ] },
+    { target = "./src/features/outlets", from = "./src/features", except = [
+      "./outlets",
+    ] },
+    { target = "./src/features/settings", from = "./src/features", except = [
+      "./settings",
+    ] },
+    { target = "./src/features/billing", from = "./src/features", except = [
+      "./billing",
+    ] },
+    { target = "./src/features/account", from = "./src/features", except = [
+      "./account",
     ] },
   ] },
 ]
