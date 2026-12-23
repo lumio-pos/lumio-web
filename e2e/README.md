@@ -7,6 +7,16 @@ Two Playwright suites. Both test the production build.
 | `mock/` | answers written in the tests | `bun run test:e2e` | on a developer machine and in CI |
 | `real/` | the released `lumio-api`, in Docker | `bun run test:e2e:real` | on a developer machine only |
 
+## The mocked API
+
+Every test in `mock/` gets the parts of `mock/test.ts`:
+
+- `api.answer("listStaff", ok([staff()], { total: 1 }))` answers an operation of `openapi.json`. The generated client gives the type of the answer. A request that nothing answers fails the test.
+- `api.requests("updateStaff")` lists what the page has sent, oldest first: the path with its query, the body and the headers.
+- `checkPage()` looks for accessibility mistakes, errors in the console and a page that scrolls sideways.
+
+The samples of the API are in `src/testing`, one file for each area. The unit tests use the same ones. A new page edits none of these files, except that it can add samples to its area.
+
 ## The real API
 
 `bun run test:e2e:real` builds the app, starts an empty stack, runs the tests in Chromium and removes the stack, also after a failed test or Ctrl+C. The next run removes what a killed run left. For another browser add `--project=firefox` or `--project=webkit`, one browser per run: the limits of the API count over the whole run.
