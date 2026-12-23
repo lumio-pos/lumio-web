@@ -1,9 +1,3 @@
-/* The toolbar around it sets the width, and the number of days shows only where
-   there is room for it. */
-.box {
-  container-type: inline-size;
-}
-
 .field {
   display: flex;
   align-items: center;
@@ -21,12 +15,25 @@
   cursor: pointer;
 }
 
+/* One line high. The number of days goes to the next one, out of sight, when it
+   does not fit beside the dates. */
 .text {
+  display: flex;
   flex: 1;
+  flex-wrap: wrap;
   min-width: 0;
+  height: var(--lumio-space-24);
+  overflow: hidden;
+}
+
+.dates {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.days {
+  white-space: pre;
 }
 
 .icon {
@@ -34,12 +41,6 @@
   width: var(--lumio-icon-20);
   height: var(--lumio-icon-20);
   color: var(--lumio-color-text-secondary);
-}
-
-@container (max-width: 239px) {
-  .days {
-    display: none;
-  }
 }
 
 .field[data-hovered] {

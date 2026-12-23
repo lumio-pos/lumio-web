@@ -108,21 +108,21 @@ export function DateRangeFilter({
   const intl = useIntl();
   return (
     <DialogTrigger>
-      <div className={styles.box}>
-        <AriaButton ref={ref} className={`lumio-text-body-l ${styles.field}`}>
-          <span className={styles.text}>
+      <AriaButton ref={ref} className={`lumio-text-body-l ${styles.field}`}>
+        <span className={styles.text}>
+          <span className={styles.dates}>
             {value ? formatDates(intl, value.from, value.to) : allLabel}
-            {value && (
-              <span className={styles.days}>
-                {" · "}
-                {intl.formatMessage(daysMessage, { days: countDays(value) })}
-              </span>
-            )}
           </span>
-          <VisuallyHidden>{label}</VisuallyHidden>
-          <CaretDownIcon aria-hidden className={styles.icon} />
-        </AriaButton>
-      </div>
+          {value && (
+            <span className={styles.days}>
+              {" · "}
+              {intl.formatMessage(daysMessage, { days: countDays(value) })}
+            </span>
+          )}
+        </span>
+        <VisuallyHidden>{label}</VisuallyHidden>
+        <CaretDownIcon aria-hidden className={styles.icon} />
+      </AriaButton>
       <Popover
         offset={4}
         placement="bottom start"
