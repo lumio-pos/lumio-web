@@ -2,7 +2,10 @@ import { useForm } from "@tanstack/react-form";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useRef } from "react";
+import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { expect, onTestFinished, test, vi } from "vitest";
+import { TextField } from "../ui/text-field/text-field.tsx";
+import { fieldProps } from "./field-props.ts";
 import { focusFirstInvalidField } from "./focus-field.ts";
 
 type Errors = { email?: { message: string }; password?: { message: string } };
@@ -29,10 +32,16 @@ function SignUpForm({ errors }: { errors: Errors }) {
       }}
     >
       <form.Field name="email">
-        {({ name }) => <input name={name} aria-label="Email" />}
+        {(field) => <TextField label="Email" {...fieldProps(field)} />}
       </form.Field>
       <form.Field name="password">
-        {({ name }) => <input name={name} aria-label="Kata sandi" />}
+        {(field) => (
+          <TextField
+            label="Kata sandi"
+            {...fieldProps(field)}
+            trailing={<button type="button">Tampilkan</button>}
+          />
+        )}
       </form.Field>
       <button type="submit">Kirim kode</button>
     </form>
@@ -53,6 +62,11 @@ test.each<[string, Errors]>([
   expect(screen.getByRole("status")).toBeEmptyDOMElement();
 });
 
+const spokenError = () =>
+  within(screen.getByRole("status")).getByRole("img", {
+    name: "Tulis ulang.",
+  });
+
 test("speaks the error of a field that has the focus already, at every submit", async () => {
   const user = userEvent.setup();
   render(<SignUpForm errors={{ email: wrong, password: wrong }} />);
@@ -60,19 +74,36 @@ test("speaks the error of a field that has the focus already, at every submit", 
   await user.click(email);
   const onFocus = vi.fn();
   email.addEventListener("focus", onFocus);
-  const spoken = () =>
-    within(screen.getByRole("status")).getByRole("img", {
-      name: "Tulis ulang.",
-    });
 
   await user.keyboard("{Enter}");
-  const first = spoken();
+  const first = spokenError();
   await user.keyboard("{Enter}");
 
-  expect(spoken()).not.toBe(first);
+  expect(spokenError()).not.toBe(first);
   expect(email).toHaveFocus();
   // A focus that leaves and comes back would read the error a second time.
   expect(onFocus).not.toHaveBeenCalled();
+});
+
+test("speaks the error of a field in an open dialog too", async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <p role="status">Di balik dialog</p>
+      <ModalOverlay isOpen>
+        <Modal>
+          <Dialog aria-label="Daftar">
+            <SignUpForm errors={{ email: wrong }} />
+          </Dialog>
+        </Modal>
+      </ModalOverlay>
+    </>,
+  );
+
+  await user.type(screen.getByLabelText("Email"), "rina{Enter}");
+
+  // The dialog hides the first of the two, and getByRole finds one only.
+  expect(spokenError()).toBeInTheDocument();
 });
 
 test("the spoken error is gone after 7 seconds", async () => {
@@ -104,18 +135,9 @@ test("the focus finds the error of a refused request on the field", async () => 
       focusFirstInvalidField(formRef.current, form);
     }
     return (
-      <form ref={formRef}>
+      <form ref={formRef} onFocus={({ target }) => onFocus(target.ariaInvalid)}>
         <form.Field name="email">
-          {({ name, state }) => (
-            <input
-              name={name}
-              aria-label="Email"
-              aria-invalid={state.meta.errors.length > 0}
-              onFocus={({ currentTarget }) =>
-                onFocus(currentTarget.getAttribute("aria-invalid"))
-              }
-            />
-          )}
+          {(field) => <TextField label="Email" {...fieldProps(field)} />}
         </form.Field>
         <button type="button" onClick={() => void send()}>
           Kirim kode
@@ -129,5 +151,6 @@ test("the focus finds the error of a refused request on the field", async () => 
 
   await user.click(screen.getByRole("button", { name: "Kirim kode" }));
 
-  expect(onFocus.mock.calls).toEqual([["true"]]);
+  expect(screen.getByLabelText("Email")).toHaveFocus();
+  expect(onFocus).toHaveBeenLastCalledWith("true");
 });

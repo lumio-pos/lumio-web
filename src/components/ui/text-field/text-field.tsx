@@ -48,6 +48,7 @@ export function TextField({
     <AriaTextField
       {...fieldProps}
       {...literalTextProps}
+      data-field={fieldProps.name}
       // The description slot of React Aria misses a helper text that comes or
       // goes after the first render.
       aria-describedby={
