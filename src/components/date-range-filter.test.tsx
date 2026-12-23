@@ -38,16 +38,16 @@ async function openFilter(props: Props) {
 
 type Panel = Awaited<ReturnType<typeof openFilter>>["panel"];
 
-/** Types the digits into the day, and the focus moves on by itself. */
+/** Types from the day on, and the focus moves by itself. */
 async function type(
   user: UserEvent,
   panel: Panel,
   field: "Dari" | "Sampai",
-  digits: string,
+  keys: string,
 ) {
   const group = panel.getByRole("group", { name: field });
   await user.click(within(group).getAllByRole("spinbutton")[0]);
-  await user.keyboard(digits);
+  await user.keyboard(keys);
 }
 
 const trigger = () => screen.getByRole("button", { name: /Tanggal$/ });
@@ -188,6 +188,32 @@ test.each([
   expect(document.activeElement).toHaveAccessibleDescription(
     new RegExp(message),
   );
+});
+
+test.each([
+  ["an empty day", "{Backspace}{Backspace}"],
+  ["a day 0", "0"],
+  ["31 November", "3111"],
+  ["a year of three digits", "1412202"],
+])("%s is refused and not replaced by another date", async (_, keys) => {
+  const { user, onChange, panel } = await openFilter({ value: lastWeek });
+
+  await type(user, panel, "Dari", `${keys}{Enter}`);
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect(panel.getByText("Isi tanggalnya.")).toBeInTheDocument();
+});
+
+test("a slash ends a day or a month of one digit", async () => {
+  const { user, onChange, panel } = await openFilter({ value: lastWeek });
+
+  await type(user, panel, "Dari", "1/9/2026");
+  await type(user, panel, "Sampai", "14/12/2026{Enter}");
+
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({
+    from: "2026-09-01",
+    to: "2026-12-14",
+  });
 });
 
 test("93 days with both ends are allowed", async () => {

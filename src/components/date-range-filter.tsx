@@ -1,20 +1,17 @@
-import {
-  type CalendarDate,
-  endOfMonth,
-  parseDate,
-  startOfMonth,
-} from "@internationalized/date";
+import { endOfMonth, parseDate, startOfMonth } from "@internationalized/date";
 import {
   CaretDownIcon,
   CheckIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
-import { type Ref, useRef, useState } from "react";
+import { type Ref, useEffect, useRef, useState } from "react";
 import {
   Button as AriaButton,
   DateField,
+  type DateFieldRenderProps,
   DateInput,
   DateSegment,
+  type DateValue,
   Dialog,
   DialogTrigger,
   FieldError,
@@ -162,8 +159,8 @@ function Panel({
 }: PanelProps) {
   const intl = useIntl();
   const formRef = useRef<HTMLFormElement>(null);
-  const [from, setFrom] = useState(value ? parseDate(value.from) : null);
-  const [to, setTo] = useState(value ? parseDate(value.to) : null);
+  const [from, setFrom] = useState(value?.from);
+  const [to, setTo] = useState(value?.to);
   const [isChecked, setIsChecked] = useState(false);
   const errors = isChecked
     ? findErrors(intl, { from, to, today, maxDays })
@@ -188,7 +185,7 @@ function Panel({
   const submit = () => {
     const wrong = findErrors(intl, { from, to, today, maxDays });
     if (from && to && !wrong.from && !wrong.to) {
-      apply({ from: toBusinessDate(from), to: toBusinessDate(to) });
+      apply({ from, to });
       return;
     }
     setIsChecked(true);
@@ -231,14 +228,14 @@ function Panel({
       >
         <DateInputField
           label={intl.formatMessage(messages.from)}
-          value={from}
+          defaultValue={value?.from}
           onChange={setFrom}
           onEnter={submit}
           error={errors?.from}
         />
         <DateInputField
           label={intl.formatMessage(messages.to)}
-          value={to}
+          defaultValue={value?.to}
           onChange={setTo}
           onEnter={submit}
           error={errors?.to}
@@ -259,26 +256,34 @@ function Panel({
 
 type DateInputFieldProps = {
   label: string;
-  value: CalendarDate | null;
-  onChange: (value: CalendarDate | null) => void;
+  defaultValue?: string;
+  /** Gets the date that the field shows, or nothing while that is none. */
+  onChange: (date: string | undefined) => void;
   onEnter: () => void;
   error?: string;
 };
 
 function DateInputField({
   label,
-  value,
+  defaultValue,
   onChange,
   onEnter,
   error,
 }: DateInputFieldProps) {
+  const typedIn = useRef<EventTarget>(null);
   return (
     <DateField
-      value={value}
-      onChange={onChange}
+      defaultValue={defaultValue ? parseDate(defaultValue) : undefined}
       // The parts of a date are no inputs, so Enter does not send the form.
       onKeyDown={(event) => {
         if (event.key === "Enter") onEnter();
+        else if (/^\d$/.test(event.key)) typedIn.current = event.target;
+        // Not after a part that was full and has moved on by itself.
+        else if (event.key === "/" && typedIn.current === event.target) {
+          const slash = (event.target as Element).nextElementSibling;
+          const nextPart = slash?.nextElementSibling;
+          if (nextPart instanceof HTMLElement) nextPart.focus();
+        }
         // Otherwise React Aria keeps Escape from the panel.
         else event.continuePropagation();
       }}
@@ -286,18 +291,41 @@ function DateInputField({
       validationBehavior="aria"
       className={styles.dateField}
     >
-      <Label className="lumio-text-body-m">{label}</Label>
-      <DateInput className={`lumio-text-body-l ${styles.dateInput}`}>
-        {(segment) => (
-          <DateSegment segment={segment} className={styles.segment} />
-        )}
-      </DateInput>
-      <FieldError className={`lumio-text-body-m ${styles.error}`}>
-        <WarningCircleIcon aria-hidden className={styles.errorIcon} />
-        {error}
-      </FieldError>
+      {({ state }) => (
+        <>
+          <ShownDate state={state} onChange={onChange} />
+          <Label className="lumio-text-body-m">{label}</Label>
+          <DateInput className={`lumio-text-body-l ${styles.dateInput}`}>
+            {(segment) => (
+              <DateSegment segment={segment} className={styles.segment} />
+            )}
+          </DateInput>
+          <FieldError className={`lumio-text-body-m ${styles.error}`}>
+            <WarningCircleIcon aria-hidden className={styles.errorIcon} />
+            {error}
+          </FieldError>
+        </>
+      )}
     </DateField>
   );
+}
+
+type ShownDateProps = Pick<DateFieldRenderProps, "state"> &
+  Pick<DateInputFieldProps, "onChange">;
+
+/**
+ * React Aria itself keeps the date from before, and says nothing, while a part
+ * is empty or the month has no such day.
+ */
+function ShownDate({ state: { segments, value }, onChange }: ShownDateProps) {
+  const isShown = segments.every(
+    ({ type, text }) =>
+      (type !== "day" && type !== "month" && type !== "year") ||
+      Number(text) === value?.[type],
+  );
+  const date = isShown && value ? toBusinessDate(value) : undefined;
+  useEffect(() => onChange(date), [date, onChange]);
+  return null;
 }
 
 function presetRanges({ from, to }: DateRange) {
@@ -323,9 +351,7 @@ function presetRanges({ from, to }: DateRange) {
   ] as const;
 }
 
-type Entry = {
-  from: CalendarDate | null;
-  to: CalendarDate | null;
+type Entry = Partial<DateRange> & {
   today: DateRange;
   maxDays?: number;
 };
@@ -338,24 +364,25 @@ function findErrors(
     const missing = intl.formatMessage(messages.missing);
     return { from: from ? undefined : missing, to: to ? undefined : missing };
   }
-  const range = { from: toBusinessDate(from), to: toBusinessDate(to) };
-  if (range.from > range.to) {
+  if (from > to) {
     return { from: intl.formatMessage(messages.reversed) };
   }
-  if (range.to > today.to) {
+  if (to > today.to) {
     return { to: intl.formatMessage(messages.afterToday) };
   }
-  if (maxDays !== undefined && countDays(range) > maxDays) {
+  if (maxDays !== undefined && countDays({ from, to }) > maxDays) {
     return { to: intl.formatMessage(tooLongMessage, { days: maxDays }) };
   }
   return {};
 }
 
-/** Somebody who types 14/12/26 means 2026, and not a year of the Romans. */
-function toBusinessDate(date: CalendarDate): string {
-  return (
-    date.year < 100 ? date.set({ year: date.year + 2000 }) : date
-  ).toString();
+/**
+ * Somebody who types 14/12/26 means 2026, and not a year of the Romans. A year
+ * like 202 is not finished.
+ */
+function toBusinessDate(date: DateValue): string | undefined {
+  const year = date.year < 100 ? date.year + 2000 : date.year;
+  return year < 2000 ? undefined : date.set({ year }).toString();
 }
 
 function countDays({ from, to }: DateRange): number {
