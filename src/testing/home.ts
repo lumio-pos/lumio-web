@@ -3,6 +3,8 @@ import type {
   Device,
   ItemSalesRow,
   Outlet,
+  Shift,
+  StockAlert,
 } from "../lib/api/generated/model/index.valibot.ts";
 import * as sales from "./sales.ts";
 
@@ -68,6 +70,53 @@ export function itemSales(
     quantity,
     itemsAmount,
     discountAmount: 0,
+    ...changes,
+  };
+}
+
+export const low = { isLow: true, isNegative: false };
+export const negative = { isLow: true, isNegative: true };
+
+export function stockAlert(
+  { id: outletId }: OutletOfRow,
+  itemName: string,
+  level: { isLow: boolean; isNegative: boolean },
+): StockAlert {
+  return {
+    outletId,
+    itemId: itemName,
+    itemName,
+    onHand: level.isNegative ? "-1" : "2",
+    lowStockThreshold: level.isLow ? "5" : null,
+    ...level,
+  };
+}
+
+/** Null for a shift that was closed without a count. */
+export function closedShift(
+  { id: outletId, today = sunday }: OutletOfRow,
+  cashDifference: number | null,
+  changes: Partial<Shift> = {},
+): Shift {
+  return {
+    id: `${outletId} ${cashDifference}`,
+    outletId,
+    deviceId: "till",
+    deviceName: "Kasir A",
+    status: "closed",
+    businessDate: today,
+    openedAt: minutesAgo(600),
+    openReceivedAt: minutesAgo(600),
+    openedBy: { id: "budi", name: "Budi Santoso" },
+    openingFloat: 500_000,
+    expectedCash: 500_000,
+    closedAt: minutesAgo(60),
+    closeReceivedAt: minutesAgo(60),
+    closedBy: { id: "budi", name: "Budi Santoso" },
+    closeSource: "device",
+    countedCash: cashDifference === null ? null : 500_000 + cashDifference,
+    cashDifference,
+    flags: [],
     ...changes,
   };
 }
