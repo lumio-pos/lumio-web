@@ -41,27 +41,9 @@ type SignUpFlowState = [
 const SignUpFlowContext = createContext<SignUpFlowState | null>(null);
 
 /** Outlives the flow: the server counts on when a person leaves and comes back. */
-export const codeRequests = createRequestLimit(60 * 60 * 1000);
-
-const openRequests = new Map<string, Promise<void>>();
-
-/** Sends nothing while the wait of the address runs. */
-export function askForCode(email: string): Promise<void> {
-  // The wait begins with the answer, so until then another press gets the same
-  // request, also from a page that was opened again.
-  const key = email.toLowerCase();
-  const request =
-    openRequests.get(key) ??
-    sendRequest(email).finally(() => openRequests.delete(key));
-  openRequests.set(key, request);
-  return request;
-}
-
-async function sendRequest(email: string) {
-  if (codeRequests.opensAt(email) > Date.now()) return;
-  await startRegistration({ email });
-  codeRequests.record(email);
-}
+export const codeRequests = createRequestLimit(60 * 60 * 1000, (email) =>
+  startRegistration({ email }),
+);
 
 /** Holds the password in React state only, so leaving the flow drops it. */
 export function SignUpFlowProvider({ children }: { children: ReactNode }) {

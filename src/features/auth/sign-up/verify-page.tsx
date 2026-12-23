@@ -21,7 +21,6 @@ import { startSession } from "../session.ts";
 import { leaveSignInNotice } from "../sign-in-notice.ts";
 import { formatCountdown, useCountdown } from "../use-countdown.ts";
 import {
-  askForCode,
   codeRequests,
   type SignUpDetails,
   useSignUpFlow,
@@ -207,7 +206,7 @@ function VerifyForm({ details }: { details: SignUpDetails }) {
     setOutcome(null);
     setSending("resend");
     try {
-      await askForCode(email);
+      await codeRequests.ask(email);
       setCode("");
       setRefusedCode(null);
       setOutcome("resent");

@@ -2,7 +2,12 @@ import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
-import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  useIntl,
+} from "react-intl";
 import * as v from "valibot";
 import { DocumentTitle } from "../../../components/document-title.tsx";
 import { ButtonLink } from "../../../components/ui/button/button-link.tsx";
@@ -21,6 +26,7 @@ import { focusFirstInvalidField } from "../focus-field.ts";
 import { startSession, useLeaveWhenSignedIn } from "../session.ts";
 import { useSignInNotice } from "../sign-in-notice.ts";
 import { emailField, passwordField } from "../validation.ts";
+import styles from "./sign-in-page.module.css";
 
 const messages = defineMessages({
   documentTitle: {
@@ -77,6 +83,10 @@ const noticeMessages = defineMessages({
     id: "auth.signIn.notice.accountMayExist",
     defaultMessage: "Akun kamu mungkin sudah jadi. Coba masuk dulu.",
   },
+});
+const forgotPasswordMessage = defineMessage({
+  id: "auth.signIn.forgotPassword",
+  defaultMessage: "Lupa kata sandi?",
 });
 const signUpMessages = defineMessages({
   question: {
@@ -224,6 +234,16 @@ export function SignInPage() {
               />
             )}
           </form.Field>
+          <div className={styles.forgotPassword}>
+            <ButtonLink
+              to="/forgot-password"
+              variant="ghost"
+              size="small"
+              isDisabled={isSending}
+            >
+              <FormattedMessage {...forgotPasswordMessage} />
+            </ButtonLink>
+          </div>
         </div>
         <Button type="submit" isFullWidth isPending={isSending}>
           <FormattedMessage {...messages.submit} />

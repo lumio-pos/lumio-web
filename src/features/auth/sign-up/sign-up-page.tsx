@@ -23,7 +23,7 @@ import {
   emailField,
   newPasswordField,
 } from "../validation.ts";
-import { askForCode, useSignUpFlow } from "./sign-up-flow.tsx";
+import { codeRequests, useSignUpFlow } from "./sign-up-flow.tsx";
 
 const messages = defineMessages({
   documentTitle: {
@@ -106,7 +106,7 @@ export function SignUpPage() {
       setIsSending(true);
       try {
         const details = v.parse(schema, value);
-        await askForCode(details.email);
+        await codeRequests.ask(details.email);
         // Left with the Back button while the request was open.
         if (formRef.current === null) return;
         setFlow({ details });
