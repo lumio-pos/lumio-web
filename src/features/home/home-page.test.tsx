@@ -299,13 +299,17 @@ test("a chosen outlet stays in the address and asks for nothing new", async () =
   expect(answerSales).toHaveBeenCalledOnce();
 });
 
-test("opens with the outlet of the address", async () => {
-  openHome({ url: `/?outletId=${sudirman.id}` });
+test.each([
+  { writing: "as the app writes it", id: sudirman.id },
+  { writing: "in capitals", id: sudirman.id.toUpperCase() },
+])("opens with the outlet of the address, $writing", async ({ id }) => {
+  const { router } = openHome({ url: `/?outletId=${id}` });
 
   expect(await findOutletNames(1)).toEqual([
     expect.stringContaining(sudirman.name),
   ]);
   expect(outletField()).toHaveTextContent(sudirman.name);
+  expect(router.state.location.href).toBe(`/?outletId=${sudirman.id}`);
 });
 
 test("the field has its place while the outlets load, and after they failed", async () => {

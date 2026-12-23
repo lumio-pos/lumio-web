@@ -6,7 +6,11 @@ import { HomePage } from "../../features/home/home-page.tsx";
 export const Route = createFileRoute("/_signed-in/")({
   validateSearch: v.object({
     // Anything but an id is no choice, and the router takes it off the address.
-    outletId: v.fallback(v.optional(v.pipe(v.string(), v.uuid())), undefined),
+    // The ids of the API are in lowercase, and the page compares them as texts.
+    outletId: v.fallback(
+      v.optional(v.pipe(v.string(), v.uuid(), v.toLowerCase())),
+      undefined,
+    ),
   }),
   component: HomeRoute,
 });
