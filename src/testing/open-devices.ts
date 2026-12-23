@@ -1,0 +1,52 @@
+import { http } from "msw";
+import { onTestFinished, vi } from "vitest";
+import type {
+  Device,
+  Outlet,
+  Session,
+} from "../lib/api/generated/model/index.valibot.ts";
+import { apiServer, ok } from "./api-server.ts";
+import { tills } from "./devices.ts";
+import { now } from "./now.ts";
+import { openPage } from "./open-page.tsx";
+import { kemang, sudirman } from "./outlets.ts";
+
+type Devices = {
+  url?: string;
+  /** Those of the outlets of the person, by name. */
+  devices?: Device[];
+  outlets?: Outlet[];
+  user?: Partial<Session>;
+};
+
+/** Opens the page Perangkat as the design draws it, with the changes of the test. */
+export function openDevices({
+  url = "/devices",
+  devices = tills,
+  outlets = [kemang, sudirman],
+  user,
+}: Devices = {}) {
+  vi.useFakeTimers({ toFake: ["Date"], now });
+  vi.stubEnv("TZ", "Asia/Jakarta");
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+  apiServer.use(
+    http.get("/api/devices", ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      const outletId = params.get("outletId");
+      const state = params.get("state");
+      const found = devices.filter(
+        (device) =>
+          (outletId === null || device.outletId === outletId) &&
+          (state === null || device.state === state),
+      );
+      const pageSize = Number(params.get("pageSize"));
+      const start = (Number(params.get("page")) - 1) * pageSize;
+      return ok(found.slice(start, start + pageSize), { total: found.length });
+    }),
+    http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
+  );
+  return openPage(url, { outletIds: outlets.map(({ id }) => id), ...user });
+}

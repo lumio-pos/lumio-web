@@ -1,0 +1,254 @@
+import { useQuery } from "@tanstack/react-query";
+import { useId } from "react";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  useIntl,
+} from "react-intl";
+import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
+import { NoOutletAccess } from "../../components/layout/no-outlet-access.tsx";
+import { PageHeader } from "../../components/layout/page-header.tsx";
+import { Page } from "../../components/layout/page.tsx";
+import { Toolbar } from "../../components/layout/toolbar.tsx";
+import { OutletSelect } from "../../components/outlet-select.tsx";
+import { PendingStatus } from "../../components/pending-status.tsx";
+import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
+import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
+import { Pagination } from "../../components/ui/pagination/pagination.tsx";
+import { Select } from "../../components/ui/select/select.tsx";
+import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { ApiError } from "../../lib/api/request.ts";
+import { outletsQuery } from "../../lib/outlets.ts";
+import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
+import emptyDevices from "./assets/empty-devices.svg";
+import { stateNames } from "./device-badge.tsx";
+import { type DeviceFilters, devicePageQuery } from "./device-queries.ts";
+import styles from "./devices-page.module.css";
+import { DevicesTable } from "./devices-table.tsx";
+import { OutletsFailed } from "./outlets-failed.tsx";
+
+const messages = defineMessages({
+  documentTitle: {
+    id: "devices.page.documentTitle",
+    defaultMessage: "Perangkat · Lumio",
+  },
+  title: { id: "devices.page.title", defaultMessage: "Perangkat" },
+  subtitle: {
+    id: "devices.page.subtitle",
+    defaultMessage:
+      "Tablet dan komputer kasir yang terhubung ke outlet kamu. Staf masuk dengan PIN.",
+  },
+  status: { id: "devices.page.status", defaultMessage: "Status" },
+  allStatuses: {
+    id: "devices.page.allStatuses",
+    defaultMessage: "Semua status",
+  },
+  noun: { id: "devices.page.noun", defaultMessage: "perangkat" },
+  failed: {
+    id: "devices.page.failed",
+    defaultMessage: "Daftar perangkat belum bisa dibuka",
+  },
+  notFoundTitle: {
+    id: "devices.page.notFoundTitle",
+    defaultMessage: "Perangkat tidak ditemukan",
+  },
+  notFound: {
+    id: "devices.page.notFound",
+    defaultMessage: "Tidak ada perangkat dengan filter ini.",
+  },
+  noOutletTitle: {
+    id: "devices.page.noOutletTitle",
+    defaultMessage: "Buat outlet dulu",
+  },
+  noOutlet: {
+    id: "devices.page.noOutlet",
+    defaultMessage: "Tiap perangkat kasir terhubung ke satu outlet.",
+  },
+  noneTitle: {
+    id: "devices.page.noneTitle",
+    defaultMessage: "Belum ada perangkat",
+  },
+  none: {
+    id: "devices.page.none",
+    defaultMessage: "Perangkat kasir yang terhubung muncul di sini.",
+  },
+});
+const countMessage = defineMessage<{ count: number }>({
+  id: "devices.page.count",
+  defaultMessage: "{count, number} perangkat",
+});
+
+const states = ["active", "locked", "revoked"] as const;
+
+type DevicesPageProps = {
+  session: Session;
+  /** Of the address, like the page. */
+  filters: DeviceFilters;
+  onFilterChange: (changes: DeviceFilters) => void;
+  /** From 1 on. */
+  page: number;
+  onPageChange: (page: number) => void;
+};
+
+export function DevicesPage({
+  session,
+  filters: { status, ...filters },
+  onFilterChange,
+  page,
+  onPageChange,
+}: DevicesPageProps) {
+  const intl = useIntl();
+  const titleId = useId();
+  const outlets = useQuery(outletsQuery(session));
+  const activeOutlets = outlets.data?.filter(({ isActive }) => isActive);
+  const hasOutletSelect =
+    (activeOutlets?.length ?? session.outletIds.length) > 1;
+  // Only a filter that the select shows can be taken off again. It offers no
+  // archived outlet.
+  const isChoice =
+    hasOutletSelect &&
+    (activeOutlets?.some(({ id }) => id === filters.outletId) ?? true);
+  const isForeign =
+    filters.outletId !== undefined &&
+    !session.outletIds.includes(filters.outletId);
+  const outletId = isChoice ? filters.outletId : undefined;
+
+  const list = useQuery({
+    ...devicePageQuery(session, { outletId, status }, page),
+    enabled: !isForeign,
+  });
+  const failed = [list, outlets].filter(hasFailed);
+  const { titleRef, retry } = useRetry(failed);
+
+  // The session can be older than what the person may see now.
+  const isRefused =
+    list.error instanceof ApiError && list.error.hasCode("E-180002");
+  const devices = list.data?.result ?? [];
+  const total = list.data?.meta.total ?? 0;
+  // No row at all, and not only on this page or with the filter of before.
+  const isEmpty = list.isSuccess && !list.isPlaceholderData && total === 0;
+  const isWaiting = isLoading(outlets) || (devices.length === 0 && !isEmpty);
+  const hasList = !isForeign && !hasFailed(list);
+
+  return (
+    <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
+      <PageHeader
+        ref={titleRef}
+        title={intl.formatMessage(messages.title)}
+        titleId={titleId}
+        subtitle={<FormattedMessage {...messages.subtitle} />}
+      />
+      <PendingStatus isPending={hasList && isWaiting} />
+      <Toolbar
+        end={
+          hasList && !isWaiting
+            ? intl.formatMessage(countMessage, { count: total })
+            : undefined
+        }
+      >
+        {hasOutletSelect && (
+          <div className={styles.outletSelect}>
+            <OutletSelect
+              outlets={activeOutlets}
+              outletId={isForeign ? filters.outletId : outletId}
+              onChange={(id) => onFilterChange({ outletId: id })}
+            />
+          </div>
+        )}
+        <div className={styles.statusSelect}>
+          <Select
+            label={intl.formatMessage(messages.status)}
+            value={status ?? "all"}
+            onChange={(id) =>
+              onFilterChange({ status: states.find((state) => state === id) })
+            }
+            options={[
+              { id: "all", name: intl.formatMessage(messages.allStatuses) },
+              ...states.map((state) => ({
+                id: state,
+                name: intl.formatMessage(stateNames[state]),
+              })),
+            ]}
+          />
+        </div>
+      </Toolbar>
+      {renderList()}
+    </Page>
+  );
+
+  function renderList() {
+    if (isForeign || isRefused) {
+      return <NoOutletAccess hasOtherOutlets={hasOutletSelect} />;
+    }
+    const isRetrying = failed.some(({ isFetching }) => isFetching);
+    const onRetry = () => void retry();
+    if (hasFailed(list)) {
+      return (
+        <LoadFailedPage
+          title={intl.formatMessage(messages.failed)}
+          error={list.error}
+          isRetrying={isRetrying}
+          onRetry={onRetry}
+        />
+      );
+    }
+    return (
+      <>
+        {failed.length > 0 && (
+          <OutletsFailed isRetrying={isRetrying} onRetry={onRetry} />
+        )}
+        <DevicesTable
+          aria-labelledby={titleId}
+          devices={isWaiting ? undefined : devices}
+          isBusy={isWaiting || list.isPlaceholderData}
+          outlets={outlets.data}
+        >
+          {renderEmpty()}
+        </DevicesTable>
+        {/* Without a total every page but the first would be past the end. */}
+        {list.data && (
+          <Pagination
+            page={page}
+            total={total}
+            noun={intl.formatMessage(messages.noun)}
+            onChange={onPageChange}
+          />
+        )}
+      </>
+    );
+  }
+
+  function renderEmpty() {
+    if (activeOutlets?.length === 0) {
+      return (
+        <EmptyState
+          illustration={emptyDevices}
+          title={intl.formatMessage(messages.noOutletTitle)}
+          headingLevel={2}
+          description={<FormattedMessage {...messages.noOutlet} />}
+        />
+      );
+    }
+    if (outletId !== undefined || status !== undefined) {
+      return (
+        <NoResults
+          title={intl.formatMessage(messages.notFoundTitle)}
+          description={intl.formatMessage(messages.notFound)}
+          onClear={() => {
+            onFilterChange({ outletId: undefined, status: undefined });
+            titleRef.current?.focus({ preventScroll: true });
+          }}
+        />
+      );
+    }
+    return (
+      <EmptyState
+        illustration={emptyDevices}
+        title={intl.formatMessage(messages.noneTitle)}
+        headingLevel={2}
+        description={<FormattedMessage {...messages.none} />}
+      />
+    );
+  }
+}
