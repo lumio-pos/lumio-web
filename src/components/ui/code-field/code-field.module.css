@@ -1,0 +1,85 @@
+.field {
+  position: relative;
+  border-radius: var(--lumio-radius-12);
+}
+
+/* A refused code that is selected as a whole: the red cells cannot show the
+   focus, so the row does. */
+.field[data-focus-ring] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: var(--lumio-space-2);
+}
+
+.cells {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--lumio-space-8);
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--lumio-space-64);
+  border: 1px solid var(--lumio-color-border-control);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  color: var(--lumio-color-text-primary);
+}
+
+.cell[data-invalid] {
+  border: 2px solid var(--lumio-color-border-error);
+  color: var(--lumio-color-status-error-fg);
+}
+
+.cell[data-active] {
+  border: 2px solid var(--lumio-color-border-focus);
+}
+
+/* Next to red borders of the same width, another colour alone is too faint. */
+.cell[data-active][data-invalid] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: var(--lumio-space-2);
+}
+
+/* A border and not a background, which forced colours would remove. */
+.caret {
+  height: 28px;
+  border-left: 2px solid var(--lumio-color-text-primary);
+}
+
+/* The next digit goes in front of the one in this cell. */
+.beforeDigit {
+  position: absolute;
+  left: var(--lumio-space-4);
+}
+
+/* Covers the cells to take the taps and offer the paste menu of a phone. The
+   cells show the digits, the caret and the selection, so its own are
+   transparent. */
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  forced-color-adjust: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.input::selection {
+  background-color: transparent;
+  color: transparent;
+}
+
+/* Browsers force their own colours on a filled-in field with !important. */
+.input:autofill {
+  opacity: 0;
+}
