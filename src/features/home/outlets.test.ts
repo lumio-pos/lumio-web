@@ -6,52 +6,18 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { createQueryClient } from "../../lib/query-client.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { outlet, salesRow, salesSummary } from "../../testing/sales.ts";
 import { outletsInView, outletsQuery, todayRange } from "./outlets.ts";
-
-function outlet(id: string, changes: Partial<Outlet> = {}): Outlet {
-  return {
-    id,
-    name: `Kopi Senja · ${id}`,
-    address: null,
-    phone: null,
-    legalEntityId: null,
-    timeZone: "Asia/Jakarta",
-    businessDayCutoff: "00:00",
-    businessDayEffectiveFrom: null,
-    isActive: true,
-    createdAt: "2026-12-01T02:00:00.000Z",
-    updatedAt: "2026-12-01T02:00:00.000Z",
-    ...changes,
-  };
-}
-
-const noSales = {
-  salesCount: 0,
-  itemsAmount: 0,
-  discountAmount: 0,
-  taxAmount: 0,
-  totalAmount: 0,
-  salesExcludingTaxAmount: 0,
-  refundAmount: 0,
-  refundTaxAmount: 0,
-};
 
 /** A report with one row for each outlet and date. */
 function report(
   dataAsOf: string,
   rows: [outletId: string, businessDate: string][] = [],
 ): SalesSummaryReport {
-  return {
-    businessDateFrom: "2026-12-11",
-    businessDateTo: "2026-12-22",
-    rows: rows.map(([outletId, businessDate]) => ({
-      outletId,
-      businessDate,
-      totals: noSales,
-    })),
-    grandTotals: noSales,
+  return salesSummary({
+    rows: rows.map(([id, businessDate]) => salesRow({ id }, businessDate, {})),
     dataAsOf,
-  };
+  });
 }
 
 /** Answers with one page of the outlets and keeps what each request asked. */
