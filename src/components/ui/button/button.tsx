@@ -26,6 +26,8 @@ export type ButtonProps = {
   isDisabled?: boolean;
   /** Why this cannot be done now. The button keeps the focus and does nothing. */
   unavailableReason?: string;
+  /** Looks disabled and keeps the focus. The press still arrives. */
+  "aria-disabled"?: boolean;
   /** The id of a text that tells buttons with the same label apart. */
   "aria-describedby"?: string;
   children: ReactNode;
@@ -46,6 +48,7 @@ export function Button({
   isPending = false,
   isDisabled,
   unavailableReason,
+  "aria-disabled": ariaDisabled,
   "aria-describedby": describedBy,
   type,
   onPress,
@@ -73,7 +76,7 @@ export function Button({
         type={isUnavailable ? "button" : type}
         isPending={isPending}
         isDisabled={isDisabled}
-        aria-disabled={isUnavailable || undefined}
+        aria-disabled={isUnavailable || ariaDisabled || undefined}
         aria-describedby={
           [describedBy, isUnavailable && reasonId].filter(Boolean).join(" ") ||
           undefined
