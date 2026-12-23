@@ -1,0 +1,7 @@
+.scroller {
+  max-height: 400px;
+  overflow-y: auto;
+  /* Room for the focus ring of a box, which would be cut off. */
+  margin-inline: calc(-1 * var(--lumio-space-4));
+  padding-inline: var(--lumio-space-4);
+}

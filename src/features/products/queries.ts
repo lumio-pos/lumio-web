@@ -2,9 +2,11 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { pageSize } from "../../components/ui/pagination/pagination.tsx";
 import { type List, readAllPages } from "../../lib/api/all-pages.ts";
 import {
+  getGetItemQueryOptions,
   getListCategoriesQueryKey,
   getListItemsQueryKey,
   getListItemsQueryOptions,
+  getListRecipeVersionsQueryOptions,
   listCategories,
   listItems,
 } from "../../lib/api/generated/endpoints.ts";
@@ -38,6 +40,27 @@ export function productsQuery({
       pageSize,
     },
     { query: { staleTime: 60 * 1000, placeholderData: keepPreviousData } },
+  );
+}
+
+/**
+ * One item, a product or an ingredient. It has no age, because a form starts
+ * from it.
+ */
+export function itemQuery(itemId: string) {
+  return getGetItemQueryOptions(itemId, {
+    query: { select: ({ result }) => result },
+  });
+}
+
+/** The recipe that a sale uses now. Without lines the product has none any more. */
+export function currentRecipeQuery(itemId: string) {
+  return getListRecipeVersionsQueryOptions(
+    itemId,
+    { pageSize: 1 },
+    {
+      query: { staleTime: 60 * 1000, select: ({ result }) => result.at(0) },
+    },
   );
 }
 

@@ -1,13 +1,27 @@
+import { screen } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { http } from "msw";
 import type {
   Category,
   Item,
+  ItemCreate,
+  ItemInput,
   Outlet,
   Session,
 } from "../lib/api/generated/model/index.valibot.ts";
-import { apiServer, ok } from "./api-server.ts";
+import { apiServer, fail, ok } from "./api-server.ts";
+import { textOf } from "./open-home.tsx";
 import { openPage } from "./open-page.tsx";
-import { categories, listProducts, outlets, products } from "./products.ts";
+import {
+  billSettings,
+  categories,
+  listProducts,
+  outlets,
+  product,
+  products,
+  replaceItem,
+} from "./products.ts";
+import { session } from "./session.ts";
 import { staff } from "./staff.ts";
 
 type Catalogue = {
@@ -17,22 +31,32 @@ type Catalogue = {
   user?: Partial<Session>;
   /** Whether the person works in every outlet. */
   hasAllOutlets?: boolean;
+  /** Whether the business has not paid, so that nobody can change anything. */
+  isReadOnly?: boolean;
 };
 
 /**
  * Opens a page of the catalogue that the design draws, with the changes of the
- * test. The list of the products answers to its address as the API does.
+ * test. It answers to an address and stores a write as the API does.
  */
 export function openProducts(
   url: string,
   {
-    products: stored = products,
+    products: firstProducts = products,
     categories: allCategories = categories,
     outlets: allOutlets = outlets,
     user,
     hasAllOutlets = true,
+    isReadOnly = false,
   }: Catalogue = {},
 ) {
+  let stored = firstProducts;
+  /** The bodies of the writes that were stored, oldest first. */
+  const sent: (ItemCreate | ItemInput)[] = [];
+  /** Somebody else changes a product. */
+  const changeElsewhere = (changed: Item) => {
+    stored = stored.map((item) => (item.id === changed.id ? changed : item));
+  };
   apiServer.use(
     http.get("/api/staff/:staffId", () => ok(staff({ hasAllOutlets }))),
     http.get("/api/outlets", () =>
@@ -41,13 +65,60 @@ export function openProducts(
     http.get("/api/categories", () =>
       ok(allCategories, { total: allCategories.length }),
     ),
+    http.get("/api/bill-settings", () => ok(billSettings())),
     http.get("/api/items", ({ request }) => {
       const { result, meta } = listProducts(stored, new URL(request.url));
       return ok(result, meta);
     }),
+    http.get("/api/items/:itemId", ({ params }) => {
+      const found = stored.find(({ id }) => id === params.itemId);
+      return found ? ok(found) : fail(404, "E-210009");
+    }),
+    http.post<never, ItemCreate>("/api/items", async ({ request }) => {
+      const body = await request.json();
+      sent.push(body);
+      const created = replaceItem(product("99", body.name), body);
+      stored = [...stored, created];
+      return ok(created);
+    }),
+    http.put<{ itemId: string }, ItemInput>(
+      "/api/items/:itemId",
+      async ({ request, params }) => {
+        const found = stored.find(({ id }) => id === params.itemId);
+        if (!found) return fail(404, "E-210009");
+        const body = await request.json();
+        sent.push(body);
+        const changed = replaceItem(found, body);
+        changeElsewhere(changed);
+        return ok(changed);
+      },
+    ),
   );
-  return openPage(url, {
+  const page = openPage(url, {
     outletIds: allOutlets.map(({ id }) => id),
+    subscriptionStatus: {
+      ...session().subscriptionStatus,
+      sellingAllowed: !isReadOnly,
+    },
     ...user,
   });
+  return { ...page, sent, changeElsewhere };
+}
+
+/** The texts of the rows without their menus, once the first row is there. */
+export async function findRows() {
+  const names = await screen.findAllByRole("rowheader");
+  return names.map((name) =>
+    [...(name.parentElement?.children ?? [])]
+      .filter((cell) => !cell.querySelector("button"))
+      .map(textOf),
+  );
+}
+
+/** Opens the menu of a row and picks one of its actions. */
+export async function pickAction(user: UserEvent, name: string, label: string) {
+  await user.click(
+    await screen.findByRole("button", { name: `Aksi untuk ${name}` }),
+  );
+  await user.click(screen.getByRole("menuitem", { name: label }));
 }

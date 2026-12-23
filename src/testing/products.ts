@@ -1,6 +1,9 @@
 import type {
+  BillSettings,
   Category,
   Item,
+  ItemCreate,
+  ItemInput,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { bintaro, kemang, sudirman } from "./outlets.ts";
 
@@ -121,6 +124,36 @@ export const products = [
   bottledTea,
   matcha,
 ];
+
+/** How the business puts the tax on a bill. */
+export function billSettings(
+  changes: Partial<BillSettings> = {},
+): BillSettings {
+  return {
+    isTaxInclusive: true,
+    pbjtRate: "10",
+    updatedAt: createdAt,
+    ...changes,
+  };
+}
+
+/** What the API stores for a body. What is left out of it is cleared. */
+export function replaceItem(
+  item: Item,
+  { isIngredient, isTaxed, ...body }: ItemCreate | ItemInput,
+): Item {
+  return {
+    ...item,
+    barcode: null,
+    categoryId: null,
+    price: null,
+    modifierGroupIds: [],
+    ...body,
+    isIngredient: isIngredient ?? false,
+    isTaxed: isTaxed ?? true,
+    updatedAt: "2026-12-20T03:05:00.000Z",
+  };
+}
 
 /** What the API answers at the address of the list: one page of what fits. */
 export function listProducts(stored: Item[], { searchParams }: URL) {

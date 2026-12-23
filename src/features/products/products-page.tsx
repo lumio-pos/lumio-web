@@ -1,4 +1,4 @@
-import { PackageIcon } from "@phosphor-icons/react";
+import { PackageIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import {
@@ -11,11 +11,17 @@ import emptySearch from "../../assets/empty-search.svg";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
+import type { MenuAction } from "../../components/ui/menu/row-menu.tsx";
 import { Pagination } from "../../components/ui/pagination/pagination.tsx";
-import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { readOnlyReason } from "../../lib/access.ts";
+import type {
+  Item,
+  Session,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { useCatalogueAccess } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
@@ -29,6 +35,10 @@ const messages = defineMessages({
     defaultMessage: "Produk · Lumio",
   },
   noun: { id: "products.list.noun", defaultMessage: "produk" },
+  add: { id: "products.list.add", defaultMessage: "Tambah produk" },
+  show: { id: "products.list.show", defaultMessage: "Lihat detail" },
+  edit: { id: "products.list.edit", defaultMessage: "Ubah produk" },
+  editPrice: { id: "products.list.editPrice", defaultMessage: "Ubah harga" },
   failed: {
     id: "products.list.failed",
     defaultMessage: "Daftar produk belum bisa dibuka",
@@ -67,10 +77,11 @@ export function ProductsPage({
 }: ProductsPageProps) {
   const intl = useIntl();
   const titleId = useId();
-  const { lacksOutlets } = useCatalogueAccess(session);
+  const { canManage, lacksOutlets } = useCatalogueAccess(session);
+  const locked = readOnlyReason(intl, session);
   const list = useQuery(productsQuery(filters));
   const { titleRef, retry } = useRetry([list]);
-
+  const focusTitle = () => titleRef.current?.focus({ preventScroll: true });
   const { search, categoryId, status, page = 1 } = filters;
   const isFiltered = Boolean(search ?? categoryId ?? status);
   const rows = list.data?.result;
@@ -88,53 +99,97 @@ export function ProductsPage({
         part="products"
         titleId={titleId}
         lacksOutlets={lacksOutlets}
+        actions={
+          canManage && (
+            <ButtonLink
+              to="/products/new"
+              icon={<PlusIcon />}
+              unavailableReason={locked}
+            >
+              <FormattedMessage {...messages.add} />
+            </ButtonLink>
+          )
+        }
       />
-      {hasFailed(list) ? (
+      {renderContent()}
+    </Page>
+  );
+
+  function renderContent() {
+    if (hasFailed(list)) {
+      return (
         <LoadFailedPage
           title={intl.formatMessage(messages.failed)}
           error={list.error}
           isRetrying={list.isFetching}
           onRetry={() => void retry()}
         />
-      ) : (
-        <>
-          <PendingStatus isPending={!products} />
-          {!isEmpty && (
-            <ProductsToolbar
-              filters={filters}
-              onFilterChange={onFilterChange}
-              total={products && total}
+      );
+    }
+    return (
+      <>
+        <PendingStatus isPending={!products} />
+        {!isEmpty && (
+          <ProductsToolbar
+            filters={filters}
+            onFilterChange={onFilterChange}
+            total={products && total}
+          />
+        )}
+        <ProductsTable
+          aria-labelledby={titleId}
+          session={session}
+          products={products}
+          isBusy={!products || list.isPlaceholderData}
+          toActions={canManage ? toActions : undefined}
+        >
+          {isEmpty ? (
+            <EmptyState
+              icon={PackageIcon}
+              title={intl.formatMessage(messages.empty)}
+              headingLevel={2}
             />
+          ) : (
+            renderNoResults()
           )}
-          <ProductsTable
-            aria-labelledby={titleId}
-            session={session}
-            products={products}
-            isBusy={!products || list.isPlaceholderData}
-          >
-            {isEmpty ? (
-              <EmptyState
-                icon={PackageIcon}
-                title={intl.formatMessage(messages.empty)}
-                headingLevel={2}
-              />
-            ) : (
-              renderNoResults()
-            )}
-          </ProductsTable>
-          {/* Without a total every page but the first would be past the end. */}
-          {list.data && (
-            <Pagination
-              page={page}
-              total={total}
-              noun={intl.formatMessage(messages.noun)}
-              onChange={(next) => onFilterChange({ page: next })}
-            />
-          )}
-        </>
-      )}
-    </Page>
-  );
+        </ProductsTable>
+        {/* Without a total every page but the first would be past the end. */}
+        {list.data && (
+          <Pagination
+            page={page}
+            total={total}
+            noun={intl.formatMessage(messages.noun)}
+            onChange={(next) => onFilterChange({ page: next })}
+          />
+        )}
+      </>
+    );
+  }
+
+  function toActions(product: Item): MenuAction[] {
+    const link = {
+      to: "/products/$itemId",
+      params: { itemId: product.id },
+    } as const;
+    return [
+      // Nobody can change it now, but everybody can look at it.
+      ...(locked
+        ? [{ id: "show", label: intl.formatMessage(messages.show), link }]
+        : []),
+      {
+        id: "edit",
+        label: intl.formatMessage(messages.edit),
+        unavailableReason: locked,
+        link,
+      },
+      {
+        id: "editPrice",
+        label: intl.formatMessage(messages.editPrice),
+        unavailableReason: locked,
+        link: { ...link, state: { isPriceFirst: true } },
+      },
+    ];
+  }
 
   function renderNoResults() {
     // The button goes away with the filters.
@@ -144,7 +199,7 @@ export function ProductsPage({
         categoryId: undefined,
         status: undefined,
       });
-      titleRef.current?.focus({ preventScroll: true });
+      focusTitle();
     };
     if (search === undefined || categoryId || status) {
       return (

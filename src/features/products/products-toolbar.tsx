@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { defineMessages, useIntl } from "react-intl";
+import { defineMessage, defineMessages, useIntl } from "react-intl";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { SearchField } from "../../components/ui/search-field/search-field.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
+import { toCategoryOptions } from "./category-names.ts";
 import styles from "./products-toolbar.module.css";
 import { categoriesQuery, type ProductFilters } from "./queries.ts";
 import { StatusSelect } from "./status.tsx";
@@ -18,18 +19,9 @@ const messages = defineMessages({
     defaultMessage: "Semua kategori",
   },
 });
-const messagesWithValues = defineMessages<{
-  count: { count: number };
-  archivedCategory: { name: string };
-}>({
-  count: {
-    id: "products.toolbar.count",
-    defaultMessage: "{count, number} produk",
-  },
-  archivedCategory: {
-    id: "products.toolbar.archivedCategory",
-    defaultMessage: "{name} (diarsipkan)",
-  },
+const countMessage = defineMessage<{ count: number }>({
+  id: "products.toolbar.count",
+  defaultMessage: "{count, number} produk",
 });
 
 const allCategories = "all";
@@ -53,7 +45,7 @@ export function ProductsToolbar({
       end={
         total === undefined
           ? undefined
-          : intl.formatMessage(messagesWithValues.count, { count: total })
+          : intl.formatMessage(countMessage, { count: total })
       }
     >
       <div className={styles.search}>
@@ -78,14 +70,7 @@ export function ProductsToolbar({
               id: allCategories,
               name: intl.formatMessage(messages.allCategories),
             },
-            ...categories.map(({ id, name, isActive }) => ({
-              id,
-              name: isActive
-                ? name
-                : intl.formatMessage(messagesWithValues.archivedCategory, {
-                    name,
-                  }),
-            })),
+            ...toCategoryOptions(intl, categories),
           ]}
         />
       </div>

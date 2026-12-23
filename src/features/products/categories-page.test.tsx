@@ -2,17 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
-import { textOf } from "../../testing/open-home.tsx";
-import { openProducts } from "../../testing/open-products.ts";
+import { findRows, openProducts } from "../../testing/open-products.ts";
 import { categories, coffee, product } from "../../testing/products.ts";
-
-/** The texts of the rows, once the first one is there. */
-async function findRows() {
-  const names = await screen.findAllByRole("rowheader");
-  return names.map((name) =>
-    [...(name.parentElement?.children ?? [])].map(textOf),
-  );
-}
 
 test("shows the categories in the order of the till", async () => {
   const { asked, untilIdle } = openProducts("/products/categories");

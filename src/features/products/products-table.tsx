@@ -7,11 +7,17 @@ import {
   type IntlShape,
   useIntl,
 } from "react-intl";
+import {
+  type MenuAction,
+  RowMenu,
+} from "../../components/ui/menu/row-menu.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import {
   Table,
+  TableActionCell,
   TableCell,
   TableHeaderCell,
+  TableLinkCell,
   TableMessage,
   TableRow,
   TableSkeleton,
@@ -26,6 +32,7 @@ import { formatRupiah } from "../../lib/format.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import { isLoading } from "../../lib/query-state.ts";
 import { describeAvailability } from "./availability.ts";
+import { noCategoryMessage } from "./category-names.ts";
 import { categoriesQuery } from "./queries.ts";
 import { StatusBadge } from "./status.tsx";
 
@@ -35,10 +42,7 @@ const messages = defineMessages({
   price: { id: "products.table.price", defaultMessage: "Harga" },
   soldAt: { id: "products.table.soldAt", defaultMessage: "Dijual di" },
   status: { id: "products.table.status", defaultMessage: "Status" },
-  noCategory: {
-    id: "products.table.noCategory",
-    defaultMessage: "Tanpa kategori",
-  },
+  actions: { id: "products.table.actions", defaultMessage: "Aksi" },
 });
 const messagesWithValues = defineMessages<{
   groups: { count: number };
@@ -60,6 +64,8 @@ type ProductsTableProps = {
   /** Undefined while they load. */
   products: Item[] | undefined;
   isBusy: boolean;
+  /** Undefined for a person who can only read. */
+  toActions: ((product: Item) => MenuAction[]) | undefined;
   /** Takes the place of the rows when there is none. */
   children: ReactNode;
 };
@@ -69,6 +75,7 @@ export function ProductsTable({
   session,
   products,
   isBusy,
+  toActions,
   children,
 }: ProductsTableProps) {
   const canViewOutlets = session.permissions.includes("outlets.view");
@@ -77,12 +84,12 @@ export function ProductsTable({
     ...outletsQuery(session),
     enabled: canViewOutlets,
   });
-  const columns = canViewOutlets ? 5 : 4;
+  const columns = 4 + (canViewOutlets ? 1 : 0) + (toActions ? 1 : 0);
   return (
     <Table
       aria-labelledby={labelledBy}
       // Leaves 240 for the names.
-      minWidth={canViewOutlets ? 880 : 710}
+      minWidth={710 + (canViewOutlets ? 170 : 0) + (toActions ? 72 : 0)}
       isBusy={isBusy}
     >
       <thead>
@@ -104,6 +111,11 @@ export function ProductsTable({
           <TableHeaderCell width={150}>
             <FormattedMessage {...messages.status} />
           </TableHeaderCell>
+          {toActions && (
+            <TableHeaderCell width={72} isLabelHidden>
+              <FormattedMessage {...messages.actions} />
+            </TableHeaderCell>
+          )}
         </tr>
       </thead>
       <tbody>{renderRows()}</tbody>
@@ -121,6 +133,7 @@ export function ProductsTable({
         product={product}
         categories={categories}
         outlets={canViewOutlets ? outlets : undefined}
+        actions={toActions?.(product)}
       />
     ));
   }
@@ -134,20 +147,27 @@ type ProductRowProps = {
   categories: Names<Category>;
   /** Undefined for a role that may not see them. */
   outlets: Names<Outlet> | undefined;
+  actions: MenuAction[] | undefined;
 };
 
-function ProductRow({ product, categories, outlets }: ProductRowProps) {
+function ProductRow({
+  product,
+  categories,
+  outlets,
+  actions,
+}: ProductRowProps) {
   const intl = useIntl();
   const { name, categoryId, price, isActive } = product;
   return (
     <TableRow>
-      <TableCell
-        isRowHeader
+      <TableLinkCell
+        to="/products/$itemId"
+        params={{ itemId: product.id }}
         icon={PackageIcon}
         secondary={describeProduct(intl, product)}
       >
         {name}
-      </TableCell>
+      </TableLinkCell>
       <TableCell>{renderCategory()}</TableCell>
       <TableCell align="right">
         {/* Only an ingredient has no price. */}
@@ -157,11 +177,16 @@ function ProductRow({ product, categories, outlets }: ProductRowProps) {
       <TableCell>
         <StatusBadge isActive={isActive} />
       </TableCell>
+      {actions && (
+        <TableActionCell>
+          <RowMenu name={name} actions={actions} />
+        </TableActionCell>
+      )}
     </TableRow>
   );
 
   function renderCategory() {
-    if (categoryId === null) return intl.formatMessage(messages.noCategory);
+    if (categoryId === null) return intl.formatMessage(noCategoryMessage);
     if (isLoading(categories)) return <SkeletonBar width={90} />;
     return categories.data?.find(({ id }) => id === categoryId)?.name ?? "–";
   }

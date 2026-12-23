@@ -30,6 +30,7 @@ import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import emptyCategories from "./assets/empty-categories.svg";
 import { partNames, useCatalogueAccess } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
+import { categoriesFailedMessage } from "./category-names.ts";
 import { categoriesQuery, productCountsQuery, type Status } from "./queries.ts";
 import { StatusBadge, StatusSelect } from "./status.tsx";
 
@@ -37,10 +38,6 @@ const messages = defineMessages({
   documentTitle: {
     id: "products.categories.documentTitle",
     defaultMessage: "Kategori · Lumio",
-  },
-  failed: {
-    id: "products.categories.failed",
-    defaultMessage: "Daftar kategori belum bisa dibuka",
   },
   category: {
     id: "products.categories.category",
@@ -109,7 +106,7 @@ export function CategoriesPage({
       />
       {hasFailed(list) ? (
         <LoadFailedPage
-          title={intl.formatMessage(messages.failed)}
+          title={intl.formatMessage(categoriesFailedMessage)}
           error={list.error}
           isRetrying={list.isFetching}
           onRetry={() => void retry()}

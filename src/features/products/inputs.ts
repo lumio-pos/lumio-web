@@ -42,7 +42,7 @@ export function categoryInput(
  * somebody else can have changed it since the form was opened.
  */
 export function changedFields<Fields extends object>(
-  before: Fields,
+  before: Record<keyof Fields, unknown>,
   after: Fields,
 ): Partial<Fields> {
   const changes = Object.entries(after).filter(

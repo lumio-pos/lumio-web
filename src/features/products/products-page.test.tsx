@@ -1,10 +1,11 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { http } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
-import { textOf } from "../../testing/open-home.tsx";
-import { openProducts } from "../../testing/open-products.ts";
+import { findRows, openProducts } from "../../testing/open-products.ts";
+import { without } from "../../testing/permissions.ts";
 import {
   bottled,
   coffee,
@@ -24,11 +25,9 @@ const hundreds = Array.from({ length: 312 }, (_, index) =>
 const lists = (asked: string[]) =>
   asked.filter((address) => address.startsWith("/api/items?"));
 
-/** The texts of the rows, once the first one is there. */
-async function findRows() {
-  const names = await screen.findAllByRole("rowheader");
-  return names.map((name) =>
-    [...(name.parentElement?.children ?? [])].map(textOf),
+async function openMenu(user: UserEvent, name: string) {
+  await user.click(
+    await screen.findByRole("button", { name: `Aksi untuk ${name}` }),
   );
 }
 
@@ -267,14 +266,57 @@ test("says nothing about a search before its answer", async () => {
   expect(await screen.findByText(/“pandan wangi”/)).toBeInTheDocument();
 });
 
-test("a business without products has nothing to filter", async () => {
-  openProducts("/products", { products: [] });
+test("a role that only reads finds no products and nothing to filter", async () => {
+  openProducts("/products", {
+    products: [],
+    user: { permissions: without("catalogue.manage") },
+  });
 
   expect(
     await screen.findByRole("heading", { name: "Belum ada produk" }),
   ).toBeInTheDocument();
   expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   expect(screen.queryByText("0 produk")).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Tambah produk" })).toBeNull();
+});
+
+test("a row leads to its product, and Back to the list as it was", async () => {
+  const { user, router } = openProducts("/products?status=active");
+
+  await user.click(await screen.findByRole("link", { name: milkCoffee.name }));
+  await screen.findByRole("heading", { level: 1, name: milkCoffee.name });
+  expect(router.state.location.href).toBe(`/products/${milkCoffee.id}`);
+
+  await user.click(
+    within(screen.getByRole("main")).getByRole("link", { name: "Produk" }),
+  );
+  await findRows();
+  expect(router.state.location.href).toBe("/products?status=active");
+});
+
+test("in a business that does not pay the actions say why", async () => {
+  const { user, router, sent } = openProducts("/products", {
+    isReadOnly: true,
+  });
+  const reason = "Langganan berhenti. Bayar tagihan untuk mengubah data.";
+  await findRows();
+  const add = screen.getByRole("button", { name: "Tambah produk" });
+  expect(add).toHaveAccessibleDescription(reason);
+  await user.click(add);
+
+  await openMenu(user, water.name);
+  for (const name of ["Ubah produk", "Ubah harga"]) {
+    const item = screen.getByRole("menuitem", { name: new RegExp(`^${name}`) });
+    expect(item).toHaveTextContent(reason);
+    expect(item).toHaveAttribute("aria-disabled", "true");
+  }
+  expect(router.state.location.pathname).toBe("/products");
+  await user.click(screen.getByRole("menuitem", { name: "Lihat detail" }));
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/products/${water.id}`),
+  );
+  expect(sent).toEqual([]);
 });
 
 test("a list that failed can be asked for again", async () => {
@@ -332,9 +374,11 @@ test("somebody of some outlets learns why the products cannot be changed", async
     ),
   ).toBeInTheDocument();
   expect(await findRows()).toHaveLength(products.length);
+  expect(screen.queryByRole("button", { name: /^Aksi untuk/ })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Tambah produk" })).toBeNull();
 });
 
-test("a role that only reads hears nothing about outlets", async () => {
+test("a role that only reads has no actions and hears nothing about outlets", async () => {
   const { untilIdle } = openProducts("/products", {
     hasAllOutlets: false,
     user: { permissions: ["catalogue.view", "outlets.view", "staff.view"] },
@@ -347,6 +391,8 @@ test("a role that only reads hears nothing about outlets", async () => {
       "Produk yang dijual kasir. Perubahan sampai ke tablet saat sinkron.",
     ),
   ).toBeInTheDocument();
+  expect(screen.queryByRole("columnheader", { name: "Aksi" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Tambah produk" })).toBeNull();
 });
 
 test("a role without catalogue.view does not get to the products", async () => {

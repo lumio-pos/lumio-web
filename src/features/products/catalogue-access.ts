@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { defineMessage, defineMessages, type IntlShape } from "react-intl";
 import { useWorksInAllOutlets } from "../../lib/access.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
@@ -7,6 +8,7 @@ export const partNames = defineMessages({
   products: { id: "products.part.products", defaultMessage: "Produk" },
   categories: { id: "products.part.categories", defaultMessage: "Kategori" },
 });
+export type CataloguePart = keyof typeof partNames;
 
 const sharedMessage = defineMessage<{ part: string }>({
   id: "products.access.shared",
@@ -15,10 +17,7 @@ const sharedMessage = defineMessage<{ part: string }>({
 });
 
 /** Why somebody who works in some of the outlets can only read. */
-export function sharedReason(
-  intl: IntlShape,
-  part: keyof typeof partNames,
-): string {
+export function sharedReason(intl: IntlShape, part: CataloguePart): string {
   return intl.formatMessage(sharedMessage, {
     part: intl.formatMessage(partNames[part]),
   });
@@ -29,8 +28,28 @@ export function sharedReason(
  * refuses a change by somebody who works in some of them.
  */
 export function useCatalogueAccess(session: Session) {
+  return toAccess(isManager(session), useWorksInAllOutlets(session));
+}
+
+/**
+ * The same as the page of a form knew it first. A refused save reads the rights
+ * again, and with the new ones the form would go away with all that is typed.
+ */
+export function useAccessAtOpening(session: Session) {
+  const [mayManage] = useState(() => isManager(session));
   const worksInAllOutlets = useWorksInAllOutlets(session);
-  const isManager = session.permissions.includes("catalogue.manage");
-  const lacksOutlets = isManager && worksInAllOutlets === false;
-  return { canManage: isManager && !lacksOutlets, lacksOutlets };
+  const [firstAnswer, setFirstAnswer] = useState(worksInAllOutlets);
+  if (firstAnswer === undefined && worksInAllOutlets !== undefined) {
+    setFirstAnswer(worksInAllOutlets);
+  }
+  return toAccess(mayManage, firstAnswer);
+}
+
+function isManager({ permissions }: Session): boolean {
+  return permissions.includes("catalogue.manage");
+}
+
+function toAccess(mayManage: boolean, worksInAllOutlets: boolean | undefined) {
+  const lacksOutlets = mayManage && worksInAllOutlets === false;
+  return { canManage: mayManage && !lacksOutlets, lacksOutlets };
 }
