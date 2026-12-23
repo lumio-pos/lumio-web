@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { defineMessage, FormattedMessage } from "react-intl";
 import { Button } from "../button/button.tsx";
 import { CloseButton } from "./close-button.tsx";
@@ -39,6 +39,17 @@ export function ConfirmDialog({
   children,
   ...layerProps
 }: ConfirmDialogProps) {
+  // A second press can come before the parent has rendered isPending.
+  const isConfirmed = useRef(false);
+  useEffect(() => {
+    if (!isPending) isConfirmed.current = false;
+  });
+  const confirmOnce = () => {
+    if (isConfirmed.current) return;
+    isConfirmed.current = true;
+    onConfirm();
+  };
+
   // The same part as below, because React then keeps the layer, and only that
   // one knows what opened the question.
   if (refusal) return <Dialog {...layerProps} {...refusal} />;
@@ -55,7 +66,7 @@ export function ConfirmDialog({
           <CloseButton autoFocus>
             {cancelLabel ?? <FormattedMessage {...cancelMessage} />}
           </CloseButton>
-          <Button variant={tone} isPending={isPending} onPress={onConfirm}>
+          <Button variant={tone} isPending={isPending} onPress={confirmOnce}>
             {confirmLabel}
           </Button>
         </>

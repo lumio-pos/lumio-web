@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { hold } from "../../../testing/hold.ts";
@@ -119,5 +119,19 @@ test("says why it failed and can be tried again", async () => {
 
   expect(screen.getByRole("alert")).toHaveTextContent("Server sedang sibuk.");
   await user.click(confirm());
+  expect(onConfirm).toHaveBeenCalledOnce();
+});
+
+test("two presses before the page has answered the first confirm once", async () => {
+  const onConfirm = vi.fn();
+  await openLayer((page) => (
+    <ConfirmDialog {...page} {...texts} onConfirm={onConfirm} />
+  ));
+
+  act(() => {
+    confirm().click();
+    confirm().click();
+  });
+
   expect(onConfirm).toHaveBeenCalledOnce();
 });
