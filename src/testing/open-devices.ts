@@ -5,7 +5,7 @@ import type {
   Outlet,
   Session,
 } from "../lib/api/generated/model/index.valibot.ts";
-import { apiServer, ok } from "./api-server.ts";
+import { apiServer, fail, ok } from "./api-server.ts";
 import { tills } from "./devices.ts";
 import { now } from "./now.ts";
 import { openPage } from "./open-page.tsx";
@@ -45,6 +45,10 @@ export function openDevices({
       const pageSize = Number(params.get("pageSize"));
       const start = (Number(params.get("page")) - 1) * pageSize;
       return ok(found.slice(start, start + pageSize), { total: found.length });
+    }),
+    http.get("/api/devices/:id", ({ params: { id } }) => {
+      const found = devices.find((device) => device.id === id);
+      return found ? ok(found) : fail(404, "E-170001");
     }),
     http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
   );

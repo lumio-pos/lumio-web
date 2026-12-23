@@ -1,4 +1,5 @@
 import { DeviceTabletIcon } from "@phosphor-icons/react";
+import { linkOptions } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
   defineMessage,
@@ -6,10 +7,13 @@ import {
   FormattedMessage,
   useIntl,
 } from "react-intl";
+import { RowMenu } from "../../components/ui/menu/row-menu.tsx";
 import {
   Table,
+  TableActionCell,
   TableCell,
   TableHeaderCell,
+  TableLinkCell,
   TableMessage,
   TableRow,
   TableSkeleton,
@@ -18,6 +22,7 @@ import type {
   Device,
   Outlet,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { opensRecord } from "../../lib/record-in-address.ts";
 import { DeviceBadge } from "./device-badge.tsx";
 import {
   formatLastSync,
@@ -37,13 +42,15 @@ const messages = defineMessages({
     id: "devices.table.connectedToday",
     defaultMessage: "Baru terhubung hari ini",
   },
+  actions: { id: "devices.table.actions", defaultMessage: "Aksi" },
+  details: { id: "devices.table.details", defaultMessage: "Lihat detail" },
 });
-const letterMessage = defineMessage<{ letter: string }>({
+export const letterMessage = defineMessage<{ letter: string }>({
   id: "devices.table.letter",
   defaultMessage: "Huruf nota {letter}",
 });
 
-const columns = 4;
+const columns = 5;
 
 type DevicesTableProps = {
   /** The id of the heading that names the table. */
@@ -81,6 +88,9 @@ export function DevicesTable({
           <TableHeaderCell width={216}>
             <FormattedMessage {...messages.lastSync} />
           </TableHeaderCell>
+          <TableHeaderCell width={72} isLabelHidden>
+            <FormattedMessage {...messages.actions} />
+          </TableHeaderCell>
         </tr>
       </thead>
       <tbody>
@@ -107,17 +117,22 @@ type DeviceRowProps = { device: Device; outlet: Outlet | undefined };
 
 function DeviceRow({ device, outlet }: DeviceRowProps) {
   const intl = useIntl();
+  const details = linkOptions({
+    to: ".",
+    search: (last) => ({ ...last, deviceId: device.id }),
+    ...opensRecord,
+  });
   return (
     <TableRow>
-      <TableCell
-        isRowHeader
+      <TableLinkCell
+        {...details}
         icon={DeviceTabletIcon}
         secondary={intl.formatMessage(letterMessage, {
           letter: device.deviceLetter,
         })}
       >
         {device.name}
-      </TableCell>
+      </TableLinkCell>
       <TableCell>{outlet?.name ?? "–"}</TableCell>
       <TableCell>
         <DeviceBadge state={device.state} />
@@ -125,6 +140,18 @@ function DeviceRow({ device, outlet }: DeviceRowProps) {
       <TableCell secondary={describeSync()}>
         {formatLastSync(intl, device, outlet)}
       </TableCell>
+      <TableActionCell>
+        <RowMenu
+          name={device.name}
+          actions={[
+            {
+              id: "details",
+              label: intl.formatMessage(messages.details),
+              link: details,
+            },
+          ]}
+        />
+      </TableActionCell>
     </TableRow>
   );
 

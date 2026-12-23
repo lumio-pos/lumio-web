@@ -96,3 +96,39 @@ export function isConnectedToday(
     intl.formatDate(time, { timeZone, dateStyle: "short" });
   return dateOf(enrolledAt) === dateOf(Date.now());
 }
+
+/**
+ * Whether the sales are all in, as far as the API can know it. A till that is
+ * offline goes on selling, so an old contact says nothing about them.
+ */
+export function hasSentAll({
+  state,
+  enrolledAt,
+  lastContactAt,
+  lastSyncAt,
+}: Device): boolean {
+  if (state !== "active" || lastSyncAt === null) return false;
+  const contact = Date.parse(lastContactAt);
+  const sync = Date.parse(lastSyncAt);
+  return (
+    Date.now() - contact <= 5 * minute &&
+    // The API notes a contact at most once a minute.
+    contact - sync <= 2 * minute &&
+    sync >= Date.parse(enrolledAt)
+  );
+}
+
+/**
+ * "10 Des", the last day on which a revoked device can send its sales.
+ * Undefined when that is over.
+ */
+export function formatLastDayForSales(
+  intl: IntlShape,
+  revokedAt: string,
+  outlet: Outlet | undefined,
+): string | undefined {
+  const end = Date.parse(revokedAt) + 7 * day;
+  if (Date.now() >= end) return undefined;
+  const { timeZone } = zoneAt(intl, revokedAt, outlet);
+  return intl.formatDate(end, { timeZone, day: "numeric", month: "short" });
+}

@@ -13,7 +13,9 @@ const DEVICES = "/api/devices";
 const OUTLETS = "/api/outlets";
 
 const table = () => screen.getByRole("table", { name: "Perangkat" });
-const findRow = (name: string | RegExp) => screen.findByRole("row", { name });
+/** By what its cells say, from the first on. */
+const findRow = (text: string) =>
+  screen.findByRole("row", { name: (name) => name.startsWith(text) });
 /** The names in the table, from top to bottom. */
 const names = () =>
   within(table())
@@ -42,7 +44,7 @@ test("shows where each device is and when it last synced", async () => {
     "Kasir utama Huruf nota A Kopi Senja · Kemang Aktif Belum pernah Baru terhubung hari ini",
     "Tablet cadangan Huruf nota B Kopi Senja · Kemang Terkunci 12 Des, 18.40 Tidak tersambung 7 hari",
   ]) {
-    expect(screen.getByRole("row", { name: row })).toBeVisible();
+    expect(await findRow(row)).toBeVisible();
   }
   expect(names()).toHaveLength(5);
   expect(screen.getByText("5 perangkat")).toBeVisible();
@@ -53,12 +55,14 @@ test("shows where each device is and when it last synced", async () => {
 test("a device that never synced says since when only on its first day", async () => {
   openDevices({ devices: [device(kemang, { lastSyncAt: null })] });
 
-  await findRow("Kasir A Huruf nota A Kopi Senja · Kemang Aktif Belum pernah");
+  await findRow(
+    "Kasir A Huruf nota A Kopi Senja · Kemang Aktif Belum pernah Aksi untuk",
+  );
 });
 
 test("the filters go to the API and stand in the address", async () => {
   const { user, router, asked } = openDevices();
-  await findRow(/^Kasir bar/);
+  await findRow("Kasir bar");
 
   await choose(user, "Status", "Aktif");
   await waitFor(() =>
@@ -90,18 +94,18 @@ test("a shop with 100 devices reads them by the page, and a filter starts at the
   const { user, router, asked } = openDevices({
     devices: [...manyTills, device(kemang, { name: "Tablet kemang" })],
   });
-  await findRow(/^Kasir 1 /);
+  await findRow("Kasir 1 ");
   expect(names()).toHaveLength(50);
   expect(screen.getByText("Menampilkan 1–50 dari 101 perangkat")).toBeVisible();
 
   await user.click(screen.getByRole("button", { name: "Halaman berikutnya" }));
   await user.click(screen.getByRole("button", { name: "Halaman berikutnya" }));
-  await findRow(/^Tablet kemang/);
+  await findRow("Tablet kemang");
   expect(names()).toEqual(["Tablet kemang"]);
   expect(router.state.location.search).toEqual({ page: 3 });
 
   await choose(user, "Outlet", sudirman.name);
-  await findRow(/^Kasir 1 /);
+  await findRow("Kasir 1 ");
   expect(router.state.location.search).toEqual({ outletId: sudirman.id });
   expect(listRequests(asked).at(-1)).toContain("page=1");
 });
@@ -111,19 +115,19 @@ test("a page of the address opens, and past the end the last one", async () => {
     url: "/devices?page=2",
     devices: manyTills,
   });
-  await findRow(/^Kasir 51 /);
+  await findRow("Kasir 51 ");
   expect(router.state.location.search).toEqual({ page: 2 });
 
   await act(() => router.navigate({ to: "/devices", search: { page: 9 } }));
   await waitFor(() =>
     expect(router.state.location.search).toEqual({ page: 2 }),
   );
-  await findRow(/^Kasir 51 /);
+  await findRow("Kasir 51 ");
 });
 
 test("keeps the rows until those of the next filter are there", async () => {
   const { user } = openDevices();
-  await findRow(/^Kasir bar/);
+  await findRow("Kasir bar");
   const answer = hold();
   apiServer.use(
     http.get(DEVICES, async () => {
@@ -159,7 +163,7 @@ test("waits with the rows until it knows the outlets in them", async () => {
   expect(screen.getByRole("button", { name: /Outlet$/ })).toBeDisabled();
 
   answer.release();
-  await findRow(/^Kasir bar/);
+  await findRow("Kasir bar");
 });
 
 test("a list that failed can be read again", async () => {
@@ -173,7 +177,7 @@ test("a list that failed can be read again", async () => {
   expect(screen.getByRole("button", { name: /Status$/ })).toBeEnabled();
 
   await user.click(screen.getByRole("button", { name: "Coba lagi" }));
-  await findRow(/^Kasir bar/);
+  await findRow("Kasir bar");
   expect(title()).toHaveFocus();
 });
 
@@ -186,7 +190,7 @@ test("shows the devices without the names of the outlets when those failed", asy
   expect(screen.getByRole("button", { name: /Outlet$/ })).toBeDisabled();
 
   await user.click(screen.getByRole("button", { name: "Coba lagi" }));
-  await findRow(/^Kasir bar Huruf nota B Kopi Senja · Sudirman/);
+  await findRow("Kasir bar Huruf nota B Kopi Senja · Sudirman");
   expect(
     screen.queryByText("Nama outlet belum bisa dimuat."),
   ).not.toBeInTheDocument();
@@ -202,7 +206,7 @@ test("takes the filters off that leave no device", async () => {
 
   await user.click(screen.getByRole("button", { name: "Hapus filter" }));
 
-  await findRow(/^Kasir bar/);
+  await findRow("Kasir bar");
   expect(router.state.location.search).toEqual({});
   expect(title()).toHaveFocus();
 });
@@ -218,7 +222,7 @@ test("asks nothing about an outlet of others", async () => {
   expect(listRequests(asked)).toEqual([]);
 
   await choose(user, "Outlet", kemang.name);
-  await findRow(/^Kasir utama/);
+  await findRow("Kasir utama");
 });
 
 test("says the same when only the API knows that the outlet is one of others", async () => {
@@ -252,7 +256,7 @@ test("an archived outlet in the address is no filter", async () => {
 test("with one outlet there is nothing to choose", async () => {
   openDevices({ outlets: [sudirman], devices: [barTill] });
 
-  await findRow(/^Kasir bar/);
+  await findRow("Kasir bar");
   expect(
     screen.queryByRole("button", { name: /Outlet$/ }),
   ).not.toBeInTheDocument();
@@ -262,7 +266,9 @@ test("a time in another zone than here names its zone", async () => {
   const till = device(denpasar, { lastSyncAt: "2026-12-18T04:05:00.000Z" });
   openDevices({ outlets: [denpasar], devices: [till] });
 
-  await findRow(/^Kasir A .* 18 Des, 12\.05 WITA$/);
+  await findRow(
+    "Kasir A Huruf nota A Kopi Senja · Denpasar Aktif 18 Des, 12.05 WITA",
+  );
 });
 
 test("a tenant without an outlet is told to make one first", async () => {
@@ -285,13 +291,13 @@ test("a role that cannot connect a device reads where they will be", async () =>
 
 test("reads the list again when the person comes back, however young it is", async () => {
   const { asked, comeBackAt } = openDevices();
-  await findRow(/^Kasir bar/);
+  await findRow("Kasir bar");
   const more = device(kemang, { name: "Kasir baru" });
   apiServer.use(http.get(DEVICES, () => ok([barTill, more], { total: 2 })));
 
   await comeBackAt("2026-12-20T07:32:10.000Z");
 
-  await findRow(/^Kasir baru/);
+  await findRow("Kasir baru");
   expect(listRequests(asked)).toHaveLength(1);
 });
 

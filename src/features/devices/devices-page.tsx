@@ -23,6 +23,7 @@ import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import emptyDevices from "./assets/empty-devices.svg";
 import { stateNames } from "./device-badge.tsx";
+import { DeviceDetails } from "./device-details.tsx";
 import { type DeviceFilters, devicePageQuery } from "./device-queries.ts";
 import styles from "./devices-page.module.css";
 import { DevicesTable } from "./devices-table.tsx";
@@ -89,6 +90,9 @@ type DevicesPageProps = {
   /** From 1 on. */
   page: number;
   onPageChange: (page: number) => void;
+  /** The device whose details are open. */
+  deviceId: string | undefined;
+  onDetailsClose: () => void;
 };
 
 export function DevicesPage({
@@ -97,6 +101,8 @@ export function DevicesPage({
   onFilterChange,
   page,
   onPageChange,
+  deviceId,
+  onDetailsClose,
 }: DevicesPageProps) {
   const intl = useIntl();
   const titleId = useId();
@@ -174,6 +180,16 @@ export function DevicesPage({
         </div>
       </Toolbar>
       {renderList()}
+      {deviceId !== undefined && (
+        <DeviceDetails
+          key={deviceId}
+          deviceId={deviceId}
+          row={devices.find(({ id }) => id === deviceId)}
+          session={session}
+          onClose={onDetailsClose}
+          returnFocusTo={titleRef}
+        />
+      )}
     </Page>
   );
 
