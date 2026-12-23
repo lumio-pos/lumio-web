@@ -662,6 +662,77 @@ test.each([
   expect(queryClient.getQueryData([SESSION])).toBeUndefined();
 });
 
+const findUserMenu = () => screen.findByRole("button", { name: /^Akun / });
+const menuItem = (name: string) => screen.getByRole("menuitem", { name });
+
+test("the menu of the person signs out too, and says when that failed", async () => {
+  const { router, user } = await openShell();
+  apiServer.use(http.post(SIGN_OUT, () => fail(503, "E-100003")));
+  await user.click(await findUserMenu());
+  await user.click(menuItem("Keluar"));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Lumio sedang ada gangguan. Coba lagi beberapa menit lagi.",
+  );
+  expect(router.state.location.pathname).toBe("/");
+
+  const sent = vi.fn(() => ok(null));
+  apiServer.use(
+    http.post(SIGN_OUT, sent),
+    http.get(SESSION, () => fail(401, "E-110006")),
+  );
+  await user.click(await findUserMenu());
+  await user.click(menuItem("Keluar"));
+
+  await waitFor(() => expect(document.title).toBe("Masuk · Lumio"));
+  expect(sent).toHaveBeenCalledOnce();
+  expect(router.state.location.href).toBe("/sign-in");
+});
+
+test("the menu of the person opens the account, and its title gets the focus", async () => {
+  const { router, user } = await openShell();
+  await user.click(await findUserMenu());
+
+  await user.click(menuItem("Akun saya"));
+
+  const title = await screen.findByRole("heading", { name: "Akun saya" });
+  await waitFor(() => expect(title).toHaveFocus());
+  expect(router.state.location.href).toBe("/account");
+  expect(
+    within(await findShell()).queryByRole("link", { current: "page" }),
+  ).not.toBeInTheDocument();
+});
+
+test.each([
+  { page: "Beranda", url: "/", before: "/" },
+  { page: "the account", url: "/account", before: undefined },
+])(
+  "the menu on $page opens the change of the password above the account",
+  async ({ url, before }) => {
+    const { router, user } = openPage(url);
+    await user.click(await findUserMenu());
+
+    await user.click(menuItem("Ganti kata sandi"));
+
+    await screen.findByRole("dialog", { name: "Ganti kata sandi" });
+    expect(router.state.location.href).toBe("/account?dialog=change-password");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Kata sandi saat ini")).toHaveFocus(),
+    );
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(router.state.location.href).toBe("/account"));
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // No entry of the dialog stays in the history.
+    expect(router.history.canGoBack()).toBe(before !== undefined);
+    if (before === undefined) return;
+    act(() => router.history.back());
+    await waitFor(() => expect(router.state.location.href).toBe(before));
+  },
+);
+
 test("two quick presses sign out once", async () => {
   await openShell();
   const sent = vi.fn(() => ok(null));

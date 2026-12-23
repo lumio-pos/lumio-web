@@ -92,10 +92,17 @@ test("works with the keyboard, from the skip link to the sign-out", async ({
   const signOut = page.getByRole("button", { name: "Keluar" });
   await expect(signOut).toBeFocused();
   await page.keyboard.press(`Shift+${tab}`);
+  const userMenu = page.getByRole("button", {
+    name: "Akun Rina Wijaya Owner",
+  });
+  await expect(userMenu).toBeFocused();
+  await page.keyboard.press(`Shift+${tab}`);
   // Whichever page is the last one of the list.
   await expect(
     page.getByRole("navigation").getByRole("link").and(page.locator(":focus")),
   ).toBeVisible();
+  await page.keyboard.press(tab);
+  await expect(userMenu).toBeFocused();
   await page.keyboard.press(tab);
 
   const answer = held(ok(null));

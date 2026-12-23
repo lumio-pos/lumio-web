@@ -6,9 +6,9 @@ import {
   type MessageDescriptor,
   useIntl,
 } from "react-intl";
-import { Avatar } from "../ui/avatar/avatar.tsx";
 import { Button } from "../ui/button/button.tsx";
 import styles from "./sidebar.module.css";
+import { UserMenu } from "./user-menu.tsx";
 
 const messages = defineMessages({
   brand: { id: "app.sidebar.brand", defaultMessage: "Lumio" },
@@ -25,10 +25,9 @@ export type SidebarItem = {
 type SidebarProps = {
   items: SidebarItem[];
   businessName: string | undefined;
-  /** The name of the person, or the email when there is none. */
-  userName: string;
-  /** The email stands in for now and may give way to the name. */
+  userName: string | undefined;
   isNameLoading: boolean;
+  email: string;
   roleName: string;
   isSigningOut: boolean;
   onSignOut: () => void;
@@ -39,12 +38,12 @@ export function Sidebar({
   businessName,
   userName,
   isNameLoading,
+  email,
   roleName,
   isSigningOut,
   onSignOut,
 }: SidebarProps) {
   const intl = useIntl();
-  const standIn = isNameLoading ? styles.standIn : "";
   return (
     <header className={styles.sidebar}>
       <div className={styles.brand}>
@@ -80,25 +79,13 @@ export function Sidebar({
         </ul>
       </nav>
       <div className={styles.user}>
-        <div className={styles.avatar}>
-          <div className={standIn}>
-            <Avatar name={userName} size={32} />
-          </div>
-        </div>
-        <div className={styles.who}>
-          <p
-            title={userName}
-            className={`lumio-text-body-m ${styles.singleLine} ${standIn}`}
-          >
-            {userName}
-          </p>
-          <p
-            title={roleName}
-            className={`lumio-text-caption ${styles.singleLine} ${styles.secondary}`}
-          >
-            {roleName}
-          </p>
-        </div>
+        <UserMenu
+          userName={userName}
+          isNameLoading={isNameLoading}
+          email={email}
+          roleName={roleName}
+          onSignOut={onSignOut}
+        />
         <Button
           variant="ghost"
           size="small"
