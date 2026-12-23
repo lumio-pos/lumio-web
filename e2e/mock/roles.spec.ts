@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { kemang, sudirman } from "../../src/testing/outlets.ts";
 import { allPermissions, without } from "../../src/testing/permissions.ts";
 import {
   cashierRole,
@@ -19,6 +20,15 @@ const owner = session({
   role: { id: ownerRole.id, name: ownerRole.name },
   permissions: allPermissions,
 });
+const readOnly = {
+  ...owner,
+  subscriptionStatus: {
+    ...owner.subscriptionStatus,
+    state: "read_only" as const,
+    sellingAllowed: false,
+  },
+};
+const reason = "Langganan berhenti. Bayar tagihan untuk mengubah data.";
 const seniorPage = `/roles/${seniorCashierRole.id}`;
 
 test.beforeEach(({ api }) => {
@@ -26,6 +36,7 @@ test.beforeEach(({ api }) => {
   api.answer("getStaff", ok(rina));
   api.answer("listRoles", ok(roles, { total: roles.length }));
   api.answer("listStaff", ok(holders, { total: holders.length }));
+  api.answer("listOutlets", ok([kemang, sudirman], { total: 2 }));
   api.answer("getRole", ({ pathname }) =>
     ok(roles.find(({ id }) => pathname.endsWith(id))!),
   );
@@ -46,6 +57,11 @@ const saveButton = (page: Page) =>
   page.getByRole("button", { name: "Simpan perubahan" });
 const reasonOf = (page: Page) =>
   page.getByRole("tooltip", { includeHidden: true });
+
+async function askToDelete(page: Page, name: string) {
+  await menuButton(page, name).click();
+  await page.getByRole("menuitem", { name: "Hapus peran" }).click();
+}
 
 test("a role opens from its row, and Back returns to the same place", async ({
   page,
@@ -105,20 +121,9 @@ for (const width of [1440, 320]) {
     api,
     checkPage,
   }) => {
-    api.answer(
-      "getSession",
-      ok({
-        ...owner,
-        subscriptionStatus: {
-          ...owner.subscriptionStatus,
-          state: "read_only",
-          sellingAllowed: false,
-        },
-      }),
-    );
+    api.answer("getSession", ok(readOnly));
     await page.setViewportSize({ width, height: 700 });
     await page.goto("/roles");
-    const reason = "Langganan berhenti. Bayar tagihan untuk mengubah data.";
     await page.getByRole("button", { name: "Buat peran" }).click({
       // Playwright waits for a button that can be used.
       force: true,
@@ -334,6 +339,34 @@ test("a save that is refused keeps the changes and shows why", async ({
   await checkPage();
 });
 
+test("a form that gets locked keeps its changes and says why", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  await page.goto(seniorPage);
+  await page.getByText("Melihat outlet", { exact: true }).click();
+  // The tenant stops paying while the form is open.
+  api.answer("updateRole", fail(403, "E-100010"));
+  api.answer("getSession", ok(readOnly));
+  await saveButton(page).click();
+  await expect(page.getByRole("alert")).toContainText("Peran belum tersimpan");
+  await expect(saveButton(page)).toHaveAccessibleDescription(reason);
+  await expect(permission(page, "Melihat outlet")).toBeChecked();
+  await checkPage();
+
+  // Playwright waits for a button that can be used.
+  await page.getByRole("button", { name: "Hapus peran" }).click({
+    force: true,
+  });
+  await expect(reasonOf(page)).toHaveText(reason);
+  // The reason of the next button takes the place of the first one, which could
+  // stay in the page unseen.
+  await saveButton(page).hover({ force: true });
+  await title(page, "Kasir senior").click();
+  await expect(reasonOf(page)).toHaveCount(0);
+});
+
 test("Back asks before a change is lost", async ({ page }) => {
   await page.goto("/roles");
   await page.getByRole("link", { name: /^Kasir senior/ }).click();
@@ -350,6 +383,45 @@ test("Back asks before a change is lost", async ({ page }) => {
   await question.getByRole("button", { name: "Buang" }).click();
   await expect(page).toHaveURL("/roles");
   await expect(title(page, "Peran")).toBeFocused();
+});
+
+test("a role goes only when nobody holds it", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  await page.goto("/roles");
+  await expect(page.getByText(yoga.name)).toBeAttached();
+  await askToDelete(page, "Kasir senior");
+  const refusal = page.getByRole("dialog", {
+    name: "Kasir senior masih dipakai 1 staf",
+  });
+  await expect(refusal).toContainText(yoga.name);
+  await expect(refusal).toContainText(sudirman.name);
+  await checkPage();
+  await page.keyboard.press("Escape");
+  await expect(refusal).toHaveCount(0);
+  await expect(menuButton(page, "Kasir senior")).toBeFocused();
+
+  api.answer("listStaff", ok([rina], { total: 1 }));
+  await page.goto(seniorPage);
+  await page.getByRole("button", { name: "Hapus peran" }).click();
+  const question = page.getByRole("alertdialog", {
+    name: "Hapus Kasir senior?",
+  });
+  await expect(question).toContainText("Belum ada staf dengan peran ini.");
+  await checkPage();
+  const left = roles.filter((each) => each !== seniorCashierRole);
+  api.answer("deleteRole", ok(null));
+  api.answer("listRoles", ok(left, { total: left.length }));
+  api.answer("getRole", fail(404, "E-130003"));
+  await question.getByRole("button", { name: "Hapus peran" }).click();
+
+  await expect(page.getByText("Peran dihapus")).toBeInViewport({ ratio: 1 });
+  await expect(page).toHaveURL("/roles");
+  await expect(title(page, "Peran")).toBeFocused();
+  await expect(page.getByText("3 peran")).toBeVisible();
+  expect(api.requests("deleteRole")).toHaveLength(1);
 });
 
 test("the focus and the selected area can be seen when Windows sets the colours", async ({
@@ -427,6 +499,11 @@ test.describe("on a phone", () => {
       ratio: 1,
     });
     await checkPage();
+
+    await page.getByRole("button", { name: "Hapus peran" }).tap();
+    await expect(page.getByRole("dialog")).toContainText(person.name);
+    await checkPage();
+    await page.getByRole("button", { name: "Tutup" }).tap();
 
     // Leaves the change behind.
     await page.goto("/roles");

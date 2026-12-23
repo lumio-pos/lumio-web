@@ -38,6 +38,7 @@ const messages = defineMessages({
   view: { id: "roles.table.view", defaultMessage: "Lihat izin" },
   edit: { id: "roles.table.edit", defaultMessage: "Ubah izin" },
   copy: { id: "roles.table.copy", defaultMessage: "Salin peran" },
+  delete: { id: "roles.table.delete", defaultMessage: "Hapus peran" },
 });
 const countMessages = defineMessages<{
   permissions: { count: number };
@@ -57,6 +58,7 @@ type RowProps = {
   holders: Holders;
   session: Session;
   onCopy: (role: Role) => void;
+  onDelete: (role: Role) => void;
 };
 
 type RolesTableProps = RowProps & {
@@ -111,7 +113,7 @@ export function RolesTable({ titleId, roles, ...rowProps }: RolesTableProps) {
 
 type RoleRowProps = RowProps & { role: Role };
 
-function RoleRow({ role, holders, session, onCopy }: RoleRowProps) {
+function RoleRow({ role, holders, session, onCopy, onDelete }: RoleRowProps) {
   const intl = useIntl();
   const page = { to: "/roles/$roleId", params: { roleId: role.id } } as const;
   const unavailableReason = readOnlyReason(intl, session);
@@ -139,6 +141,14 @@ function RoleRow({ role, holders, session, onCopy }: RoleRowProps) {
       label: intl.formatMessage(messages.copy),
       unavailableReason,
       onAction: () => onCopy(role),
+    });
+  }
+  if (canChange) {
+    actions.push({
+      id: "delete",
+      label: intl.formatMessage(messages.delete),
+      unavailableReason,
+      onAction: () => onDelete(role),
     });
   }
   return (

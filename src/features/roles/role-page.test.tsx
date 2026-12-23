@@ -95,6 +95,7 @@ test("without a paid subscription a role is there for reading, and says why", as
   await findTitle("Kasir");
   expect(granted("Di kasir")).toHaveLength(4);
   expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Hapus peran" })).toBeNull();
   const copy = screen.getByRole("button", { name: "Salin peran" });
   expect(copy).toHaveAttribute("aria-disabled", "true");
   expect(copy).toHaveAccessibleDescription(

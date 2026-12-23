@@ -278,6 +278,7 @@ test("the menu of a row opens its role", async () => {
   expect(await openMenu(user, cashierRole)).toEqual([
     "Ubah izin",
     "Salin peran",
+    "Hapus peran",
   ]);
   expect(router.state.location.pathname).toBe("/roles");
   await user.click(screen.getByRole("menuitem", { name: "Ubah izin" }));
@@ -298,11 +299,11 @@ test("without a paid subscription every change says why it waits", async () => {
   expect(create).toHaveAccessibleDescription(reason);
 
   await openMenu(user, cashierRole);
-  expect(screen.getAllByRole("menuitem")).toHaveLength(3);
+  expect(screen.getAllByRole("menuitem")).toHaveLength(4);
   expect(
     screen.getByRole("menuitem", { name: "Lihat izin" }),
   ).not.toHaveAttribute("aria-disabled");
-  for (const name of ["Ubah izin", "Salin peran"]) {
+  for (const name of ["Ubah izin", "Salin peran", "Hapus peran"]) {
     const item = screen.getByRole("menuitem", { name });
     expect(item).toHaveAttribute("aria-disabled", "true");
     expect(item).toHaveAccessibleDescription(reason);

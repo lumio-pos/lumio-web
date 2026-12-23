@@ -67,19 +67,20 @@ export function useHolders(session: Session) {
   // in all of them. Until the own profile is there, the page claims no more than
   // that.
   const isScoped = useWorksInAllOutlets(session) !== true;
+  /** Undefined when nobody can tell. */
+  const of = (role: Role) => people?.filter(({ roleId }) => roleId === role.id);
   return {
     canView,
     isScoped,
     isLoading: canView && isLoading(staff),
-    /** Undefined when nobody can tell. */
+    of,
+    /** As a list shows them. Undefined when nobody can tell. */
     namesOf: (role: Role) =>
-      people
-        ?.filter(({ roleId }) => roleId === role.id)
-        .map((person) =>
-          nameOf(intl, person, {
-            isSelf: isScoped && person.id === session.staffId,
-          }),
-        ),
+      of(role)?.map((person) =>
+        nameOf(intl, person, {
+          isSelf: isScoped && person.id === session.staffId,
+        }),
+      ),
   };
 }
 

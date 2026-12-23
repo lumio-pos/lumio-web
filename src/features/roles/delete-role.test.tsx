@@ -1,0 +1,242 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { expect, test } from "vitest";
+import type {
+  Role,
+  Session,
+} from "../../lib/api/generated/model/index.valibot.ts";
+import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { answerRoles, asOwner } from "../../testing/open-roles.ts";
+import { openPage } from "../../testing/open-page.tsx";
+import { kemang, sudirman } from "../../testing/outlets.ts";
+import { without } from "../../testing/permissions.ts";
+import {
+  cashierRole,
+  holders,
+  rina,
+  roles,
+  seniorCashierRole,
+  yoga,
+} from "../../testing/roles.ts";
+
+const unused = [rina];
+
+/** Answers the delete of a role, and what it leaves. */
+function acceptDelete({ id }: Role) {
+  const deleted: string[] = [];
+  apiServer.use(
+    http.delete("/api/roles/:roleId", ({ params }) => {
+      deleted.push(String(params.roleId));
+      answerRoles(
+        roles.filter((each) => each.id !== id),
+        unused,
+      );
+      return ok(null);
+    }),
+  );
+  return deleted;
+}
+
+/** Opens the question from the menu of the row. */
+async function askInList(
+  { name }: Role,
+  user: Partial<Session> = asOwner,
+): Promise<ReturnType<typeof openPage>> {
+  const app = openPage("/roles", user);
+  await screen.findByText("Kasir senior");
+  await app.untilIdle();
+  await app.user.click(
+    screen.getByRole("button", { name: `Aksi untuk ${name}` }),
+  );
+  await app.user.click(screen.getByRole("menuitem", { name: "Hapus peran" }));
+  return app;
+}
+
+const confirm = () => screen.getByRole("button", { name: "Hapus peran" });
+
+test("a role that nobody holds goes after the question", async () => {
+  answerRoles(roles, unused);
+  const deleted = acceptDelete(seniorCashierRole);
+  const { user } = await askInList(seniorCashierRole);
+
+  const question = await screen.findByRole("alertdialog", {
+    name: "Hapus Kasir senior?",
+  });
+  expect(question).toHaveAccessibleDescription(
+    "Belum ada staf dengan peran ini. Peran yang dihapus tidak bisa dikembalikan.",
+  );
+  expect(within(question).getByRole("button", { name: "Batal" })).toHaveFocus();
+  await user.click(confirm());
+
+  expect(await screen.findByText("Peran dihapus")).toBeInTheDocument();
+  await waitFor(() => expect(question).not.toBeInTheDocument());
+  await waitFor(() =>
+    expect(screen.queryByText("Kasir senior")).not.toBeInTheDocument(),
+  );
+  expect(deleted).toEqual([seniorCashierRole.id]);
+  expect(screen.getByRole("heading", { name: "Peran" })).toHaveFocus();
+});
+
+test("a role that somebody holds stays, and the page names them", async () => {
+  const deactivated = {
+    ...yoga,
+    roleId: cashierRole.id,
+    isActive: false,
+    hasAllOutlets: true,
+  };
+  answerRoles(roles, [
+    ...holders.filter((each) => each.id !== yoga.id),
+    deactivated,
+  ]);
+  const deleted = acceptDelete(cashierRole);
+  apiServer.use(
+    http.get("/api/outlets", () => ok([kemang, sudirman], { total: 2 })),
+  );
+  const { user } = await askInList(cashierRole);
+
+  const dialog = await screen.findByRole("dialog", {
+    name: "Kasir masih dipakai 4 staf",
+  });
+  expect(dialog).toHaveAccessibleDescription(
+    "Ganti dulu peran staf di bawah ini lewat profilnya. Setelah itu peran ini bisa dihapus.",
+  );
+  await within(dialog).findAllByText(kemang.name);
+  expect(
+    within(dialog)
+      .getAllByRole("listitem")
+      .map((item) =>
+        [...item.querySelectorAll("p")].map(({ textContent }) => textContent),
+      ),
+  ).toEqual([
+    ["Andi Pratama", kemang.name],
+    ["Dewi Lestari", sudirman.name],
+    ["Sari Dewi", kemang.name],
+    ["Yoga Saputra", "Semua outlet · Nonaktif"],
+  ]);
+  expect(screen.queryByRole("button", { name: "Hapus peran" })).toBeNull();
+
+  await user.click(within(dialog).getByRole("button", { name: "Tutup" }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(deleted).toEqual([]);
+});
+
+test("names those who got the role a moment ago", async () => {
+  answerRoles(roles, unused);
+  const { user } = await askInList(seniorCashierRole);
+  answerRoles();
+  apiServer.use(
+    http.delete("/api/roles/:roleId", () => fail(409, "E-130004")),
+    http.get("/api/outlets", () => ok([kemang, sudirman], { total: 2 })),
+  );
+  await user.click(confirm());
+
+  const dialog = await screen.findByRole("dialog", {
+    name: "Kasir senior masih dipakai 1 staf",
+  });
+  expect(within(dialog).getByText("Yoga Saputra")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("without the right to see staff the API decides", async () => {
+  answerRoles();
+  apiServer.use(http.delete("/api/roles/:roleId", () => fail(409, "E-130004")));
+  const { user } = await askInList(seniorCashierRole, {
+    ...asOwner,
+    permissions: without("staff.view"),
+  });
+
+  // Whether somebody holds it, nobody can tell.
+  expect(await screen.findByRole("alertdialog")).toHaveAccessibleDescription(
+    "Peran yang dihapus tidak bisa dikembalikan.",
+  );
+  await user.click(confirm());
+
+  expect(
+    await screen.findByRole("dialog", { name: "Peran ini masih dipakai" }),
+  ).toHaveAccessibleDescription(
+    "Ada staf dengan peran ini yang tidak bisa kamu lihat. Ganti dulu peran mereka.",
+  );
+});
+
+test("a person of some outlets cannot tell that nobody holds a role", async () => {
+  answerRoles(roles, [{ ...rina, hasAllOutlets: false }, yoga]);
+  const { user } = await askInList(cashierRole);
+
+  expect(await screen.findByRole("alertdialog")).toHaveAccessibleDescription(
+    "Peran yang dihapus tidak bisa dikembalikan.",
+  );
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+  await user.click(
+    screen.getByRole("button", { name: "Aksi untuk Kasir senior" }),
+  );
+  await user.click(screen.getByRole("menuitem", { name: "Hapus peran" }));
+  expect(
+    await screen.findByRole("dialog", {
+      name: "Kasir senior masih dipakai 1 staf di outletmu",
+    }),
+  ).toBeInTheDocument();
+});
+
+test("a delete that fails says so and can be tried again", async () => {
+  answerRoles(roles, unused);
+  const deleted = acceptDelete(seniorCashierRole);
+  apiServer.use(
+    http.delete("/api/roles/:roleId", () => HttpResponse.error(), {
+      once: true,
+    }),
+  );
+  const { user } = await askInList(seniorCashierRole);
+  await user.click(confirm());
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Tidak bisa terhubung ke Lumio.",
+  );
+  await user.click(confirm());
+
+  expect(await screen.findByText("Peran dihapus")).toBeInTheDocument();
+  expect(deleted).toHaveLength(1);
+});
+
+test("the page of a deleted role gives way to the list, whatever was changed there", async () => {
+  answerRoles(roles, unused);
+  acceptDelete(seniorCashierRole);
+  const { user, router, asked, untilIdle } = openPage(
+    `/roles/${seniorCashierRole.id}`,
+    asOwner,
+  );
+  await user.type(await screen.findByLabelText("Nama peran"), " pagi");
+  await user.click(confirm());
+  const question = await screen.findByRole("alertdialog", {
+    name: "Hapus Kasir senior?",
+  });
+  await user.click(
+    within(question).getByRole("button", { name: "Hapus peran" }),
+  );
+
+  expect(await screen.findByText("Peran dihapus")).toBeInTheDocument();
+  await waitFor(() => expect(router.state.location.pathname).toBe("/roles"));
+  // Back must not lead to a role that is gone.
+  expect(router.history.length).toBe(1);
+  // Read once and deleted once. Another read would say that there is no such
+  // role while its page is still open.
+  await untilIdle();
+  expect(
+    asked.filter((url) => url === `/api/roles/${seniorCashierRole.id}`),
+  ).toHaveLength(2);
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
+test("a role that somebody else has deleted meanwhile is gone all the same", async () => {
+  answerRoles(roles, unused);
+  const { user } = await askInList(seniorCashierRole);
+  answerRoles(
+    roles.filter((each) => each !== seniorCashierRole),
+    unused,
+  );
+  apiServer.use(http.delete("/api/roles/:roleId", () => fail(404, "E-130003")));
+  await user.click(confirm());
+
+  expect(await screen.findByText("Peran dihapus")).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByText("Kasir senior")).toBeNull());
+});

@@ -1,0 +1,34 @@
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-12);
+  padding: var(--lumio-space-12) var(--lumio-space-16);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+  /* A name can be long and without a place to break. */
+  overflow-wrap: anywhere;
+}
+
+.who > p {
+  margin: 0;
+}
+
+.place {
+  color: var(--lumio-color-text-secondary);
+}

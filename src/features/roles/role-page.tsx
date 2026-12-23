@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import {
   defineMessage,
@@ -23,9 +24,11 @@ import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { CreateRole } from "./create-role.tsx";
+import { DeleteRole } from "./delete-role.tsx";
 import { describeHolders, useHolders } from "./holders.ts";
 import { RoleDetails } from "./role-details.tsx";
 import { RoleForm } from "./role-form.tsx";
+import styles from "./role-page.module.css";
 import { roleQuery } from "./role-query.ts";
 
 const messages = defineMessages({
@@ -35,6 +38,7 @@ const messages = defineMessages({
     defaultMessage: "Peran ini belum bisa dibuka",
   },
   copy: { id: "roles.page.copy", defaultMessage: "Salin peran" },
+  delete: { id: "roles.page.delete", defaultMessage: "Hapus peran" },
   save: { id: "roles.page.save", defaultMessage: "Simpan perubahan" },
   notFoundTitle: {
     id: "roles.notFound.title",
@@ -59,6 +63,7 @@ type RolePageProps = { session: Session; roleId: string };
 
 export function RolePage({ session, roleId }: RolePageProps) {
   const intl = useIntl();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const formId = useId();
   const canManage = session.permissions.includes("roles.manage");
@@ -66,7 +71,7 @@ export function RolePage({ session, roleId }: RolePageProps) {
   // A refused save reads the session again. Asked at every render, this would
   // take the form away with everything that is changed in it.
   const [mayChange] = useState(canManage && lockReason === undefined);
-  const [isCopying, setIsCopying] = useState(false);
+  const [layer, setLayer] = useState<"copy" | "delete">();
   const query = roleQuery(queryClient, roleId);
   const role = useQuery({
     ...query,
@@ -88,6 +93,11 @@ export function RolePage({ session, roleId }: RolePageProps) {
   const { data } = role;
   const isForm = data !== undefined && mayChange && !data.isOwner;
   const title = data?.name ?? intl.formatMessage(messages.roles);
+  const layerProps = {
+    session,
+    onClose: () => setLayer(undefined),
+    returnFocusTo: titleRef,
+  };
   return (
     <Page
       documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
@@ -101,12 +111,16 @@ export function RolePage({ session, roleId }: RolePageProps) {
         actions={renderActions()}
       />
       {renderContent()}
-      {data && isCopying && (
-        <CreateRole
-          session={session}
-          source={data}
-          onClose={() => setIsCopying(false)}
-          returnFocusTo={titleRef}
+      {data && layer === "copy" && <CreateRole {...layerProps} source={data} />}
+      {data && layer === "delete" && (
+        <DeleteRole
+          {...layerProps}
+          role={data}
+          holders={holders}
+          onDeleted={() =>
+            // Nothing that was changed here matters any more.
+            navigate({ to: "/roles", replace: true, ignoreBlocker: true })
+          }
         />
       )}
     </Page>
@@ -132,14 +146,24 @@ export function RolePage({ session, roleId }: RolePageProps) {
   function renderActions() {
     if (isForm) {
       return (
-        <Button
-          type="submit"
-          form={formId}
-          isPending={save.isPending}
-          unavailableReason={lockReason}
-        >
-          <FormattedMessage {...messages.save} />
-        </Button>
+        <div className={styles.actions}>
+          <Button
+            variant="secondary"
+            isDisabled={save.isPending}
+            unavailableReason={lockReason}
+            onPress={() => setLayer("delete")}
+          >
+            <FormattedMessage {...messages.delete} />
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            isPending={save.isPending}
+            unavailableReason={lockReason}
+          >
+            <FormattedMessage {...messages.save} />
+          </Button>
+        </div>
       );
     }
     return (
@@ -148,7 +172,7 @@ export function RolePage({ session, roleId }: RolePageProps) {
         <Button
           variant="secondary"
           unavailableReason={lockReason}
-          onPress={() => setIsCopying(true)}
+          onPress={() => setLayer("copy")}
         >
           <FormattedMessage {...messages.copy} />
         </Button>

@@ -15,6 +15,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { CreateRole } from "./create-role.tsx";
+import { DeleteRole } from "./delete-role.tsx";
 import { useHolders } from "./holders.ts";
 import { rolesQuery } from "./role-query.ts";
 import styles from "./roles-page.module.css";
@@ -55,7 +56,10 @@ const countMessages = defineMessages<{ roles: { count: number } }>({
   roles: { id: "roles.list.count", defaultMessage: "{count, number} peran" },
 });
 
-type Layer = { kind: "create"; source?: Role } | undefined;
+type Layer =
+  | { kind: "create"; source?: Role }
+  | { kind: "delete"; role: Role }
+  | undefined;
 
 export function RolesPage({ session }: { session: Session }) {
   const intl = useIntl();
@@ -66,6 +70,12 @@ export function RolesPage({ session }: { session: Session }) {
   const { titleRef, retry } = useRetry([roles]);
 
   const canManage = session.permissions.includes("roles.manage");
+  const closeLayer = () => setLayer(undefined);
+  const layerProps = {
+    session,
+    onClose: closeLayer,
+    returnFocusTo: titleRef,
+  };
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
       <PageHeader
@@ -119,15 +129,19 @@ export function RolesPage({ session }: { session: Session }) {
             holders={holders}
             session={session}
             onCopy={(source) => setLayer({ kind: "create", source })}
+            onDelete={(role) => setLayer({ kind: "delete", role })}
           />
         </>
       )}
       {layer?.kind === "create" && (
-        <CreateRole
-          session={session}
-          source={layer.source}
-          onClose={() => setLayer(undefined)}
-          returnFocusTo={titleRef}
+        <CreateRole {...layerProps} source={layer.source} />
+      )}
+      {layer?.kind === "delete" && (
+        <DeleteRole
+          {...layerProps}
+          role={layer.role}
+          holders={holders}
+          onDeleted={closeLayer}
         />
       )}
     </Page>
