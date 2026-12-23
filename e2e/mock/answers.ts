@@ -1,17 +1,6 @@
-import type {
-  Device,
-  ErrorBody,
-  ItemSalesRow,
-  Outlet,
-  OutletListBody,
-  SalesSummaryReport,
-  Session,
-  Shift,
-  Staff,
-  StockAlert,
-  Tenant,
-} from "../../src/lib/api/generated/model/index.valibot.ts";
+import type { ErrorBody } from "../../src/lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../../src/lib/api/request.ts";
+import type { SuccessBody } from "../../src/testing/success-body.ts";
 
 export type Answer<Body> = {
   /** Null when no answer comes. */
@@ -28,19 +17,10 @@ export const proxyPage: Answer<never> = {
   body: "<!doctype html><title>502 Bad Gateway</title><h1>502 Bad Gateway</h1>",
 };
 
-export function ok<
-  Result extends
-    | Session
-    | Tenant
-    | Staff
-    | Outlet[]
-    | SalesSummaryReport
-    | Shift[]
-    | ItemSalesRow[]
-    | StockAlert[]
-    | Device[]
-    | null,
->(result: Result, meta: OutletListBody["meta"] = {}) {
+export function ok<Result extends SuccessBody["result"]>(
+  result: Result,
+  meta: SuccessBody["meta"] = {},
+) {
   return {
     status: 200,
     body: {

@@ -1,48 +1,63 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
-import type { Page, Route } from "@playwright/test";
-import type * as endpoints from "../../src/lib/api/generated/endpoints.ts";
+import type { Page, Request, Route } from "@playwright/test";
+import type * as client from "../../src/lib/api/generated/endpoints.ts";
 import type { ErrorBody } from "../../src/lib/api/generated/model/index.valibot.ts";
 import { salesSummary } from "../../src/testing/sales.ts";
+import type { AnswerOf } from "../../src/testing/success-body.ts";
 import { tenant } from "../../src/testing/tenant.ts";
 import { fail, ok } from "./answers.ts";
 import type { Answer } from "./answers.ts";
 
 export { expect };
 
-const operations = {
-  getSession: "GET /api/auth/get-session",
-  createSession: "POST /api/auth/sign-in/email",
-  deleteSession: "POST /api/auth/sign-out",
-  startRegistration: "POST /api/auth/sign-up/email",
-  confirmRegistration: "POST /api/auth/verify-email",
-  requestPasswordReset: "POST /api/auth/request-password-reset",
-  confirmPasswordReset: "POST /api/auth/reset-password",
-  acceptInvitation: "POST /api/invitations/accept",
-  getTenant: "GET /api/tenant",
-  getStaff: "GET /api/staff/{staffId}",
-  listOutlets: "GET /api/outlets",
-  getSalesSummaryReport: "GET /api/reports/sales-summary",
-  listShifts: "GET /api/shifts",
-  listDevices: "GET /api/devices",
-  listStockAlerts: "GET /api/stock-alerts",
-  listItemSalesReport: "GET /api/reports/item-sales",
-} as const;
-
-type Operation = keyof typeof operations;
-type Client<O extends Operation> = (typeof endpoints)[O];
-type AnswerOf<O extends Operation> = Answer<
-  Awaited<ReturnType<Client<O>>> | ErrorBody
->;
+type Client = typeof client;
+/** The client has the address of each operation in a function of its own. */
+type Operation = {
+  [Name in keyof Client]: Name extends `get${infer Rest}Url`
+    ? Uncapitalize<Rest>
+    : never;
+}[keyof Client] &
+  keyof Client;
+/** Null for a request without one. The parameters of a read are in its path. */
+type BodyOf<O extends Operation> =
+  Client extends Record<
+    `use${Capitalize<O>}`,
+    (...args: never[]) => { variables: { data: infer Body } | undefined }
+  >
+    ? // A file arrives as its bytes.
+      Body extends Blob
+      ? Buffer
+      : Body
+    : null;
 type SentRequest<O extends Operation> = {
-  // The parameters of a GET go into its address.
-  body: (typeof operations)[O] extends `GET ${string}`
-    ? null
-    : Parameters<Client<O>> extends [infer Body, ...unknown[]]
-      ? Body
-      : null;
+  /** Such as `/api/staff?page=2&pageSize=50`. */
+  path: string;
+  body: BodyOf<O>;
   headers: Record<string, string>;
 };
+
+// An import would make TypeScript work out the type of the whole file.
+const { paths } = JSON.parse(
+  readFileSync(`${import.meta.dirname}/../../openapi.json`, "utf8"),
+) as { paths: Record<string, Record<string, { operationId: string }>> };
+
+/** What the contract has at each address, whatever its path parameters are. */
+const operations = Object.entries(paths).flatMap(([path, methods]) =>
+  Object.entries(methods).map(([method, { operationId }]) => ({
+    operationId,
+    method: method.toUpperCase(),
+    path: new RegExp(`^/api${path.replaceAll(/\{\w+\}/g, "[^/]+")}$`),
+  })),
+);
+
+function operationOf(method: string, path: string): string {
+  const operation = operations.find(
+    (each) => each.method === method && each.path.test(path),
+  );
+  return operation?.operationId ?? `${method} ${path}`;
+}
 
 type Planned<A> = A | A[] | ((url: URL) => A);
 
@@ -54,19 +69,11 @@ type Api = {
    */
   answer<O extends Operation>(
     operationId: O,
-    answers: Planned<AnswerOf<O>>,
+    answers: Planned<Answer<AnswerOf<Client[O]> | ErrorBody>>,
   ): void;
   /** The requests sent so far, oldest first. */
   requests<O extends Operation>(operationId: O): SentRequest<O>[];
 };
-
-/** The entry of `operations` for a request, whatever its path parameters are. */
-function keyOf(sent: string): string {
-  const key = Object.values(operations).find((route) =>
-    new RegExp(`^${route.replaceAll(/\{\w+\}/g, "[^/]+")}$`).test(sent),
-  );
-  return key ?? sent;
-}
 
 export const test = base.extend<{
   api: Api;
@@ -79,23 +86,29 @@ export const test = base.extend<{
   // and nobody would notice the request.
   api: [
     async ({ context }, use) => {
-      const answers = new Map<string, Planned<Answer<unknown>>>([
-        // Every auth page asks for the session beside its form.
-        [operations.getSession, fail(401, "E-110006")],
-        // The sidebar asks for both names on every page behind sign-in. The
-        // person has none here, so that it shows the email of the session.
-        [operations.getTenant, ok(tenant())],
-        [operations.getStaff, fail(403, "E-110011")],
-        // The home page opens after every sign-in and finds no outlet here, and
-        // nothing in the other lists.
-        [operations.listOutlets, ok([], { total: 0 })],
-        [operations.getSalesSummaryReport, ok(salesSummary())],
-        [operations.listShifts, ok([], { hasMore: false })],
-        [operations.listDevices, ok([], { total: 0 })],
-        [operations.listStockAlerts, ok([], { total: 0 })],
-        [operations.listItemSalesReport, ok([], { total: 0 })],
-      ]);
-      const sent: { key: string; body: unknown; headers: object }[] = [];
+      const answers = new Map<string, Planned<Answer<unknown>>>();
+      const answer: Api["answer"] = (operationId, planned) => {
+        answers.set(
+          operationId,
+          Array.isArray(planned) ? [...planned] : planned,
+        );
+      };
+      // Every auth page asks for the session beside its form.
+      answer("getSession", fail(401, "E-110006"));
+      // The sidebar asks for both names on every page behind sign-in. The
+      // person has none here, so that it shows the email of the session.
+      answer("getTenant", ok(tenant()));
+      answer("getStaff", fail(403, "E-110011"));
+      // The home page opens after every sign-in and finds no outlet here, and
+      // nothing in the other lists.
+      answer("listOutlets", ok([], { total: 0 }));
+      answer("getSalesSummaryReport", ok(salesSummary()));
+      answer("listShifts", ok([], { hasMore: false }));
+      answer("listDevices", ok([], { total: 0 }));
+      answer("listStockAlerts", ok([], { total: 0 }));
+      answer("listItemSalesReport", ok([], { total: 0 }));
+
+      const sent: { operationId: string; request: unknown }[] = [];
       const unanswered: string[] = [];
       let endTest = () => {};
       const testEnd = new Promise<void>((resolve) => {
@@ -107,34 +120,32 @@ export const test = base.extend<{
         async (route) => {
           const request = route.request();
           const url = new URL(request.url());
-          const key = keyOf(`${request.method()} ${url.pathname}`);
+          const operationId = operationOf(request.method(), url.pathname);
           sent.push({
-            key,
-            body: request.postDataJSON(),
-            headers: request.headers(),
+            operationId,
+            request: {
+              path: url.pathname + url.search,
+              body: bodyOf(request),
+              headers: request.headers(),
+            },
           });
-          const planned = answers.get(key);
-          const answer = Array.isArray(planned)
+          const planned = answers.get(operationId);
+          const next = Array.isArray(planned)
             ? planned.shift()
             : typeof planned === "function"
               ? planned(url)
               : planned;
-          if (!answer) unanswered.push(key);
-          await Promise.race([answer?.released, testEnd]);
-          await fulfill(route, answer);
+          if (!next) unanswered.push(operationId);
+          await Promise.race([next?.released, testEnd]);
+          await fulfill(route, next);
         },
       );
       await use({
-        answer: (operationId, planned) => {
-          answers.set(
-            operations[operationId],
-            Array.isArray(planned) ? [...planned] : planned,
-          );
-        },
+        answer,
         requests: <O extends Operation>(operationId: O) =>
           sent
-            .filter(({ key }) => key === operations[operationId])
-            .map(({ body, headers }) => ({ body, headers }) as SentRequest<O>),
+            .filter((each) => each.operationId === operationId)
+            .map(({ request }) => request as SentRequest<O>),
       });
       // An answer that comes after the page has closed is an error in Playwright.
       endTest();
@@ -210,6 +221,11 @@ export function keptInBrowser(page: Page): Promise<string> {
       { ...sessionStorage },
     ]),
   );
+}
+
+function bodyOf(request: Request): unknown {
+  const isJson = request.headers()["content-type"] === "application/json";
+  return isJson ? request.postDataJSON() : request.postDataBuffer();
 }
 
 async function fulfill(route: Route, answer?: Answer<unknown>) {
