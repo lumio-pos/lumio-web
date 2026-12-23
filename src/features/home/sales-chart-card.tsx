@@ -90,7 +90,9 @@ export function SalesChartCard({ sales, outlets }: SalesProps) {
       ) : (
         <>
           {week ? <SalesChart days={week.days} /> : <SalesChartSkeleton />}
-          <p className={`lumio-text-caption ${styles.secondary}`}>
+          <p
+            className={`lumio-text-caption ${styles.secondary} ${styles.note}`}
+          >
             {isEmpty ? (
               <FormattedMessage {...messages.emptyNote} />
             ) : (

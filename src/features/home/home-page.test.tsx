@@ -3,7 +3,7 @@ import { http } from "msw";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
-import { answerHome, openHome } from "../../testing/open-home.tsx";
+import { answerHome, openHome, textOf } from "../../testing/open-home.tsx";
 import { renderApp } from "../../testing/render-app.tsx";
 import {
   bintaro,
@@ -17,8 +17,10 @@ import { staff } from "../../testing/tenant.ts";
 
 const OUTLETS = "/api/outlets";
 const SALES = "/api/reports/sales-summary";
+const ITEM_SALES = "/api/reports/item-sales";
 const SHIFTS = "/api/shifts";
 const DEVICES = "/api/devices";
+const STOCK_ALERTS = "/api/stock-alerts";
 
 beforeEach(() => {
   apiServer.use(http.get("/api/auth/get-session", () => ok(session())));
@@ -123,7 +125,176 @@ test("says that it loads until the sales are there, with the date alone", async 
   release();
 
   expect(await screen.findByText(/Data per/)).toBeInTheDocument();
-  expect(screen.queryByText("Memuat")).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.queryByText("Memuat")).not.toBeInTheDocument(),
+  );
+});
+
+/** What needs a check, once it is there. */
+async function findChecks() {
+  const card = await screen.findByRole("region", { name: "Perlu dicek" });
+  return (await within(card).findAllByRole("listitem")).map(textOf);
+}
+
+/** The products that sold for the most, once they are there. */
+async function findBestSellers() {
+  const card = await screen.findByRole("region", { name: "Terlaris hari ini" });
+  return (await within(card).findAllByRole("rowheader")).map((name) =>
+    textOf(name.parentElement!),
+  );
+}
+
+const checksOfDesign = [
+  "2 stok menipisKopi Senja · Kemang",
+  "1 stok minusCup plastik 16 oz di Kopi Senja · Kemang",
+  "Kasir B belum sinkron 26 jamKopi Senja · Sudirman",
+  "Kas shift kurang Rp 20.000Shift Budi Santoso, Kopi Senja · Bintaro",
+];
+const bestSellersOfDesign = [
+  "Es Kopi Susu Gula Aren64 terjualRp 1.408.000",
+  "Americano38 terjualRp 684.000",
+  "Nasi Goreng Kampung Telur Mata Sapi21 terjualRp 672.000",
+  "Croissant Cokelat Almond dengan Taburan Gula Halus19 terjualRp 532.000",
+];
+
+test("asks for every list once, and for those of a day when the server has told the day", async () => {
+  const { released, release } = hold();
+  const { asked, answerSales, queryClient } = openHome({
+    // This laptop is four days ahead.
+    time: "2026-12-24T07:32:00.000Z",
+  });
+  apiServer.use(
+    http.get(SALES, async () => {
+      await released;
+      return answerSales();
+    }),
+  );
+  const lists = () =>
+    asked.filter((address) => !/auth|tenant/.test(address)).sort();
+
+  const checks = await screen.findByRole("region", { name: "Perlu dicek" });
+  const bestSellers = screen.getByRole("region", { name: "Terlaris hari ini" });
+  await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+  expect(checks).toHaveAttribute("aria-busy", "true");
+  expect(bestSellers).toHaveAttribute("aria-busy", "true");
+  const listsOfNoDay = [
+    `${DEVICES}?page=1&pageSize=200`,
+    `${OUTLETS}?page=1&pageSize=200`,
+    `${SALES}?businessDateFrom=2026-12-15&businessDateTo=2026-12-26`,
+    `${SHIFTS}?status=open&limit=200`,
+    `${STOCK_ALERTS}?page=1&pageSize=200`,
+  ];
+  expect(lists()).toEqual(listsOfNoDay);
+
+  release();
+
+  expect(await findChecks()).toEqual(checksOfDesign);
+  expect(await findBestSellers()).toEqual(bestSellersOfDesign);
+  expect(lists()).toEqual(
+    [
+      ...listsOfNoDay,
+      `${ITEM_SALES}?businessDateFrom=2026-12-20&businessDateTo=2026-12-20&sort=businessDate&page=1&pageSize=200`,
+      `${SHIFTS}?status=closed&businessDateFrom=2026-12-19&businessDateTo=2026-12-20&limit=200`,
+    ].sort(),
+  );
+});
+
+test("without the sales the other parts go by the clock of the browser", async () => {
+  openHome();
+  apiServer.use(http.get(SALES, () => fail(400, "E-100008")));
+
+  expect((await findChecks())[2]).toBe(
+    "Kasir B belum sinkron 27 jamKopi Senja · Sudirman",
+  );
+  expect(await findBestSellers()).toEqual(bestSellersOfDesign);
+});
+
+test("a list that failed before the sales came is asked for again only by its button", async () => {
+  const { released, release } = hold();
+  const { user, asked, answerSales, queryClient } = openHome();
+  apiServer.use(
+    http.get(DEVICES, () => fail(400, "E-100008")),
+    http.get(SALES, async () => {
+      await released;
+      return answerSales();
+    }),
+  );
+  const timesAsked = () =>
+    asked.filter((address) => address.startsWith(DEVICES)).length;
+  await screen.findByRole("region", { name: "Perlu dicek" });
+  await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+
+  release();
+
+  expect(await findChecks()).toHaveLength(3);
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  expect(timesAsked()).toBe(1);
+
+  await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+
+  await waitFor(() => expect(timesAsked()).toBe(2));
+});
+
+test("says that it loads until the last part is there", async () => {
+  const { released, release } = hold();
+  openHome();
+  apiServer.use(
+    http.get(ITEM_SALES, async () => {
+      await released;
+      return ok([], { total: 0 });
+    }),
+  );
+
+  await findChecks();
+  expect(await screen.findByText("Memuat")).toBeInTheDocument();
+
+  release();
+
+  await screen.findByText("Belum ada produk terjual hari ini.");
+  await waitFor(() =>
+    expect(screen.queryByText("Memuat")).not.toBeInTheDocument(),
+  );
+});
+
+test("a role that may see none of the lists has no card for them at any time", async () => {
+  const { released, release } = hold();
+  const { asked, answerSales, queryClient } = openHome({
+    user: { permissions: ["reports.view", "outlets.view"] },
+  });
+  apiServer.use(
+    http.get(SALES, async () => {
+      await released;
+      return answerSales();
+    }),
+  );
+  const checks = () => screen.queryByRole("region", { name: "Perlu dicek" });
+
+  await screen.findByRole("region", { name: "Terlaris hari ini" });
+  expect(checks()).not.toBeInTheDocument();
+
+  release();
+
+  expect(await findBestSellers()).toEqual(bestSellersOfDesign);
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  expect(checks()).not.toBeInTheDocument();
+  expect(
+    asked.filter((address) => /shifts|devices|stock/.test(address)),
+  ).toEqual([]);
+});
+
+test("a session that ends while every part loads gives one notice", async () => {
+  const { router } = openHome();
+  apiServer.use(
+    ...[OUTLETS, SALES, SHIFTS, DEVICES, STOCK_ALERTS].map((path) =>
+      http.get(path, () => fail(401, "E-110006")),
+    ),
+  );
+
+  expect(
+    await screen.findByText("Sesi berakhir. Silakan masuk lagi."),
+  ).toBeInTheDocument();
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(router.state.location.href).toBe("/sign-in");
 });
 
 test("without an outlet it says when sales will show", async () => {
@@ -208,10 +379,13 @@ const listsIn = (asked: string[]) =>
     .map((address) => address.split("?")[0])
     .filter((path) => !/auth|tenant/.test(path))
     .sort();
+// The open shifts and the closed ones have the same address.
+const figures = [DEVICES, ITEM_SALES, SALES, SHIFTS, SHIFTS, STOCK_ALERTS];
+const everyList = [...figures, OUTLETS].sort();
 
 test("coming back asks again for the figures after a minute, and for the outlets after five", async () => {
   const { asked, comeBackAt } = openHome();
-  await screen.findByText(/^Total/);
+  await findBestSellers();
   /** The lists that a return at this time asks for. */
   const listsAskedAt = async (time: string) => {
     await comeBackAt(time);
@@ -223,37 +397,26 @@ test("coming back asks again for the figures after a minute, and for the outlets
   answerHome({ user: { outletIds } });
 
   expect(await listsAskedAt("2026-12-20T08:32:59.000Z")).toEqual([]);
-  expect(await listsAskedAt("2026-12-20T08:33:00.000Z")).toEqual([
-    DEVICES,
-    SALES,
-    SHIFTS,
-  ]);
-  expect(await listsAskedAt("2026-12-20T08:37:00.000Z")).toEqual([
-    DEVICES,
-    OUTLETS,
-    SALES,
-    SHIFTS,
-  ]);
+  expect(await listsAskedAt("2026-12-20T08:33:00.000Z")).toEqual(figures);
+  expect(await listsAskedAt("2026-12-20T08:37:00.000Z")).toEqual(everyList);
 });
 
 test("coming back asks for every list at once when the session names another outlet", async () => {
-  const { asked, comeBackAt } = openHome({ outlets: [kemang] });
-  await screen.findByText(/^Total/);
-  answerHome({ outlets: [kemang, sudirman] });
+  const { asked, comeBackAt } = openHome({ outlets: [bintaro, kemang] });
+  await findBestSellers();
+  answerHome({ outlets: [bintaro, kemang, sudirman] });
 
   // By their age alone, all answers of before could still stay.
   await comeBackAt("2026-12-20T08:32:30.000Z");
 
-  await waitFor(() =>
-    expect(listsIn(asked)).toEqual([DEVICES, OUTLETS, SALES, SHIFTS]),
-  );
+  await waitFor(() => expect(listsIn(asked)).toEqual(everyList));
 });
 
 test("asks for nothing by itself, so that the session of an unattended page can end", async () => {
   const { asked, untilIdle } = openHome();
   // From here on the timers of the page as well.
   vi.useFakeTimers({ shouldAdvanceTime: true, now: Date.now() });
-  await screen.findByText(/^Total/);
+  await findBestSellers();
   await untilIdle();
   asked.length = 0;
 
@@ -306,15 +469,20 @@ test("keeps the figures when a later request for them fails, until new ones come
 
 const outletField = () => screen.getByRole("button", { name: /Outlet$/ });
 const findOutletNames = async (count: number) => {
-  await waitFor(() =>
-    expect(screen.getAllByRole("rowheader")).toHaveLength(count),
+  const table = within(
+    await screen.findByRole("table", { name: "Per outlet hari ini" }),
   );
-  return screen.getAllByRole("rowheader").map(({ textContent }) => textContent);
+  await waitFor(() =>
+    expect(table.getAllByRole("rowheader")).toHaveLength(count),
+  );
+  return table.getAllByRole("rowheader").map(textOf);
 };
 
-test("a chosen outlet stays in the address and asks for nothing new", async () => {
-  const { user, router, answerSales } = openHome();
-  await screen.findByText(/^Total/);
+test("a chosen outlet stays in the address and asks only for its best sellers", async () => {
+  const { user, router, asked, queryClient } = openHome();
+  await findBestSellers();
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  asked.length = 0;
   expect(outletField()).toHaveTextContent("Semua outlet");
 
   await user.click(outletField());
@@ -333,14 +501,23 @@ test("a chosen outlet stays in the address and asks for nothing new", async () =
   ]);
   expect(outletField()).toHaveTextContent(kemang.name);
   expect(router.state.location.href).toBe(`/?outletId=${kemang.id}`);
+  expect(await findChecks()).toEqual(checksOfDesign.slice(0, 2));
+  expect(await findBestSellers()).toEqual([
+    "Es Kopi Susu Gula Aren34 terjualRp 748.000",
+    "Americano38 terjualRp 684.000",
+  ]);
 
   await user.click(outletField());
   await user.click(screen.getByRole("option", { name: "Semua outlet" }));
 
   await findOutletNames(4);
+  expect(await findChecks()).toEqual(checksOfDesign);
+  expect(await findBestSellers()).toEqual(bestSellersOfDesign);
   expect(router.state.location.href).toBe("/");
   expect(router.history.length).toBe(1);
-  expect(answerSales).toHaveBeenCalledOnce();
+  expect(asked).toEqual([
+    `${ITEM_SALES}?businessDateFrom=2026-12-20&businessDateTo=2026-12-20&outletId=${kemang.id}&sort=-itemsAmount&pageSize=4`,
+  ]);
 });
 
 test.each([

@@ -63,3 +63,11 @@
   flex-direction: column;
   gap: var(--lumio-space-12);
 }
+
+@media (min-width: 1280px) {
+  /* Beside the chart it is as high as the design draws it with a row of each
+     kind. With fewer rows, the tables below would move up as they arrive. */
+  .card {
+    min-height: 360px;
+  }
+}

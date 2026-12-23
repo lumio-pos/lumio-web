@@ -82,6 +82,21 @@ export function itemSales(
   };
 }
 
+export const itemsOfToday = [
+  itemSales(bintaro, "Es Kopi Susu Gula Aren", 30, 660_000),
+  itemSales(kemang, "Es Kopi Susu Gula Aren", 34, 748_000),
+  itemSales(kemang, "Americano", 38, 684_000),
+  itemSales(sudirman, "Nasi Goreng Kampung Telur Mata Sapi", 21, 672_000),
+  itemSales(
+    denpasar,
+    "Croissant Cokelat Almond dengan Taburan Gula Halus",
+    19,
+    532_000,
+  ),
+  // The fifth, which the card leaves out.
+  itemSales(denpasar, "Teh Tarik", 12, 216_000),
+];
+
 export const low = { isLow: true, isNegative: false };
 export const negative = { isLow: true, isNegative: true };
 
@@ -99,6 +114,12 @@ export function stockAlert(
     ...level,
   };
 }
+
+export const stockAlerts = [
+  stockAlert(kemang, "Cup plastik 16 oz", negative),
+  stockAlert(kemang, "Gula aren", low),
+  stockAlert(kemang, "Susu segar", low),
+];
 
 /** Null for a shift that was closed without a count. */
 export function closedShift(
@@ -128,3 +149,5 @@ export function closedShift(
     ...changes,
   };
 }
+
+export const closedShifts = [closedShift(bintaro, -20_000)];

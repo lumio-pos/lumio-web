@@ -27,9 +27,15 @@
   color: var(--lumio-color-text-secondary);
 }
 
-/* As high as the chart with its note. */
+/* At the bottom of a card that is as high as the one beside it. */
+.note {
+  margin-top: auto;
+}
+
+/* As high as the chart with its note, or higher beside a card that is. */
 .failed {
   display: grid;
+  flex: 1;
   align-items: center;
   min-height: 264px;
 }
