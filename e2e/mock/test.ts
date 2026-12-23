@@ -36,14 +36,17 @@ type SentRequest<O extends Operation> = {
   headers: Record<string, string>;
 };
 
+type Planned<A> = A | A[] | ((url: URL) => A);
+
 type Api = {
   /**
    * One answer serves every call. A list serves one call each, and a call after
-   * its end fails the test. A later `answer` replaces an earlier one.
+   * its end fails the test. A function gives the answer for the address of each
+   * call. A later `answer` replaces an earlier one.
    */
   answer<O extends Operation>(
     operationId: O,
-    answers: AnswerOf<O> | AnswerOf<O>[],
+    answers: Planned<AnswerOf<O>>,
   ): void;
   /** The requests sent so far, oldest first. */
   requests<O extends Operation>(operationId: O): SentRequest<O>[];
@@ -67,7 +70,7 @@ export const test = base.extend<{
   // happens to run on this machine.
   api: [
     async ({ context }, use) => {
-      const answers = new Map<string, Answer<unknown> | Answer<unknown>[]>([
+      const answers = new Map<string, Planned<Answer<unknown>>>([
         // Every auth page asks for the session beside its form.
         [operations.getSession, fail(401, "E-110006")],
         // The sidebar asks for both names on every page behind sign-in. The
@@ -86,15 +89,19 @@ export const test = base.extend<{
         (url) => url.pathname.startsWith("/api/"),
         async (route) => {
           const request = route.request();
-          const { pathname } = new URL(request.url());
-          const key = keyOf(`${request.method()} ${pathname}`);
+          const url = new URL(request.url());
+          const key = keyOf(`${request.method()} ${url.pathname}`);
           sent.push({
             key,
             body: request.postDataJSON(),
             headers: request.headers(),
           });
           const planned = answers.get(key);
-          const answer = Array.isArray(planned) ? planned.shift() : planned;
+          const answer = Array.isArray(planned)
+            ? planned.shift()
+            : typeof planned === "function"
+              ? planned(url)
+              : planned;
           if (!answer) unanswered.push(key);
           await Promise.race([answer?.released, testEnd]);
           await fulfill(route, answer);
@@ -168,11 +175,11 @@ export const test = base.extend<{
 });
 
 /** What every page behind sign-in shows, and no other page. */
-export async function expectSignedIn(page: Page, email?: string) {
+export async function expectSignedIn(page: Page, nameOrEmail?: string) {
   await expect(
     page.getByRole("navigation", { name: "Menu utama" }),
   ).toBeVisible();
-  if (email) await expect(page.getByText(email)).toBeVisible();
+  if (nameOrEmail) await expect(page.getByText(nameOrEmail)).toBeVisible();
 }
 
 /** All that a page can leave behind in the browser, as one text to search. */
