@@ -67,7 +67,8 @@ export function Layer({
   children,
 }: FrameProps) {
   const wasClosedByPerson = useRef(false);
-  const nextFocus = useRef<Element & HTMLOrSVGElement>(null);
+  // The first one that can take it.
+  const nextFocus = useRef<(Element & HTMLOrSVGElement)[]>([]);
 
   // React Aria gives the focus back in the frame after the layer is gone. When
   // an answer of the API closed it, React clears the effects only after that
@@ -76,8 +77,9 @@ export function Layer({
   useEffect(
     () => () =>
       queueMicrotask(() => {
-        if (document.activeElement === document.body) {
-          nextFocus.current?.focus({ preventScroll: true });
+        for (const target of nextFocus.current) {
+          if (document.activeElement !== document.body) return;
+          target.focus({ preventScroll: true });
         }
       }),
     [],
@@ -103,11 +105,16 @@ export function Layer({
       // The lists answer after a save has closed the layer. The opener is still
       // there then, and goes a moment later with the focus.
       restoreFocus={({ defaultTarget: opener }) => {
-        const other = returnFocusTo?.current ?? null;
-        nextFocus.current = wasClosedByPerson.current
-          ? (opener ?? other)
-          : (other ?? opener);
-        return nextFocus.current;
+        const other = returnFocusTo?.current;
+        nextFocus.current = (
+          wasClosedByPerson.current ? [opener, other] : [other, opener]
+        ).filter((target) => target != null);
+        // Below a drawer that stays open, the title of the page takes no focus.
+        return (
+          nextFocus.current.find((target) => !target.closest("[inert]")) ??
+          nextFocus.current[0] ??
+          null
+        );
       }}
       onMouseDown={keepFocus}
       className={styles.scrim}
