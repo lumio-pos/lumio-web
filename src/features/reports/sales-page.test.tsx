@@ -4,8 +4,9 @@ import { expect, test } from "vitest";
 import { apiServer, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { textOf } from "../../testing/open-home.tsx";
+import { openReport } from "../../testing/open-report.ts";
 import { bintaro, denpasar } from "../../testing/outlets.ts";
-import { openReport, weekRows } from "../../testing/reports.ts";
+import { weekRows } from "../../testing/reports.ts";
 import { salesRow, salesSummary } from "../../testing/sales.ts";
 
 const findTable = () => screen.findByRole("table", { name: "Laporan" });

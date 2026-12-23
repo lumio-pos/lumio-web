@@ -55,6 +55,7 @@ export function SalesPage({
       titleId={titleId}
       report={sales}
       failedTitle={intl.formatMessage(failedMessage)}
+      csv={isEmpty ? undefined : "sales_summary"}
     >
       <Toolbar end={describeData()}>
         <ReportDates

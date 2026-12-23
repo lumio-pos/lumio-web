@@ -13,10 +13,15 @@ import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { OutletSelect } from "../../components/outlet-select.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { TabLinks } from "../../components/ui/tab-links/tab-links.tsx";
-import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  ReportKind,
+  Session,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
+import { DownloadFailed, useReportDownload } from "./report-download.tsx";
 import styles from "./report-frame.module.css";
 import { tabsFor } from "./report-tabs.ts";
 import type { ReportFilters, ReportView } from "./report-view.ts";
@@ -32,6 +37,7 @@ const messages = defineMessages({
     defaultMessage:
       "Angka dihitung per hari bisnis tiap outlet. Laporan tetap bisa dibuka dan diunduh saat langganan berhenti.",
   },
+  download: { id: "reports.frame.download", defaultMessage: "Unduh CSV" },
   tabs: { id: "reports.frame.tabs", defaultMessage: "Bagian laporan" },
   noOutletTitle: {
     id: "reports.frame.noOutlet.title",
@@ -65,6 +71,8 @@ type ReportFrameProps = {
   report: UseQueryResult;
   /** Shown when it cannot be loaded. */
   failedTitle: string;
+  /** The file of the tab. None when there is nothing to put in it. */
+  csv?: ReportKind;
   /** The toolbar and what stands below it. */
   children: ReactNode;
 };
@@ -77,14 +85,17 @@ export function ReportFrame({
   titleId,
   report,
   failedTitle,
+  csv,
   children,
 }: ReportFrameProps) {
   const intl = useIntl();
-  const { filters, outletList, isForeign, outlets } = view;
+  const download = useReportDownload();
+  const { filters, outletList, isForeign, outlets, params } = view;
   const { outletId, from, to } = filters;
   const failed = [outletList, report].find(hasFailed);
   const { titleRef, retry } = useRetry([failed ?? report]);
   const hasSelect = (outletList.data ?? session.outletIds).length > 1;
+  const hasOutlet = !isForeign && outlets?.length !== 0;
 
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
@@ -93,7 +104,22 @@ export function ReportFrame({
         titleId={titleId}
         title={intl.formatMessage(messages.title)}
         subtitle={<FormattedMessage {...messages.subtitle} />}
+        actions={
+          csv &&
+          hasOutlet &&
+          session.permissions.includes("reports.export") && (
+            <Button
+              variant="secondary"
+              isPending={download.isPending}
+              isDisabled={!params}
+              onPress={() => params && download.mutate({ report: csv, params })}
+            >
+              <FormattedMessage {...messages.download} />
+            </Button>
+          )
+        }
       />
+      <DownloadFailed error={download.error} />
       <div className={styles.tabsRow}>
         <TabLinks
           label={intl.formatMessage(messages.tabs)}

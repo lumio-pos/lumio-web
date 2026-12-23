@@ -1,16 +1,12 @@
-import { http } from "msw";
-import { onTestFinished, vi } from "vitest";
 import type {
   ItemSalesRow,
   Outlet,
+  SalesSummaryReport,
   SalesSummaryRow,
   SalesTotals,
-  Session,
 } from "../lib/api/generated/model/index.valibot.ts";
-import { apiServer, ok } from "./api-server.ts";
 import { itemSales } from "./home.ts";
 import { now } from "./now.ts";
-import { openPage } from "./open-page.tsx";
 import { bintaro, denpasar, kemang, sudirman } from "./outlets.ts";
 import { noSales, salesRow, salesSummary } from "./sales.ts";
 
@@ -89,67 +85,35 @@ export const weekItems = [
   ),
 ];
 
-type Answers = {
-  outlets?: Outlet[];
-  sales?: SalesSummaryRow[];
-  /** In the order of their dates. */
-  items?: ItemSalesRow[];
-  user?: Partial<Session>;
-  /** Of the browser and of the server. */
-  time?: Date;
-  /** Of the browser. */
-  timeZone?: string;
-};
-
-/**
- * Opens a page of the reports with the data that the design draws, with the
- * changes of the test. The answers are about the dates and the outlet that the
- * page asks for.
- */
-export function openReport(
-  url: string,
-  {
-    outlets = [bintaro, denpasar, kemang, sudirman],
-    sales = weekRows,
-    items = weekItems,
-    user,
-    time = now,
-    timeZone = "Asia/Jakarta",
-  }: Answers = {},
-) {
-  vi.stubEnv("TZ", timeZone);
-  vi.useFakeTimers({ toFake: ["Date"], now: time });
-  onTestFinished(() => {
-    vi.useRealTimers();
-    vi.unstubAllEnvs();
+/** What the API answers to an address, about its dates and its outlet. */
+export function salesReportFor(
+  url: URL,
+  sales = weekRows,
+  time = now,
+): SalesSummaryReport {
+  const { from, to, isAsked } = readParams(url);
+  const rows = sales.filter(isAsked);
+  return salesSummary({
+    businessDateFrom: from,
+    businessDateTo: to,
+    rows,
+    grandTotals: addUp(rows),
+    dataAsOf: time.toISOString(),
   });
-  apiServer.use(
-    http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
-    http.get("/api/reports/sales-summary", ({ request }) => {
-      const { from, to, isAsked } = readParams(request.url);
-      const rows = sales.filter(isAsked);
-      return ok(
-        salesSummary({
-          businessDateFrom: from,
-          businessDateTo: to,
-          rows,
-          grandTotals: addUp(rows),
-          dataAsOf: time.toISOString(),
-        }),
-      );
-    }),
-    http.get("/api/reports/item-sales", ({ request }) => {
-      const { page, pageSize, isAsked } = readParams(request.url);
-      const lines = items.filter(isAsked);
-      const start = (page - 1) * pageSize;
-      return ok(lines.slice(start, start + pageSize), { total: lines.length });
-    }),
-  );
-  return openPage(url, { outletIds: outlets.map(({ id }) => id), ...user });
 }
 
-function readParams(url: string) {
-  const { searchParams } = new URL(url);
+/** One page of the lines. */
+export function itemSalesFor(
+  url: URL,
+  items = weekItems,
+): { lines: ItemSalesRow[]; total: number } {
+  const { page, pageSize, isAsked } = readParams(url);
+  const lines = items.filter(isAsked);
+  const start = (page - 1) * pageSize;
+  return { lines: lines.slice(start, start + pageSize), total: lines.length };
+}
+
+function readParams({ searchParams }: URL) {
   const from = searchParams.get("businessDateFrom") ?? "";
   const to = searchParams.get("businessDateTo") ?? "";
   const outletId = searchParams.get("outletId");

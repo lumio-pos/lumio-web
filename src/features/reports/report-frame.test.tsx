@@ -3,6 +3,7 @@ import { http } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
+import { openReport } from "../../testing/open-report.ts";
 import {
   bintaro,
   denpasar,
@@ -11,13 +12,13 @@ import {
   sudirman,
 } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
-import { openReport } from "../../testing/reports.ts";
 import { session } from "../../testing/session.ts";
 
 const findTotal = () => screen.findByRole("rowheader", { name: /^Total/ });
 const reportsIn = (asked: string[]) =>
   asked.filter((address) => address.startsWith("/api/reports/"));
 
+const queryDownload = () => screen.queryByRole("button", { name: /Unduh CSV/ });
 const outletSelect = () => screen.getByRole("button", { name: /Outlet$/ });
 const queryOutletSelect = () =>
   screen.queryByRole("button", { name: /Outlet$/ });
@@ -133,6 +134,7 @@ test("an outlet of others is refused, and nothing is asked", async () => {
   ).toBeInTheDocument();
   await untilIdle();
   expect(reportsIn(asked)).toEqual([]);
+  expect(queryDownload()).not.toBeInTheDocument();
 
   await user.click(outletSelect());
   await user.click(await screen.findByRole("option", { name: "Semua outlet" }));
@@ -148,6 +150,7 @@ test("before the first outlet the page says what is missing", async () => {
   ).toBeInTheDocument();
   await untilIdle();
   expect(reportsIn(asked)).toEqual([]);
+  expect(queryDownload()).not.toBeInTheDocument();
 });
 
 test("the header and the tabs are there before the outlets are", async () => {

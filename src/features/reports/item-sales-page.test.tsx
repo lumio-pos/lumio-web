@@ -4,9 +4,9 @@ import { expect, test } from "vitest";
 import { apiServer, fail } from "../../testing/api-server.ts";
 import { itemSales } from "../../testing/home.ts";
 import { textOf } from "../../testing/open-home.tsx";
+import { openReport } from "../../testing/open-report.ts";
 import { bintaro, denpasar, kemang } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
-import { openReport } from "../../testing/reports.ts";
 
 const itemsIn = (asked: string[]) =>
   asked.filter((address) => address.startsWith("/api/reports/item-sales"));
@@ -188,6 +188,10 @@ test.each([
     expect(screen.queryByText(/^Menampilkan/)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Data per/)).not.toBeInTheDocument();
     expect(itemsIn(asked)).toHaveLength(1);
+    // The file has every line.
+    expect(screen.queryAllByRole("button", { name: "Unduh CSV" })).toHaveLength(
+      hint.includes("CSV") ? 1 : 0,
+    );
 
     await user.click(table.getByRole("button", { name: "Ubah tanggal" }));
     expect(

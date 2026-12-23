@@ -78,6 +78,7 @@ export function ItemSalesPage({
       titleId={titleId}
       report={sales}
       failedTitle={intl.formatMessage(messages.failed)}
+      csv={isComplete && products?.length === 0 ? undefined : "item_sales"}
     >
       <Toolbar end={isComplete ? describeData() : undefined}>
         <ReportDates
