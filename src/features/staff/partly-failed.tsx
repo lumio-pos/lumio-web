@@ -12,7 +12,7 @@ const messages = defineMessages({
 
 type PartlyFailedProps = { isRetrying: boolean; onRetry: () => void };
 
-/** Says that names are missing beside the people who did load. */
+/** Says that something is missing beside the people who did load. */
 export function PartlyFailed({ isRetrying, onRetry }: PartlyFailedProps) {
   return (
     <div role="status" className={styles.line}>

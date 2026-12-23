@@ -6,6 +6,7 @@ import type {
 import { kemang, sudirman } from "../../src/testing/outlets.ts";
 import {
   andi,
+  budisInvitation,
   everybody,
   listed,
   sari,
@@ -63,6 +64,7 @@ test.beforeEach(({ api }) => {
     const person = people.find(({ id }) => pathname.endsWith(id));
     return person ? ok(person) : fail(404, "E-160001");
   });
+  api.answer("listInvitations", ok([budisInvitation], { total: 1 }));
 });
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
@@ -95,7 +97,7 @@ test("shows the people as the design draws them, and one of them beside the list
   await expect(table.getByRole("row")).toHaveText([
     "NamaPeranOutletPINBack officeAksi",
     "APAndi PratamaKasirKopi Senja · Kemang, Kopi Senja · SudirmanTerkunci—Aksi untuk Andi Pratama",
-    "BSBudi SantosoManajerKopi Senja · SudirmanSudah diatur—Aksi untuk Budi Santoso",
+    "BSBudi SantosoManajerKopi Senja · SudirmanSudah diaturDiundangAksi untuk Budi Santoso",
     "DLDewi LestariKasirKopi Senja · KemangBelum diatur—Aksi untuk Dewi Lestari",
     "RWRina WijayaKamuPemilikSemua outletSudah diaturPunya aksesAksi untuk Rina Wijaya",
     "SDSari DewiKasirKopi Senja · SudirmanSudah diatur—Aksi untuk Sari Dewi",

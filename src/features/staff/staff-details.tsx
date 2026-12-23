@@ -29,7 +29,7 @@ import {
   roleName,
   useShortName,
 } from "./staff-names.ts";
-import { profileQuery, useStaffNames } from "./staff-queries.ts";
+import { profileQuery, useStaffLookups } from "./staff-queries.ts";
 import { StatusSection } from "./status-section.tsx";
 
 const messages = defineMessages({
@@ -101,7 +101,12 @@ export function StaffDetails({
   // Here and not in its section, which can go back to loading below it.
   const [started, setStarted] = useState<StartedAction>();
   const details = useQuery(profileQuery(staffId));
-  const { names, areLoading, failed: failedNames } = useStaffNames(session);
+  const {
+    names,
+    invitations,
+    areLoading,
+    failed: failedLookups,
+  } = useStaffLookups(session);
 
   const isGone = details.data === null;
   useEffect(() => {
@@ -113,7 +118,7 @@ export function StaffDetails({
   const known = details.data?.result ?? row;
   const isUnknown = known === undefined && hasFailed(details);
   const profile = areLoading ? undefined : known;
-  const failed = [...(isUnknown ? [details] : []), ...failedNames];
+  const failed = [...(isUnknown ? [details] : []), ...failedLookups];
   const isRetrying = failed.some(({ isFetching }) => isFetching);
   const { titleRef, retry } = useRetry(failed);
   const onRetry = () => void retry();
@@ -200,7 +205,11 @@ export function StaffDetails({
               action={actions.find(({ id }) => id === "pin")}
               titleRef={pinTitleRef}
             />
-            <AccessSection profile={profile} name={name} />
+            <AccessSection
+              profile={profile}
+              name={name}
+              invitations={invitations}
+            />
             {actions.length > 0 && (
               <StatusSection
                 profile={profile}
@@ -247,7 +256,7 @@ export function StaffDetails({
             },
           ]}
         />
-        {failedNames.length > 0 && (
+        {failedLookups.length > 0 && (
           <PartlyFailed isRetrying={isRetrying} onRetry={onRetry} />
         )}
       </>

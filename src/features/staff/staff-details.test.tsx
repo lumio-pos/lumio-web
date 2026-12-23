@@ -100,6 +100,34 @@ test("says what a person who left has kept", async () => {
   ).toBeVisible();
 });
 
+test("says who got an invitation and how long it works", async () => {
+  openStaff({ url: addressOf(budi) });
+
+  const drawer = within(await findDrawer("Budi Santoso"));
+  expect(drawer.getByText("Diundang")).toBeVisible();
+  expect(
+    drawer.getByText(
+      "Undangan dikirim ke budi.santoso@gmail.com, berlaku sampai 27 Desember 2026.",
+    ),
+  ).toBeVisible();
+});
+
+test.each([
+  [
+    "has accepted it",
+    { hasBackOfficeAccess: true },
+    "Budi bisa masuk ke back office dengan email dan kata sandinya.",
+  ],
+  ["was deactivated", { isActive: false }, "—"],
+])("an invitation is over for somebody who %s", async (_, changes, text) => {
+  openStaff({ url: addressOf(budi), people: [{ ...budi, ...changes }] });
+
+  const drawer = within(await findDrawer("Budi Santoso"));
+  expect(drawer.getByText(text)).toBeVisible();
+  expect(drawer.queryByText("Diundang")).not.toBeInTheDocument();
+  expect(drawer.queryByText(/^Undangan dikirim/)).not.toBeInTheDocument();
+});
+
 test("names every outlet, the archived ones too", async () => {
   const closed = { ...bintaro, isActive: false };
   openStaff({

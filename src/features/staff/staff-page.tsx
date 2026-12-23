@@ -37,7 +37,7 @@ import styles from "./staff-page.module.css";
 import {
   type StaffFilters,
   staffPageQuery,
-  useStaffNames,
+  useStaffLookups,
 } from "./staff-queries.ts";
 import { StaffTable } from "./staff-table.tsx";
 
@@ -128,7 +128,12 @@ export function StaffPage({
   const intl = useIntl();
   const titleId = useId();
   const worksInAllOutlets = useWorksInAllOutlets(session);
-  const { names, areLoading, failed: failedNames } = useStaffNames(session);
+  const {
+    names,
+    invitations,
+    areLoading,
+    failed: failedLookups,
+  } = useStaffLookups(session);
   const canAdd = (
     ["staff.manage", "roles.view", "outlets.view"] as const
   ).every((permission) => session.permissions.includes(permission));
@@ -152,7 +157,7 @@ export function StaffPage({
     ...staffPageQuery(session, { outletId, status }, page),
     enabled: !isForeign,
   });
-  const failed = [...(hasFailed(list) ? [list] : []), ...failedNames];
+  const failed = [...(hasFailed(list) ? [list] : []), ...failedLookups];
   const { titleRef, retry } = useRetry(failed);
 
   const people = list.data?.result ?? [];
@@ -313,6 +318,7 @@ export function StaffPage({
           people={isWaiting ? undefined : people}
           isBusy={isWaiting || list.isPlaceholderData}
           names={names}
+          invitations={invitations}
           session={session}
           onStart={setStarted}
         >
