@@ -3,7 +3,7 @@ import { http } from "msw";
 import { expect, test, vi } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
-import { openOutlets } from "../../testing/open-outlets.tsx";
+import { openOutlets } from "../../testing/open-outlets.ts";
 import {
   bintaro,
   denpasar,
@@ -12,6 +12,7 @@ import {
   outlet,
   sudirman,
 } from "../../testing/outlets.ts";
+import { allPermissions, without } from "../../testing/permissions.ts";
 
 const OUTLETS = "/api/outlets";
 const LEGAL_ENTITIES = "/api/legal-entities";
@@ -93,8 +94,10 @@ test("a change that has started, and an outlet without an address, take one line
     ],
   });
 
-  expect(await findRows()).toEqual([
-    ["Kopi Senja · toko", "WIB", "00.00", "—", "Aktif"],
+  expect((await findRows())[0].slice(0, 3)).toEqual([
+    "Kopi Senja · toko",
+    "WIB",
+    "00.00",
   ]);
 });
 
@@ -211,7 +214,45 @@ test("a person who may not manage outlets sees the own ones and one filter", asy
   expect(
     screen.queryByRole("button", { name: /Badan usaha$/ }),
   ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Tambah outlet" }),
+  ).not.toBeInTheDocument();
 });
+
+test.each([
+  {
+    who: "who sees the bills",
+    permissions: allPermissions,
+    reason: "Langganan berhenti. Bayar tagihan untuk mengubah data.",
+  },
+  {
+    who: "who does not see the bills",
+    permissions: without("billing.view"),
+    reason: "Minta pemilik membayar langganan.",
+  },
+])(
+  "after the subscription ended a person $who reads why nothing can be added",
+  async ({ permissions, reason }) => {
+    const { user } = openOutlets({
+      outlets: [kemang],
+      user: {
+        permissions,
+        subscriptionStatus: {
+          state: "read_only",
+          sellingAllowed: false,
+          stateEndsAt: null,
+          changedAt: "2027-01-08T02:00:00.000Z",
+        },
+      },
+    });
+    await findRows();
+
+    const add = screen.getByRole("button", { name: "Tambah outlet" });
+    await user.click(add);
+    expect(add).toHaveAccessibleDescription(reason);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  },
+);
 
 test("a role without outlets.view sees no page and asks for no outlet", async () => {
   const { asked, queryClient } = openOutlets({

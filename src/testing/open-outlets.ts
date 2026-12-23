@@ -6,16 +6,20 @@ import type {
   Session,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, ok } from "./api-server.ts";
+import { planPrice, subscription } from "./billing.ts";
 import { now } from "./now.ts";
+import { openPage } from "./open-page.tsx";
 import { nusantara, outletsAsListed, senjaBali } from "./outlets.ts";
-import { renderApp } from "./render-app.tsx";
-import { session } from "./session.ts";
+import { staff } from "./staff.ts";
 
 type Outlets = {
   url?: string;
+  /** A test that adds one to this array also adds it to the answers. */
   outlets?: Outlet[];
   legalEntities?: LegalEntity[];
   user?: Partial<Session>;
+  /** Whether the person works in every outlet. */
+  hasAllOutlets?: boolean;
 };
 
 /** Opens the page Outlet as the design draws it, with the changes of the test. */
@@ -24,32 +28,18 @@ export function openOutlets({
   outlets = outletsAsListed,
   legalEntities = [senjaBali, nusantara],
   user,
+  hasAllOutlets = true,
 }: Outlets = {}) {
   vi.useFakeTimers({ toFake: ["Date"], now });
-  /** The address of each request. */
-  const asked: string[] = [];
-  apiServer.events.on("request:start", ({ request }) => {
-    const { pathname, search } = new URL(request.url);
-    asked.push(`${request.method} ${pathname}${search}`);
-  });
-  onTestFinished(() => {
-    vi.useRealTimers();
-    apiServer.events.removeAllListeners();
-  });
+  onTestFinished(() => void vi.useRealTimers());
   apiServer.use(
-    http.get("/api/auth/get-session", () =>
-      ok(
-        session({
-          permissions: ["outlets.view", "outlets.manage"],
-          outletIds: outlets.map(({ id }) => id),
-          ...user,
-        }),
-      ),
-    ),
     http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
     http.get("/api/legal-entities", () =>
       ok(legalEntities, { total: legalEntities.length }),
     ),
+    http.get("/api/staff/:staffId", () => ok(staff({ hasAllOutlets }))),
+    http.get("/api/billing/plan", () => ok(planPrice)),
+    http.get("/api/subscription", () => ok(subscription())),
   );
-  return { ...renderApp(url), asked };
+  return openPage(url, { outletIds: outlets.map(({ id }) => id), ...user });
 }

@@ -1,18 +1,26 @@
-import { StorefrontIcon } from "@phosphor-icons/react";
+import { PlusIcon, StorefrontIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useId } from "react";
-import { defineMessage, defineMessages, useIntl } from "react-intl";
+import { useId, useState } from "react";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  useIntl,
+} from "react-intl";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
+import { readOnlyReason, useWorksInAllOutlets } from "../../lib/access.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
+import { AddOutlet, onlySomeOutletsMessage } from "./add-outlet.tsx";
 import { legalEntitiesQuery } from "./outlet-queries.ts";
 import styles from "./outlets-page.module.css";
 import { OutletsTable } from "./outlets-table.tsx";
@@ -63,10 +71,15 @@ const messages = defineMessages({
     id: "outlets.page.noneTitle",
     defaultMessage: "Belum ada outlet",
   },
+  addFirst: {
+    id: "outlets.page.addFirst",
+    defaultMessage: "Tambah outlet pertamamu supaya kasir bisa mulai jualan.",
+  },
   askOwner: {
     id: "outlets.page.askOwner",
     defaultMessage: "Minta pemilik usaha menambahkanmu ke outlet.",
   },
+  add: { id: "outlets.page.add", defaultMessage: "Tambah outlet" },
 });
 const countMessage = defineMessage<{ count: number }>({
   id: "outlets.page.count",
@@ -103,6 +116,9 @@ export function OutletsPage({
   const legalEntities = useQuery(legalEntitiesQuery);
   const { titleRef, retry } = useRetry([outletList]);
   const focusTitle = () => titleRef.current?.focus({ preventScroll: true });
+  const [isAdding, setIsAdding] = useState(false);
+  const locked = readOnlyReason(intl, session);
+  const worksInSome = useWorksInAllOutlets(session) === false;
 
   // Only those who see the filter can take it off again.
   const legalEntityId = canManage ? filters.legalEntityId : undefined;
@@ -128,13 +144,47 @@ export function OutletsPage({
         subtitle={intl.formatMessage(
           canManage ? messages.ownBusiness : messages.ownOutlets,
         )}
+        actions={
+          canManage && (
+            <Button
+              icon={<PlusIcon />}
+              unavailableReason={
+                locked ??
+                (worksInSome
+                  ? intl.formatMessage(onlySomeOutletsMessage)
+                  : undefined)
+              }
+              onPress={() => setIsAdding(true)}
+            >
+              <FormattedMessage {...messages.add} />
+            </Button>
+          )
+        }
       />
       <PendingStatus
         isPending={isLoading(outletList) || isLoading(legalEntities)}
       />
       {renderContent()}
+      {/* Not tied to the rights of now: a form that is open stays, with all that
+          is typed in it, when the role loses the right. */}
+      {isAdding && (
+        <AddOutlet
+          session={session}
+          onAdded={() => {
+            setIsAdding(false);
+            // They could hide the new outlet.
+            if (filters.status || filters.legalEntityId) clearFilters();
+          }}
+          onClose={() => setIsAdding(false)}
+          returnFocusTo={titleRef}
+        />
+      )}
     </Page>
   );
+
+  function clearFilters() {
+    onFilterChange({ status: undefined, legalEntityId: undefined });
+  }
 
   function renderContent() {
     if (hasFailed(outletList)) {
@@ -160,24 +210,44 @@ export function OutletsPage({
           legalEntities={legalEntities}
         >
           {isEmpty ? (
-            <EmptyState
-              icon={StorefrontIcon}
-              title={intl.formatMessage(messages.noneTitle)}
-              headingLevel={2}
-              description={intl.formatMessage(messages.askOwner)}
-            />
+            renderEmpty()
           ) : (
             <NoResults
               title={intl.formatMessage(messages.notFoundTitle)}
               description={intl.formatMessage(messages.notFound)}
               onClear={() => {
-                onFilterChange({ status: undefined, legalEntityId: undefined });
+                clearFilters();
                 focusTitle();
               }}
             />
           )}
         </OutletsTable>
       </>
+    );
+  }
+
+  function renderEmpty() {
+    const canAdd = canManage && !worksInSome;
+    return (
+      <EmptyState
+        icon={StorefrontIcon}
+        title={intl.formatMessage(messages.noneTitle)}
+        headingLevel={2}
+        description={intl.formatMessage(
+          canAdd ? messages.addFirst : messages.askOwner,
+        )}
+        action={
+          canAdd && (
+            <Button
+              variant="secondary"
+              unavailableReason={locked}
+              onPress={() => setIsAdding(true)}
+            >
+              <FormattedMessage {...messages.add} />
+            </Button>
+          )
+        }
+      />
     );
   }
 
