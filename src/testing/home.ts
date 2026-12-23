@@ -54,6 +54,14 @@ export function device(
   };
 }
 
+export const devices = [
+  device(bintaro, { lastSyncAt: minutesAgo(2) }),
+  device(denpasar, { lastSyncAt: minutesAgo(1) }),
+  device(kemang),
+  device(sudirman),
+  device(sudirman, { name: "Kasir B", lastSyncAt: minutesAgo(26 * 60) }),
+];
+
 /** The sales of one product at the outlet on its today. */
 export function itemSales(
   { id: outletId, today = sunday }: OutletOfRow,

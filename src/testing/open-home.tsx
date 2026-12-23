@@ -8,6 +8,7 @@ import type {
   Shift,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, ok } from "./api-server.ts";
+import { devices } from "./home.ts";
 import { renderApp } from "./render-app.tsx";
 import {
   bintaro,
@@ -35,27 +36,32 @@ export function answerHome({
   user = {},
 }: Answers = {}) {
   const answerSales = vi.fn(() => ok(salesSummary(report)));
-  const answerShifts = vi.fn(() =>
-    ok(
-      openShifts.map(({ id: outletId }) => ({ outletId }) as Shift),
-      { hasMore: false },
-    ),
-  );
   apiServer.use(
     http.get("/api/auth/get-session", () =>
       ok(
         session({
           outletIds: outlets.map(({ id }) => id),
-          permissions: ["reports.view", "outlets.view", "shifts.view"],
+          permissions: [
+            "reports.view",
+            "outlets.view",
+            "shifts.view",
+            "devices.view",
+          ],
           ...user,
         }),
       ),
     ),
     http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
     http.get("/api/reports/sales-summary", answerSales),
-    http.get("/api/shifts", answerShifts),
+    http.get("/api/shifts", () =>
+      ok(
+        openShifts.map(({ id: outletId }) => ({ outletId }) as Shift),
+        { hasMore: false },
+      ),
+    ),
+    http.get("/api/devices", () => ok(devices, { total: devices.length })),
   );
-  return { answerSales, answerShifts };
+  return { answerSales };
 }
 
 type Home = Answers & {

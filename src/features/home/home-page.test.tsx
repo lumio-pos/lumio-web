@@ -18,6 +18,7 @@ import { staff } from "../../testing/tenant.ts";
 const OUTLETS = "/api/outlets";
 const SALES = "/api/reports/sales-summary";
 const SHIFTS = "/api/shifts";
+const DEVICES = "/api/devices";
 
 beforeEach(() => {
   apiServer.use(http.get("/api/auth/get-session", () => ok(session())));
@@ -201,16 +202,20 @@ test("without the outlets nothing can show, and one try asks for all that failed
   );
 });
 
+/** The lists among the requests, each as often as it was asked for. */
+const listsIn = (asked: string[]) =>
+  asked
+    .map((address) => address.split("?")[0])
+    .filter((path) => !/auth|tenant/.test(path))
+    .sort();
+
 test("coming back asks again for the figures after a minute, and for the outlets after five", async () => {
   const { asked, comeBackAt } = openHome();
   await screen.findByText(/^Total/);
   /** The lists that a return at this time asks for. */
   const listsAskedAt = async (time: string) => {
     await comeBackAt(time);
-    return asked
-      .map((address) => address.split("?")[0])
-      .filter((path) => !/auth|tenant/.test(path))
-      .sort();
+    return listsIn(asked);
   };
 
   // The API promises no order of the outlets in a session.
@@ -219,14 +224,29 @@ test("coming back asks again for the figures after a minute, and for the outlets
 
   expect(await listsAskedAt("2026-12-20T08:32:59.000Z")).toEqual([]);
   expect(await listsAskedAt("2026-12-20T08:33:00.000Z")).toEqual([
+    DEVICES,
     SALES,
     SHIFTS,
   ]);
   expect(await listsAskedAt("2026-12-20T08:37:00.000Z")).toEqual([
+    DEVICES,
     OUTLETS,
     SALES,
     SHIFTS,
   ]);
+});
+
+test("coming back asks for every list at once when the session names another outlet", async () => {
+  const { asked, comeBackAt } = openHome({ outlets: [kemang] });
+  await screen.findByText(/^Total/);
+  answerHome({ outlets: [kemang, sudirman] });
+
+  // By their age alone, all answers of before could still stay.
+  await comeBackAt("2026-12-20T08:32:30.000Z");
+
+  await waitFor(() =>
+    expect(listsIn(asked)).toEqual([DEVICES, OUTLETS, SALES, SHIFTS]),
+  );
 });
 
 test("asks for nothing by itself, so that the session of an unattended page can end", async () => {

@@ -107,6 +107,8 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
   // An empty list is not the last word before the sales are there: an archived
   // outlet joins it when it sold today.
   const outlets = inView?.length === 0 && isLoading(sales) ? undefined : inView;
+  // The clock of the server, because the one of a laptop can be wrong.
+  const clock = sales.data ? new Date(sales.data.dataAsOf) : now;
   const activeOutlets = outletList.data?.filter(({ isActive }) => isActive);
   const outletCount = activeOutlets?.length ?? session.outletIds.length;
   const hasSelect = outletCount > 1;
@@ -203,7 +205,12 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
         <PendingStatus isPending={!outlets || isLoading(sales)} />
         <KpiTiles sales={sales} outlets={outlets} />
         <SalesChartCard sales={sales} outlets={outlets} />
-        <OutletTable sales={sales} outlets={outlets} session={session} />
+        <OutletTable
+          sales={sales}
+          outlets={outlets}
+          now={clock}
+          session={session}
+        />
       </>
     );
   }
