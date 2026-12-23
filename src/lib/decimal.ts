@@ -11,6 +11,8 @@ type DecimalRules = {
   decimals: number;
   /** For quantities. Without it, as for a percentage, a dot is a comma. */
   hasThousands?: boolean;
+  /** For what is added or taken away, such as "+50" and "-30". */
+  hasSign?: boolean;
 };
 
 /** The error for the problem "dot". */
@@ -22,9 +24,12 @@ export const dotMessage = defineMessage({
 /** Reads a decimal that a person typed, such as "1.800,5". */
 export function parseDecimal(
   text: string,
-  { decimals, hasThousands = false }: DecimalRules,
+  { decimals, hasThousands = false, hasSign = false }: DecimalRules,
 ): ParsedDecimal {
-  const typed = hasThousands ? text.trim() : text.trim().replace(".", ",");
+  // The long minus comes from texts that somebody copies.
+  const [sign] = (hasSign && /^\s*[-−+]/.exec(text)) || [""];
+  const unsigned = text.slice(sign.length).trim();
+  const typed = hasThousands ? unsigned : unsigned.replace(".", ",");
   if (typed === "") return { problem: "empty" };
   if (!/^[\d.]*(,[\d.]*)?$/.test(typed) || !/\d/.test(typed)) {
     return { problem: "malformed" };
@@ -36,14 +41,24 @@ export function parseDecimal(
   const digits = fraction.replace(/0+$/, "");
   if (digits.length > decimals) return { problem: "decimals" };
   const units = whole.replaceAll(".", "").replace(/^0+(?=\d)/, "") || "0";
-  return { value: digits === "" ? units : `${units}.${digits}` };
+  const value = digits === "" ? units : `${units}.${digits}`;
+  const isBelowZero = /[-−]/.test(sign) && value !== "0";
+  return { value: isBelowZero ? `-${value}` : value };
 }
 
-/** "1.800,5" for "1800.5", the way the API writes a decimal. */
-export function formatDecimal(intl: IntlShape, decimal: string): string {
+/**
+ * "1.800,5" for "1800.5", the way the API writes a decimal. With `hasSign` it is
+ * "+1.800,5".
+ */
+export function formatDecimal(
+  intl: IntlShape,
+  decimal: string,
+  { hasSign = false }: Pick<DecimalRules, "hasSign"> = {},
+): string {
   // As text, because a number of JavaScript changes the last of many digits.
   const [whole, fraction = ""] = decimal.split(".");
-  const sign = whole.startsWith("-") ? "-" : "";
+  const plus = hasSign && /[1-9]/.test(decimal) ? "+" : "";
+  const sign = whole.startsWith("-") ? "-" : plus;
   const units = intl.formatNumber(BigInt(whole.replace("-", "")));
   const digits = fraction.replace(/0+$/, "");
   return `${sign}${units}${digits && `,${digits}`}`;

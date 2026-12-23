@@ -33,6 +33,23 @@ test.each([
 });
 
 test.each([
+  ["+50", { value: "50" }],
+  ["50", { value: "50" }],
+  ["-30", { value: "-30" }],
+  [" - 1.800,5 ", { value: "-1800.5" }],
+  ["−30", { value: "-30" }],
+  ["-0,000", { value: "0" }],
+  ["-1.5", { problem: "dot" }],
+  ["-", { problem: "empty" }],
+  ["+-5", { problem: "malformed" }],
+  ["5-", { problem: "malformed" }],
+])("a change of %j", (text, result) => {
+  expect(
+    parseDecimal(text, { decimals: 3, hasThousands: true, hasSign: true }),
+  ).toEqual(result);
+});
+
+test.each([
   ["7,5", { value: "7.5" }],
   ["7.5", { value: "7.5" }],
   ["10", { value: "10" }],
@@ -54,4 +71,14 @@ test.each([
   const intl = createIntl({ locale: "id" });
 
   expect(formatDecimal(intl, decimal)).toBe(text);
+});
+
+test.each([
+  ["1800.5", "+1.800,5"],
+  ["-30", "-30"],
+  ["0.000", "0"],
+])("writes the change %s as %s", (decimal, text) => {
+  const intl = createIntl({ locale: "id" });
+
+  expect(formatDecimal(intl, decimal, { hasSign: true })).toBe(text);
 });

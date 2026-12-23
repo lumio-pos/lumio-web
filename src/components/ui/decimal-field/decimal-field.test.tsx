@@ -86,6 +86,20 @@ test("shows a percentage with a comma and without groups", async () => {
   expect(field()).toHaveValue("1000");
 });
 
+test.each([
+  ["50", "+50"],
+  ["-1800,5", "-1.800,5"],
+])("shows the change %s as %s", async (typed, shown) => {
+  const { user } = renderPart(<Quantity hasSign />);
+
+  // The number pad of a phone can lack the minus.
+  expect(field()).not.toHaveAttribute("inputmode");
+  await user.type(field(), typed);
+  await user.tab();
+
+  expect(field()).toHaveValue(shown);
+});
+
 test("reports no change for somebody who only passes through", async () => {
   const onChange = vi.fn();
   const { user } = renderPart(<Quantity value="1.800" onChange={onChange} />);
