@@ -17,6 +17,7 @@ import { staff } from "../../testing/tenant.ts";
 
 const OUTLETS = "/api/outlets";
 const SALES = "/api/reports/sales-summary";
+const SHIFTS = "/api/shifts";
 
 beforeEach(() => {
   apiServer.use(http.get("/api/auth/get-session", () => ok(session())));
@@ -176,20 +177,71 @@ test("without the outlets nothing can show, and one try asks for all that failed
   );
 });
 
-test("asks again when the person comes back later, and keeps the figures when that fails", async () => {
-  const { answerSales, queryClient } = openHome({ outlets: [kemang] });
+test("coming back asks again for the figures after a minute, and for the outlets after five", async () => {
+  const { asked, comeBackAt } = openHome();
+  await screen.findByText(/^Total/);
+  /** The lists that a return at this time asks for. */
+  const listsAskedAt = async (time: string) => {
+    await comeBackAt(time);
+    return asked
+      .map((address) => address.split("?")[0])
+      .filter((path) => !/auth|tenant/.test(path))
+      .sort();
+  };
+
+  expect(await listsAskedAt("2026-12-20T08:32:59.000Z")).toEqual([]);
+  expect(await listsAskedAt("2026-12-20T08:33:00.000Z")).toEqual([
+    SALES,
+    SHIFTS,
+  ]);
+  expect(await listsAskedAt("2026-12-20T08:37:00.000Z")).toEqual([
+    OUTLETS,
+    SALES,
+    SHIFTS,
+  ]);
+});
+
+test("asks for nothing by itself, so that the session of an unattended page can end", async () => {
+  const { asked, untilIdle } = openHome();
+  // From here on the timers of the page as well.
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: Date.now() });
+  await screen.findByText(/^Total/);
+  await untilIdle();
+  asked.length = 0;
+
+  await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+
+  await untilIdle();
+  expect(asked).toEqual([]);
+});
+
+test("after midnight in Jakarta it asks for the days around the new date", async () => {
+  const { asked, answerSales, comeBackAt } = openHome();
+  await screen.findByText(/^Total/);
+  const midnight = "2026-12-20T17:00:00.000Z";
+  answerSales.mockImplementation(() =>
+    ok(salesSummary({ dataAsOf: midnight })),
+  );
+
+  await comeBackAt(midnight);
+
+  expect(
+    await screen.findByText(/^Senin, 21 Des 2026 · Data per 00\.00/),
+  ).toBeInTheDocument();
+  expect(asked.filter((address) => address.startsWith(SALES)).at(-1)).toBe(
+    `${SALES}?businessDateFrom=2026-12-12&businessDateTo=2026-12-23`,
+  );
+});
+
+test("keeps the figures when a later request for them fails, until new ones come", async () => {
+  const { answerSales, comeBackAt } = openHome({ outlets: [kemang] });
   await screen.findByText(/Data per 14\.32\./);
-  const isAsking = () => queryClient.isFetching({ queryKey: [SALES] }) > 0;
   const refuse = vi.fn(() => fail(400, "E-100008"));
   apiServer.use(http.get(SALES, refuse));
 
-  window.dispatchEvent(new Event("visibilitychange"));
-  expect(isAsking()).toBe(false);
-  vi.setSystemTime("2026-12-20T08:33:00.000Z");
-  window.dispatchEvent(new Event("visibilitychange"));
+  await comeBackAt("2026-12-20T08:33:00.000Z");
 
-  await waitFor(() => expect(refuse).toHaveBeenCalledOnce());
-  await waitFor(() => expect(isAsking()).toBe(false));
+  expect(refuse).toHaveBeenCalledOnce();
   expect(screen.getByText(/Data per 14\.32\./)).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Coba lagi" }),
