@@ -105,3 +105,23 @@ test("offline, a page whose code is not there keeps the sidebar", async ({
     page.getByRole("heading", { level: 1, name: /^Selamat/ }),
   ).toBeVisible();
 });
+
+test("a page that did not load offline opens at a press on its link when the connection is back", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/tidak-ada");
+  await expectSignedIn(page);
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Ke Beranda" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Ada yang tidak beres" }),
+  ).toBeVisible();
+
+  await context.setOffline(false);
+  await page.getByRole("link", { name: "Beranda", exact: true }).click();
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: /^Selamat/ }),
+  ).toBeVisible();
+});

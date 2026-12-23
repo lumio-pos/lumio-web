@@ -18,9 +18,10 @@ import { createAppRouter } from "./router.tsx";
 const lastReloadKey = "lumio:preload-reload";
 window.addEventListener("vite:preloadError", (event) => {
   if (!navigator.onLine) {
-    // A reload would swap the app for the offline page of the browser. Without
-    // the original error the router does not reload either: the error page shows.
-    event.preventDefault();
+    // A reload would swap the app for the offline page of the browser. The
+    // router reloads for the message of the browser, so it gets another one.
+    // Without any error it would not load the code again.
+    event.payload.message = "The code of the page needs a connection";
     return;
   }
   const lastReload = Number(sessionStorage.getItem(lastReloadKey));
