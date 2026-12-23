@@ -84,13 +84,15 @@
   width: 100%;
 }
 
+/* An unavailable button takes hover and presses to tell its reason, and stays
+   pale under its tooltip. */
 @media (hover: hover) {
-  .button:is([data-hovered], a[href]:hover) {
+  .button:is([data-hovered], a[href]:hover):not([aria-disabled="true"]) {
     background-color: var(--background-hover);
   }
 }
 
-.button:is([data-pressed], a[href]:active) {
+.button:is([data-pressed], a[href]:active):not([aria-disabled="true"]) {
   background-color: var(--background-pressed);
 }
 
@@ -106,9 +108,9 @@
   cursor: default;
 }
 
-/* The browser greys out a disabled button by itself, but not a link. */
+/* The browser greys out only what it disables itself. */
 @media (forced-colors: active) {
-  a.button[aria-disabled="true"] {
+  .button[aria-disabled="true"]:not([data-pending]) {
     border-color: GrayText;
     color: GrayText;
   }

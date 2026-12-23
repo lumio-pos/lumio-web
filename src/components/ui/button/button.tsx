@@ -1,7 +1,12 @@
 import { CircleNotchIcon } from "@phosphor-icons/react";
-import { type ReactNode, type Ref, useState } from "react";
-import { Button as RacButton, VisuallyHidden } from "react-aria-components";
+import { type ReactNode, type Ref, useId, useState } from "react";
+import {
+  Button as RacButton,
+  TooltipTrigger,
+  VisuallyHidden,
+} from "react-aria-components";
 import { defineMessages, useIntl } from "react-intl";
+import { Tooltip } from "../tooltip/tooltip.tsx";
 import styles from "./button.module.css";
 
 const messages = defineMessages({
@@ -17,7 +22,10 @@ export type ButtonProps = {
   /** Shows the icon alone. The label stays as the spoken name. */
   isIconOnly?: boolean;
   isPending?: boolean;
+  /** There is nothing to do. For what the person may want to know, give a reason. */
   isDisabled?: boolean;
+  /** Why this cannot be done now. The button keeps the focus and does nothing. */
+  unavailableReason?: string;
   /** The id of a text that tells buttons with the same label apart. */
   "aria-describedby"?: string;
   children: ReactNode;
@@ -37,6 +45,7 @@ export function Button({
   isIconOnly = false,
   isPending = false,
   isDisabled,
+  unavailableReason,
   "aria-describedby": describedBy,
   type,
   onPress,
@@ -44,17 +53,32 @@ export function Button({
   ref,
 }: ButtonProps) {
   const intl = useIntl();
+  const reasonId = useId();
   const [isFocused, setIsFocused] = useState(false);
+  const [isReasonOpen, setIsReasonOpen] = useState(false);
+  const isUnavailable = unavailableReason !== undefined;
 
   return (
-    <>
+    // Around every button, or one that becomes unavailable would lose the focus.
+    // Hover and the keyboard open the tooltip. A tap does not, so the press does.
+    <TooltipTrigger
+      isDisabled={!isUnavailable}
+      isOpen={isUnavailable && isReasonOpen}
+      onOpenChange={setIsReasonOpen}
+      shouldCloseOnPress={false}
+      delay={0}
+    >
       <RacButton
         ref={ref}
-        type={type}
+        type={isUnavailable ? "button" : type}
         isPending={isPending}
         isDisabled={isDisabled}
-        aria-describedby={describedBy}
-        onPress={onPress}
+        aria-disabled={isUnavailable || undefined}
+        aria-describedby={
+          [describedBy, isUnavailable && reasonId].filter(Boolean).join(" ") ||
+          undefined
+        }
+        onPress={isUnavailable ? () => setIsReasonOpen(true) : onPress}
         onFocusChange={setIsFocused}
         className={`lumio-text-label ${styles.button} ${styles[variant]} ${styles[size]} ${isFullWidth ? styles.fullWidth : ""} ${isIconOnly ? styles.iconOnly : ""}`}
       >
@@ -78,6 +102,15 @@ export function Button({
           <span>{children}</span>
         )}
       </RacButton>
+      {isUnavailable && (
+        <>
+          {/* The description is there from the start, the tooltip is not. */}
+          <span id={reasonId} hidden>
+            {unavailableReason}
+          </span>
+          <Tooltip placement="bottom end">{unavailableReason}</Tooltip>
+        </>
+      )}
       {type === "submit" && (
         <>
           {/* React Aria announces pending only while the button has the focus.
@@ -85,12 +118,14 @@ export function Button({
           <VisuallyHidden role="status">
             {isPending && !isFocused && intl.formatMessage(messages.pending)}
           </VisuallyHidden>
-          {/* React Aria turns a pending submit button into a plain one. A form
-              with one field and no submit button still submits on Enter, and a
+          {/* A pending or unavailable submit button is a plain one. A form with
+              one field and no submit button still submits on Enter, and a
               disabled submit button is what stops the browser from doing that. */}
-          {isPending && <button type="submit" disabled hidden />}
+          {(isPending || isUnavailable) && (
+            <button type="submit" disabled hidden />
+          )}
         </>
       )}
-    </>
+    </TooltipTrigger>
   );
 }
