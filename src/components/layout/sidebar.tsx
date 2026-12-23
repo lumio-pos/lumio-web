@@ -26,6 +26,8 @@ type SidebarProps = {
   businessName: string | undefined;
   /** The name of the person, or the email when there is none. */
   userName: string;
+  /** The email stands in for now and may give way to the name. */
+  isNameLoading: boolean;
   roleName: string;
   isSigningOut: boolean;
   onSignOut: () => void;
@@ -35,11 +37,13 @@ export function Sidebar({
   items,
   businessName,
   userName,
+  isNameLoading,
   roleName,
   isSigningOut,
   onSignOut,
 }: SidebarProps) {
   const intl = useIntl();
+  const standIn = isNameLoading ? styles.standIn : "";
   return (
     <header className={styles.sidebar}>
       <div className={styles.brand}>
@@ -76,12 +80,12 @@ export function Sidebar({
       </nav>
       <div className={styles.user}>
         <span aria-hidden className={`lumio-text-caption ${styles.avatar}`}>
-          {initials(userName)}
+          <span className={standIn}>{initials(userName)}</span>
         </span>
         <div className={styles.who}>
           <p
             title={userName}
-            className={`lumio-text-body-m ${styles.singleLine}`}
+            className={`lumio-text-body-m ${styles.singleLine} ${standIn}`}
           >
             {userName}
           </p>

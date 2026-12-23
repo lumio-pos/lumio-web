@@ -34,7 +34,7 @@ function SignedInLayout() {
 function Shell({ session }: { session: Session }) {
   const { signOut, isSigningOut, error } = useSignOut();
   const businessName = useBusinessName();
-  const displayName = useDisplayName(session);
+  const { displayName, isLoading } = useDisplayName(session);
   const items = navigation.filter(({ permissions }) =>
     permissions.every((permission) => session.permissions.includes(permission)),
   );
@@ -45,6 +45,7 @@ function Shell({ session }: { session: Session }) {
           items={items}
           businessName={businessName}
           userName={displayName ?? session.email}
+          isNameLoading={isLoading}
           roleName={session.role.name}
           isSigningOut={isSigningOut}
           onSignOut={signOut}

@@ -104,6 +104,41 @@ test("a role that may not read staff does not ask for the profile", async () => 
   expect(asked).not.toHaveBeenCalled();
 });
 
+test("a role that lost staff.view shows the email again", async () => {
+  apiServer.use(http.get(STAFF, () => ok(staff())));
+  await openShell();
+  await screen.findByText("Rina Wijaya");
+  apiServer.use(
+    http.get(SESSION, () => ok(session({ permissions: ["reports.view"] }))),
+  );
+
+  window.dispatchEvent(new Event("visibilitychange"));
+
+  expect(await screen.findByText(email)).toBeInTheDocument();
+  expect(screen.queryByText("Rina Wijaya")).not.toBeInTheDocument();
+});
+
+test("coming back to the tab asks for the names again only after 5 minutes", async () => {
+  const asked = vi.fn(() => ok(tenant()));
+  apiServer.use(http.get(TENANT, asked));
+  const { queryClient } = await openShell();
+  await screen.findByText("Kopi Senja");
+  onTestFinished(() => void vi.useRealTimers());
+  const comeBackAfter = async (minutes: number) => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: Date.now() + minutes * 60_000,
+    });
+    window.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  };
+
+  await comeBackAfter(4);
+  expect(asked).toHaveBeenCalledOnce();
+  await comeBackAfter(2);
+  expect(asked).toHaveBeenCalledTimes(2);
+});
+
 test("as long as the business has no name, the person has none and nothing complains", async () => {
   const refused = vi.fn(() => fail(503, "E-100004"));
   apiServer.use(

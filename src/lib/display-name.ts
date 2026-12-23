@@ -10,14 +10,20 @@ export function useBusinessName(): string | undefined {
 }
 
 /** The name of the signed-in person. Undefined as long as there is none to show. */
-export function useDisplayName(session: Session): string | undefined {
-  const businessName = useBusinessName();
-  const { data } = useGetStaff(session.staffId, {
-    query: { staleTime, enabled: session.permissions.includes("staff.view") },
+export function useDisplayName(session: Session) {
+  const tenant = useGetTenant({ query: { staleTime } });
+  const canViewStaff = session.permissions.includes("staff.view");
+  const staff = useGetStaff(session.staffId, {
+    query: { staleTime, enabled: canViewStaff },
   });
-  const name = data?.result.name;
+  const businessName = tenant.data?.result.name;
+  // A role that lost the permission can still have the profile in the cache.
+  const name = canViewStaff ? staff.data?.result.name : undefined;
   // Sign-up names the profile of the owner after the business. That is no name
   // of a person, and nobody can tell before the business has answered.
-  if (!name || !businessName || name === businessName) return undefined;
-  return name;
+  const isPerson = name && businessName && name !== businessName;
+  return {
+    displayName: isPerson ? name : undefined,
+    isLoading: canViewStaff && (tenant.isLoading || staff.isLoading),
+  };
 }

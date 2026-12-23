@@ -24,7 +24,7 @@ const greetingWithName = defineMessage<{ greeting: string; name: string }>({
 
 export function HomePage({ session }: { session: Session }) {
   const intl = useIntl();
-  const displayName = useDisplayName(session);
+  const { displayName } = useDisplayName(session);
   const now = new Date();
   const greeting = intl.formatMessage(greetingAt(now.getHours()));
   return (

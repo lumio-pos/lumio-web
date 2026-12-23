@@ -140,6 +140,18 @@
   color: var(--lumio-color-text-secondary);
 }
 
+/* The name mostly comes within the second, and the email would only flash. */
+.standIn {
+  animation: stand-in 1s step-end;
+}
+
+@keyframes stand-in {
+  from,
+  to {
+    visibility: hidden;
+  }
+}
+
 @media (min-width: 600px) {
   .sidebar {
     padding-inline: var(--lumio-space-12);
