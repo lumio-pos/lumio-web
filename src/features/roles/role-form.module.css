@@ -1,0 +1,4 @@
+.missing {
+  display: block;
+  color: var(--lumio-color-status-warning-fg);
+}

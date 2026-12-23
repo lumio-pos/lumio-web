@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId, useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -13,11 +14,17 @@ import { Page } from "../../components/layout/page.tsx";
 import { StateCard } from "../../components/layout/state-card.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
 import { ButtonLink } from "../../components/ui/button/button-link.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
+import { readOnlyReason } from "../../lib/access.ts";
+import { useUpdateRole } from "../../lib/api/generated/endpoints.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { invalidateReads } from "../../lib/api/invalidate.ts";
+import { formatDateTime } from "../../lib/format.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { describeHolders, useHolders } from "./holders.ts";
 import { RoleDetails } from "./role-details.tsx";
+import { RoleForm } from "./role-form.tsx";
 import { roleQuery } from "./role-query.ts";
 
 const messages = defineMessages({
@@ -26,6 +33,7 @@ const messages = defineMessages({
     id: "roles.page.failed",
     defaultMessage: "Peran ini belum bisa dibuka",
   },
+  save: { id: "roles.page.save", defaultMessage: "Simpan perubahan" },
   notFoundTitle: {
     id: "roles.notFound.title",
     defaultMessage: "Peran tidak ditemukan",
@@ -40,41 +48,113 @@ const documentTitleMessage = defineMessage<{ page: string }>({
   id: "roles.page.documentTitle",
   defaultMessage: "{page} · Lumio",
 });
+const changedMessage = defineMessage<{ time: string }>({
+  id: "roles.page.changed",
+  defaultMessage: "Terakhir diubah {time}.",
+});
 
 type RolePageProps = { session: Session; roleId: string };
 
 export function RolePage({ session, roleId }: RolePageProps) {
   const intl = useIntl();
-  const role = useQuery(roleQuery(useQueryClient(), roleId));
+  const queryClient = useQueryClient();
+  const formId = useId();
+  const lockReason = readOnlyReason(intl, session);
+  // A refused save reads the session again. Asked at every render, this would
+  // take the form away with everything that is changed in it.
+  const [mayChange] = useState(
+    session.permissions.includes("roles.manage") && lockReason === undefined,
+  );
+  const query = roleQuery(queryClient, roleId);
+  const role = useQuery({
+    ...query,
+    // A form starts from what is stored now.
+    staleTime: mayChange ? 0 : 60 * 1000,
+  });
   const holders = useHolders(session);
   const { titleRef, retry } = useRetry([role]);
+  const save = useUpdateRole({
+    mutation: {
+      onSuccess: ({ result }) =>
+        void queryClient.setQueryData(query.queryKey, result),
+      // After a failure too: somebody else can have deleted the role.
+      onSettled: () => void invalidateReads(queryClient, "/api/roles"),
+    },
+  });
 
   if (role.data === null) return <RoleNotFoundPage />;
-  const title = role.data?.name ?? intl.formatMessage(messages.roles);
+  const { data } = role;
+  const isForm = data !== undefined && mayChange && !data.isOwner;
+  const title = data?.name ?? intl.formatMessage(messages.roles);
   return (
     <Page
       documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
     >
       <PendingStatus isPending={isLoading(role) || holders.isLoading} />
       <BackLink to="/roles">{intl.formatMessage(messages.roles)}</BackLink>
-      <PageHeader ref={titleRef} title={title} subtitle={renderSubtitle()} />
-      {hasFailed(role) ? (
+      <PageHeader
+        ref={titleRef}
+        title={title}
+        subtitle={renderSubtitle()}
+        actions={
+          isForm && (
+            <Button
+              type="submit"
+              form={formId}
+              isPending={save.isPending}
+              unavailableReason={lockReason}
+            >
+              <FormattedMessage {...messages.save} />
+            </Button>
+          )
+        }
+      />
+      {renderContent()}
+    </Page>
+  );
+
+  function renderSubtitle() {
+    if (hasFailed(role)) return undefined;
+    if (!data || holders.isLoading) {
+      return holders.canView && <SkeletonBar width={200} />;
+    }
+    const sentences = [
+      describeHolders(intl, holders, data),
+      isForm &&
+        intl.formatMessage(changedMessage, {
+          time: formatDateTime(intl, data.updatedAt, {
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          }),
+        }),
+    ];
+    return sentences.filter(Boolean).join(" ");
+  }
+
+  function renderContent() {
+    if (hasFailed(role)) {
+      return (
         <LoadFailedPage
           title={intl.formatMessage(messages.failed)}
           error={role.error}
           isRetrying={role.isFetching}
           onRetry={() => void retry()}
         />
-      ) : (
-        <RoleDetails role={role.data} holders={holders} />
-      )}
-    </Page>
-  );
-
-  function renderSubtitle() {
-    if (hasFailed(role) || !holders.canView) return undefined;
-    if (!role.data || holders.isLoading) return <SkeletonBar width={200} />;
-    return describeHolders(intl, holders, role.data);
+      );
+    }
+    if (!isForm) {
+      return <RoleDetails role={data} holders={holders} />;
+    }
+    return (
+      <RoleForm
+        id={formId}
+        session={session}
+        role={data}
+        isSaving={save.isPending}
+        onSave={async (changes) =>
+          (await save.mutateAsync({ roleId, data: changes })).result
+        }
+      />
+    );
   }
 }
 

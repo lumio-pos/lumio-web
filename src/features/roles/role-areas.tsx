@@ -1,5 +1,5 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import {
   defineMessages,
   FormattedMessage,
@@ -34,11 +34,14 @@ type RoleAreasProps = {
   areas: RoleArea[];
   /** What the role holds is still to come. */
   isLoading?: boolean;
+  /** Which permissions stand in the card of an area. */
+  shown: "held" | "permissions";
   /** Above the cards of the areas. */
   lead?: ReactNode;
   /** Below the list of the areas. In one column it comes last. */
   aside?: ReactNode;
-  /** One of the permissions that the role holds. */
+  /** For a whole area. A search takes it away, because it hides some of them. */
+  renderAction?: (area: RoleArea, titleId: string) => ReactNode;
   children: (permission: Permission) => ReactNode;
 };
 
@@ -46,16 +49,20 @@ type RoleAreasProps = {
 export function RoleAreas({
   areas,
   isLoading = false,
+  shown,
   lead,
   aside,
+  renderAction,
   children,
 }: RoleAreasProps) {
   const intl = useIntl();
+  const idPrefix = useId();
   const [search, setSearch] = useState("");
   const cards = areas
     .map((area) => ({
       area,
-      found: area.held.filter((permission) =>
+      titleId: `${idPrefix}-${area.id}`,
+      found: area[shown].filter((permission) =>
         matches(intl, permission, search),
       ),
     }))
@@ -92,11 +99,13 @@ export function RoleAreas({
             />
           )}
         </div>
-        {cards.map(({ area, found }) => (
+        {cards.map(({ area, titleId, found }) => (
           <div key={area.id} ref={register(area.id)} className={styles.area}>
             <Card
               title={intl.formatMessage(area.name)}
+              titleId={titleId}
               description={intl.formatMessage(area.note)}
+              action={!search && renderAction?.(area, titleId)}
             >
               {isLoading && <SkeletonBar width={240} />}
               {!isLoading && found.length === 0 && (

@@ -52,20 +52,19 @@ const countMessages = defineMessages<{
   },
 });
 
-type RolesTableProps = {
-  titleId: string;
-  /** Undefined while they load. */
-  roles: Role[] | undefined;
+type RowProps = {
   holders: Holders;
   session: Session;
 };
 
-export function RolesTable({
-  titleId,
-  roles,
-  holders,
-  session,
-}: RolesTableProps) {
+type RolesTableProps = RowProps & {
+  titleId: string;
+  /** Undefined while they load. */
+  roles: Role[] | undefined;
+};
+
+export function RolesTable({ titleId, roles, ...rowProps }: RolesTableProps) {
+  const { holders } = rowProps;
   return (
     // Leaves 184 for the names.
     <Table
@@ -98,12 +97,7 @@ export function RolesTable({
       <tbody>
         {roles ? (
           roles.map((role) => (
-            <RoleRow
-              key={role.id}
-              role={role}
-              holders={holders}
-              session={session}
-            />
+            <RoleRow key={role.id} role={role} {...rowProps} />
           ))
         ) : (
           <TableSkeleton rows={6} columns={holders.canView ? 4 : 3} />
@@ -113,24 +107,27 @@ export function RolesTable({
   );
 }
 
-type RoleRowProps = { role: Role; holders: Holders; session: Session };
+type RoleRowProps = RowProps & { role: Role };
 
 function RoleRow({ role, holders, session }: RoleRowProps) {
   const intl = useIntl();
   const page = { to: "/roles/$roleId", params: { roleId: role.id } } as const;
-  const lockReason = readOnlyReason(intl, session);
-  const actions: MenuAction[] = [
-    { id: "view", label: intl.formatMessage(messages.view), link: page },
-  ];
-  if (
-    session.permissions.includes("roles.manage") &&
-    !role.isOwner &&
-    lockReason !== undefined
-  ) {
+  const unavailableReason = readOnlyReason(intl, session);
+  const canChange =
+    session.permissions.includes("roles.manage") && !role.isOwner;
+  const actions: MenuAction[] = [];
+  if (!canChange || unavailableReason !== undefined) {
+    actions.push({
+      id: "view",
+      label: intl.formatMessage(messages.view),
+      link: page,
+    });
+  }
+  if (canChange) {
     actions.push({
       id: "edit",
       label: intl.formatMessage(messages.edit),
-      unavailableReason: lockReason,
+      unavailableReason,
       link: page,
     });
   }

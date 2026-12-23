@@ -12,7 +12,8 @@ import { allRolesQuery } from "../../lib/roles.ts";
  */
 export function roleQuery(queryClient: QueryClient, roleId: string) {
   return queryOptions({
-    queryKey: getGetRoleQueryKey(roleId),
+    // Not the key of the generated query, which holds the whole answer.
+    queryKey: [...getGetRoleQueryKey(roleId), "role"],
     queryFn: async ({ signal }) => {
       try {
         return (await getRole(roleId, { signal })).result;
@@ -21,7 +22,6 @@ export function roleQuery(queryClient: QueryClient, roleId: string) {
         throw error;
       }
     },
-    staleTime: 60 * 1000,
     initialData: () =>
       queryClient
         .getQueryData(allRolesQuery.queryKey)

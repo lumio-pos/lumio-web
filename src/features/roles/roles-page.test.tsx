@@ -1,18 +1,18 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { expect, test } from "vitest";
-import type {
-  Role,
-  Session,
-  Staff,
-} from "../../lib/api/generated/model/index.valibot.ts";
+import type { Role } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { openPage } from "../../testing/open-page.tsx";
-import { kemang } from "../../testing/outlets.ts";
+import {
+  answerRoles,
+  asManager,
+  asOwner,
+  withoutPaying,
+} from "../../testing/open-roles.ts";
 import { without } from "../../testing/permissions.ts";
 import {
-  budi,
   cashierRole,
   holders,
   holdersInKemang,
@@ -24,23 +24,6 @@ import {
   seniorCashierRole,
   yoga,
 } from "../../testing/roles.ts";
-
-function answerLists(rows: Role[] = roles, staff: Staff[] = holders) {
-  apiServer.use(
-    http.get("/api/roles", () => ok(rows, { total: rows.length })),
-    http.get("/api/staff", () => ok(staff, { total: staff.length })),
-    http.get("/api/staff/:staffId", ({ params }) =>
-      ok(holders.find(({ id }) => id === params.staffId)!),
-    ),
-  );
-}
-
-const asOwner = { staffId: rina.id };
-const asManager = {
-  staffId: budi.id,
-  permissions: managerRole.permissions,
-  outletIds: [kemang.id],
-};
 
 /** The lines of each row, without the menu, once nothing loads any more. */
 async function findRows() {
@@ -63,7 +46,7 @@ async function openMenu(user: ReturnType<typeof openPage>["user"], of: Role) {
 }
 
 test("shows how much each role may do and who holds it, the owner first", async () => {
-  answerLists([managerRole, cashierRole, ownerRole, seniorCashierRole]);
+  answerRoles([managerRole, cashierRole, ownerRole, seniorCashierRole]);
   openPage("/roles", asOwner);
 
   expect(await findRows()).toEqual([
@@ -91,7 +74,7 @@ test("shows how much each role may do and who holds it, the owner first", async 
 });
 
 test("says in which areas a role may do something", async () => {
-  answerLists([
+  answerRoles([
     role({ id: "all", name: "Admin", permissions: without("roles.manage") }),
     role({
       id: "period",
@@ -126,7 +109,7 @@ test("says in which areas a role may do something", async () => {
 });
 
 test("a deactivated person still holds the role", async () => {
-  answerLists(roles, [rina, { ...yoga, isActive: false }]);
+  answerRoles(roles, [rina, { ...yoga, isActive: false }]);
   openPage("/roles", asOwner);
 
   const rows = await findRows();
@@ -139,7 +122,7 @@ test("a deactivated person still holds the role", async () => {
 });
 
 test("a manager sees the staff of the own outlets, and the column says so", async () => {
-  answerLists(roles, holdersInKemang);
+  answerRoles(roles, holdersInKemang);
   const { user } = openPage("/roles", asManager);
 
   const rows = await findRows();
@@ -159,7 +142,7 @@ test("a manager sees the staff of the own outlets, and the column says so", asyn
 });
 
 test("a manager is told about the own outlets also when the staff cannot be read", async () => {
-  answerLists();
+  answerRoles();
   apiServer.use(http.get("/api/staff", () => fail(400, "E-100008")));
   openPage("/roles", asManager);
 
@@ -172,7 +155,7 @@ test("a manager is told about the own outlets also when the staff cannot be read
 });
 
 test("a role that may not see staff gets no holders and asks for none", async () => {
-  answerLists();
+  answerRoles();
   const { asked } = openPage("/roles", {
     ...asOwner,
     permissions: without("staff.view"),
@@ -207,7 +190,7 @@ test.each([
   { reason: "cannot be read", answer: () => fail(400, "E-100008") },
   { reason: "is cut off", answer: () => ok(holders, { total: 1001 }) },
 ])("nobody counts as unused when the staff $reason", async ({ answer }) => {
-  answerLists();
+  answerRoles();
   apiServer.use(http.get("/api/staff", answer));
   openPage("/roles", asOwner);
 
@@ -223,7 +206,7 @@ test.each([
 test("shows the roles before the holders, and keeps its place until then", async () => {
   const rolesAnswer = hold();
   const staffAnswer = hold();
-  answerLists();
+  answerRoles();
   apiServer.use(
     http.get("/api/roles", async () => {
       await rolesAnswer.released;
@@ -258,7 +241,7 @@ test("shows the roles before the holders, and keeps its place until then", async
 
 test("asks again for roles that could not be read", async () => {
   const answer = hold();
-  answerLists();
+  answerRoles();
   apiServer.use(
     http.get("/api/roles", () => fail(400, "E-100008"), { once: true }),
     http.get("/api/roles", async () => {
@@ -283,12 +266,14 @@ test("asks again for roles that could not be read", async () => {
 });
 
 test("the menu of a row opens its role", async () => {
-  answerLists();
+  answerRoles();
   const { user, router } = openPage("/roles", asOwner);
 
-  expect(await openMenu(user, cashierRole)).toEqual(["Lihat izin"]);
+  expect(await openMenu(user, ownerRole)).toEqual(["Lihat izin"]);
+  await user.keyboard("{Escape}");
+  expect(await openMenu(user, cashierRole)).toEqual(["Ubah izin"]);
   expect(router.state.location.pathname).toBe("/roles");
-  await user.click(screen.getByRole("menuitem"));
+  await user.click(screen.getByRole("menuitem", { name: "Ubah izin" }));
 
   expect(
     await screen.findByRole("heading", { level: 1, name: "Kasir" }),
@@ -296,22 +281,15 @@ test("the menu of a row opens its role", async () => {
   expect(router.state.location.pathname).toBe(`/roles/${cashierRole.id}`);
 });
 
-const withoutPaying: Partial<Session> = {
-  subscriptionStatus: {
-    state: "read_only",
-    sellingAllowed: false,
-    stateEndsAt: null,
-    changedAt: "2026-12-19T09:00:00.000Z",
-  },
-};
-
 test("without a paid subscription the menu says why a role stays as it is", async () => {
-  answerLists();
+  answerRoles();
   const { user } = openPage("/roles", { ...asOwner, ...withoutPaying });
 
-  expect(await openMenu(user, ownerRole)).toEqual(["Lihat izin"]);
-  await user.keyboard("{Escape}");
   await openMenu(user, cashierRole);
+  expect(screen.getAllByRole("menuitem")).toHaveLength(2);
+  expect(
+    screen.getByRole("menuitem", { name: "Lihat izin" }),
+  ).not.toHaveAttribute("aria-disabled");
   const edit = screen.getByRole("menuitem", { name: "Ubah izin" });
   expect(edit).toHaveAttribute("aria-disabled", "true");
   expect(edit).toHaveAccessibleDescription(
@@ -320,7 +298,7 @@ test("without a paid subscription the menu says why a role stays as it is", asyn
 });
 
 test("without a paid subscription a manager still only looks at a role", async () => {
-  answerLists();
+  answerRoles();
   const { user } = openPage("/roles", { ...asManager, ...withoutPaying });
 
   expect(await openMenu(user, cashierRole)).toEqual(["Lihat izin"]);

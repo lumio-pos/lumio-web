@@ -45,6 +45,7 @@ export function RoleDetails({ role, holders }: RoleDetailsProps) {
     <RoleAreas
       areas={areasOf(role ?? { isOwner: false, permissions: [] })}
       isLoading={!role}
+      shown="held"
       lead={
         role?.isOwner && (
           <StatusBanner tone="neutral" isStatic>
