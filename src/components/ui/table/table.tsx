@@ -126,6 +126,7 @@ function CellContent({
         {secondary && (
           <div
             className={`lumio-text-caption ${styles.line} ${styles.secondary}`}
+            title={fullText(secondary)}
           >
             {secondary}
           </div>

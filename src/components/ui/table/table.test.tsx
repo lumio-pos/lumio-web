@@ -63,6 +63,7 @@ test("a text that may be cut can be read in full with the mouse", () => {
   render(<OutletTable />);
 
   expect(screen.getByTitle("Kopi Senja · Bintaro")).toBeInTheDocument();
+  expect(screen.getByTitle("WIB · 1 shift buka")).toBeInTheDocument();
 });
 
 test("the keyboard reaches the frame only when the table can scroll in it", () => {
