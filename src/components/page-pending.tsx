@@ -12,7 +12,8 @@ const messages = defineMessages({
 export function PagePending() {
   const intl = useIntl();
   return (
-    <main className={styles.page}>
+    // The same id as on the pages of the shell, whose skip link leads to it.
+    <main id="content" tabIndex={-1} className={styles.page}>
       <DocumentTitle>
         {intl.formatMessage(messages.documentTitle)}
       </DocumentTitle>

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { fail, held, noConnection, ok, proxyPage, session } from "./answers.ts";
-import { expect, keptInBrowser, test } from "./test.ts";
+import { expect, expectSignedIn, keptInBrowser, test } from "./test.ts";
 
 const rina = {
   businessName: "Kopi Senja",
@@ -45,8 +45,6 @@ const pendingButton = (page: Page) =>
 const message = (page: Page) => page.getByRole("alert");
 const signUpHeading = (page: Page) =>
   page.getByRole("heading", { name: "Daftarkan usahamu", exact: true });
-const appHeading = (page: Page) =>
-  page.getByRole("heading", { name: "Kamu sudah masuk" });
 
 async function fillIn(page: Page, account = rina) {
   await businessNameField(page).fill(account.businessName);
@@ -191,7 +189,7 @@ test.describe("Sign-up page", () => {
     await expect(page).toHaveTitle("Masuk · Lumio");
     api.answer("getSession", ok(session()));
     await page.goto("/sign-up");
-    await expect(appHeading(page)).toBeVisible();
+    await expectSignedIn(page);
 
     // The sign-up page is not in the history, so Back skips it.
     api.answer("getSession", fail(401, "E-110006"));
@@ -554,7 +552,7 @@ test.describe("Code page", () => {
     await expect(pendingButton(page)).toContainText("Buat akun");
     api.answer("getSession", ok(session({ email: rina.email })));
     signedIn.release();
-    await expect(appHeading(page)).toBeVisible();
+    await expectSignedIn(page);
     await expect(page).toHaveURL("/");
 
     // The password goes out as typed, the name and the email without blanks.
@@ -596,7 +594,7 @@ test.describe("Code page", () => {
     await expect(codeField(page)).toBeFocused();
     api.answer("getSession", ok(session()));
     await page.keyboard.press("Enter");
-    await expect(appHeading(page)).toBeVisible();
+    await expectSignedIn(page);
   });
 
   test("takes only digits while typing and stops at six", async ({
@@ -707,7 +705,7 @@ test.describe("Code page", () => {
       await page.keyboard.type("731046");
       api.answer("getSession", ok(session()));
       await createAccount(page).click();
-      await expect(appHeading(page)).toBeVisible();
+      await expectSignedIn(page);
     });
   });
 
@@ -822,7 +820,7 @@ test.describe("Code page", () => {
 
       api.answer("getSession", ok(session()));
       await createAccount(page).click();
-      await expect(appHeading(page)).toBeVisible();
+      await expectSignedIn(page);
     });
   }
 
@@ -854,7 +852,7 @@ test.describe("Code page", () => {
 
         api.answer("getSession", ok(session()));
         await createAccount(page).click();
-        await expect(appHeading(page)).toBeVisible();
+        await expectSignedIn(page);
         expect(api.requests("createSession").map(({ body }) => body)).toEqual([
           { email: rina.email, password: rina.password },
         ]);
@@ -986,7 +984,7 @@ test.describe("Code page", () => {
     await codeField(page).fill("482190");
     api.answer("getSession", ok(session()));
     await createAccount(page).click();
-    await expect(appHeading(page)).toBeVisible();
+    await expectSignedIn(page);
     expect(
       api
         .requests("confirmRegistration")

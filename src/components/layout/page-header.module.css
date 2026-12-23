@@ -1,0 +1,17 @@
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  /* The title can hold a name without a place to break. */
+  overflow-wrap: anywhere;
+}
+
+.title {
+  margin: 0;
+  outline: none;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}

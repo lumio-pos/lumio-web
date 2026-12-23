@@ -13,6 +13,8 @@ export type ButtonProps = {
   size?: "medium" | "small";
   isFullWidth?: boolean;
   icon?: ReactNode;
+  /** Shows the icon alone. The label stays as the spoken name. */
+  isIconOnly?: boolean;
   isPending?: boolean;
   isDisabled?: boolean;
   children: ReactNode;
@@ -29,6 +31,7 @@ export function Button({
   size = "medium",
   isFullWidth = false,
   icon,
+  isIconOnly = false,
   isPending = false,
   isDisabled,
   type,
@@ -48,7 +51,7 @@ export function Button({
         isDisabled={isDisabled}
         onPress={onPress}
         onFocusChange={setIsFocused}
-        className={`lumio-text-label ${styles.button} ${styles[variant]} ${styles[size]} ${isFullWidth ? styles.fullWidth : ""}`}
+        className={`lumio-text-label ${styles.button} ${styles[variant]} ${styles[size]} ${isFullWidth ? styles.fullWidth : ""} ${isIconOnly ? styles.iconOnly : ""}`}
       >
         {isPending ? (
           <span className={`${styles.icon} ${styles.spinner}`}>
@@ -64,7 +67,11 @@ export function Button({
             </span>
           )
         )}
-        <span>{children}</span>
+        {isIconOnly ? (
+          <VisuallyHidden>{children}</VisuallyHidden>
+        ) : (
+          <span>{children}</span>
+        )}
       </RacButton>
       {type === "submit" && (
         <>

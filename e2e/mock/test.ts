@@ -3,7 +3,7 @@ import { test as base, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import type * as endpoints from "../../src/lib/api/generated/endpoints.ts";
 import type { ErrorBody } from "../../src/lib/api/generated/model/index.valibot.ts";
-import { fail } from "./answers.ts";
+import { fail, ok, tenant } from "./answers.ts";
 import type { Answer } from "./answers.ts";
 
 export { expect };
@@ -17,6 +17,8 @@ const operations = {
   requestPasswordReset: "POST /api/auth/request-password-reset",
   confirmPasswordReset: "POST /api/auth/reset-password",
   acceptInvitation: "POST /api/invitations/accept",
+  getTenant: "GET /api/tenant",
+  getStaff: "GET /api/staff/{staffId}",
 } as const;
 
 type Operation = keyof typeof operations;
@@ -25,22 +27,38 @@ type AnswerOf<O extends Operation> = Answer<
   Awaited<ReturnType<Client<O>>> | ErrorBody
 >;
 type SentRequest<O extends Operation> = {
-  body: Parameters<Client<O>> extends [infer Body, ...unknown[]] ? Body : null;
+  // The parameters of a GET go into its address.
+  body: (typeof operations)[O] extends `GET ${string}`
+    ? null
+    : Parameters<Client<O>> extends [infer Body, ...unknown[]]
+      ? Body
+      : null;
   headers: Record<string, string>;
 };
+
+type Planned<A> = A | A[] | ((url: URL) => A);
 
 type Api = {
   /**
    * One answer serves every call. A list serves one call each, and a call after
-   * its end fails the test. A later `answer` replaces an earlier one.
+   * its end fails the test. A function gives the answer for the address of each
+   * call. A later `answer` replaces an earlier one.
    */
   answer<O extends Operation>(
     operationId: O,
-    answers: AnswerOf<O> | AnswerOf<O>[],
+    answers: Planned<AnswerOf<O>>,
   ): void;
   /** The requests sent so far, oldest first. */
   requests<O extends Operation>(operationId: O): SentRequest<O>[];
 };
+
+/** The entry of `operations` for a request, whatever its path parameters are. */
+function keyOf(sent: string): string {
+  const key = Object.values(operations).find((route) =>
+    new RegExp(`^${route.replaceAll(/\{\w+\}/g, "[^/]+")}$`).test(sent),
+  );
+  return key ?? sent;
+}
 
 export const test = base.extend<{
   api: Api;
@@ -48,13 +66,17 @@ export const test = base.extend<{
   /** The key that moves the focus to the next button, link or field. */
   tab: string;
 }>({
-  // The preview would pass a request without an answer on to an API that
-  // happens to run on this machine.
+  // For every test: the preview answers what gets past this with the start page,
+  // and nobody would notice the request.
   api: [
     async ({ context }, use) => {
-      // Every auth page asks for the session beside its form.
-      const answers = new Map<string, Answer<unknown> | Answer<unknown>[]>([
+      const answers = new Map<string, Planned<Answer<unknown>>>([
+        // Every auth page asks for the session beside its form.
         [operations.getSession, fail(401, "E-110006")],
+        // The sidebar asks for both names on every page behind sign-in. The
+        // person has none here, so that it shows the email of the session.
+        [operations.getTenant, ok(tenant())],
+        [operations.getStaff, fail(403, "E-110011")],
       ]);
       const sent: { key: string; body: unknown; headers: object }[] = [];
       const unanswered: string[] = [];
@@ -67,14 +89,19 @@ export const test = base.extend<{
         (url) => url.pathname.startsWith("/api/"),
         async (route) => {
           const request = route.request();
-          const key = `${request.method()} ${new URL(request.url()).pathname}`;
+          const url = new URL(request.url());
+          const key = keyOf(`${request.method()} ${url.pathname}`);
           sent.push({
             key,
             body: request.postDataJSON(),
             headers: request.headers(),
           });
           const planned = answers.get(key);
-          const answer = Array.isArray(planned) ? planned.shift() : planned;
+          const answer = Array.isArray(planned)
+            ? planned.shift()
+            : typeof planned === "function"
+              ? planned(url)
+              : planned;
           if (!answer) unanswered.push(key);
           await Promise.race([answer?.released, testEnd]);
           await fulfill(route, answer);
@@ -92,8 +119,7 @@ export const test = base.extend<{
             .filter(({ key }) => key === operations[operationId])
             .map(({ body, headers }) => ({ body, headers }) as SentRequest<O>),
       });
-      // WebKit sends a request that still waits here on to the server when the
-      // page closes, and vite preview passes it to an API on this machine.
+      // An answer that comes after the page has closed is an error in Playwright.
       endTest();
       await context.unrouteAll({ behavior: "wait" });
       expect(unanswered, "API requests that no test answered").toEqual([]);
@@ -146,6 +172,14 @@ export const test = base.extend<{
     await use(isSafari ? "Alt+Tab" : "Tab");
   },
 });
+
+/** What every page behind sign-in shows, and no other page. */
+export async function expectSignedIn(page: Page, nameOrEmail?: string) {
+  await expect(
+    page.getByRole("navigation", { name: "Menu utama" }),
+  ).toBeVisible();
+  if (nameOrEmail) await expect(page.getByText(nameOrEmail)).toBeVisible();
+}
 
 /** All that a page can leave behind in the browser, as one text to search. */
 export function keptInBrowser(page: Page): Promise<string> {

@@ -12,7 +12,7 @@ Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the 
 Work that waits on an open question:
 
 - Money, select, checkbox and date fields wait on T13. Other form work can start (layer 11).
-- List screens, reports, charts and the shell of the back office wait on T13.
+- List screens, reports and charts wait on T13. The shell of the back office and the home page do not: they follow its second option and are built from the screen file.
 - Dark mode waits on O7.
 - The rounding of cash totals waits on O10.
 - The style policy waits on T10 and the deploy on T9.

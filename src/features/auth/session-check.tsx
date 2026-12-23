@@ -1,11 +1,11 @@
 import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
-import { DocumentTitle } from "../../../components/document-title.tsx";
-import { Button } from "../../../components/ui/button/button.tsx";
-import { ApiError } from "../../../lib/api/request.ts";
-import { AuthHeading } from "../components/auth-heading.tsx";
-import { AuthLayout } from "../components/auth-layout.tsx";
-import { FailureBanner } from "../components/failure-banner.tsx";
+import { DocumentTitle } from "../../components/document-title.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
+import { ApiError } from "../../lib/api/request.ts";
+import { AuthHeading } from "./components/auth-heading.tsx";
+import { AuthLayout } from "./components/auth-layout.tsx";
+import { FailureBanner } from "./components/failure-banner.tsx";
 
 const messages = defineMessages({
   documentTitle: {

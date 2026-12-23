@@ -39,7 +39,7 @@ test("an invited manager accepts with the mailed link, once, and signs in", asyn
   await accept(page);
   await expectAccepted(page);
   await signIn(page, { email, password });
-  await expectSignedIn(page, email);
+  await expectSignedIn(page, "Sari Uji");
   await expect(page.getByText("Manager")).toBeVisible();
 
   await page.goto(link);
@@ -75,7 +75,7 @@ test("an invitation works in a browser where the owner is still signed in", asyn
   expect(await accept(page)).toHaveProperty("x-csrf-token");
   await expectAccepted(page);
   await signIn(page, { email: second, password });
-  await expectSignedIn(page, second);
+  await expectSignedIn(page, "Sari Uji");
   await page.reload();
-  await expectSignedIn(page, second);
+  await expectSignedIn(page, "Sari Uji");
 });

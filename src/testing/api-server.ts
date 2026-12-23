@@ -1,17 +1,27 @@
-import { HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import type {
   EmptySuccessBody,
   ErrorBody,
   SessionBody,
+  StaffBody,
+  TenantBody,
 } from "../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../lib/api/request.ts";
+import { tenant } from "./tenant.ts";
 
-type SuccessBody = SessionBody | EmptySuccessBody;
+type SuccessBody = SessionBody | TenantBody | StaffBody | EmptySuccessBody;
 
-/** Importing this file starts the server for the tests of the importing file. */
-export const apiServer = setupServer();
+/**
+ * Importing this file starts the server for the tests of the importing file.
+ * The sidebar asks for both names on every page behind sign-in. By default the
+ * person has none, so that it shows the email of the session.
+ */
+export const apiServer = setupServer(
+  http.get("/api/tenant", () => ok(tenant())),
+  http.get("/api/staff/:staffId", () => fail(403, "E-110011")),
+);
 
 beforeAll(() => apiServer.listen({ onUnhandledFrame: "error" }));
 afterEach(() => apiServer.resetHandlers());

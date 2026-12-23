@@ -13,6 +13,7 @@ import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { renderApp } from "../../testing/render-app.tsx";
 import { session } from "../../testing/session.ts";
+import { findShell } from "../../testing/signed-in.ts";
 import { forgetSession, startSession } from "./session.ts";
 import { leaveSignInNotice, useSignInNotice } from "./sign-in-notice.ts";
 
@@ -73,7 +74,7 @@ function showNoticeOnSignIn(router: ReturnType<typeof createAppRouter>) {
 async function openStartPage() {
   answerSession(() => ok(session()));
   const app = renderApp("/");
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   return app;
 }
 
@@ -180,6 +181,39 @@ test("the focus of the window shows a session that changed, and no outage", asyn
   expect(screen.getByText("budi@warungsiti.example")).toBeInTheDocument();
 });
 
+test("another account leaves nothing of the last one", async () => {
+  const { queryClient } = await openStartPage();
+  queryClient.setQueryData(["reports"], "data of the last account");
+  const lastPage = screen.getByRole("main");
+  const next = session({
+    accountId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c00",
+    email: "budi@kopisenja.example",
+  });
+  answerSession(() => ok(next));
+
+  focusWindow();
+
+  await screen.findByText(next.email);
+  expect(queryClient.getQueryData(["reports"])).toBeUndefined();
+  // The page starts again, so nothing that was opened or typed in it stays.
+  expect(lastPage).not.toBeInTheDocument();
+  expect(screen.getByRole("main")).toBeInTheDocument();
+});
+
+test("a changed role of the same account keeps the page and its data", async () => {
+  const { queryClient } = await openStartPage();
+  queryClient.setQueryData(["reports"], "data of this account");
+  const page = screen.getByRole("main");
+  const role = { ...session().role, name: "Manager" };
+  answerSession(() => ok(session({ role })));
+
+  focusWindow();
+
+  await screen.findByText("Manager");
+  expect(queryClient.getQueryData(["reports"])).toBe("data of this account");
+  expect(page).toBeInTheDocument();
+});
+
 test("a late refusal of an older session does nothing", async () => {
   const { router, queryClient } = await openStartPage();
   const late = held(() => fail(401, "E-110006"));
@@ -211,7 +245,7 @@ test("a page that is open during a sign-in shows the new session", async () => {
   await signIn(queryClient, next);
 
   expect(await screen.findByText(next.email)).toBeInTheDocument();
-  expect(cachedData(queryClient)).toEqual([next]);
+  expect(queryClient.getQueryData(["reports"])).toBeUndefined();
 });
 
 test("a session request that runs during sign-in brings nothing old back", async () => {
@@ -318,9 +352,7 @@ test.each([
 
     answerSession(() => ok(session()));
     await user.click(screen.getByRole("button", { name: "Coba lagi" }));
-    expect(
-      await screen.findByRole("heading", { name: "Kamu sudah masuk" }),
-    ).toBeInTheDocument();
+    await findShell();
     // React reports the error of the check, although the page handles it.
     expect(console.error).toHaveBeenCalled();
     vi.mocked(console.error).mockClear();
@@ -340,9 +372,7 @@ test("a check that takes longer than a second says that it loads", async () => {
   expect(document.title).toBe("Lumio");
 
   slow.release();
-  expect(
-    await screen.findByRole("heading", { name: "Kamu sudah masuk" }),
-  ).toBeInTheDocument();
+  await findShell();
 });
 
 test("the sign-in page shows beside a slow check and leaves when signed in", async () => {
@@ -354,9 +384,7 @@ test("the sign-in page shows beside a slow check and leaves when signed in", asy
 
   slow.release();
 
-  expect(
-    await screen.findByRole("heading", { name: "Kamu sudah masuk" }),
-  ).toBeInTheDocument();
+  await findShell();
   expect(router.state.location.pathname).toBe("/");
   expect(router.history.length).toBe(1);
 });

@@ -15,6 +15,8 @@ export default defineConfig({
           "requestPasswordReset",
           "confirmPasswordReset",
           "acceptInvitation",
+          "getTenant",
+          "getStaff",
         ],
       },
     },

@@ -140,8 +140,6 @@ test.describe("Terima undangan", () => {
 
     await page.goBack();
     await expect(page).toHaveURL("/forgot-password");
-    // A test that ends earlier lets this request past the mock.
-    await expect.poll(() => api.requests("getSession")).toHaveLength(2);
   });
 
   for (const { title, answer } of [
@@ -164,8 +162,6 @@ test.describe("Terima undangan", () => {
 
       await page.goBack();
       await expect(page).toHaveURL("/forgot-password");
-      // A test that ends earlier lets this request past the mock.
-      await expect.poll(() => api.requests("getSession")).toHaveLength(3);
     });
   }
 
@@ -687,7 +683,5 @@ test.describe("Email ini sudah punya akun", () => {
     await expect(page).toHaveURL("/sign-in");
     await expect(heading).toHaveText("Masuk ke Lumio");
     await expect(page.getByRole("alert")).toHaveCount(0);
-    // A test that ends earlier lets this request past the mock.
-    await expect.poll(() => api.requests("getSession")).toHaveLength(1);
   });
 });

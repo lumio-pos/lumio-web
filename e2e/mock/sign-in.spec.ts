@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { fail, held, noConnection, ok, proxyPage, session } from "./answers.ts";
-import { expect, test } from "./test.ts";
+import { expect, expectSignedIn, test } from "./test.ts";
 
 const email = "siti@warungsiti.example";
 const password = "kopi-tubruk-pagi";
@@ -153,9 +153,7 @@ test.describe("Sign in page", () => {
     await page.keyboard.press("Enter");
     answer.release();
 
-    await expect(
-      page.getByRole("heading", { name: "Kamu sudah masuk" }),
-    ).toBeVisible();
+    await expectSignedIn(page);
     expect(api.requests("createSession")).toHaveLength(1);
   });
 
@@ -510,12 +508,11 @@ test.describe("Sign in page", () => {
   }) => {
     api.answer("getSession", ok(session()));
     await page.goto("/");
-    const signedIn = page.getByRole("heading", { name: "Kamu sudah masuk" });
-    await expect(signedIn).toBeVisible();
+    await expectSignedIn(page);
     const entries = await page.evaluate(() => history.length);
 
     await page.goto("/sign-in");
-    await expect(signedIn).toBeVisible();
+    await expectSignedIn(page);
     await expect(page).toHaveURL("/");
     // One more for the visit itself: the app replaces it and adds none.
     expect(await page.evaluate(() => history.length)).toBe(entries + 1);
@@ -534,9 +531,7 @@ test.describe("Sign in page", () => {
     api.answer("getSession", ok(session()));
     await page.keyboard.press("Enter");
 
-    await expect(
-      page.getByRole("heading", { name: "Kamu sudah masuk" }),
-    ).toBeVisible();
+    await expectSignedIn(page);
   });
 
   test("opens the app after leaving and coming back while signing in", async ({
@@ -558,9 +553,7 @@ test.describe("Sign in page", () => {
 
     api.answer("getSession", ok(session()));
     answer.release();
-    await expect(
-      page.getByRole("heading", { name: "Kamu sudah masuk" }),
-    ).toBeVisible();
+    await expectSignedIn(page);
     await expect(page).toHaveURL("/");
   });
 

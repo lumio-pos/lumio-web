@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { fail, held, noConnection, ok, session } from "./answers.ts";
-import { expect, test } from "./test.ts";
+import { fail, held, noConnection, ok, session, staff } from "./answers.ts";
+import { expect, expectSignedIn, test } from "./test.ts";
 
 test("opens the start page without errors", async ({
   page,
@@ -9,6 +9,7 @@ test("opens the start page without errors", async ({
   checkPage,
 }) => {
   api.answer("getSession", ok(session()));
+  api.answer("getStaff", ok(staff()));
   const problems: string[] = [];
   page.on("request", (request) => {
     if (new URL(request.url()).origin !== baseURL)
@@ -23,9 +24,7 @@ test("opens the start page without errors", async ({
   });
 
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Kamu sudah masuk" }),
-  ).toBeVisible();
+  await expectSignedIn(page);
 
   await checkPage();
   expect(problems).toEqual([]);
@@ -70,9 +69,7 @@ test("offline, the start page says so and opens when the connection is back", as
   api.answer("getSession", ok(session()));
   await context.setOffline(false);
   await page.getByRole("button", { name: "Coba lagi" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Kamu sudah masuk" }),
-  ).toBeVisible();
+  await expectSignedIn(page);
 });
 
 /** Holds the code that the app loads after its start, page by page. */
@@ -128,10 +125,9 @@ test("a next page whose code takes long says that it loads", async ({
   await checkPage();
   release();
 
-  await expect(
-    page.getByRole("heading", { name: "Kamu sudah masuk" }),
-  ).toBeFocused();
-  await expect(page).toHaveTitle("Lumio");
+  await expectSignedIn(page);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await expect(page).toHaveTitle("Beranda · Lumio");
   await expect(page.getByLabel("Memuat")).toHaveCount(0);
   await checkPage();
 });

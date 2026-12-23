@@ -741,6 +741,316 @@ export const InvitationAccept = v.pipe(
 export type InvitationAccept = v.InferInput<typeof InvitationAccept>;
 export type InvitationAcceptOutput = v.InferOutput<typeof InvitationAccept>;
 
+export const Staff = v.pipe(
+  v.object({
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the profile was created."),
+    ),
+    hasAllOutlets: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when the person works in every outlet of the tenant, also in outlets created later.",
+      ),
+    ),
+    hasBackOfficeAccess: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when the profile is linked to a back-office account.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Staff profile id."),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description(
+        "False when the profile is deactivated: it cannot sign in on a till or in the back office, and it is kept for history.",
+      ),
+    ),
+    isPinSet: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when the profile has a PIN. The PIN and its verifier are never returned.",
+      ),
+    ),
+    lockState: v.pipe(
+      v.picklist(["none", "hard"]),
+      v.description(
+        "The lock the server holds on a staff profile. A timed lock lives on the till only.\n\n- `none`: not locked.\n- `hard`: ten wrong PINs in a row were counted. No till accepts the profile until a manager sets a new PIN.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("Name shown on the till and in reports. Not unique."),
+    ),
+    outletIds: v.pipe(
+      v.array(
+        v.pipe(
+          v.string(),
+          v.uuid(),
+          v.regex(
+            new RegExp(
+              "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            ),
+          ),
+          v.description("The id of an outlet."),
+        ),
+      ),
+      v.maxLength(50),
+      v.description(
+        "The outlets the person works in, archived ones included. Empty when `hasAllOutlets` is true. A user who works in some outlets only gets the ones they work in too.",
+      ),
+    ),
+    roleId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The one role of the person."),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the profile last changed."),
+    ),
+  }),
+  v.description(
+    "A person who works in the tenant: a name, one role and the outlets they work in.",
+  ),
+);
+export type Staff = v.InferInput<typeof Staff>;
+export type StaffOutput = v.InferOutput<typeof Staff>;
+
+export const StaffBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Staff, v.description("The staff profile.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns one staff profile.",
+  ),
+);
+export type StaffBody = v.InferInput<typeof StaffBody>;
+export type StaffBodyOutput = v.InferOutput<typeof StaffBody>;
+
+export const Tenant = v.pipe(
+  v.object({
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the tenant was created."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Tenant id."),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("Business name. Set at sign-up from `businessName`."),
+    ),
+    updatedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the tenant last changed."),
+    ),
+  }),
+  v.description("The business that holds the subscription."),
+);
+export type Tenant = v.InferInput<typeof Tenant>;
+export type TenantOutput = v.InferOutput<typeof Tenant>;
+
+export const TenantBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Tenant, v.description("The tenant of the signed-in user.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns the tenant."),
+);
+export type TenantBody = v.InferInput<typeof TenantBody>;
+export type TenantBodyOutput = v.InferOutput<typeof TenantBody>;
+
 export const GetSessionHeaders = v.object({
   "x-request-id": v.optional(
     v.pipe(
@@ -892,6 +1202,38 @@ export type AcceptInvitationHeaders = v.InferInput<
 export type AcceptInvitationHeadersOutput = v.InferOutput<
   typeof AcceptInvitationHeaders
 >;
+
+export const GetStaffHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetStaffHeaders = v.InferInput<typeof GetStaffHeaders>;
+export type GetStaffHeadersOutput = v.InferOutput<typeof GetStaffHeaders>;
+
+export const GetTenantHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetTenantHeaders = v.InferInput<typeof GetTenantHeaders>;
+export type GetTenantHeadersOutput = v.InferOutput<typeof GetTenantHeaders>;
 
 export const NotSignedInResponse = v.pipe(
   v.object({

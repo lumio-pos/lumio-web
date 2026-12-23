@@ -4,6 +4,7 @@ import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { apiServer, fail, ok } from "../testing/api-server.ts";
 import { renderApp } from "../testing/render-app.tsx";
 import { session } from "../testing/session.ts";
+import { findShell } from "../testing/signed-in.ts";
 
 beforeEach(() => {
   apiServer.use(http.get("/api/auth/get-session", () => ok(session())));
@@ -18,9 +19,7 @@ test("an unknown URL says so and leads back to the main page", async () => {
   expect(document.title).toBe("Lumio");
   await user.click(screen.getByRole("link", { name: "Ke halaman utama" }));
 
-  expect(
-    await screen.findByRole("heading", { name: "Kamu sudah masuk" }),
-  ).toBeInTheDocument();
+  await findShell();
   expect(router.state.location.pathname).toBe("/");
 });
 
