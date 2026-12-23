@@ -1,1 +1,6 @@
 * text=auto eol=lf
+
+# Collapsed in a pull request on GitHub
+openapi.json linguist-generated
+src/lib/api/generated/** linguist-generated
+src/routeTree.gen.ts linguist-generated
