@@ -49,29 +49,6 @@ test("offline, a page that is not loaded yet shows the error page", async ({
   ).toBeVisible();
 });
 
-test("offline, the start page says so and opens when the connection is back", async ({
-  page,
-  api,
-  context,
-}) => {
-  await page.goto("/tidak-ada");
-  const link = page.getByRole("link", { name: "Ke halaman utama" });
-  await expect(link).toBeVisible();
-  // Chromium and WebKit ask the routes of a test even while they are offline.
-  api.answer("getSession", noConnection);
-  await context.setOffline(true);
-
-  await link.click();
-  await expect(page.getByRole("alert")).toHaveText(
-    "Tidak bisa terhubung ke Lumio. Cek internetmu, lalu coba lagi.",
-  );
-
-  api.answer("getSession", ok(session()));
-  await context.setOffline(false);
-  await page.getByRole("button", { name: "Coba lagi" }).click();
-  await expectSignedIn(page);
-});
-
 /** Holds the code that the app loads after its start, page by page. */
 async function holdPageCode(page: Page) {
   const { released, release } = held(ok(null));
@@ -85,6 +62,24 @@ async function holdPageCode(page: Page) {
   );
   return release;
 }
+
+test("without a connection the start page says so, and opens when it is back", async ({
+  page,
+  api,
+}) => {
+  // Code that waits stands for code that no connection brings.
+  const release = await holdPageCode(page);
+  api.answer("getSession", noConnection);
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Tidak bisa terhubung ke Lumio. Cek internetmu, lalu coba lagi.",
+  );
+
+  api.answer("getSession", ok(session()));
+  release();
+  await page.getByRole("button", { name: "Coba lagi" }).click();
+  await expectSignedIn(page);
+});
 
 test("a first page whose code takes long says that it loads", async ({
   page,

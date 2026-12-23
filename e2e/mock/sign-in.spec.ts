@@ -540,13 +540,17 @@ test.describe("Sign in page", () => {
   }) => {
     const answer = held(ok(session()));
     api.answer("createSession", [answer]);
-    await page.goto("/tidak-ada");
-    await page.getByRole("link", { name: "Ke halaman utama" }).click();
+    await page.goto("/forgot-password");
+    await page.getByRole("link", { name: "Kembali ke halaman masuk" }).click();
+    // Both pages have a field for the email.
+    await expect(
+      page.getByRole("heading", { name: "Masuk ke Lumio" }),
+    ).toBeVisible();
     const form = await fillAndSend(page);
     await expect(form.spinner).toBeVisible();
     await page.goBack();
     await expect(
-      page.getByRole("heading", { name: "Halaman tidak ditemukan" }),
+      page.getByRole("heading", { name: "Lupa kata sandi?" }),
     ).toBeVisible();
     await page.goForward();
     await expect(form.email).toHaveValue("");

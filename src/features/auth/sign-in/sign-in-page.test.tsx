@@ -313,8 +313,8 @@ test("a session of somebody else does not take the place of a refused sign-in", 
 test("an answer after the person left and came back opens the app", async () => {
   const app = await openPage();
   await signIn(app);
-  app.router.history.push("/halaman-lain");
-  await screen.findByRole("heading", { name: "Halaman tidak ditemukan" });
+  app.router.history.push("/reset-password");
+  await screen.findByRole("heading", { name: "Link sudah tidak berlaku" });
   app.router.history.back();
   await screen.findByRole("heading", { name: "Masuk ke Lumio" });
 
@@ -327,13 +327,14 @@ test("an answer after the person left and came back opens the app", async () => 
 test("an answer after the person left keeps the session and does not move them", async () => {
   const app = await openPage();
   await signIn(app);
-  app.router.history.push("/halaman-lain");
-  await screen.findByRole("heading", { name: "Halaman tidak ditemukan" });
+  // The other pages for signed-out people follow a session.
+  app.router.history.push("/reset-password");
+  await screen.findByRole("heading", { name: "Link sudah tidak berlaku" });
 
   await answer(ok(session()));
 
   await waitFor(() =>
     expect(app.queryClient.getQueryData([SESSION])).toEqual(session()),
   );
-  expect(app.router.state.location.pathname).toBe("/halaman-lain");
+  expect(app.router.state.location.pathname).toBe("/reset-password");
 });
