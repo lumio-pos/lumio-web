@@ -79,8 +79,8 @@ export function TableHeaderCell({
 
 /**
  * With a TableLinkCell in it, a press anywhere on the row opens the link. The
- * link is not stretched over the row: Safari had a fault until April 2026 that
- * lets it cover the whole table.
+ * link is not stretched over the row: a fault in Safari lets it cover the whole
+ * table.
  */
 export function TableRow({ children }: { children: ReactNode }) {
   return (
@@ -96,11 +96,13 @@ function openLink(event: MouseEvent<HTMLTableRowElement>) {
   // React also passes on what happens in a menu or a dialog that the row
   // renders, although they stand elsewhere in the page.
   if (!row.contains(target) || target.closest("a, button")) return;
-  if (window.getSelection()?.toString()) return;
+  const isForNewTab = event.metaKey || event.ctrlKey;
+  // Firefox selects the cell on a press with Ctrl.
+  if (!isForNewTab && window.getSelection()?.toString()) return;
   const link = row.querySelector<HTMLAnchorElement>("th a[href]");
   if (!link) return;
   // Safari ignores the keys on a click that comes from a script.
-  if (event.metaKey || event.ctrlKey) {
+  if (isForNewTab) {
     window.open(link.href, "_blank", "noopener");
   } else {
     link.click();

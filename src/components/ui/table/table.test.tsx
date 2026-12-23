@@ -218,6 +218,35 @@ test.each(["Control", "Meta"])(
   },
 );
 
+test("a press on the name with Ctrl is left to the browser", async () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  const { user } = await renderInRouter(<RoleTable />);
+
+  await user.keyboard("{Control>}");
+  await user.click(screen.getByRole("link"));
+  await user.keyboard("{/Control}");
+
+  expect(open).not.toHaveBeenCalled();
+  open.mockRestore();
+});
+
+test("a press with Ctrl opens a new tab when the browser selects the cell", async () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  const { user } = await renderInRouter(<RoleTable />);
+  const text = screen.getByText("12 izin");
+  // As Firefox does on such a press.
+  text.addEventListener("click", () =>
+    window.getSelection()?.selectAllChildren(text),
+  );
+
+  await user.keyboard("{Control>}");
+  await user.click(text);
+  await user.keyboard("{/Control}");
+
+  expect(open).toHaveBeenCalledOnce();
+  open.mockRestore();
+});
+
 test("a press in the menu of a row does not open the row", async () => {
   const { user, router } = await renderInRouter(<RoleTable />);
 
