@@ -1,0 +1,43 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-24) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+/* A button right in the card keeps the width of its label. */
+.card > :is(a, button) {
+  align-self: start;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-8) var(--lumio-space-16);
+}
+
+.text {
+  display: flex;
+  /* The action goes below a text that would get narrower than this. */
+  flex: 1 1 160px;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+  /* The title can hold a name without a place to break. */
+  overflow-wrap: anywhere;
+}
+
+.title {
+  margin: 0;
+  outline: none;
+}
+
+.description {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}
