@@ -144,6 +144,11 @@ tfoot .cell {
   justify-content: flex-end;
 }
 
+.arrow {
+  display: block;
+  margin: 0 auto;
+}
+
 .messageCell {
   padding: 0;
 }
