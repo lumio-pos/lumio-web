@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 import type {
   EmptySuccessBody,
   ErrorBody,
+  OutletListBody,
   SessionBody,
   StaffBody,
   TenantBody,
@@ -11,7 +12,8 @@ import type {
 import type { ErrorCode } from "../lib/api/request.ts";
 import { tenant } from "./tenant.ts";
 
-type SuccessBody = SessionBody | TenantBody | StaffBody | EmptySuccessBody;
+type SuccessBody =
+  SessionBody | TenantBody | StaffBody | OutletListBody | EmptySuccessBody;
 
 /**
  * Importing this file starts the server for the tests of the importing file.
@@ -27,11 +29,14 @@ beforeAll(() => apiServer.listen({ onUnhandledFrame: "error" }));
 afterEach(() => apiServer.resetHandlers());
 afterAll(() => apiServer.close());
 
-export function ok(result: SuccessBody["result"]) {
+export function ok(
+  result: SuccessBody["result"],
+  meta: SuccessBody["meta"] = {},
+) {
   const body = {
     success: true,
     message: "OK.",
-    meta: {},
+    meta,
     errors: [],
     result,
   } satisfies SuccessBody;
