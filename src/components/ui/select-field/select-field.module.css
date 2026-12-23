@@ -47,8 +47,9 @@
   background-color: var(--lumio-color-bg-surface);
 }
 
-/* Lies over the border, so its width does not move the text. */
-.trigger[data-focus-visible],
+/* Also after a click, as in a text field. Lies over the border, so its width
+   does not move the text. */
+.trigger:focus,
 .trigger[aria-expanded="true"] {
   outline: 2px solid var(--lumio-color-border-focus);
   outline-offset: -2px;
