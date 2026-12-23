@@ -4,6 +4,7 @@ import { useLocale } from "react-aria-components";
 import {
   defineMessages,
   FormattedMessage,
+  FormattedNumber,
   type MessageDescriptor,
 } from "react-intl";
 import { expect, test } from "vitest";
@@ -45,12 +46,13 @@ test.fails("a message without its value fails the test", () => {
   renderMessage(messages.withValue);
 });
 
-test("gives React Aria the Indonesian locale and the app its query client", () => {
+test("gives both libraries the Indonesian locale and the app its query client", () => {
   const queryClient = createQueryClient();
   function Probe() {
     return (
       <p>
-        {useLocale().locale} {String(useQueryClient() === queryClient)}
+        {useLocale().locale} <FormattedNumber value={12_500} />{" "}
+        {String(useQueryClient() === queryClient)}
       </p>
     );
   }
@@ -61,5 +63,5 @@ test("gives React Aria the Indonesian locale and the app its query client", () =
     </Providers>,
   );
 
-  expect(screen.getByText("id-ID true")).toBeInTheDocument();
+  expect(screen.getByText("id-ID 12.500 true")).toBeInTheDocument();
 });
