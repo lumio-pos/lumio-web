@@ -74,6 +74,24 @@ test("says so when nothing was sold in seven days", async () => {
   expect(chart).not.toHaveTextContent("Hari ini masih berjalan.");
 });
 
+test("a sale that was paid back in full is a sale all the same", async () => {
+  openHome({
+    outlets: [kemang],
+    report: {
+      rows: [
+        salesRow(kemang, "2026-12-20", {
+          salesCount: 1,
+          totalAmount: 25_000,
+          refundAmount: 25_000,
+        }),
+      ],
+    },
+  });
+
+  expect((await findBars()).at(-1)).toBe("Minggu, 20 Des: Rp 0");
+  expect(await findChart()).toHaveTextContent("Hari ini masih berjalan.");
+});
+
 test("is busy until the sales are there", async () => {
   const { released, release } = hold();
   const { answerSales } = openHome();

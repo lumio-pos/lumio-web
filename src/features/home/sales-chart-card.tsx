@@ -47,7 +47,9 @@ export function SalesChartCard({ sales, outlets }: SalesProps) {
   const { titleRef, retry } = useRetry([sales]);
   const week =
     sales.data && outlets && sumLastSevenDays(sales.data.rows, outlets);
-  const isEmpty = week?.days.every(({ netAmount }) => netAmount === 0);
+  const isEmpty = week?.days.every(
+    ({ netAmount, salesCount }) => netAmount === 0 && salesCount === 0,
+  );
   return (
     <section
       aria-labelledby={titleId}

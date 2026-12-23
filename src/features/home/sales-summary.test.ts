@@ -51,13 +51,13 @@ test("adds up today and the same weekday a week ago", () => {
 test("adds up the last seven days, without the one a week ago", () => {
   expect(sumLastSevenDays(salesRows, outlets)).toEqual({
     days: [
-      { date: "2026-12-14", netAmount: 3_420_000 },
-      { date: "2026-12-15", netAmount: 3_180_000 },
-      { date: "2026-12-16", netAmount: 3_530_000 },
-      { date: "2026-12-17", netAmount: 3_310_000 },
-      { date: "2026-12-18", netAmount: 4_030_000 },
-      { date: "2026-12-19", netAmount: 5_250_000 },
-      { date: "2026-12-20", netAmount: 4_865_000 },
+      { date: "2026-12-14", netAmount: 3_420_000, salesCount: 135 },
+      { date: "2026-12-15", netAmount: 3_180_000, salesCount: 124 },
+      { date: "2026-12-16", netAmount: 3_530_000, salesCount: 138 },
+      { date: "2026-12-17", netAmount: 3_310_000, salesCount: 129 },
+      { date: "2026-12-18", netAmount: 4_030_000, salesCount: 157 },
+      { date: "2026-12-19", netAmount: 5_250_000, salesCount: 197 },
+      { date: "2026-12-20", netAmount: 4_865_000, salesCount: 186 },
     ],
     totalAmount: 27_585_000,
   });
@@ -102,8 +102,8 @@ test("adds outlets on different dates by the distance from their own today", () 
 
   const { days, totalAmount } = sumLastSevenDays(sales, [ahead, behind]);
   expect(days.slice(-2)).toEqual([
-    { date: "2026-12-19", netAmount: 600_020 },
-    { date: "2026-12-20", netAmount: 50_001 },
+    { date: "2026-12-19", netAmount: 600_020, salesCount: 2 },
+    { date: "2026-12-20", netAmount: 50_001, salesCount: 2 },
   ]);
   expect(totalAmount).toBe(650_021);
 });

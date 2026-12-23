@@ -91,19 +91,19 @@ export function sumSales(
 }
 
 /**
- * The net sales of the last seven days, today last. While the outlets are on
- * different dates, a day carries the date of those that are furthest behind.
- * Needs at least one outlet.
+ * The net sales and their number on the last seven days, today last. While the
+ * outlets are on different dates, a day carries the date of those that are
+ * furthest behind. Needs at least one outlet.
  */
 export function sumLastSevenDays(
   rows: SalesSummaryRow[],
   outlets: HomeOutlet[],
 ) {
   const { from: today } = todayRange(outlets);
-  const days = [6, 5, 4, 3, 2, 1, 0].map((daysAgo) => ({
-    date: addDays(today, -daysAgo),
-    netAmount: sumSales(rows, outlets, { daysAgo }).netAmount,
-  }));
+  const days = [6, 5, 4, 3, 2, 1, 0].map((daysAgo) => {
+    const { netAmount, salesCount } = sumSales(rows, outlets, { daysAgo });
+    return { date: addDays(today, -daysAgo), netAmount, salesCount };
+  });
   const totalAmount = days.reduce((sum, { netAmount }) => sum + netAmount, 0);
   return { days, totalAmount };
 }
