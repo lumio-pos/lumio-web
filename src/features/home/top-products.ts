@@ -98,7 +98,6 @@ export function topProducts(
     });
   }
   return [...products.values()]
-    .filter(({ amount }) => amount > 0)
     .sort((a, b) => b.amount - a.amount)
     .slice(0, productsShown);
 }

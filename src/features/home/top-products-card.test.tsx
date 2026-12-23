@@ -169,11 +169,15 @@ test("names a product as most of it was sold, and one that has no name", async (
   ]);
 });
 
-test.each([
-  ["no line", []],
-  ["only lines without an amount", [itemSales(kemang, "Air putih", 3, 0)]],
-])("says that nothing was sold with %s", async (_case, lines) => {
-  answerItemSales(lines);
+test("names what was only given away", async () => {
+  answerItemSales([itemSales(kemang, "Air putih", 3, 0)]);
+  renderCard(outlets);
+
+  expect(await findProducts()).toEqual(["Air putih3 terjualRp 0"]);
+});
+
+test("says that nothing was sold", async () => {
+  answerItemSales([]);
   renderCard(outlets);
 
   expect(
