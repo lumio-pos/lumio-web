@@ -1,26 +1,9 @@
-import { queryOptions } from "@tanstack/react-query";
-import { readAllPages } from "../../lib/api/all-pages.ts";
-import {
-  getListDevicesQueryKey,
-  listDevices,
-} from "../../lib/api/generated/endpoints.ts";
 import type {
   Device,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { outletScope } from "../../lib/outlets.ts";
+import { devicesQuery } from "../../lib/devices.ts";
 import { useUndatedQuery } from "./use-undated-query.ts";
-
-/** The tills of every outlet, the revoked ones included. */
-function devicesQuery(session: Session) {
-  return queryOptions({
-    // Not the key of a single page, which holds another answer.
-    queryKey: [...getListDevicesQueryKey(), "all", outletScope(session)],
-    queryFn: ({ signal }) =>
-      readAllPages((page) => listDevices(page, { signal })),
-    staleTime: 60 * 1000,
-  });
-}
 
 /**
  * The tills, and the time of the server when they were read, which their ages go
