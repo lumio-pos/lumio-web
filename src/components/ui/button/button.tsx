@@ -17,6 +17,8 @@ export type ButtonProps = {
   isIconOnly?: boolean;
   isPending?: boolean;
   isDisabled?: boolean;
+  /** The id of a text that tells buttons with the same label apart. */
+  "aria-describedby"?: string;
   children: ReactNode;
   ref?: Ref<HTMLButtonElement>;
 } & (
@@ -34,6 +36,7 @@ export function Button({
   isIconOnly = false,
   isPending = false,
   isDisabled,
+  "aria-describedby": describedBy,
   type,
   onPress,
   children,
@@ -49,6 +52,7 @@ export function Button({
         type={type}
         isPending={isPending}
         isDisabled={isDisabled}
+        aria-describedby={describedBy}
         onPress={onPress}
         onFocusChange={setIsFocused}
         className={`lumio-text-label ${styles.button} ${styles[variant]} ${styles[size]} ${isFullWidth ? styles.fullWidth : ""} ${isIconOnly ? styles.iconOnly : ""}`}

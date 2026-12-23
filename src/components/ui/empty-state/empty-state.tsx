@@ -5,6 +5,9 @@ import styles from "./empty-state.module.css";
 type EmptyStateProps = {
   icon: Icon;
   title: string;
+  titleId?: string;
+  /** 2 in a card without a title of its own. */
+  headingLevel?: 2 | 3;
   description?: ReactNode;
   action?: ReactNode;
 };
@@ -13,17 +16,21 @@ type EmptyStateProps = {
 export function EmptyState({
   icon: StateIcon,
   title,
+  titleId,
+  headingLevel = 3,
   description,
   action,
 }: EmptyStateProps) {
+  const Title = `h${headingLevel}` as const;
   return (
     <div className={styles.state}>
       <div className={styles.circle}>
         <StateIcon aria-hidden className={styles.icon} />
       </div>
       <div className={styles.text}>
-        {/* One level below the title of the card. */}
-        <h3 className={`lumio-text-title-m ${styles.title}`}>{title}</h3>
+        <Title id={titleId} className={`lumio-text-title-m ${styles.title}`}>
+          {title}
+        </Title>
         {description && (
           <p className={`lumio-text-body-m ${styles.description}`}>
             {description}
