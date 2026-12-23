@@ -1,13 +1,48 @@
-import { defineMessage, defineMessages, useIntl } from "react-intl";
+import { StorefrontIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  type IntlShape,
+  useIntl,
+} from "react-intl";
+import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
+import { PendingStatus } from "../../components/pending-status.tsx";
+import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { useDisplayName } from "../../lib/display-name.ts";
+import { formatDateRange, formatTime } from "../../lib/format.ts";
+import { hasFailed, isLoading, useRetry } from "./failure.ts";
+import styles from "./home-page.module.css";
+import {
+  type HomeOutlet,
+  outletsInView,
+  outletsQuery,
+  todayRange,
+} from "./outlets.ts";
+import { SalesChartCard } from "./sales-chart-card.tsx";
+import { salesSummaryQuery } from "./sales-summary.ts";
 
 const messages = defineMessages({
   documentTitle: {
     id: "home.documentTitle",
     defaultMessage: "Beranda · Lumio",
+  },
+  pageFailed: {
+    id: "home.pageFailed.title",
+    defaultMessage: "Beranda belum bisa dibuka",
+  },
+  noOutletTitle: {
+    id: "home.noOutlet.title",
+    defaultMessage: "Belum ada outlet",
+  },
+  noOutletDescription: {
+    id: "home.noOutlet.description",
+    defaultMessage:
+      "Penjualan tampil di sini setelah ada outlet dan kasir mulai jualan.",
   },
 });
 const greetings = defineMessages({
@@ -21,15 +56,33 @@ const greetingWithName = defineMessage<{ greeting: string; name: string }>({
   id: "home.greeting.withName",
   defaultMessage: "{greeting}, {name}",
 });
+const dataAsOfMessage = defineMessage<{ date: string; time: string }>({
+  id: "home.dataAsOf",
+  defaultMessage:
+    "{date} · Data per {time}. Penjualan dari tablet yang belum sinkron belum masuk.",
+});
 
 export function HomePage({ session }: { session: Session }) {
   const intl = useIntl();
   const { displayName } = useDisplayName(session);
   const now = new Date();
+  const outletList = useQuery(outletsQuery);
+  const sales = useQuery(salesSummaryQuery(now));
+  const { titleRef, retry } = useRetry([outletList]);
+
+  const outlets =
+    outletList.data &&
+    outletsInView(outletList.data, {
+      outletId: undefined,
+      report: sales.data,
+      now,
+    });
+
   const greeting = intl.formatMessage(greetingAt(now.getHours()));
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
       <PageHeader
+        ref={titleRef}
         title={
           displayName
             ? intl.formatMessage(greetingWithName, {
@@ -38,15 +91,96 @@ export function HomePage({ session }: { session: Session }) {
               })
             : greeting
         }
-        subtitle={intl.formatDate(now, {
-          weekday: "long",
-          day: "numeric",
-          month: "short",
-          year: "numeric",
+        subtitle={describeData(intl, {
+          outlets,
+          dataAsOf: sales.data?.dataAsOf,
+          now,
         })}
       />
+      {renderContent()}
     </Page>
   );
+
+  function renderContent() {
+    if (hasFailed(outletList)) {
+      return (
+        <LoadFailedPage
+          title={intl.formatMessage(messages.pageFailed)}
+          error={outletList.error}
+          isRetrying={outletList.isFetching}
+          onRetry={() => {
+            void retry();
+            if (hasFailed(sales)) void sales.refetch();
+          }}
+        />
+      );
+    }
+    if (outlets?.length === 0) {
+      return (
+        <div className={styles.noOutlet}>
+          <EmptyState
+            icon={StorefrontIcon}
+            title={intl.formatMessage(messages.noOutletTitle)}
+            headingLevel={2}
+            description={<FormattedMessage {...messages.noOutletDescription} />}
+          />
+        </div>
+      );
+    }
+    return (
+      <>
+        <PendingStatus isPending={!outlets || isLoading(sales)} />
+        <SalesChartCard sales={sales} outlets={outlets} />
+      </>
+    );
+  }
+}
+
+type DataInView = {
+  outlets: HomeOutlet[] | undefined;
+  dataAsOf: string | undefined;
+  now: Date;
+};
+
+/** The day of the page, and how old its figures are as soon as they are there. */
+function describeData(
+  intl: IntlShape,
+  { outlets, dataAsOf, now }: DataInView,
+): string {
+  if (!outlets?.length) {
+    return intl.formatDate(now, {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  }
+  const { from, to } = todayRange(outlets);
+  const date = formatDateRange(intl, from, to);
+  if (!dataAsOf) return date;
+  return intl.formatMessage(dataAsOfMessage, {
+    date,
+    time: timeInView(intl, dataAsOf, outlets),
+  });
+}
+
+/**
+ * The time where the outlets are, or here when they are in several zones. It
+ * names its zone when an outlet has another time than the browser.
+ */
+function timeInView(
+  intl: IntlShape,
+  instant: string,
+  outlets: HomeOutlet[],
+): string {
+  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zones = [...new Set(outlets.map(({ timeZone }) => timeZone))];
+  const timeIn = (timeZone: string, hasZoneLabel: boolean) =>
+    formatTime(intl, instant, { timeZone, hasZoneLabel });
+  const hasZoneLabel = zones.some(
+    (zone) => timeIn(zone, false) !== timeIn(here, false),
+  );
+  return timeIn(zones.length === 1 ? zones[0] : here, hasZoneLabel);
 }
 
 function greetingAt(hour: number) {

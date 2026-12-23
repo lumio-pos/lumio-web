@@ -1,9 +1,12 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type UseQueryResult } from "@tanstack/react-query";
 import {
   getGetSalesSummaryReportQueryKey,
   getSalesSummaryReport,
 } from "../../lib/api/generated/endpoints.ts";
-import type { SalesSummaryRow } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  SalesSummaryReport,
+  SalesSummaryRow,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { addDays, businessDateAt } from "../../lib/business-date.ts";
 import { type HomeOutlet, todayRange } from "./outlets.ts";
 
@@ -31,6 +34,13 @@ export function salesSummaryQuery(now: Date) {
     staleTime: 60 * 1000,
   });
 }
+
+/** The props of each part of the page that shows sales. */
+export type SalesProps = {
+  sales: UseQueryResult<SalesSummaryReport>;
+  /** Those in view, at least one. Undefined while they load. */
+  outlets: HomeOutlet[] | undefined;
+};
 
 /** Whether the outlets have a sale or a refund on any day of the report. */
 export function hasSales(

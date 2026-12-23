@@ -1,0 +1,49 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-24) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-4) var(--lumio-space-8);
+}
+
+.title {
+  flex: auto;
+  margin: 0;
+  outline: none;
+}
+
+.secondary {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}
+
+/* As high as the chart with its note. */
+.failed {
+  display: grid;
+  align-items: center;
+  min-height: 264px;
+}
+
+.tapNote {
+  display: none;
+}
+
+@media (hover: none) {
+  .hoverNote {
+    display: none;
+  }
+
+  .tapNote {
+    display: inline;
+  }
+}

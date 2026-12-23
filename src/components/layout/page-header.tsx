@@ -1,11 +1,19 @@
-import type { ReactNode } from "react";
+import { type ReactNode, type Ref, useImperativeHandle } from "react";
 import styles from "./page-header.module.css";
 import { useFocusOnArrival } from "./use-focus-on-arrival.ts";
 
-type PageHeaderProps = { title: string; subtitle?: ReactNode };
+type PageHeaderProps = {
+  title: string;
+  subtitle?: ReactNode;
+  ref?: Ref<HTMLHeadingElement>;
+};
 
-export function PageHeader({ title, subtitle }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, ref }: PageHeaderProps) {
   const titleRef = useFocusOnArrival();
+  useImperativeHandle<HTMLHeadingElement | null, HTMLHeadingElement | null>(
+    ref,
+    () => titleRef.current,
+  );
   return (
     <div className={styles.header}>
       <h1
