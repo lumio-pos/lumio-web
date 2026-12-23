@@ -6,7 +6,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { act, screen, waitFor } from "@testing-library/react";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 import { expect, test, vi } from "vitest";
 import { renderInRouter } from "../testing/render-in-router.tsx";
 import { renderPart } from "../testing/render-part.tsx";
@@ -53,6 +53,32 @@ test("nothing leaves and nothing is asked while a request runs", async () => {
 
   expect(question()).not.toBeInTheDocument();
   expect(router.state.location.href).toBe("/");
+});
+
+test("Lanjut mengisi goes to the title of the page when the link is gone", async () => {
+  function MenuLink() {
+    const [isShown, setIsShown] = useState(true);
+    return (
+      isShown && (
+        <Link to="/sign-in" onClick={() => setIsShown(false)}>
+          Masuk
+        </Link>
+      )
+    );
+  }
+  const { user } = await renderInRouter(
+    <>
+      <MenuLink />
+      <h1 tabIndex={-1}>Pengaturan</h1>
+      <DiscardGuard isDirty />
+    </>,
+  );
+  await user.click(screen.getByRole("link", { name: "Masuk" }));
+
+  await user.click(screen.getByRole("button", { name: "Lanjut mengisi" }));
+
+  const title = screen.getByRole("heading", { name: "Pengaturan" });
+  await waitFor(() => expect(title).toHaveFocus());
 });
 
 test("Buang leads on", async () => {

@@ -1,6 +1,7 @@
 import { useBlocker } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import { pageTitle } from "./layout/page-title.ts";
 import { ConfirmDialog } from "./ui/dialog/confirm-dialog.tsx";
 
 const messages = defineMessages({
@@ -35,11 +36,16 @@ export function useDiscardQuestion({
 }: DiscardQuestionOptions) {
   const intl = useIntl();
   const [answer, setAnswer] = useState<(isDiscarded: boolean) => void>();
+  const returnFocusTo = useRef<HTMLElement>(null);
 
   // Back while the question is open asks once more. The last one asked counts.
   const ask = () =>
     new Promise<boolean>((resolve) => {
       setAnswer(() => (isDiscarded: boolean) => {
+        // The link can be gone, such as one in a menu that closes with it. After
+        // "Buang" the focus belongs to the next page, or to what opened the
+        // drawer.
+        returnFocusTo.current = isDiscarded ? null : pageTitle.current;
         setAnswer(undefined);
         resolve(isDiscarded);
       });
@@ -62,6 +68,7 @@ export function useDiscardQuestion({
       tone="danger"
       onClose={() => answer(false)}
       onConfirm={() => answer(true)}
+      returnFocusTo={returnFocusTo}
     >
       <FormattedMessage {...messages.description} />
     </ConfirmDialog>
