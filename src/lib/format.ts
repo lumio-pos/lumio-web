@@ -68,6 +68,20 @@ export function formatDay(intl: IntlShape, date: string): string {
   });
 }
 
+/** "Sab, 19 Des", or "Sab, 19 Des 2026" with the year. */
+export function formatWeekdayDate(
+  intl: IntlShape,
+  date: string,
+  { hasYear = false }: { hasYear?: boolean } = {},
+): string {
+  return intl.formatDate(date, {
+    ...businessDate,
+    ...dayMonthYear,
+    weekday: "short",
+    year: hasYear ? "numeric" : undefined,
+  });
+}
+
 /** "Sab 19" */
 export function formatShortDay(intl: IntlShape, date: string): string {
   // In one format the two get a comma between them, which the design has not.

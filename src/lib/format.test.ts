@@ -20,6 +20,7 @@ import {
   formatShortDay,
   formatTime,
   formatWeekday,
+  formatWeekdayDate,
 } from "./format.ts";
 
 const intl = createIntl({ locale: "id", defaultLocale: "id" });
@@ -98,6 +99,13 @@ test.each([
 
   expect(write(false)).toBe(time);
   expect(write(true)).toBe(timeAndZone);
+});
+
+test("writes a date with its short weekday", () => {
+  expect(formatWeekdayDate(intl, "2026-12-19")).toBe("Sab, 19 Des");
+  expect(formatWeekdayDate(intl, "2027-01-01", { hasYear: true })).toBe(
+    "Jum, 1 Jan 2027",
+  );
 });
 
 const jakarta = { timeZone: "Asia/Jakarta" };
