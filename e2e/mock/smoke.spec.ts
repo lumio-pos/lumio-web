@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { fail, held, noConnection, ok, session } from "./answers.ts";
 import { expect, test } from "./test.ts";
 
@@ -72,4 +73,65 @@ test("offline, the start page says so and opens when the connection is back", as
   await expect(
     page.getByRole("heading", { name: "Kamu sudah masuk" }),
   ).toBeVisible();
+});
+
+/** Holds the code that the app loads after its start, page by page. */
+async function holdPageCode(page: Page) {
+  const { released, release } = held(ok(null));
+  const start = await (await page.request.get("/")).text();
+  await page.route(
+    ({ pathname }) => pathname.endsWith(".js") && !start.includes(pathname),
+    async (route) => {
+      await released;
+      await route.continue();
+    },
+  );
+  return release;
+}
+
+test("a first page whose code takes long says that it loads", async ({
+  page,
+  checkPage,
+}) => {
+  const release = await holdPageCode(page);
+  await page.goto("/sign-in", { waitUntil: "commit" });
+
+  await expect(page.getByRole("status").getByLabel("Memuat")).toBeVisible();
+  await expect(page).toHaveTitle("Lumio");
+  await checkPage();
+  release();
+
+  await expect(
+    page.getByRole("heading", { name: "Masuk ke Lumio" }),
+  ).toBeFocused();
+  await expect(page).toHaveTitle("Masuk · Lumio");
+  await expect(page.getByLabel("Memuat")).toHaveCount(0);
+  await checkPage();
+});
+
+test("a next page whose code takes long says that it loads", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  api.answer("getSession", ok(session()));
+  await page.goto("/tidak-ada");
+  const link = page.getByRole("link", { name: "Ke halaman utama" });
+  await expect(link).toBeVisible();
+  const release = await holdPageCode(page);
+  await link.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("status").getByLabel("Memuat")).toBeVisible();
+  await expect(link).toHaveCount(0);
+  await expect(page).toHaveTitle("Lumio");
+  await checkPage();
+  release();
+
+  await expect(
+    page.getByRole("heading", { name: "Kamu sudah masuk" }),
+  ).toBeFocused();
+  await expect(page).toHaveTitle("Lumio");
+  await expect(page.getByLabel("Memuat")).toHaveCount(0);
+  await checkPage();
 });
