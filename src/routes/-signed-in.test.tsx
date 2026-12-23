@@ -1,3 +1,4 @@
+import { HouseIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import {
   lazyRouteComponent,
@@ -23,6 +24,7 @@ import { renderApp } from "../testing/render-app.tsx";
 import { session } from "../testing/session.ts";
 import { findShell } from "../testing/signed-in.ts";
 import { staff, tenant } from "../testing/tenant.ts";
+import { navigation } from "./-navigation.ts";
 
 const SESSION = "/api/auth/get-session";
 const SIGN_OUT = "/api/auth/sign-out";
@@ -293,6 +295,57 @@ test("a page that the role may not open says so and asks the API for nothing", a
   expect(main.queryByRole("button")).not.toBeInTheDocument();
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
   expect(ask).not.toHaveBeenCalled();
+});
+
+/**
+ * Adds a page to the sidebar for a role with `shifts.view`. No route has its
+ * address, so where it opens it says that there is no such page.
+ */
+function addPage() {
+  navigation.push({
+    position: 100,
+    // The types refuse an address without a route.
+    to: "/uji" as "/",
+    icon: HouseIcon,
+    name: { id: "test.uji", defaultMessage: "Uji" },
+    permissions: ["shifts.view"],
+  });
+  onTestFinished(() => void navigation.pop());
+}
+
+test.each(["/uji", "/uji/", "/uji/0196a3f0", "/uji/0196a3f0/ubah?langkah=2"])(
+  "%s needs the permission of its page",
+  async (url) => {
+    addPage();
+    apiServer.use(http.get(SESSION, () => ok(session())));
+    renderApp(url);
+    const noAccess = { name: "Kamu tidak punya akses ke Uji" };
+    expect(await screen.findByRole("heading", noAccess)).toBeInTheDocument();
+    const sidebar = within(await findShell());
+    expect(sidebar.queryByRole("link", { name: "Uji" })).toBeNull();
+
+    // The role gets the permission while the person looks at the page.
+    apiServer.use(
+      http.get(SESSION, () => ok(session({ permissions: ["shifts.view"] }))),
+    );
+    window.dispatchEvent(new Event("visibilitychange"));
+
+    expect(await sidebar.findByRole("link", { name: "Uji" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.queryByRole("heading", noAccess)).not.toBeInTheDocument();
+  },
+);
+
+test("an address that only begins like the one of a page does not belong to it", async () => {
+  addPage();
+  apiServer.use(http.get(SESSION, () => ok(session())));
+  renderApp("/ujian/1");
+
+  expect(
+    await screen.findByRole("heading", { name: "Halaman tidak ditemukan" }),
+  ).toBeInTheDocument();
 });
 
 test("a role that changes while its page is open closes and opens the page", async () => {

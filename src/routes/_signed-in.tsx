@@ -15,7 +15,7 @@ import { requireSession, useSession } from "../features/auth/session.ts";
 import { useSignOut } from "../features/auth/use-sign-out.ts";
 import type { Session } from "../lib/api/generated/model/index.valibot.ts";
 import { useBusinessName, useDisplayName } from "../lib/display-name.ts";
-import { navigation } from "./-navigation.ts";
+import { canOpen, navigation, pageAt } from "./-navigation.ts";
 
 export const Route = createFileRoute("/_signed-in")({
   // Keeps the error page in the main bundle. It says that there is no
@@ -44,10 +44,8 @@ function Shell({ session }: { session: Session }) {
   const { displayName, isLoading } = useDisplayName(session);
   // Not the location, which changes before the page does.
   const match = useMatches({ select: (matches) => matches.at(-1) });
-  const items = navigation.filter(({ permissions }) =>
-    permissions.every((permission) => session.permissions.includes(permission)),
-  );
-  const page = navigation.find(({ to }) => to === match?.pathname);
+  const items = navigation.filter((item) => canOpen(item, session));
+  const page = match && pageAt(match.pathname);
   return (
     <AppShell
       sidebar={
