@@ -1,15 +1,24 @@
 import { useRef } from "react";
 import { ApiError } from "./api/request.ts";
 
-type Query = { data: unknown; errorUpdateCount: number };
+type Query = {
+  data: unknown;
+  errorUpdateCount: number;
+  /** The data are those of the page or the filter before. */
+  isPlaceholderData?: boolean;
+};
 
 /**
  * Whether there is nothing to show after a failure. It stays true while the
  * query asks again: its status is then pending, and a card that went by it
  * would take the pressed button away.
  */
-export function hasFailed({ data, errorUpdateCount }: Query): boolean {
-  return data === undefined && errorUpdateCount > 0;
+export function hasFailed({
+  data,
+  errorUpdateCount,
+  isPlaceholderData = false,
+}: Query): boolean {
+  return (data === undefined || isPlaceholderData) && errorUpdateCount > 0;
 }
 
 /** Whether the first answer is still to come. */
