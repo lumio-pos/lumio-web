@@ -15,14 +15,13 @@ import {
 import { delay, http, HttpResponse } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { getSession, revokeDevice } from "../lib/api/generated/endpoints.ts";
-import type {
-  Permission,
-  Session,
-} from "../lib/api/generated/model/index.valibot.ts";
+import type { Session } from "../lib/api/generated/model/index.valibot.ts";
 import { ApiError, forgetCsrfToken } from "../lib/api/request.ts";
 import type { createAppRouter } from "../router.tsx";
 import { apiServer, fail, ok } from "../testing/api-server.ts";
 import { hold } from "../testing/hold.ts";
+import { openPage } from "../testing/open-page.tsx";
+import { without } from "../testing/permissions.ts";
 import { renderApp } from "../testing/render-app.tsx";
 import { session } from "../testing/session.ts";
 import { findShell } from "../testing/signed-in.ts";
@@ -322,8 +321,7 @@ test.each(["/uji", "/uji/", "/uji/0196a3f0", "/uji/0196a3f0/ubah?langkah=2"])(
   "%s needs the permission of its page",
   async (url) => {
     addPage();
-    apiServer.use(http.get(SESSION, () => ok(session())));
-    renderApp(url);
+    openPage(url, { permissions: without("shifts.view") });
     const noAccess = { name: "Kamu tidak punya akses ke Uji" };
     expect(await screen.findByRole("heading", noAccess)).toBeInTheDocument();
     const sidebar = within(await findShell());
@@ -345,8 +343,7 @@ test.each(["/uji", "/uji/", "/uji/0196a3f0", "/uji/0196a3f0/ubah?langkah=2"])(
 
 test("an address that only begins like the one of a page does not belong to it", async () => {
   addPage();
-  apiServer.use(http.get(SESSION, () => ok(session())));
-  renderApp("/ujian/1");
+  openPage("/ujian/1", { permissions: without("shifts.view") });
 
   expect(
     await screen.findByRole("heading", { name: "Halaman tidak ditemukan" }),
@@ -355,10 +352,7 @@ test("an address that only begins like the one of a page does not belong to it",
 
 test("a role without Beranda starts at the first page that it may open", async () => {
   addPage();
-  apiServer.use(
-    http.get(SESSION, () => ok(session({ permissions: ["shifts.view"] }))),
-  );
-  const { router, queryClient } = renderApp("/");
+  const { router, untilIdle } = openPage("/", { permissions: ["shifts.view"] });
   const ask = vi.fn(() => "Penjualan");
   replaceHome(router, () => <PageWithData ask={ask} />);
 
@@ -370,7 +364,7 @@ test("a role without Beranda starts at the first page that it may open", async (
   expect(router.state.location.href).toBe("/uji");
   // Back must not lead to an address that only sends on.
   expect(router.history.length).toBe(1);
-  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  await untilIdle();
   expect(ask).not.toHaveBeenCalled();
 });
 
@@ -422,20 +416,16 @@ function PageWithForm() {
 
 test("a write that the role may not do shows the rights of now and keeps what is typed", async () => {
   addPage();
-  const permissions: Permission[] = ["reports.view", "outlets.view"];
-  apiServer.use(
-    http.get(SESSION, () =>
-      ok(session({ permissions: [...permissions, "shifts.view"] })),
-    ),
-  );
-  const { user, router } = renderApp("/tidak-ada");
+  const { user, router } = openPage("/tidak-ada");
   replaceHome(router, PageWithForm);
   await user.click(await screen.findByRole("link", { name: "Ke Beranda" }));
   await user.type(await screen.findByLabelText("Alasan"), "Tablet hilang");
   expect(screen.getByRole("link", { name: "Uji" })).toBeInTheDocument();
   apiServer.use(
     http.post(REVOKE, () => fail(403, "E-110011")),
-    http.get(SESSION, () => ok(session({ permissions }))),
+    http.get(SESSION, () =>
+      ok(session({ permissions: without("shifts.view") })),
+    ),
   );
 
   await user.click(screen.getByRole("button", { name: "Cabut" }));
@@ -448,8 +438,7 @@ test("a write that the role may not do shows the rights of now and keeps what is
 });
 
 test("a write that was refused for its token goes through at the next press", async () => {
-  apiServer.use(http.get(SESSION, () => ok(session())));
-  const { user, router, queryClient } = renderApp("/tidak-ada");
+  const { user, router, untilIdle } = openPage("/tidak-ada");
   replaceHome(router, PageWithForm);
   await user.click(await screen.findByRole("link", { name: "Ke Beranda" }));
   // Another tab has signed in again in the meantime.
@@ -466,7 +455,7 @@ test("a write that was refused for its token goes through at the next press", as
 
   await user.click(revoke);
   expect(await screen.findByText("Belum dicabut")).toBeInTheDocument();
-  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  await untilIdle();
   await user.click(revoke);
 
   expect(await screen.findByText("Sudah dicabut")).toBeInTheDocument();

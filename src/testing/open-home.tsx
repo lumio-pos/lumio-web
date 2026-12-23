@@ -1,6 +1,6 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { http } from "msw";
-import { expect, onTestFinished, vi } from "vitest";
+import { onTestFinished, vi } from "vitest";
 import type {
   Outlet,
   SalesSummaryReport,
@@ -85,37 +85,11 @@ export function openHome({
 }: Home = {}) {
   vi.stubEnv("TZ", timeZone);
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(time) });
-  /** The address of each request. */
-  const asked: string[] = [];
-  apiServer.events.on("request:start", ({ request }) => {
-    const { pathname, search } = new URL(request.url);
-    asked.push(`${pathname}${search}`);
-  });
   onTestFinished(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
-    apiServer.events.removeAllListeners();
   });
-
-  const answered = answerHome(answers);
-  const app = renderApp(url);
-  const untilIdle = () =>
-    waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
-  /**
-   * The person is back in the tab, and all that the page asks for then has its
-   * answer. `asked` starts anew with the return.
-   */
-  const comeBackAt = async (time: string) => {
-    // An answer that is still to come would be as young as the return.
-    await untilIdle();
-    asked.length = 0;
-    vi.setSystemTime(time);
-    window.dispatchEvent(new Event("visibilitychange"));
-    // The requests start a moment after the event.
-    await new Promise((done) => setTimeout(done));
-    await untilIdle();
-  };
-  return { ...app, ...answered, asked, untilIdle, comeBackAt };
+  return { ...answerHome(answers), ...renderApp(url) };
 }
 
 /** The text of an element. Intl puts a no-break space into an amount. */
