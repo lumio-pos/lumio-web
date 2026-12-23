@@ -286,6 +286,7 @@ test("a list that failed can be asked for again", async () => {
       name: "Daftar produk belum bisa dibuka",
     }),
   ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Kategori" })).toBeInTheDocument();
   apiServer.use(http.get("/api/items", () => ok([water], { total: 1 })));
   await user.click(screen.getByRole("button", { name: "Coba lagi" }));
 
