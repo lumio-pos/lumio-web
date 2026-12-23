@@ -130,3 +130,22 @@ export function formatTime(
     timeZoneName: hasZoneLabel ? "short" : undefined,
   });
 }
+
+/**
+ * The time where the outlets are, or here when they are in several zones. It
+ * names its zone when an outlet has another time than the browser.
+ */
+export function formatOutletTime(
+  intl: IntlShape,
+  instant: string,
+  outlets: { timeZone: string }[],
+): string {
+  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zones = [...new Set(outlets.map(({ timeZone }) => timeZone))];
+  const timeIn = (timeZone: string, hasZoneLabel: boolean) =>
+    formatTime(intl, instant, { timeZone, hasZoneLabel });
+  const hasZoneLabel = zones.some(
+    (zone) => timeIn(zone, false) !== timeIn(here, false),
+  );
+  return timeIn(zones.length === 1 ? zones[0] : here, hasZoneLabel);
+}

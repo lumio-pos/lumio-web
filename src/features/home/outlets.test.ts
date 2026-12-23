@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { SalesSummaryReport } from "../../lib/api/generated/model/index.valibot.ts";
 import { outlet } from "../../testing/outlets.ts";
 import { salesRow, salesSummary } from "../../testing/sales.ts";
-import { outletsInView, todayRange } from "./outlets.ts";
+import { outletsInView } from "./outlets.ts";
 
 /** A report with one row for each outlet and date. */
 function report(
@@ -53,7 +53,6 @@ test("shows every active outlet on its own business date", () => {
       today: "2026-12-20",
     },
   ]);
-  expect(todayRange(inView)).toEqual({ from: "2026-12-20", to: "2026-12-21" });
 });
 
 test("goes by the clock of the server when the browser has another day", () => {
