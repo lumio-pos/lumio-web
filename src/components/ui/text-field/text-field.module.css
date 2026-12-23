@@ -147,7 +147,7 @@
 
 /* When Windows sets the colours it takes the pale ones away. */
 @media (forced-colors: active) {
-  .field[data-readonly] .input,
+  .field[data-readonly] :is(.input, .suffix),
   .field[data-readonly] .input:not(:focus) ~ .border {
     border-color: GrayText;
     color: GrayText;

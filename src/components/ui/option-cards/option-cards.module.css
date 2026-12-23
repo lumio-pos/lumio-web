@@ -94,3 +94,13 @@
 .card[data-readonly] :is(.top, .description) {
   color: var(--lumio-color-text-disabled);
 }
+
+/* When Windows sets the colours it takes the pale ones away. */
+@media (forced-colors: active) {
+  .card[data-readonly],
+  .card[data-readonly][data-selected],
+  .card[data-readonly] :is(.top, .description) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
