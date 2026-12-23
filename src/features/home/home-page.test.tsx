@@ -2,19 +2,14 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { device } from "../../testing/devices.ts";
 import { hold } from "../../testing/hold.ts";
-import { device } from "../../testing/home.ts";
 import { answerHome, openHome, textOf } from "../../testing/open-home.tsx";
+import { bintaro, denpasar, kemang, sudirman } from "../../testing/outlets.ts";
 import { renderApp } from "../../testing/render-app.tsx";
-import {
-  bintaro,
-  denpasar,
-  kemang,
-  salesSummary,
-  sudirman,
-} from "../../testing/sales.ts";
+import { salesSummary } from "../../testing/sales.ts";
 import { session } from "../../testing/session.ts";
-import { staff } from "../../testing/tenant.ts";
+import { staff } from "../../testing/staff.ts";
 
 const OUTLETS = "/api/outlets";
 const SALES = "/api/reports/sales-summary";

@@ -8,23 +8,22 @@ import type {
   StockAlert,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { device } from "../../testing/devices.ts";
 import { hold } from "../../testing/hold.ts";
 import {
   bintaro,
-  closedShift,
   denpasar,
-  device,
   kemang,
   low,
-  minutesAgo,
   negative,
-  now,
   outlets,
   stockAlert,
   sudirman,
 } from "../../testing/home.ts";
+import { minutesAgo, now } from "../../testing/now.ts";
 import { renderPart } from "../../testing/render-part.tsx";
 import { session } from "../../testing/session.ts";
+import { closedShift } from "../../testing/shifts.ts";
 import { AttentionCard } from "./attention-card.tsx";
 import type { HomeOutlet } from "./outlets.ts";
 

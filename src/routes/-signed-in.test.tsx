@@ -26,7 +26,8 @@ import { hold } from "../testing/hold.ts";
 import { renderApp } from "../testing/render-app.tsx";
 import { session } from "../testing/session.ts";
 import { findShell } from "../testing/signed-in.ts";
-import { staff, tenant } from "../testing/tenant.ts";
+import { staff } from "../testing/staff.ts";
+import { tenant } from "../testing/tenant.ts";
 import { navigation } from "./-navigation.ts";
 
 const SESSION = "/api/auth/get-session";

@@ -4,7 +4,8 @@ import type { Page, Route } from "@playwright/test";
 import type * as endpoints from "../../src/lib/api/generated/endpoints.ts";
 import type { ErrorBody } from "../../src/lib/api/generated/model/index.valibot.ts";
 import { salesSummary } from "../../src/testing/sales.ts";
-import { fail, ok, tenant } from "./answers.ts";
+import { tenant } from "../../src/testing/tenant.ts";
+import { fail, ok } from "./answers.ts";
 import type { Answer } from "./answers.ts";
 
 export { expect };

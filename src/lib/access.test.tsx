@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 import { Providers } from "../providers.tsx";
 import { apiServer, fail, ok } from "../testing/api-server.ts";
 import { session } from "../testing/session.ts";
-import { staff } from "../testing/tenant.ts";
+import { staff } from "../testing/staff.ts";
 import { readOnlyReason, useWorksInAllOutlets } from "./access.ts";
 import type { Session, Staff } from "./api/generated/model/index.valibot.ts";
 import { createQueryClient } from "./query-client.ts";

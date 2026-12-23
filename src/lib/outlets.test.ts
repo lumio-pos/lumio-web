@@ -1,7 +1,7 @@
 import { http } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../testing/api-server.ts";
-import { outlet } from "../testing/sales.ts";
+import { outlet } from "../testing/outlets.ts";
 import { session } from "../testing/session.ts";
 import type { Outlet } from "./api/generated/model/index.valibot.ts";
 import { outletsQuery } from "./outlets.ts";

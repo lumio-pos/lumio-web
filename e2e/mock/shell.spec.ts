@@ -1,4 +1,7 @@
-import { fail, held, ok, session, staff, tenant } from "./answers.ts";
+import { session } from "../../src/testing/session.ts";
+import { staff } from "../../src/testing/staff.ts";
+import { tenant } from "../../src/testing/tenant.ts";
+import { fail, held, ok } from "./answers.ts";
 import { expect, expectSignedIn, test } from "./test.ts";
 
 const staffId = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cd1";

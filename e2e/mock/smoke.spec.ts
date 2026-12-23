@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
-import { fail, held, noConnection, ok, session, staff } from "./answers.ts";
+import { session } from "../../src/testing/session.ts";
+import { staff } from "../../src/testing/staff.ts";
+import { fail, held, noConnection, ok } from "./answers.ts";
 import { expect, expectSignedIn, test } from "./test.ts";
 
 test("opens the start page without errors", async ({

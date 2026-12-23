@@ -5,20 +5,14 @@ import type {
   Outlet,
   SalesSummaryReport,
   Session,
-  Shift,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, ok } from "./api-server.ts";
 import { closedShifts, devices, itemsOfToday, stockAlerts } from "./home.ts";
+import { bintaro, denpasar, kemang, sudirman } from "./outlets.ts";
 import { renderApp } from "./render-app.tsx";
-import {
-  bintaro,
-  denpasar,
-  kemang,
-  salesRows,
-  salesSummary,
-  sudirman,
-} from "./sales.ts";
+import { salesRows, salesSummary } from "./sales.ts";
 import { session } from "./session.ts";
+import { openShift } from "./shifts.ts";
 
 type Answers = {
   outlets?: Outlet[];
@@ -57,7 +51,7 @@ export function answerHome({
     http.get("/api/shifts", ({ request }) =>
       ok(
         request.url.includes("status=open")
-          ? openShifts.map(({ id: outletId }) => ({ outletId }) as Shift)
+          ? openShifts.map((outlet) => openShift(outlet))
           : closedShifts,
         { hasMore: false },
       ),

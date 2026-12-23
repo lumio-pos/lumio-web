@@ -1,4 +1,5 @@
-import { ok, session } from "./answers.ts";
+import { session } from "../../src/testing/session.ts";
+import { ok } from "./answers.ts";
 import { expect, expectSignedIn, test } from "./test.ts";
 
 const sizes = [

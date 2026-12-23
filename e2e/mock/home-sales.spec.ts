@@ -3,19 +3,13 @@ import {
   bintaro,
   denpasar,
   kemang,
-  salesRows,
-  salesSummary,
   sudirman,
-} from "../../src/testing/sales.ts";
-import {
-  fail,
-  held,
-  noConnection,
-  ok,
-  openShift,
-  session,
-  staff,
-} from "./answers.ts";
+} from "../../src/testing/outlets.ts";
+import { salesRows, salesSummary } from "../../src/testing/sales.ts";
+import { session } from "../../src/testing/session.ts";
+import { openShift } from "../../src/testing/shifts.ts";
+import { staff } from "../../src/testing/staff.ts";
+import { fail, held, noConnection, ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
 
 const outlets = [bintaro, denpasar, kemang, sudirman];
@@ -44,8 +38,8 @@ test.beforeEach(async ({ page, api }) => {
   api.answer(
     "listShifts",
     ok(
-      [bintaro, denpasar, kemang, kemang, sudirman].map(({ id }) =>
-        openShift({ outletId: id }),
+      [bintaro, denpasar, kemang, kemang, sudirman].map((outlet) =>
+        openShift(outlet),
       ),
       { hasMore: false },
     ),

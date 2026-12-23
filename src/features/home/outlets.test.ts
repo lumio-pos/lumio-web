@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import type { SalesSummaryReport } from "../../lib/api/generated/model/index.valibot.ts";
-import { outlet, salesRow, salesSummary } from "../../testing/sales.ts";
+import { outlet } from "../../testing/outlets.ts";
+import { salesRow, salesSummary } from "../../testing/sales.ts";
 import { outletsInView, todayRange } from "./outlets.ts";
 
 /** A report with one row for each outlet and date. */
