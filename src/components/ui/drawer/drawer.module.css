@@ -87,8 +87,8 @@
   }
 
   /* What takes the focus, or a banner that comes, stops clear of both. There is
-     room for a title of two lines. */
+     room for two lines of a title and of buttons. */
   .panel > [role="dialog"] {
-    scroll-padding-block: 128px 96px;
+    scroll-padding-block: 128px 160px;
   }
 }
