@@ -20,6 +20,8 @@ type ConfirmDialogProps = Pick<
   isPending?: boolean;
   /** Says why the last try failed, between the text and the buttons. */
   failure?: ReactNode;
+  /** Takes the place of the question when something else has to go first. */
+  refusal?: Pick<LayerProps, "title" | "subtitle" | "children" | "footer">;
   onConfirm: () => void;
   children: ReactNode;
 };
@@ -32,10 +34,14 @@ export function ConfirmDialog({
   tone,
   isPending = false,
   failure,
+  refusal,
   onConfirm,
   children,
   ...layerProps
 }: ConfirmDialogProps) {
+  // The same part as below, because React then keeps the layer, and only that
+  // one knows what opened the question.
+  if (refusal) return <Dialog {...layerProps} {...refusal} />;
   return (
     <Dialog
       {...layerProps}

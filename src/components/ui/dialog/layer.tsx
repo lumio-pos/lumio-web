@@ -115,6 +115,9 @@ export function Layer({
       <Modal className={`${styles.panel} ${className}`}>
         <LayerContext value={{ isBusy, close: tryToClose }}>
           <AriaDialog
+            // A question that turns into a dialog is another one: it takes the
+            // focus and is read out.
+            key={role}
             role={role}
             aria-describedby={describedBy}
             className={styles.dialog}
