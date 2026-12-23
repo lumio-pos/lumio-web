@@ -343,7 +343,7 @@ test("in a business that no longer pays every action says why", async () => {
   }
 });
 
-test("a list that could not be read has no button to add, and can be asked again", async () => {
+test("a list that could not be read can be asked again, for both cards at once", async () => {
   const { user } = openPayments();
   apiServer.use(http.get("/api/tenders", refuse(400, "E-100008")));
 
@@ -357,11 +357,15 @@ test("a list that could not be read has no button to add, and can be asked again
   apiServer.use(
     http.get("/api/tenders", () => ok(tenders, { total: tenders.length })),
   );
-  await user.click(button("Coba lagi"));
+  const card = screen.getByRole("region", { name: "Metode bayar" });
+  await user.click(within(card).getByRole("button", { name: "Coba lagi" }));
   expect(await findRows()).toHaveLength(5);
   await waitFor(() =>
     expect(screen.getByRole("heading", { name: "Metode bayar" })).toHaveFocus(),
   );
+  expect(
+    screen.queryByRole("button", { name: "Coba lagi" }),
+  ).not.toBeInTheDocument();
 });
 
 test("a role that may not see how outlets sell has no way in", async () => {

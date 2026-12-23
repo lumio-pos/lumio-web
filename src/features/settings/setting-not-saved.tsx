@@ -8,6 +8,11 @@ const texts = defineMessages({
     defaultMessage:
       "Peranmu tidak lagi bisa mengubah pengaturan ini. Isianmu tetap ada di sini. Minta pemilik usaha mengubah peranmu, lalu tekan Simpan lagi.",
   },
+  archived: {
+    id: "settings.notSaved.archived",
+    defaultMessage:
+      "Outlet ini sudah diarsipkan, jadi pengaturannya tidak bisa diubah.",
+  },
 });
 
 type SettingNotSavedProps = {
@@ -28,7 +33,10 @@ export function SettingNotSaved({
       error={error}
       session={session}
       title={title}
-      messages={{ "E-110011": intl.formatMessage(texts.lostRight) }}
+      messages={{
+        "E-110011": intl.formatMessage(texts.lostRight),
+        "E-180004": intl.formatMessage(texts.archived),
+      }}
     />
   );
 }

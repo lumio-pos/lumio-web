@@ -1,0 +1,22 @@
+/* As high as four rows of the list. */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  height: 197px;
+}
+
+.unsaved {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}
+
+.unsaved:not(:empty) {
+  margin-bottom: var(--lumio-space-16);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
+}
