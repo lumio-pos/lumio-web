@@ -1,0 +1,29 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-24);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lumio-space-4);
+}
+
+.question,
+.caption {
+  color: var(--lumio-color-text-secondary);
+}
+
+.caption {
+  margin: 0;
+  text-align: center;
+}
