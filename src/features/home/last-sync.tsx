@@ -1,0 +1,65 @@
+import { defineMessages, FormattedMessage } from "react-intl";
+import { Badge } from "../../components/ui/badge/badge.tsx";
+import type { List } from "../../lib/api/all-pages.ts";
+import type { Device } from "../../lib/api/generated/model/index.valibot.ts";
+import { hasSynced, longestWaiting, type Wait, waitOf } from "./devices.ts";
+import type { HomeOutlet } from "./outlets.ts";
+
+const messages = defineMessages({
+  noDevice: { id: "home.lastSync.noDevice", defaultMessage: "Belum ada" },
+  never: { id: "home.lastSync.never", defaultMessage: "Belum pernah" },
+  justNow: { id: "home.lastSync.justNow", defaultMessage: "Baru saja" },
+});
+const waitMessages = defineMessages<Record<Wait["unit"], { count: number }>>({
+  minutes: {
+    id: "home.lastSync.minutes",
+    defaultMessage: "{count, number} menit lalu",
+  },
+  hours: {
+    id: "home.lastSync.hours",
+    defaultMessage: "{count, number} jam lalu",
+  },
+  days: {
+    id: "home.lastSync.days",
+    defaultMessage: "{count, number} hari lalu",
+  },
+});
+
+type LastSyncProps = {
+  /** Of every outlet. Undefined when they could not be read. */
+  devices: List<Device> | undefined;
+  outlet: HomeOutlet;
+  now: Date;
+};
+
+/** What stands in the column "Sinkron terakhir" for an outlet. */
+export function LastSync({ devices, outlet, now }: LastSyncProps) {
+  // The till that waits the longest can be on a page that was not read.
+  if (!devices?.isComplete) return "–";
+
+  const device = longestWaiting(devices.rows, outlet.id);
+  if (device === undefined) {
+    return (
+      <Badge tone="neutral">
+        <FormattedMessage {...messages.noDevice} />
+      </Badge>
+    );
+  }
+  const wait = waitOf(device, now);
+  return (
+    <Badge tone={wait.isSilent ? "warning" : "neutral"}>
+      {hasSynced(device) ? (
+        <TimeAgo {...wait} />
+      ) : (
+        <FormattedMessage {...messages.never} />
+      )}
+    </Badge>
+  );
+}
+
+function TimeAgo({ unit, count }: Wait) {
+  if (unit === "minutes" && count === 0) {
+    return <FormattedMessage {...messages.justNow} />;
+  }
+  return <FormattedMessage {...waitMessages[unit]} values={{ count }} />;
+}
