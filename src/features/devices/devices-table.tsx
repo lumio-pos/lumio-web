@@ -29,6 +29,7 @@ import {
   formatSilence,
   isConnectedToday,
 } from "./device-times.ts";
+import type { useDeviceDialogs } from "./use-device-dialogs.tsx";
 
 const messages = defineMessages({
   name: { id: "devices.table.name", defaultMessage: "Nama" },
@@ -61,6 +62,7 @@ type DevicesTableProps = {
   isBusy: boolean;
   /** The archived ones included. Undefined after they failed. */
   outlets: Outlet[] | undefined;
+  toActions: ReturnType<typeof useDeviceDialogs>["toActions"];
   /** What to say when there is no row. */
   children: ReactNode;
 };
@@ -70,6 +72,7 @@ export function DevicesTable({
   devices,
   isBusy,
   outlets,
+  toActions,
   children,
 }: DevicesTableProps) {
   return (
@@ -100,6 +103,7 @@ export function DevicesTable({
               key={device.id}
               device={device}
               outlet={outlets?.find(({ id }) => id === device.outletId)}
+              toActions={toActions}
             />
           ))
         ) : (
@@ -113,9 +117,12 @@ export function DevicesTable({
   );
 }
 
-type DeviceRowProps = { device: Device; outlet: Outlet | undefined };
+type DeviceRowProps = Pick<DevicesTableProps, "toActions"> & {
+  device: Device;
+  outlet: Outlet | undefined;
+};
 
-function DeviceRow({ device, outlet }: DeviceRowProps) {
+function DeviceRow({ device, outlet, toActions }: DeviceRowProps) {
   const intl = useIntl();
   const details = linkOptions({
     to: ".",
@@ -149,6 +156,7 @@ function DeviceRow({ device, outlet }: DeviceRowProps) {
               label: intl.formatMessage(messages.details),
               link: details,
             },
+            ...Object.values(toActions(device) ?? {}),
           ]}
         />
       </TableActionCell>

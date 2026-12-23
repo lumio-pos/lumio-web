@@ -206,7 +206,13 @@ test("shows the device without its outlet when the outlets failed", async () => 
   const drawer = within(await findDrawer("Kasir bar"));
   expect(drawer.getByText("Huruf nota B")).toBeVisible();
   expect(facts()).toContainEqual(["Outlet", "–"]);
-  expect(drawer.getByText("Nama outlet belum bisa dimuat.")).toBeVisible();
+  // The button for a code has the same words as its reason.
+  expect(
+    drawer.getByText("Nama outlet belum bisa dimuat.", { ignore: "[hidden]" }),
+  ).toBeVisible();
+  expect(
+    drawer.getByRole("button", { name: "Buat kode hubungkan ulang" }),
+  ).toHaveAccessibleDescription("Nama outlet belum bisa dimuat.");
 
   await user.click(drawer.getByRole("button", { name: "Coba lagi" }));
   await drawer.findByText("Kopi Senja · Sudirman · Huruf nota B");

@@ -24,6 +24,8 @@ const names = () =>
 const listRequests = (asked: string[]) =>
   asked.filter((address) => address.startsWith(`${DEVICES}?`));
 const title = () => screen.getByRole("heading", { level: 1 });
+const connect = () =>
+  screen.getByRole("button", { name: "Hubungkan perangkat" });
 
 async function choose(user: UserEvent, select: string, option: string) {
   await user.click(
@@ -161,9 +163,11 @@ test("waits with the rows until it knows the outlets in them", async () => {
   expect(screen.queryByRole("rowheader")).not.toBeInTheDocument();
   expect(screen.queryByText(/\d perangkat$/)).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Outlet$/ })).toBeDisabled();
+  expect(connect()).toBeDisabled();
 
   answer.release();
   await findRow("Kasir bar");
+  expect(connect()).toBeEnabled();
 });
 
 test("a list that failed can be read again", async () => {
@@ -186,8 +190,14 @@ test("shows the devices without the names of the outlets when those failed", asy
   apiServer.use(http.get(OUTLETS, () => fail(403, "E-110011"), { once: true }));
 
   await findRow("Kasir bar Huruf nota B – Aktif 40 menit lalu");
-  expect(screen.getByText("Nama outlet belum bisa dimuat.")).toBeVisible();
+  // The button beside the title has the same words as its reason.
+  expect(
+    screen.getByText("Nama outlet belum bisa dimuat.", { ignore: "[hidden]" }),
+  ).toBeVisible();
   expect(screen.getByRole("button", { name: /Outlet$/ })).toBeDisabled();
+  expect(connect()).toHaveAccessibleDescription(
+    "Nama outlet belum bisa dimuat.",
+  );
 
   await user.click(screen.getByRole("button", { name: "Coba lagi" }));
   await findRow("Kasir bar Huruf nota B Kopi Senja · Sudirman");
@@ -278,6 +288,7 @@ test("a tenant without an outlet is told to make one first", async () => {
   expect(
     screen.getByText("Tiap perangkat kasir terhubung ke satu outlet."),
   ).toBeVisible();
+  expect(connect()).toHaveAccessibleDescription("Buat outlet dulu");
 });
 
 test("a role that cannot connect a device reads where they will be", async () => {

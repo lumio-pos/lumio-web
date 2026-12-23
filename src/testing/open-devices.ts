@@ -10,6 +10,16 @@ import { tills } from "./devices.ts";
 import { now } from "./now.ts";
 import { openPage } from "./open-page.tsx";
 import { kemang, sudirman } from "./outlets.ts";
+import { session } from "./session.ts";
+
+/** The session of a business that stopped paying. */
+export const readOnly: Partial<Session> = {
+  subscriptionStatus: {
+    ...session().subscriptionStatus,
+    state: "read_only",
+    sellingAllowed: false,
+  },
+};
 
 type Devices = {
   url?: string;

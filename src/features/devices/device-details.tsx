@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
 import { DetailList } from "../../components/ui/detail-list/detail-list.tsx";
 import { CloseButton } from "../../components/ui/dialog/close-button.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
@@ -35,6 +36,7 @@ import {
 } from "./device-times.ts";
 import { letterMessage } from "./devices-table.tsx";
 import { OutletsFailed } from "./outlets-failed.tsx";
+import { useDeviceDialogs } from "./use-device-dialogs.tsx";
 
 const messages = defineMessages({
   title: { id: "devices.details.title", defaultMessage: "Perangkat" },
@@ -79,6 +81,15 @@ const messages = defineMessages({
   allSalesIn: {
     id: "devices.details.allSalesIn",
     defaultMessage: "Semua penjualan dari perangkat ini sudah masuk.",
+  },
+  reconnectTitle: {
+    id: "devices.details.reconnectTitle",
+    defaultMessage: "Hubungkan ulang",
+  },
+  reconnect: {
+    id: "devices.details.reconnect",
+    defaultMessage:
+      "Pakai kalau perangkat minta dihubungkan lagi atau dipindah ke outlet lain. Perangkat pengganti dihubungkan sebagai perangkat baru.",
   },
   revokedTitle: {
     id: "devices.details.revokedTitle",
@@ -144,6 +155,12 @@ export function DeviceDetails({
   const isRetrying = failed.some(({ isFetching }) => isFetching);
   const { titleRef, retry } = useRetry(failed);
   const onRetry = () => void retry();
+  const { toActions, dialog } = useDeviceDialogs({
+    session,
+    outlets: outlets.data,
+    returnFocusTo: titleRef,
+  });
+  const actions = device && toActions(device);
 
   if (isGone) {
     return (
@@ -219,6 +236,25 @@ export function DeviceDetails({
             {renderSales(device)}
           </DetailsSection>
         )}
+        {actions && (
+          <DetailsSection
+            title={intl.formatMessage(messages.reconnectTitle)}
+            actions={
+              <Button
+                variant="secondary"
+                size="small"
+                unavailableReason={actions.reconnect.unavailableReason}
+                onPress={actions.reconnect.onAction}
+              >
+                {actions.reconnect.label}
+              </Button>
+            }
+          >
+            <DetailsText>
+              <FormattedMessage {...messages.reconnect} />
+            </DetailsText>
+          </DetailsSection>
+        )}
         {device?.revokedAt != null && (
           <DetailsSection title={intl.formatMessage(messages.revokedTitle)}>
             <DetailsText>
@@ -230,6 +266,7 @@ export function DeviceDetails({
           </DetailsSection>
         )}
       </div>
+      {dialog}
     </Drawer>
   );
 

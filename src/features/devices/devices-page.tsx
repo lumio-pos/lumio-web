@@ -1,3 +1,4 @@
+import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import {
@@ -13,6 +14,7 @@ import { Page } from "../../components/layout/page.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { OutletSelect } from "../../components/outlet-select.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import { Pagination } from "../../components/ui/pagination/pagination.tsx";
@@ -28,6 +30,7 @@ import { type DeviceFilters, devicePageQuery } from "./device-queries.ts";
 import styles from "./devices-page.module.css";
 import { DevicesTable } from "./devices-table.tsx";
 import { OutletsFailed } from "./outlets-failed.tsx";
+import { useDeviceDialogs } from "./use-device-dialogs.tsx";
 
 const messages = defineMessages({
   documentTitle: {
@@ -65,6 +68,15 @@ const messages = defineMessages({
   noOutlet: {
     id: "devices.page.noOutlet",
     defaultMessage: "Tiap perangkat kasir terhubung ke satu outlet.",
+  },
+  firstTitle: {
+    id: "devices.page.firstTitle",
+    defaultMessage: "Hubungkan perangkat kasir pertamamu",
+  },
+  first: {
+    id: "devices.page.first",
+    defaultMessage:
+      "Buat kode di sini, lalu ketik kodenya di Lumio pada tablet atau komputer kasir. Satu perangkat untuk satu outlet.",
   },
   noneTitle: {
     id: "devices.page.noneTitle",
@@ -126,6 +138,12 @@ export function DevicesPage({
   });
   const failed = [list, outlets].filter(hasFailed);
   const { titleRef, retry } = useRetry(failed);
+  const { connectNew, toActions, dialog } = useDeviceDialogs({
+    session,
+    outlets: outlets.data,
+    outletId,
+    returnFocusTo: titleRef,
+  });
 
   // The session can be older than what the person may see now.
   const isRefused =
@@ -144,6 +162,7 @@ export function DevicesPage({
         title={intl.formatMessage(messages.title)}
         titleId={titleId}
         subtitle={<FormattedMessage {...messages.subtitle} />}
+        actions={renderConnectButton("primary")}
       />
       <PendingStatus isPending={hasList && isWaiting} />
       <Toolbar
@@ -190,8 +209,25 @@ export function DevicesPage({
           returnFocusTo={titleRef}
         />
       )}
+      {dialog}
     </Page>
   );
+
+  function renderConnectButton(variant: "primary" | "secondary") {
+    return (
+      connectNew && (
+        <Button
+          variant={variant}
+          icon={<PlusIcon />}
+          isDisabled={isLoading(outlets)}
+          unavailableReason={connectNew.unavailableReason}
+          onPress={connectNew.onAction}
+        >
+          {connectNew.label}
+        </Button>
+      )
+    );
+  }
 
   function renderList() {
     if (isForeign || isRefused) {
@@ -219,6 +255,7 @@ export function DevicesPage({
           devices={isWaiting ? undefined : devices}
           isBusy={isWaiting || list.isPlaceholderData}
           outlets={outlets.data}
+          toActions={toActions}
         >
           {renderEmpty()}
         </DevicesTable>
@@ -258,7 +295,15 @@ export function DevicesPage({
         />
       );
     }
-    return (
+    return connectNew ? (
+      <EmptyState
+        illustration={emptyDevices}
+        title={intl.formatMessage(messages.firstTitle)}
+        headingLevel={2}
+        description={<FormattedMessage {...messages.first} />}
+        action={renderConnectButton("secondary")}
+      />
+    ) : (
       <EmptyState
         illustration={emptyDevices}
         title={intl.formatMessage(messages.noneTitle)}
