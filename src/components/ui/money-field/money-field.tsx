@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import type { FieldProps } from "../../form/field-props.ts";
+import type { CompactProps, FieldProps } from "../../form/field-props.ts";
 import { TextField } from "../text-field/text-field.tsx";
 
 /** As many as a number holds without rounding. */
@@ -14,10 +14,13 @@ type Typed = {
 
 const toAmount = (digits: string) => (digits === "" ? null : Number(digits));
 
-type MoneyFieldProps = FieldProps<number | null> & {
-  /** False when the label says it, as in "Besar potongan (Rp)". */
-  hasCurrency?: boolean;
-};
+type MoneyFieldProps = FieldProps<number | null> &
+  CompactProps & {
+    /** False when the label says it, as in "Besar potongan (Rp)". */
+    hasCurrency?: boolean;
+    /** What the column of a small field is about, such as "Rp 0". */
+    placeholder?: string;
+  };
 
 /** Whole rupiah, grouped while typing. An empty field is null and never 0. */
 export function MoneyField({
