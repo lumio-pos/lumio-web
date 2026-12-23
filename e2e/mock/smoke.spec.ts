@@ -29,3 +29,19 @@ test("opens the start page without errors", async ({ page, baseURL }) => {
   expect(violations).toEqual([]);
   expect(problems).toEqual([]);
 });
+
+test("offline, a page that is not loaded yet shows the error page", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/tidak-ada");
+  const link = page.getByRole("link", { name: "Ke halaman utama" });
+  await expect(link).toBeVisible();
+  await context.setOffline(true);
+
+  await link.click();
+
+  await expect(
+    page.getByRole("heading", { name: "Ada yang tidak beres" }),
+  ).toBeVisible();
+});
