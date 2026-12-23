@@ -10,6 +10,7 @@ import {
   denpasar,
   kemang,
   salesSummary,
+  sudirman,
 } from "../../testing/sales.ts";
 import { session } from "../../testing/session.ts";
 import { staff } from "../../testing/tenant.ts";
@@ -201,4 +202,141 @@ test("asks again when the person comes back later, and keeps the figures when th
   window.dispatchEvent(new Event("visibilitychange"));
 
   expect(await screen.findByText(/Data per 15\.33\./)).toBeInTheDocument();
+});
+
+const outletField = () => screen.getByRole("button", { name: /Outlet$/ });
+const findOutletNames = async (count: number) => {
+  await waitFor(() =>
+    expect(screen.getAllByRole("rowheader")).toHaveLength(count),
+  );
+  return screen.getAllByRole("rowheader").map(({ textContent }) => textContent);
+};
+
+test("a chosen outlet stays in the address and asks for nothing new", async () => {
+  const { user, router, answerSales } = openHome();
+  await screen.findByText(/^Total/);
+  expect(outletField()).toHaveTextContent("Semua outlet");
+
+  await user.click(outletField());
+  expect(
+    screen.getAllByRole("option").map(({ textContent }) => textContent),
+  ).toEqual([
+    "Semua outlet",
+    ...[bintaro, denpasar, kemang, sudirman].map(({ name }) => name),
+  ]);
+  await user.click(screen.getByRole("option", { name: kemang.name }));
+
+  expect(await screen.findByText(/^Total\sRp\s9\.244\.000$/)).toBeVisible();
+  expect(screen.getByText(/^63$/, { selector: "dd" })).toBeInTheDocument();
+  expect(await findOutletNames(1)).toEqual([
+    expect.stringContaining(kemang.name),
+  ]);
+  expect(outletField()).toHaveTextContent(kemang.name);
+  expect(router.state.location.href).toBe(`/?outletId=${kemang.id}`);
+
+  await user.click(outletField());
+  await user.click(screen.getByRole("option", { name: "Semua outlet" }));
+
+  await findOutletNames(4);
+  expect(router.state.location.href).toBe("/");
+  expect(router.history.length).toBe(1);
+  expect(answerSales).toHaveBeenCalledOnce();
+});
+
+test("opens with the outlet of the address", async () => {
+  openHome({ url: `/?outletId=${sudirman.id}` });
+
+  expect(await findOutletNames(1)).toEqual([
+    expect.stringContaining(sudirman.name),
+  ]);
+  expect(outletField()).toHaveTextContent(sudirman.name);
+});
+
+test("the field has its place while the outlets load, and after they failed", async () => {
+  const { released, release } = hold();
+  openHome({ url: `/?outletId=${kemang.id}` });
+  apiServer.use(
+    http.get(OUTLETS, async () => {
+      await released;
+      return fail(400, "E-100008");
+    }),
+  );
+
+  await screen.findByText("Memuat");
+  expect(outletField()).toBeDisabled();
+  // Nobody knows the name yet, and "Semua outlet" would be wrong.
+  expect(outletField()).toHaveTextContent(/^$/);
+
+  release();
+
+  await screen.findByRole("alert");
+  expect(outletField()).toBeDisabled();
+});
+
+test("an outlet of somebody else shows no figures, and another can be chosen", async () => {
+  const { user } = openHome({ url: `/?outletId=${session().outletIds[0]}` });
+
+  expect(
+    await screen.findByRole("heading", {
+      level: 2,
+      name: "Kamu tidak punya akses ke outlet ini",
+    }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "Outlet ini tidak termasuk outlet yang kamu kelola. Pilih outlet lain, atau minta pemilik usaha menambahkannya.",
+    ),
+  ).toBeInTheDocument();
+  await waitFor(() => expect(outletField()).toBeEnabled());
+  expect(outletField()).toHaveTextContent(/^$/);
+  expect(screen.queryByText(/Rp/)).not.toBeInTheDocument();
+  expect(screen.getByText("Minggu, 20 Des 2026")).toBeInTheDocument();
+
+  await user.click(outletField());
+  await user.click(screen.getByRole("option", { name: "Semua outlet" }));
+
+  await findOutletNames(4);
+});
+
+test("a person with one outlet leaves the one of somebody else by a link", async () => {
+  const { user, router } = openHome({
+    url: `/?outletId=${sudirman.id}`,
+    outlets: [kemang],
+  });
+
+  const link = await screen.findByRole("link", { name: "Ke Beranda" });
+  expect(link).not.toHaveAttribute("aria-current");
+  await user.click(link);
+
+  await findOutletNames(1);
+  expect(router.state.location.href).toBe("/");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+});
+
+test.each([
+  { choice: "a text that is no id", outletId: "semua", href: "/" },
+  {
+    choice: "an own outlet that is archived",
+    outletId: sudirman.id,
+    href: `/?outletId=${sudirman.id}`,
+  },
+])("$choice in the address is no choice", async ({ outletId, href }) => {
+  const { router } = openHome({
+    url: `/?outletId=${outletId}`,
+    outlets: [bintaro, kemang, { ...sudirman, isActive: false }],
+    report: {},
+  });
+
+  await findOutletNames(2);
+  expect(outletField()).toHaveTextContent("Semua outlet");
+  await waitFor(() => expect(router.state.location.href).toBe(href));
+});
+
+test("offers no choice when one outlet is active", async () => {
+  openHome({ outlets: [kemang, { ...sudirman, isActive: false }] });
+
+  expect(await findOutletNames(2)).toHaveLength(2);
+  expect(
+    screen.queryByRole("button", { name: /Outlet$/ }),
+  ).not.toBeInTheDocument();
 });

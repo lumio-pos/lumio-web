@@ -7,10 +7,13 @@ import {
   type IntlShape,
   useIntl,
 } from "react-intl";
+import profileLocked from "../../assets/status-profile-locked.svg";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
+import { StateCard } from "../../components/layout/state-card.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { useDisplayName } from "../../lib/display-name.ts";
@@ -18,6 +21,7 @@ import { formatDateRange, formatTime } from "../../lib/format.ts";
 import { hasFailed, isLoading, useRetry } from "./failure.ts";
 import styles from "./home-page.module.css";
 import { KpiTiles } from "./kpi-tiles.tsx";
+import { OutletSelect } from "./outlet-select.tsx";
 import { OutletTable } from "./outlet-table.tsx";
 import {
   type HomeOutlet,
@@ -37,6 +41,16 @@ const messages = defineMessages({
     id: "home.pageFailed.title",
     defaultMessage: "Beranda belum bisa dibuka",
   },
+  noAccessTitle: {
+    id: "home.noAccess.title",
+    defaultMessage: "Kamu tidak punya akses ke outlet ini",
+  },
+  noAccessDescription: {
+    id: "home.noAccess.description",
+    defaultMessage:
+      "Outlet ini tidak termasuk outlet yang kamu kelola. Pilih outlet lain, atau minta pemilik usaha menambahkannya.",
+  },
+  home: { id: "home.noAccess.home", defaultMessage: "Ke Beranda" },
   noOutletTitle: {
     id: "home.noOutlet.title",
     defaultMessage: "Belum ada outlet",
@@ -64,7 +78,14 @@ const dataAsOfMessage = defineMessage<{ date: string; time: string }>({
     "{date} · Data per {time}. Penjualan dari tablet yang belum sinkron belum masuk.",
 });
 
-export function HomePage({ session }: { session: Session }) {
+type HomePageProps = {
+  session: Session;
+  /** Of the address. Undefined for all outlets. */
+  outletId: string | undefined;
+  onOutletChange: (outletId: string | undefined) => void;
+};
+
+export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
   const intl = useIntl();
   const { displayName } = useDisplayName(session);
   const now = new Date();
@@ -72,13 +93,17 @@ export function HomePage({ session }: { session: Session }) {
   const sales = useQuery(salesSummaryQuery(now));
   const { titleRef, retry } = useRetry([outletList]);
 
+  const isForeign =
+    outletId !== undefined && !session.outletIds.includes(outletId);
   const outlets =
-    outletList.data &&
-    outletsInView(outletList.data, {
-      outletId: undefined,
-      report: sales.data,
-      now,
-    });
+    outletList.data && !isForeign
+      ? outletsInView(outletList.data, { outletId, report: sales.data, now })
+      : undefined;
+  const activeOutlets = outletList.data?.filter(({ isActive }) => isActive);
+  const outletCount = activeOutlets?.length ?? session.outletIds.length;
+  // An own outlet that is not active is no choice, and the page shows all.
+  const isNoChoice =
+    outlets && !activeOutlets?.some(({ id }) => id === outletId);
 
   const greeting = intl.formatMessage(greetingAt(now.getHours()));
   return (
@@ -98,12 +123,43 @@ export function HomePage({ session }: { session: Session }) {
           dataAsOf: sales.data?.dataAsOf,
           now,
         })}
+        actions={
+          outletCount > 1 && (
+            <OutletSelect
+              outlets={activeOutlets}
+              outletId={isNoChoice ? undefined : outletId}
+              onChange={onOutletChange}
+            />
+          )
+        }
       />
       {renderContent()}
     </Page>
   );
 
   function renderContent() {
+    if (isForeign) {
+      return (
+        <StateCard
+          illustration={profileLocked}
+          title={intl.formatMessage(messages.noAccessTitle)}
+          headingLevel={2}
+          action={
+            <ButtonLink
+              to="/"
+              // Or the router calls it the open page, whatever the search is.
+              activeOptions={{ exact: true }}
+              // The link goes away with the card, and the header stays.
+              onClick={() => titleRef.current?.focus({ preventScroll: true })}
+            >
+              <FormattedMessage {...messages.home} />
+            </ButtonLink>
+          }
+        >
+          <FormattedMessage {...messages.noAccessDescription} />
+        </StateCard>
+      );
+    }
     if (hasFailed(outletList)) {
       return (
         <LoadFailedPage
