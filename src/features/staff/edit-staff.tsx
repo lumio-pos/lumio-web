@@ -46,11 +46,14 @@ type EditStaffProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
   /** As it was when the drawer opened. */
   profile: Staff;
+  /** Also when there was nothing to change. */
+  onSaved: (profile: Staff) => void;
 };
 
 export function EditStaff({
   session,
   profile,
+  onSaved,
   onClose,
   returnFocusTo,
 }: EditStaffProps) {
@@ -104,11 +107,13 @@ export function EditStaff({
       isSaving={update.isPending}
       onSave={async (values) => {
         const changes = changesTo(profile, values);
-        if (Object.keys(changes).length > 0) {
-          await update.mutateAsync({ staffId: profile.id, data: changes });
-          showToast(intl.formatMessage(messages.done));
-        }
-        onClose();
+        if (Object.keys(changes).length === 0) return onSaved(profile);
+        const { result } = await update.mutateAsync({
+          staffId: profile.id,
+          data: changes,
+        });
+        showToast(intl.formatMessage(messages.done));
+        onSaved(result);
       }}
       failureMessages={{
         "E-110011": intl.formatMessage(messages.missingRight),

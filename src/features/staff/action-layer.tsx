@@ -22,7 +22,14 @@ export function ActionLayer({
   ...layerProps
 }: ActionLayerProps) {
   if (id === "edit") {
-    return <EditStaff {...layerProps} profile={profile} session={session} />;
+    return (
+      <EditStaff
+        {...layerProps}
+        profile={profile}
+        session={session}
+        onSaved={layerProps.onClose}
+      />
+    );
   }
   if (id === "pin") {
     return <PinDialog {...layerProps} profile={profile} session={session} />;

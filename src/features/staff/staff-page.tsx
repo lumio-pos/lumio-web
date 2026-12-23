@@ -20,11 +20,16 @@ import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import { Pagination } from "../../components/ui/pagination/pagination.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
 import { readOnlyReason, useWorksInAllOutlets } from "../../lib/access.ts";
-import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  Session,
+  Staff,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { ActionLayer } from "./action-layer.tsx";
 import { AddStaff } from "./add-staff.tsx";
 import emptyStaff from "./assets/empty-staff.svg";
+import { EditStaff } from "./edit-staff.tsx";
+import { OwnProfileBanner } from "./own-profile-banner.tsx";
 import { PartlyFailed } from "./partly-failed.tsx";
 import type { StartedAction } from "./profile-actions.ts";
 import { StaffDetails } from "./staff-details.tsx";
@@ -104,6 +109,13 @@ type StaffPageProps = {
   onDetailsClose: () => void;
 };
 
+/** What stands above the list, apart from the details in the address. */
+type Started =
+  | StartedAction
+  | { id: "add" }
+  /** The own profile, with a PIN after the name. */
+  | { id: "complete"; profile: Staff };
+
 export function StaffPage({
   session,
   filters: { status, ...filters },
@@ -120,9 +132,7 @@ export function StaffPage({
   const canAdd = (
     ["staff.manage", "roles.view", "outlets.view"] as const
   ).every((permission) => session.permissions.includes(permission));
-  // What stands above the list, apart from the details in the address.
-  const [started, setStarted] = useState<StartedAction | "add">();
-  const closeLayer = () => setStarted(undefined);
+  const [started, setStarted] = useState<Started>();
 
   const activeOutlets = names.outlets?.filter(({ isActive }) => isActive);
   const hasOutletSelect =
@@ -176,6 +186,11 @@ export function StaffPage({
         actions={canAdd && renderAddButton("primary")}
       />
       <PendingStatus isPending={hasList && isWaiting} />
+      <OwnProfileBanner
+        session={session}
+        names={names}
+        onComplete={(profile) => setStarted({ id: "complete", profile })}
+      />
       <Toolbar
         end={
           hasList && !isWaiting
@@ -217,31 +232,43 @@ export function StaffPage({
           returnFocusTo={titleRef}
         />
       )}
-      {started === "add" ? (
+      {renderLayer()}
+    </Page>
+  );
+
+  function renderLayer() {
+    if (!started) return null;
+    const onClose = () => setStarted(undefined);
+    const layerProps = { session, onClose, returnFocusTo: titleRef };
+    const offerPin = (profile: Staff) => setStarted({ id: "pin", profile });
+    if (started.id === "add") {
+      return (
         <AddStaff
-          session={session}
+          {...layerProps}
           outletId={outletId}
           onAdded={(profile) => {
             // They could hide the new person.
             clearFilters();
-            setStarted({ id: "pin", profile });
+            offerPin(profile);
           }}
-          onClose={closeLayer}
-          returnFocusTo={titleRef}
         />
-      ) : (
-        started && (
-          <ActionLayer
-            started={started}
-            outlets={names.outlets}
-            session={session}
-            onClose={closeLayer}
-            returnFocusTo={titleRef}
-          />
-        )
-      )}
-    </Page>
-  );
+      );
+    }
+    if (started.id === "complete") {
+      return (
+        <EditStaff
+          {...layerProps}
+          profile={started.profile}
+          onSaved={(profile) =>
+            profile.isPinSet ? onClose() : offerPin(profile)
+          }
+        />
+      );
+    }
+    return (
+      <ActionLayer {...layerProps} started={started} outlets={names.outlets} />
+    );
+  }
 
   function clearFilters() {
     onFilterChange({ outletId: undefined, status: undefined });
@@ -255,7 +282,7 @@ export function StaffPage({
         // The form offers all of them by name.
         isDisabled={!names.roles || !names.outlets}
         unavailableReason={readOnlyReason(intl, session)}
-        onPress={() => setStarted("add")}
+        onPress={() => setStarted({ id: "add" })}
       >
         <FormattedMessage {...messages.add} />
       </Button>
