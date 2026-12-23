@@ -21,10 +21,7 @@ export function SelectMenu({ options }: { options: SelectOption[] }) {
           >
             {({ isSelected }) => (
               <>
-                {/* The line is cut when the menu is too narrow. */}
-                <span className={menuStyles.text} title={name}>
-                  {name}
-                </span>
+                <span className={menuStyles.text}>{name}</span>
                 {isSelected && (
                   <CheckIcon aria-hidden className={menuStyles.icon} />
                 )}

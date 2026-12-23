@@ -23,8 +23,8 @@
   flex: none;
   align-items: center;
   gap: var(--lumio-space-8);
-  height: var(--lumio-control-40);
-  padding: 0 var(--lumio-space-12);
+  min-height: var(--lumio-control-40);
+  padding: var(--lumio-space-8) var(--lumio-space-12);
   border-radius: var(--lumio-radius-8);
   outline: 0;
   color: var(--lumio-color-text-primary);
@@ -32,12 +32,11 @@
   cursor: pointer;
 }
 
+/* Never cut, because on a touch screen nothing shows the rest. */
 .text {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .icon {
@@ -80,6 +79,6 @@
 
 @media (pointer: coarse) {
   .item {
-    height: var(--lumio-control-48);
+    min-height: var(--lumio-control-48);
   }
 }

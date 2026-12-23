@@ -96,11 +96,7 @@ function toItem(action: MenuAction, menuRef: RefObject<HTMLElement | null>) {
 }
 
 function ItemText({ children }: { children: string }) {
-  return (
-    <span className={menuStyles.text} title={children}>
-      {children}
-    </span>
-  );
+  return <span className={menuStyles.text}>{children}</span>;
 }
 
 type UnavailableItemProps = {
