@@ -1,0 +1,172 @@
+import { PackageIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { useId } from "react";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  useIntl,
+} from "react-intl";
+import emptySearch from "../../assets/empty-search.svg";
+import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
+import { Page } from "../../components/layout/page.tsx";
+import { PendingStatus } from "../../components/pending-status.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
+import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
+import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
+import { Pagination } from "../../components/ui/pagination/pagination.tsx";
+import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { hasFailed, useRetry } from "../../lib/query-state.ts";
+import { useCatalogueAccess } from "./catalogue-access.ts";
+import { CatalogueHeader } from "./catalogue-header.tsx";
+import { ProductsTable } from "./products-table.tsx";
+import { ProductsToolbar } from "./products-toolbar.tsx";
+import { type ProductFilters, productsQuery } from "./queries.ts";
+
+const messages = defineMessages({
+  documentTitle: {
+    id: "products.list.documentTitle",
+    defaultMessage: "Produk · Lumio",
+  },
+  noun: { id: "products.list.noun", defaultMessage: "produk" },
+  failed: {
+    id: "products.list.failed",
+    defaultMessage: "Daftar produk belum bisa dibuka",
+  },
+  empty: { id: "products.list.empty", defaultMessage: "Belum ada produk" },
+  notFound: {
+    id: "products.list.notFound",
+    defaultMessage: "Produk tidak ditemukan",
+  },
+  noneFiltered: {
+    id: "products.list.noneFiltered",
+    defaultMessage: "Tidak ada produk dengan filter ini.",
+  },
+  clearSearch: {
+    id: "products.list.clearSearch",
+    defaultMessage: "Hapus pencarian",
+  },
+});
+const noneFoundMessage = defineMessage<{ search: string }>({
+  id: "products.list.noneFound",
+  defaultMessage:
+    "Tidak ada produk dengan nama atau barcode “{search}”. Coba kata lain.",
+});
+
+type ProductsPageProps = {
+  session: Session;
+  filters: ProductFilters;
+  /** Takes only what changes. Without a page the list starts at its first. */
+  onFilterChange: (changes: ProductFilters) => void;
+};
+
+export function ProductsPage({
+  session,
+  filters,
+  onFilterChange,
+}: ProductsPageProps) {
+  const intl = useIntl();
+  const titleId = useId();
+  const { lacksOutlets } = useCatalogueAccess(session);
+  const list = useQuery(productsQuery(filters));
+  const { titleRef, retry } = useRetry([list]);
+
+  const { search, categoryId, status, page = 1 } = filters;
+  const isFiltered = Boolean(search ?? categoryId ?? status);
+  const rows = list.data?.result;
+  const total = list.data?.meta.total ?? 0;
+  // No rows can also be the answer to the filters of before, or a page after
+  // the last one, which the pager leaves by itself.
+  const isOutdated = list.isPlaceholderData || total > 0;
+  const products = rows?.length === 0 && isOutdated ? undefined : rows;
+  const isEmpty = products?.length === 0 && !isFiltered;
+
+  return (
+    <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
+      <CatalogueHeader
+        ref={titleRef}
+        part="products"
+        titleId={titleId}
+        lacksOutlets={lacksOutlets}
+      />
+      {hasFailed(list) ? (
+        <LoadFailedPage
+          title={intl.formatMessage(messages.failed)}
+          error={list.error}
+          isRetrying={list.isFetching}
+          onRetry={() => void retry()}
+        />
+      ) : (
+        <>
+          <PendingStatus isPending={!products} />
+          {!isEmpty && (
+            <ProductsToolbar
+              filters={filters}
+              onFilterChange={onFilterChange}
+              total={products && total}
+            />
+          )}
+          <ProductsTable
+            aria-labelledby={titleId}
+            session={session}
+            products={products}
+            isBusy={!products || list.isPlaceholderData}
+          >
+            {isEmpty ? (
+              <EmptyState
+                icon={PackageIcon}
+                title={intl.formatMessage(messages.empty)}
+                headingLevel={2}
+              />
+            ) : (
+              renderNoResults()
+            )}
+          </ProductsTable>
+          {/* Without a total every page but the first would be past the end. */}
+          {list.data && (
+            <Pagination
+              page={page}
+              total={total}
+              noun={intl.formatMessage(messages.noun)}
+              onChange={(next) => onFilterChange({ page: next })}
+            />
+          )}
+        </>
+      )}
+    </Page>
+  );
+
+  function renderNoResults() {
+    // The button goes away with the filters.
+    const clear = () => {
+      onFilterChange({
+        search: undefined,
+        categoryId: undefined,
+        status: undefined,
+      });
+      titleRef.current?.focus({ preventScroll: true });
+    };
+    if (search === undefined || categoryId || status) {
+      return (
+        <NoResults
+          title={intl.formatMessage(messages.notFound)}
+          description={intl.formatMessage(messages.noneFiltered)}
+          onClear={clear}
+        />
+      );
+    }
+    return (
+      <EmptyState
+        illustration={emptySearch}
+        title={intl.formatMessage(messages.notFound)}
+        headingLevel={2}
+        description={intl.formatMessage(noneFoundMessage, { search })}
+        action={
+          <Button variant="secondary" onPress={clear}>
+            <FormattedMessage {...messages.clearSearch} />
+          </Button>
+        }
+      />
+    );
+  }
+}
