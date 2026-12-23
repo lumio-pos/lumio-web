@@ -49,7 +49,7 @@ Indonesian. Decided by the owner on 22 December 2026. The writing rules are in [
 
 - `bun run dev`: the app on `http://localhost:5173`. It sends `/api` to an API on `http://127.0.0.1:8080`, which has to run with `LUMIO_WEB_ORIGIN=http://localhost:5173`.
 - `bun run gen:api`: regenerates the API client after a change to `openapi.json` or `orval.config.ts`. Commit the result.
-- `bun run test:e2e`: browser tests with a mocked API.
+- `bun run test:e2e`: browser tests with a mocked API. `bun run test:e2e:real`: browser tests with the released API in Docker, on a developer machine only. Both are described in [e2e/README.md](e2e/README.md).
 
 ## Checks
 

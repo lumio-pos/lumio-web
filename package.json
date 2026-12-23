@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "gen:api": "orval && bun fmt src/lib/api/generated",
-    "test:e2e": "bun run build && playwright test -c e2e"
+    "test:e2e": "bun run build && playwright test -c e2e",
+    "test:e2e:real": "node e2e/real/check-port.ts && bun run build && playwright test -c e2e/real"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "5.3.1",

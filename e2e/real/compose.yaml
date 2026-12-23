@@ -1,0 +1,96 @@
+# The released lumio-api with an empty database and a stand-in for the mail provider. global-setup.ts
+# starts it and removes it. Every published port is on 127.0.0.1 only.
+name: lumio-e2e
+
+services:
+  # New on every run: one self-signed certificate, for the stand-in of api.resend.com and for the
+  # page on localhost. Only the API container trusts it. CA:FALSE, because strict TLS clients refuse
+  # a CA as the certificate of a server.
+  certs:
+    image: postgres:18.7
+    command: >-
+      openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=lumio-e2e
+      -addext subjectAltName=DNS:api.resend.com,DNS:localhost
+      -addext basicConstraints=critical,CA:FALSE
+      -keyout /certs/tls.pem -out /certs/tls.pem
+    volumes:
+      - certs:/certs
+
+  db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: e2e
+      # No password anywhere: the database has no published port and lives for one run.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql
+    volumes:
+      - ${LUMIO_RELEASE_DIR}/db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: the temporary server of the first start listens on the socket only.
+      test: [CMD, pg_isready, -h, 127.0.0.1]
+      start_period: 60s
+      start_interval: 200ms
+
+  mail:
+    image: node:26-alpine
+    command: [node, /mail-server.ts]
+    networks:
+      default:
+        aliases: [api.resend.com]
+    ports:
+      - 127.0.0.1:18025:8025
+    volumes:
+      - ./mail-server.ts:/mail-server.ts:ro
+      - certs:/certs:ro
+    depends_on:
+      certs:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8025"]
+      start_period: 30s
+      start_interval: 200ms
+
+  api:
+    image: debian:trixie-slim
+    # The release holds x86-64 binaries only. Docker emulates them on Apple silicon.
+    platform: linux/amd64
+    command:
+      - sh
+      - -c
+      - LUMIO_OWNER_DATABASE_URL=postgres://lumio_owner@db/e2e /release/lumio-migrate && exec /release/lumio-api
+    environment:
+      LUMIO_ENV: development
+      LUMIO_BIND_ADDR: 0.0.0.0:8080
+      LUMIO_DATABASE_URL: postgres://lumio_app@db/e2e
+      LUMIO_WEB_ORIGIN: https://localhost:5180
+      LUMIO_RESEND_API_KEY: re_e2e_not_a_real_key
+      LUMIO_MAIL_FROM: Lumio <no-reply@lumio.test>
+      # Replaces the system roots, so the API trusts the stand-in and no server on the internet.
+      SSL_CERT_FILE: /certs/tls.pem
+      LUMIO_PLAN_MONTHLY_PER_OUTLET: "1000"
+      LUMIO_PLAN_YEARLY_PER_OUTLET: "10000"
+      LUMIO_BANK_NAME: Bank Uji
+      LUMIO_BANK_ACCOUNT_NUMBER: "0000000000"
+      LUMIO_BANK_ACCOUNT_HOLDER: Lumio Uji
+    ports:
+      - 127.0.0.1:18080:8080
+    volumes:
+      - ${LUMIO_RELEASE_DIR}/bin:/release:ro
+      - certs:/certs:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q ' 200 ' <&3
+      start_period: 60s
+      start_interval: 200ms
+
+volumes:
+  certs:
