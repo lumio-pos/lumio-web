@@ -13,6 +13,7 @@ import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { renderApp } from "../../testing/render-app.tsx";
 import { session } from "../../testing/session.ts";
+import { findShell } from "../../testing/signed-in.ts";
 import { forgetSession, startSession } from "./session.ts";
 import { leaveSignInNotice, useSignInNotice } from "./sign-in-notice.ts";
 
@@ -73,7 +74,7 @@ function showNoticeOnSignIn(router: ReturnType<typeof createAppRouter>) {
 async function openStartPage() {
   answerSession(() => ok(session()));
   const app = renderApp("/");
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   return app;
 }
 
@@ -318,9 +319,7 @@ test.each([
 
     answerSession(() => ok(session()));
     await user.click(screen.getByRole("button", { name: "Coba lagi" }));
-    expect(
-      await screen.findByRole("heading", { name: "Kamu sudah masuk" }),
-    ).toBeInTheDocument();
+    await findShell();
     // React reports the error of the check, although the page handles it.
     expect(console.error).toHaveBeenCalled();
     vi.mocked(console.error).mockClear();
@@ -340,9 +339,7 @@ test("a check that takes longer than a second says that it loads", async () => {
   expect(document.title).toBe("Lumio");
 
   slow.release();
-  expect(
-    await screen.findByRole("heading", { name: "Kamu sudah masuk" }),
-  ).toBeInTheDocument();
+  await findShell();
 });
 
 test("the sign-in page shows beside a slow check and leaves when signed in", async () => {
@@ -354,9 +351,7 @@ test("the sign-in page shows beside a slow check and leaves when signed in", asy
 
   slow.release();
 
-  expect(
-    await screen.findByRole("heading", { name: "Kamu sudah masuk" }),
-  ).toBeInTheDocument();
+  await findShell();
   expect(router.state.location.pathname).toBe("/");
   expect(router.history.length).toBe(1);
 });

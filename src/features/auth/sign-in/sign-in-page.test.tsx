@@ -5,6 +5,7 @@ import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { hold } from "../../../testing/hold.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session } from "../../../testing/session.ts";
+import { findShell } from "../../../testing/signed-in.ts";
 import { leaveSignInNotice, type SignInNotice } from "../sign-in-notice.ts";
 
 const SESSION = "/api/auth/get-session";
@@ -13,8 +14,6 @@ const SIGN_IN = "/api/auth/sign-in/email";
 const email = () => screen.getByRole("textbox", { name: "Email" });
 const password = () => screen.getByLabelText("Kata sandi");
 const submit = () => screen.getByRole("button", { name: /Masuk/ });
-const startPage = () =>
-  screen.findByRole("heading", { name: "Kamu sudah masuk" });
 
 /** The server holds each answer to a sign-in until the test calls answer(). */
 const sent = vi.fn<(body: unknown) => void>();
@@ -47,7 +46,7 @@ async function openPage() {
 async function openPageWithNotice(notice: SignInNotice) {
   apiServer.use(http.get(SESSION, () => ok(session())));
   const app = renderApp("/");
-  await startPage();
+  await findShell();
   leaveSignInNotice(app.queryClient, notice);
   await app.router.navigate({ to: "/sign-in", replace: true });
   await screen.findByRole("alert");
@@ -91,7 +90,7 @@ test("sends the trimmed email and the exact password once, then opens the app", 
   apiServer.use(http.get(SESSION, asked));
   await answer(ok(session()));
 
-  await startPage();
+  await findShell();
   expect(sent.mock.calls).toEqual([
     [{ email: "siti@warungsiti.example", password: " kopi tubruk " }],
   ]);
@@ -108,7 +107,7 @@ test("two submits before the page can show the first are sent once", async () =>
   fireEvent.submit(password());
   await answer(ok(session()));
 
-  await startPage();
+  await findShell();
   expect(sent).toHaveBeenCalledOnce();
 });
 
@@ -280,7 +279,7 @@ test("an older session that is found while the form is sent does not open the ap
   expect(app.router.state.location.pathname).toBe("/sign-in");
 
   await answer(ok(session({ email: "siti@warungsiti.example" })));
-  await startPage();
+  await findShell();
   expect(screen.getByText("siti@warungsiti.example")).toBeInTheDocument();
 });
 
@@ -321,7 +320,7 @@ test("an answer after the person left and came back opens the app", async () => 
 
   await answer(ok(session()));
 
-  await startPage();
+  await findShell();
   expect(app.router.state.location.pathname).toBe("/");
 });
 

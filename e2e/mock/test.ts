@@ -147,6 +147,14 @@ export const test = base.extend<{
   },
 });
 
+/** What every page behind sign-in shows, and no other page. */
+export async function expectSignedIn(page: Page, email?: string) {
+  await expect(
+    page.getByRole("heading", { name: "Kamu sudah masuk" }),
+  ).toBeVisible();
+  if (email) await expect(page.getByText(email)).toBeVisible();
+}
+
 /** All that a page can leave behind in the browser, as one text to search. */
 export function keptInBrowser(page: Page): Promise<string> {
   return page.evaluate(() =>

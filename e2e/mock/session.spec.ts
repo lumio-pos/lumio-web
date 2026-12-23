@@ -1,14 +1,10 @@
 import type { Page } from "@playwright/test";
 import { fail, held, noConnection, ok, session } from "./answers.ts";
-import { expect, keptInBrowser, test } from "./test.ts";
+import { expect, expectSignedIn, keptInBrowser, test } from "./test.ts";
 
 const email = "budi@kopi.example";
 const signedOut = fail(401, "E-110006");
 const live = ok(session({ email }));
-
-function signedInHeading(page: Page) {
-  return page.getByRole("heading", { name: "Kamu sudah masuk" });
-}
 
 // A headless browser never hides a tab, so the event of a real return is sent
 // by hand, again as long as an older check still runs and swallows it.
@@ -48,7 +44,7 @@ test.describe("Temporary page", () => {
     api.answer("getSession", ok(current));
     await page.goto("/");
 
-    await expect(signedInHeading(page)).toBeVisible();
+    await expectSignedIn(page);
     await expect(page).toHaveTitle("Lumio");
     await expect(page.getByText(email)).toBeVisible();
     await expect(page.getByText("Manajer Toko")).toBeVisible();
@@ -74,7 +70,7 @@ test.describe("Temporary page", () => {
     ).toBeVisible();
     await checkPage();
     check.release();
-    await expect(signedInHeading(page)).toBeVisible();
+    await expectSignedIn(page);
   });
 
   for (const { name, answer, text } of [
@@ -113,7 +109,7 @@ test.describe("Temporary page", () => {
       api.answer("getSession", live);
       await retry.focus();
       await page.keyboard.press("Enter");
-      await expect(signedInHeading(page)).toBeVisible();
+      await expectSignedIn(page);
       await expect(page.getByRole("alert")).toHaveCount(0);
     });
   }
@@ -130,11 +126,10 @@ test.describe("Session", () => {
   test("survives a reload", async ({ page, api }) => {
     api.answer("getSession", live);
     await page.goto("/");
-    await expect(signedInHeading(page)).toBeVisible();
+    await expectSignedIn(page);
 
     await page.reload();
-    await expect(signedInHeading(page)).toBeVisible();
-    await expect(page.getByText(email)).toBeVisible();
+    await expectSignedIn(page, email);
   });
 
   test("gives no notice when it ended before a reload", async ({
@@ -143,7 +138,7 @@ test.describe("Session", () => {
   }) => {
     api.answer("getSession", live);
     await page.goto("/");
-    await expect(signedInHeading(page)).toBeVisible();
+    await expectSignedIn(page);
 
     api.answer("getSession", signedOut);
     await page.reload();
@@ -171,7 +166,7 @@ test.describe("Session", () => {
   }) => {
     api.answer("getSession", live);
     await page.goto("/");
-    await expect(signedInHeading(page)).toBeVisible();
+    await expectSignedIn(page);
     const entries = await page.evaluate(() => history.length);
 
     api.answer("getSession", signedOut);
@@ -209,7 +204,7 @@ test.describe("Session", () => {
       await page.setViewportSize(viewport);
       api.answer("getSession", live);
       await page.goto("/");
-      await expect(signedInHeading(page)).toBeVisible();
+      await expectSignedIn(page);
       api.answer("getSession", signedOut);
       await comeBackToTab(page, () => api.requests("getSession"));
 
@@ -226,7 +221,7 @@ test.describe("Session", () => {
   }) => {
     api.answer("getSession", live);
     await page.goto("/");
-    await expect(signedInHeading(page)).toBeVisible();
+    await expectSignedIn(page);
     api.answer("getSession", signedOut);
     await comeBackToTab(page, () => api.requests("getSession"));
 
@@ -241,7 +236,7 @@ test.describe("Session", () => {
     api.answer("getSession", live);
     await password.fill("kopi-tubruk-pagi");
     await page.keyboard.press("Enter");
-    await expect(signedInHeading(page)).toBeVisible();
+    await expectSignedIn(page);
 
     const signOut = held(ok(null));
     api.answer("deleteSession", [signOut]);
@@ -257,7 +252,7 @@ test.describe("Session", () => {
   }) => {
     api.answer("getSession", live);
     await page.goto("/");
-    await expect(signedInHeading(page)).toBeVisible();
+    await expectSignedIn(page);
 
     api.answer("getSession", noConnection);
     await comeBackToTab(page, () => api.requests("getSession"));
@@ -268,7 +263,7 @@ test.describe("Session", () => {
     api.answer("getSession", ok(session({ email, role })));
     await comeBackToTab(page, () => api.requests("getSession"));
     await expect(page.getByText("Kasir Senior")).toBeVisible();
-    await expect(signedInHeading(page)).toBeVisible();
+    await expectSignedIn(page);
     await expect(page).toHaveURL("/");
   });
 });
@@ -330,7 +325,7 @@ test.describe("Sign out", () => {
 
       await expect(page.getByRole("alert")).toHaveText(text);
       await expect(page).toHaveURL("/");
-      await expect(signedInHeading(page)).toBeVisible();
+      await expectSignedIn(page);
       await expect(signOut).toBeEnabled();
       await expect(signOut).toBeFocused();
       await checkPage();
@@ -344,7 +339,7 @@ test.describe("Sign out", () => {
     api.answer("getSession", ok(session({ csrfToken: "a".repeat(64) })));
     api.answer("deleteSession", [ok(null), ok(null)]);
     await page.goto("/");
-    await expect(signedInHeading(page)).toBeVisible();
+    await expectSignedIn(page);
 
     const late = held(signedOut);
     api.answer("getSession", late);
@@ -386,7 +381,7 @@ test.describe("Sign out", () => {
     api.answer("getSession", live);
     api.answer("deleteSession", [ok(null)]);
     await page.goto("/");
-    await expect(signedInHeading(page)).toBeVisible();
+    await expectSignedIn(page);
     const check = held(signedOut);
     api.answer("getSession", check);
 

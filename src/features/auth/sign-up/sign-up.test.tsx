@@ -5,6 +5,7 @@ import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { hold } from "../../../testing/hold.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session } from "../../../testing/session.ts";
+import { findShell } from "../../../testing/signed-in.ts";
 
 const start = Date.parse("2026-12-23T10:00:00+07:00");
 const minute = 60_000;
@@ -131,7 +132,7 @@ test("asks for a code with the email only and creates the account with the rest"
   await fill(user, await codeField(), code);
   await user.keyboard("{Enter}{Enter}");
 
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   expect(confirmed).toEqual([
     { businessName: "Kopi Senja", email, password: " rahasia-1 ", code },
   ]);
@@ -223,9 +224,7 @@ test("a person with a session goes to the app", async () => {
   apiServer.use(http.get("/api/auth/get-session", () => ok(session())));
   renderApp("/sign-up");
 
-  expect(
-    await screen.findByRole("heading", { name: "Kamu sudah masuk" }),
-  ).toBeInTheDocument();
+  await findShell();
 });
 
 test("a session found late does not stop a form that is being sent", async () => {
@@ -438,7 +437,7 @@ test("two submits of a code in one tick send it once", async () => {
   await fill(user, await codeField(), code);
   submitTwice(await codeField());
 
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   expect(confirmed).toHaveLength(1);
   expect(signedIn).toHaveLength(1);
 });
@@ -471,7 +470,7 @@ test.each([
 
   await user.click(createAccount());
 
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   expect(confirmed).toHaveLength(2);
   expect(signedIn).toHaveLength(1);
 });
@@ -510,7 +509,7 @@ test("a busy server between a lost answer and the refusal still signs in", async
   await screen.findByText("Server sedang sibuk. Coba lagi sebentar.");
   await user.click(createAccount());
 
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   expect(signedIn).toHaveLength(1);
 });
 
@@ -546,7 +545,7 @@ test("an account made after the person went back opens with the same code", asyn
 
   await user.click(sendCode());
   await sendDigits(user);
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   expect(started).toHaveLength(1);
 });
 
@@ -561,7 +560,7 @@ test("the app opens when the person went back during the sign-in", async () => {
 
   await goBack(app);
   release();
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
 });
 
 test("a failed sign-in does not move a person who went back", async () => {
@@ -594,7 +593,7 @@ test("a code that made the account works again after Back and Forward", async ()
   await fill(user, await codeField(), code);
   release();
   await user.keyboard("{Enter}");
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   expect(confirmed).toHaveLength(2);
 });
 
@@ -617,7 +616,7 @@ test("the same code sent again before its first answer opens the app", async () 
   await settle();
   second.release();
 
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   expect(signedIn).toHaveLength(1);
 });
 
@@ -635,7 +634,7 @@ test("the same code opens the app while the first answer is still missing", asyn
   act(() => router.history.forward());
   await sendDigits(user);
 
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   first.release();
 });
 
@@ -651,7 +650,7 @@ test("a lost answer still counts after another code was refused", async () => {
   await screen.findByText(refusedText);
 
   await sendDigits(user);
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
 });
 
 test("a new code clears the page and restarts the wait, three times an hour", async () => {

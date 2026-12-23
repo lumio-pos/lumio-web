@@ -6,6 +6,7 @@ import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { hold } from "../../../testing/hold.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session } from "../../../testing/session.ts";
+import { findShell } from "../../../testing/signed-in.ts";
 
 const REQUEST = "/api/auth/request-password-reset";
 const SESSION = "/api/auth/get-session";
@@ -246,7 +247,7 @@ test("a signed-in person goes to the start page", async () => {
   apiServer.use(http.get(SESSION, () => ok(session())));
   const { router } = renderApp("/forgot-password");
 
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   expect(router.history.length).toBe(1);
 });
 
@@ -266,5 +267,5 @@ test("a session that is found while the link is asked for opens the app after th
 
   apiServer.use(http.get(SESSION, () => ok(session())));
   link.release();
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
 });

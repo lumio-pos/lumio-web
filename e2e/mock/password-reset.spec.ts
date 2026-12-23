@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { fail, held, noConnection, ok, proxyPage, session } from "./answers.ts";
-import { expect, keptInBrowser, test } from "./test.ts";
+import { expect, expectSignedIn, keptInBrowser, test } from "./test.ts";
 
 const email = "siti@warungsiti.example";
 const password = "teh-manis-sore";
@@ -304,7 +304,7 @@ test.describe("Forgot password", () => {
 
     answer.release();
 
-    await expect(heading(page, "Kamu sudah masuk")).toBeVisible();
+    await expectSignedIn(page);
     await expect(page).toHaveURL("/");
     expect(await page.evaluate(() => history.length)).toBe(pagesBefore);
   });

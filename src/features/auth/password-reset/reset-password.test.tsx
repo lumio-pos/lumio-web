@@ -6,6 +6,7 @@ import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { hold } from "../../../testing/hold.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session } from "../../../testing/session.ts";
+import { findShell } from "../../../testing/signed-in.ts";
 import { sessionQuery } from "../session.ts";
 
 const RESET = "/api/auth/reset-password";
@@ -92,7 +93,7 @@ test("the session of somebody else does not open on the pages after the reset", 
   apiServer.use(http.post("/api/auth/sign-in/email", () => ok(session())));
   await user.type(screen.getByRole("textbox", { name: "Email" }), "a@b.id");
   await user.type(screen.getByLabelText("Kata sandi"), "kopi susu{Enter}");
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   await act(() => router.navigate({ to: "/sign-in" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 });

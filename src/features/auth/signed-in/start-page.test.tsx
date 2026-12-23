@@ -7,6 +7,7 @@ import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { hold } from "../../../testing/hold.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session } from "../../../testing/session.ts";
+import { findShell } from "../../../testing/signed-in.ts";
 
 const SESSION = "/api/auth/get-session";
 const SIGN_OUT = "/api/auth/sign-out";
@@ -14,7 +15,7 @@ const SIGN_OUT = "/api/auth/sign-out";
 async function openStartPage() {
   apiServer.use(http.get(SESSION, () => ok(session())));
   const app = renderApp("/");
-  await screen.findByRole("heading", { name: "Kamu sudah masuk" });
+  await findShell();
   return app;
 }
 
