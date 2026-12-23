@@ -7,9 +7,14 @@ import {
   useIntl,
 } from "react-intl";
 import { Badge } from "../../components/ui/badge/badge.tsx";
+import {
+  type MenuAction,
+  RowMenu,
+} from "../../components/ui/menu/row-menu.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import {
   Table,
+  TableActionCell,
   TableCell,
   TableHeaderCell,
   TableMessage,
@@ -35,6 +40,7 @@ const messages = defineMessages({
   active: { id: "outlets.table.active", defaultMessage: "Aktif" },
   archived: { id: "outlets.table.archived", defaultMessage: "Diarsipkan" },
   notLoaded: { id: "outlets.table.notLoaded", defaultMessage: "Belum termuat" },
+  actions: { id: "outlets.table.actions", defaultMessage: "Aksi" },
 });
 const changeMessage = defineMessage<{ date: string }>({
   id: "outlets.table.change",
@@ -53,6 +59,8 @@ type OutletsTableProps = {
   /** Undefined while they load. */
   outlets: Outlet[] | undefined;
   legalEntities: LegalEntities;
+  /** What the person can do with an outlet. Undefined without the right. */
+  toActions?: (outlet: Outlet) => MenuAction[];
   /** Takes the place of the rows when there is none. */
   children: ReactNode;
 };
@@ -61,9 +69,14 @@ export function OutletsTable({
   "aria-labelledby": labelledBy,
   outlets,
   legalEntities,
+  toActions,
   children,
 }: OutletsTableProps) {
-  const columns = 5;
+  // Nothing brings an archived outlet back, so its row has no menu.
+  const hasActions =
+    toActions !== undefined &&
+    (!outlets || outlets.some(({ isActive }) => isActive));
+  const columns = hasActions ? 6 : 5;
   return (
     <Table aria-labelledby={labelledBy} minWidth={960} isBusy={!outlets}>
       <thead>
@@ -83,6 +96,11 @@ export function OutletsTable({
           <TableHeaderCell width={150}>
             <FormattedMessage {...messages.status} />
           </TableHeaderCell>
+          {hasActions && (
+            <TableHeaderCell width={72} isLabelHidden>
+              <FormattedMessage {...messages.actions} />
+            </TableHeaderCell>
+          )}
         </tr>
       </thead>
       <tbody>
@@ -95,16 +113,30 @@ export function OutletsTable({
             key={outlet.id}
             outlet={outlet}
             legalEntities={legalEntities}
-          />
+          >
+            {hasActions && (
+              <TableActionCell>
+                <RowMenu
+                  name={outlet.name}
+                  actions={outlet.isActive ? toActions(outlet) : []}
+                />
+              </TableActionCell>
+            )}
+          </OutletRow>
         ))}
       </tbody>
     </Table>
   );
 }
 
-type OutletRowProps = { outlet: Outlet; legalEntities: LegalEntities };
+type OutletRowProps = {
+  outlet: Outlet;
+  legalEntities: LegalEntities;
+  /** The last cell, when there is a column of actions. */
+  children: ReactNode;
+};
 
-function OutletRow({ outlet, legalEntities }: OutletRowProps) {
+function OutletRow({ outlet, legalEntities, children }: OutletRowProps) {
   const intl = useIntl();
   const { name, address, timeZone, businessDayCutoff, isActive } = outlet;
   const change = waitingChangeOf(outlet);
@@ -139,6 +171,7 @@ function OutletRow({ outlet, legalEntities }: OutletRowProps) {
           />
         </Badge>
       </TableCell>
+      {children}
     </tr>
   );
 }

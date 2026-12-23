@@ -60,6 +60,8 @@ test("lists every outlet with its zone, its change of day and its legal entity",
       "00.00",
       "PT Kopi Senja Nusantara",
       "Diarsipkan",
+      // Nothing brings it back.
+      "",
     ],
     [
       "Kopi Senja · DenpasarJl. Teuku Umar No. 45, Denpasar",
@@ -67,6 +69,7 @@ test("lists every outlet with its zone, its change of day and its legal entity",
       "03.00Berlaku mulai 21 Des",
       "—",
       "Aktif",
+      "Aksi untuk Kopi Senja · Denpasar",
     ],
     [
       "Kopi Senja · KemangJl. Kemang Raya No. 8, Jakarta Selatan",
@@ -74,6 +77,7 @@ test("lists every outlet with its zone, its change of day and its legal entity",
       "02.00",
       "PT Kopi Senja Nusantara",
       "Aktif",
+      "Aksi untuk Kopi Senja · Kemang",
     ],
     [
       "Kopi Senja · SudirmanJl. Jend. Sudirman No. 12, Jakarta Pusat",
@@ -81,6 +85,7 @@ test("lists every outlet with its zone, its change of day and its legal entity",
       "00.00",
       "PT Kopi Senja Nusantara",
       "Aktif",
+      "Aksi untuk Kopi Senja · Sudirman",
     ],
   ]);
   expect(screen.getByText("4 outlet")).toBeInTheDocument();
@@ -215,7 +220,19 @@ test("a person who may not manage outlets sees the own ones and one filter", asy
     screen.queryByRole("button", { name: /Badan usaha$/ }),
   ).not.toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "Tambah outlet" }),
+    screen.queryByRole("button", { name: /Tambah|Aksi/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("columnheader", { name: "Aksi" }),
+  ).not.toBeInTheDocument();
+});
+
+test("outlets that are all archived need no column of actions", async () => {
+  openOutlets({ outlets: [{ ...bintaro, isActive: false }] });
+  await findRows();
+
+  expect(
+    screen.queryByRole("columnheader", { name: "Aksi" }),
   ).not.toBeInTheDocument();
 });
 
@@ -231,7 +248,7 @@ test.each([
     reason: "Minta pemilik membayar langganan.",
   },
 ])(
-  "after the subscription ended a person $who reads why nothing can be added",
+  "after the subscription ended a person $who reads why nothing can be changed",
   async ({ permissions, reason }) => {
     const { user } = openOutlets({
       outlets: [kemang],
@@ -250,7 +267,19 @@ test.each([
     const add = screen.getByRole("button", { name: "Tambah outlet" });
     await user.click(add);
     expect(add).toHaveAccessibleDescription(reason);
+
+    await user.click(
+      screen.getByRole("button", { name: `Aksi untuk ${kemang.name}` }),
+    );
+    for (const name of ["Ubah", "Arsipkan"]) {
+      const item = screen.getByRole("menuitem", { name });
+      await user.click(item);
+      expect(item).toHaveAccessibleDescription(reason);
+    }
+    // Only the menu is open, and it closes.
+    await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   },
 );
 
@@ -287,7 +316,14 @@ test("while the list loads its head stands there and nothing can be chosen", asy
     within(table)
       .getAllByRole("columnheader")
       .map((cell) => cell.textContent),
-  ).toEqual(["Nama", "Zona waktu", "Pergantian hari", "Badan usaha", "Status"]);
+  ).toEqual([
+    "Nama",
+    "Zona waktu",
+    "Pergantian hari",
+    "Badan usaha",
+    "Status",
+    "Aksi",
+  ]);
   expect(filter(/Status$/)).toBeDisabled();
   expect(screen.queryByText(/\d outlet/)).not.toBeInTheDocument();
 

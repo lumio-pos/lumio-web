@@ -15,12 +15,18 @@ import { PendingStatus } from "../../components/pending-status.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
+import type { MenuAction } from "../../components/ui/menu/row-menu.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
 import { readOnlyReason, useWorksInAllOutlets } from "../../lib/access.ts";
-import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  Outlet,
+  Session,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { AddOutlet, onlySomeOutletsMessage } from "./add-outlet.tsx";
+import { ArchiveOutlet } from "./archive-outlet.tsx";
+import { EditOutlet } from "./edit-outlet.tsx";
 import { legalEntitiesQuery } from "./outlet-queries.ts";
 import styles from "./outlets-page.module.css";
 import { OutletsTable } from "./outlets-table.tsx";
@@ -80,6 +86,8 @@ const messages = defineMessages({
     defaultMessage: "Minta pemilik usaha menambahkanmu ke outlet.",
   },
   add: { id: "outlets.page.add", defaultMessage: "Tambah outlet" },
+  edit: { id: "outlets.page.edit", defaultMessage: "Ubah" },
+  archive: { id: "outlets.page.archive", defaultMessage: "Arsipkan" },
 });
 const countMessage = defineMessage<{ count: number }>({
   id: "outlets.page.count",
@@ -97,6 +105,12 @@ type OutletsPageProps = {
   filters: Filters;
   onFilterChange: (changes: Filters) => void;
 };
+
+/** The form or question above the list. */
+type Layer =
+  | { kind: "add" }
+  // The outlet stays as it was when the form opened, whatever the list reads.
+  | { kind: "edit" | "archive"; outlet: Outlet };
 
 const all = "all";
 
@@ -116,7 +130,8 @@ export function OutletsPage({
   const legalEntities = useQuery(legalEntitiesQuery);
   const { titleRef, retry } = useRetry([outletList]);
   const focusTitle = () => titleRef.current?.focus({ preventScroll: true });
-  const [isAdding, setIsAdding] = useState(false);
+  const [layer, setLayer] = useState<Layer>();
+  const closeLayer = () => setLayer(undefined);
   const locked = readOnlyReason(intl, session);
   const worksInSome = useWorksInAllOutlets(session) === false;
 
@@ -154,7 +169,7 @@ export function OutletsPage({
                   ? intl.formatMessage(onlySomeOutletsMessage)
                   : undefined)
               }
-              onPress={() => setIsAdding(true)}
+              onPress={() => setLayer({ kind: "add" })}
             >
               <FormattedMessage {...messages.add} />
             </Button>
@@ -165,22 +180,48 @@ export function OutletsPage({
         isPending={isLoading(outletList) || isLoading(legalEntities)}
       />
       {renderContent()}
-      {/* Not tied to the rights of now: a form that is open stays, with all that
-          is typed in it, when the role loses the right. */}
-      {isAdding && (
+      {renderLayer()}
+    </Page>
+  );
+
+  // Not tied to the rights of now: a form that is open stays, with all that is
+  // typed in it, when the role loses the right.
+  function renderLayer() {
+    if (!layer) return null;
+    if (layer.kind === "add") {
+      return (
         <AddOutlet
           session={session}
           onAdded={() => {
-            setIsAdding(false);
+            closeLayer();
             // They could hide the new outlet.
             if (filters.status || filters.legalEntityId) clearFilters();
           }}
-          onClose={() => setIsAdding(false)}
+          onClose={closeLayer}
           returnFocusTo={titleRef}
         />
-      )}
-    </Page>
-  );
+      );
+    }
+    if (layer.kind === "archive") {
+      return (
+        <ArchiveOutlet
+          session={session}
+          outlet={layer.outlet}
+          onArchived={closeLayer}
+          onClose={closeLayer}
+          returnFocusTo={titleRef}
+        />
+      );
+    }
+    return (
+      <EditOutlet
+        session={session}
+        outlet={layer.outlet}
+        onClose={closeLayer}
+        returnFocusTo={titleRef}
+      />
+    );
+  }
 
   function clearFilters() {
     onFilterChange({ status: undefined, legalEntityId: undefined });
@@ -208,6 +249,7 @@ export function OutletsPage({
           aria-labelledby={titleId}
           outlets={rows}
           legalEntities={legalEntities}
+          toActions={canManage ? toActions : undefined}
         >
           {isEmpty ? (
             renderEmpty()
@@ -226,6 +268,23 @@ export function OutletsPage({
     );
   }
 
+  function toActions(outlet: Outlet): MenuAction[] {
+    return [
+      {
+        id: "edit",
+        label: intl.formatMessage(messages.edit),
+        unavailableReason: locked,
+        onAction: () => setLayer({ kind: "edit", outlet }),
+      },
+      {
+        id: "archive",
+        label: intl.formatMessage(messages.archive),
+        unavailableReason: locked,
+        onAction: () => setLayer({ kind: "archive", outlet }),
+      },
+    ];
+  }
+
   function renderEmpty() {
     const canAdd = canManage && !worksInSome;
     return (
@@ -241,7 +300,7 @@ export function OutletsPage({
             <Button
               variant="secondary"
               unavailableReason={locked}
-              onPress={() => setIsAdding(true)}
+              onPress={() => setLayer({ kind: "add" })}
             >
               <FormattedMessage {...messages.add} />
             </Button>

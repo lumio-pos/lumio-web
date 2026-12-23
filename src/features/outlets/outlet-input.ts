@@ -82,6 +82,21 @@ export function toOutletInput(outlet: Outlet): OutletInput {
   };
 }
 
+/**
+ * What differs from the outlet as it was. The rest stays out of the request, or
+ * it would undo what somebody else has saved since.
+ */
+export function changesTo(
+  outlet: Outlet,
+  values: OutletValues,
+): Partial<OutletValues> {
+  const changes: Partial<OutletValues> = { ...values };
+  for (const key of Object.keys(values) as (keyof OutletValues)[]) {
+    if (values[key] === outlet[key]) delete changes[key];
+  }
+  return changes;
+}
+
 /** Most outlets are added where they stand. */
 function zoneOfBrowser(): Outlet["timeZone"] {
   const hoursAhead = new Date().getTimezoneOffset() / -60;
