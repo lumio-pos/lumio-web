@@ -9,6 +9,16 @@ import { openPage } from "./open-page.tsx";
 import { kemang, sudirman } from "./outlets.ts";
 import { everybody } from "./people.ts";
 import { ownerRole, roles } from "./roles.ts";
+import { session } from "./session.ts";
+
+/** The session of a business that stopped paying. */
+export const readOnly: Partial<Session> = {
+  subscriptionStatus: {
+    ...session().subscriptionStatus,
+    state: "read_only",
+    sellingAllowed: false,
+  },
+};
 
 type StaffPage = {
   url?: string;

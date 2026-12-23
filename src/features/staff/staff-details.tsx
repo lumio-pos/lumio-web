@@ -20,9 +20,9 @@ import type {
 import { ApiError } from "../../lib/api/request.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { AccessSection } from "./access-section.tsx";
+import { ActionDialog } from "./action-dialog.tsx";
 import { DetailsSection, DetailsText } from "./details-section.tsx";
 import { PartlyFailed } from "./partly-failed.tsx";
-import { PinDialog } from "./pin-dialog.tsx";
 import { PinSection } from "./pin-section.tsx";
 import { profileActions, type StartedAction } from "./profile-actions.ts";
 import styles from "./staff-details.module.css";
@@ -33,6 +33,7 @@ import {
   useShortName,
 } from "./staff-names.ts";
 import { useStaffNames } from "./staff-queries.ts";
+import { StatusSection } from "./status-section.tsx";
 
 const messages = defineMessages({
   title: { id: "staff.details.title", defaultMessage: "Profil staf" },
@@ -99,6 +100,7 @@ export function StaffDetails({
   const queryClient = useQueryClient();
   const toShortName = useShortName();
   const pinTitleRef = useRef<HTMLHeadingElement>(null);
+  const statusTitleRef = useRef<HTMLHeadingElement>(null);
   // Here and not in its section, which can go back to loading below it.
   const [started, setStarted] = useState<StartedAction>();
   const details = useGetStaff(staffId, { query: { staleTime: 60_000 } });
@@ -172,15 +174,26 @@ export function StaffDetails({
               titleRef={pinTitleRef}
             />
             <AccessSection profile={profile} name={name} />
+            {actions.length > 0 && (
+              <StatusSection
+                profile={profile}
+                name={name}
+                action={actions.find(({ id }) =>
+                  ["deactivate", "reactivate"].includes(id),
+                )}
+                titleRef={statusTitleRef}
+              />
+            )}
           </>
         )}
       </div>
       {started && (
-        <PinDialog
-          profile={started.profile}
+        <ActionDialog
+          started={started}
+          outlets={names.outlets}
           session={session}
           onClose={() => setStarted(undefined)}
-          returnFocusTo={pinTitleRef}
+          returnFocusTo={started.id === "pin" ? pinTitleRef : statusTitleRef}
         />
       )}
     </Drawer>

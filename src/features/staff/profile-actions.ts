@@ -1,4 +1,8 @@
-import { defineMessages, type IntlShape } from "react-intl";
+import {
+  defineMessages,
+  type IntlShape,
+  type MessageDescriptor,
+} from "react-intl";
 import { readOnlyReason } from "../../lib/access.ts";
 import type {
   Role,
@@ -11,9 +15,17 @@ const messages = defineMessages({
   setPin: { id: "staff.action.setPin", defaultMessage: "Atur PIN" },
   resetPin: { id: "staff.action.resetPin", defaultMessage: "Atur ulang PIN" },
   unlockPin: { id: "staff.action.unlockPin", defaultMessage: "Atur PIN baru" },
+  deactivate: {
+    id: "staff.action.deactivate",
+    defaultMessage: "Nonaktifkan staf",
+  },
+  reactivate: {
+    id: "staff.action.reactivate",
+    defaultMessage: "Aktifkan lagi",
+  },
 });
 
-type ActionId = "pin";
+type ActionId = "pin" | "deactivate" | "reactivate";
 
 export type ProfileAction = {
   id: ActionId;
@@ -38,15 +50,27 @@ export function profileActions(
   onStart: (action: StartedAction) => void,
 ): ProfileAction[] {
   if (!mayChange(profile, roles, session)) return [];
-  const unavailableReason = readOnlyReason(intl, session);
-  return [
-    {
-      id: "pin",
-      label: intl.formatMessage(pinMessage(profile)),
-      unavailableReason,
-      onAction: () => onStart({ id: "pin", profile }),
-    },
-  ];
+  const toAction = (
+    id: ActionId,
+    message: MessageDescriptor,
+  ): ProfileAction => ({
+    id,
+    label: intl.formatMessage(message),
+    // A business that may only read can still shut somebody out.
+    unavailableReason:
+      id === "deactivate" ? undefined : readOnlyReason(intl, session),
+    onAction: () => onStart({ id, profile }),
+  });
+  const actions = [toAction("pin", pinMessage(profile))];
+  // Nobody shuts themselves out by mistake.
+  if (profile.id !== session.staffId) {
+    actions.push(
+      profile.isActive
+        ? toAction("deactivate", messages.deactivate)
+        : toAction("reactivate", messages.reactivate),
+    );
+  }
+  return actions;
 }
 
 function pinMessage({ lockState, isPinSet }: Staff) {
