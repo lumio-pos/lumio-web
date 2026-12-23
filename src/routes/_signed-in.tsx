@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SessionCheckFailed } from "../features/auth/session-check.tsx";
 import { requireSession } from "../features/auth/session.ts";
-import { SessionCheckFailed } from "../features/auth/signed-in/session-check.tsx";
 
 export const Route = createFileRoute("/_signed-in")({
   // Keeps the error page in the main bundle. It says that there is no

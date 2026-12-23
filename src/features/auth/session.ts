@@ -7,7 +7,6 @@ import {
 import { redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import {
-  deleteSession,
   getGetSessionQueryKey,
   getSession,
 } from "../../lib/api/generated/endpoints.ts";
@@ -73,13 +72,15 @@ export function forgetSession(queryClient: QueryClient): void {
   forgetCsrfToken();
 }
 
-export async function signOut(): Promise<void> {
-  try {
-    await deleteSession();
-  } catch (error) {
-    const wasOver = error instanceof ApiError && error.hasCode("E-110006");
-    if (!wasOver) throw error;
-  }
+/** For the pages behind sign-in. Undefined from the end of the session on. */
+export function useSession(): Session | undefined {
+  // After the end the sign-in page reads the session again. The page that is
+  // still open until then must not do it too.
+  const { data } = useQuery({
+    ...sessionQuery,
+    enabled: ({ state }) => state.data !== undefined,
+  });
+  return data;
 }
 
 /** Reads the session beside a page for signed-out people and opens `/` when there is one. */
