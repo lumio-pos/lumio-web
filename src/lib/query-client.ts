@@ -1,14 +1,22 @@
 import { QueryClient } from "@tanstack/react-query";
-import { ApiError } from "./api/request.ts";
+import { ApiError, ApiTimeoutError } from "./api/request.ts";
 
 const maxRetries = 2;
 
 export function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
+      // By default a request waits without an error while the browser is
+      // offline, and a write is sent later, when the user has moved on.
+      mutations: { networkMode: "always" },
       queries: {
+        networkMode: "always",
+        // Off by default with this network mode.
+        refetchOnReconnect: true,
         retry: (failureCount, error) =>
-          failureCount < maxRetries && !isClientError(error),
+          failureCount < maxRetries &&
+          !isClientError(error) &&
+          !(error instanceof ApiTimeoutError),
       },
     },
   });
