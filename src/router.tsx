@@ -17,6 +17,14 @@ export function createAppRouter(queryClient: QueryClient) {
     scrollRestoration: true,
   });
 
+  // The router has just scrolled the new page to its top. On a short screen that
+  // hides a field that opened with the focus.
+  router.subscribe("onRendered", () => {
+    if (document.activeElement instanceof HTMLInputElement) {
+      document.activeElement.scrollIntoView({ block: "nearest" });
+    }
+  });
+
   setSessionEndedHandler(() => {
     const isSigningOut =
       queryClient.isMutating({ mutationKey: getDeleteSessionMutationKey() }) >
