@@ -10,7 +10,7 @@
 Assessment: the order below starts with the work that no open question holds back.
 
 1. Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
-2. Add the Lumio tokens as CSS variables, the text styles, Plus Jakarta Sans and Phosphor icons (layers 5 to 7). The tokens are a CSS file generated from the Figma variables (layer 6). Dark mode waits on O7.
+2. Add Phosphor icons (layer 7). The Lumio tokens, the text styles and Plus Jakarta Sans are in place (layers 6 and 7). Dark mode waits on O7.
 3. Add TanStack Router (layer 4) and the unit tests (layer 17), with a test step in the CI `check` job.
 4. Build each Lumio component on React Aria Components (layer 5) when the first screen needs it. Components the design system lacks wait on T13.
 5. Run the client generator spike (D5). Every API call, sign-in included, waits on its result.
