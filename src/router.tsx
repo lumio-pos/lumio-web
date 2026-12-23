@@ -46,7 +46,12 @@ export function createAppRouter(queryClient: QueryClient) {
         keepLastPage(queryClient, { accountId: session.accountId, href });
       }
     }
-    void router.navigate({ to: "/sign-in", replace: true });
+    void router.navigate({
+      to: "/sign-in",
+      replace: true,
+      // A page with unsaved input is gone already and could not ask.
+      ignoreBlocker: true,
+    });
   });
 
   return router;

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   lazyRouteComponent,
   type RouteComponent,
+  useBlocker,
 } from "@tanstack/react-router";
 import {
   act,
@@ -582,6 +583,37 @@ test.each([
     expect(askedAfterEnd).not.toHaveBeenCalled();
   },
 );
+
+function PageWithUnsavedInput() {
+  useBlocker({ shouldBlockFn: () => true, enableBeforeUnload: false });
+  return <h1>Unsaved input</h1>;
+}
+
+test.each([
+  {
+    name: "a sign-out",
+    end: () => fireEvent.click(screen.getByRole("button", { name: "Keluar" })),
+  },
+  {
+    name: "a refusal of the API",
+    end: () => void getSession().catch(() => {}),
+  },
+])("unsaved input does not hold back $name", async ({ end }) => {
+  apiServer.use(http.get(SESSION, () => ok(session())));
+  const { user, router } = renderApp("/tidak-ada");
+  replaceHome(router, PageWithUnsavedInput);
+  await user.click(await screen.findByRole("link", { name: "Ke Beranda" }));
+  await screen.findByRole("heading", { name: "Unsaved input" });
+  apiServer.use(
+    http.post(SIGN_OUT, () => ok(null)),
+    http.get(SESSION, () => fail(401, "E-110006")),
+  );
+
+  end();
+
+  await waitFor(() => expect(document.title).toBe("Masuk · Lumio"));
+  expect(router.state.location.href).toBe("/sign-in");
+});
 
 test("a refusal that the session-ended handler ignores is a sign-out too", async () => {
   const { router, user } = await openShell();
