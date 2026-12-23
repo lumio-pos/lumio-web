@@ -1,0 +1,13 @@
+/* As high as a field with its label. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  line-height: 20px;
+}
+
+.box {
+  display: flex;
+  align-items: center;
+  height: var(--lumio-control-48);
+}
