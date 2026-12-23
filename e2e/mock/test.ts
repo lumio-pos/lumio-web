@@ -3,7 +3,8 @@ import { test as base, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import type * as endpoints from "../../src/lib/api/generated/endpoints.ts";
 import type { ErrorBody } from "../../src/lib/api/generated/model/index.valibot.ts";
-import { fail, ok, salesSummary, tenant } from "./answers.ts";
+import { salesSummary } from "../../src/testing/sales.ts";
+import { fail, ok, tenant } from "./answers.ts";
 import type { Answer } from "./answers.ts";
 
 export { expect };

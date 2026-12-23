@@ -1,69 +1,26 @@
 import type { Page } from "@playwright/test";
-import type {
-  SalesSummaryRow,
-  SalesTotals,
-} from "../../src/lib/api/generated/model/index.valibot.ts";
+import {
+  bintaro,
+  denpasar,
+  kemang,
+  salesRows,
+  salesSummary,
+  sudirman,
+} from "../../src/testing/sales.ts";
 import {
   fail,
   held,
   noConnection,
-  noSales,
   ok,
   openShift,
-  outlet,
-  salesSummary,
   session,
   staff,
 } from "./answers.ts";
 import { expect, test } from "./test.ts";
 
-const outletId = (last: string) => `0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c${last}`;
-const bintaro = outlet({ id: outletId("a0"), name: "Kopi Senja · Bintaro" });
-const denpasar = outlet({
-  id: outletId("a1"),
-  name: "Kopi Senja · Denpasar",
-  timeZone: "Asia/Makassar",
-});
-const kemang = outlet({ id: outletId("a2"), name: "Kopi Senja · Kemang" });
-const sudirman = outlet({ id: outletId("a3"), name: "Kopi Senja · Sudirman" });
 const outlets = [bintaro, denpasar, kemang, sudirman];
-
-const row = (
-  { id }: { id: string },
-  businessDate: string,
-  totals: Partial<SalesTotals>,
-): SalesSummaryRow => ({
-  outletId: id,
-  businessDate,
-  totals: { ...noSales, ...totals },
-});
-
-// The home page as the design draws it, on Sunday 20 December 2026.
-const summary = salesSummary({
-  rows: [
-    row(bintaro, "2026-12-13", { salesCount: 90, totalAmount: 2_400_000 }),
-    row(kemang, "2026-12-13", { salesCount: 81, totalAmount: 1_939_980 }),
-    row(bintaro, "2026-12-14", { salesCount: 135, totalAmount: 3_420_000 }),
-    row(denpasar, "2026-12-15", { salesCount: 124, totalAmount: 3_180_000 }),
-    row(kemang, "2026-12-16", { salesCount: 138, totalAmount: 3_530_000 }),
-    row(sudirman, "2026-12-17", { salesCount: 129, totalAmount: 3_310_000 }),
-    row(kemang, "2026-12-18", { salesCount: 157, totalAmount: 4_030_000 }),
-    row(bintaro, "2026-12-19", { salesCount: 96, totalAmount: 2_750_000 }),
-    row(sudirman, "2026-12-19", { salesCount: 101, totalAmount: 2_500_000 }),
-    row(bintaro, "2026-12-20", { salesCount: 44, totalAmount: 1_120_000 }),
-    row(denpasar, "2026-12-20", {
-      salesCount: 31,
-      totalAmount: 883_000,
-      refundAmount: 18_000,
-    }),
-    row(kemang, "2026-12-20", {
-      salesCount: 63,
-      totalAmount: 1_720_000,
-      refundAmount: 36_000,
-    }),
-    row(sudirman, "2026-12-20", { salesCount: 48, totalAmount: 1_196_000 }),
-  ],
-});
+const foreignId = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cff";
+const summary = salesSummary({ rows: salesRows });
 
 test.beforeEach(async ({ page, api }) => {
   await page.clock.setFixedTime("2026-12-20T15:32:00+07:00");
@@ -300,7 +257,7 @@ test("an outlet of somebody else shows no figures, and another can be chosen", a
   page,
   checkPage,
 }) => {
-  await page.goto(`/?outletId=${outletId("ff")}`);
+  await page.goto(`/?outletId=${foreignId}`);
 
   await expect(
     page.getByRole("heading", { name: "Kamu tidak punya akses ke outlet ini" }),

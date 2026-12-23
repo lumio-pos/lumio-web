@@ -3,7 +3,6 @@ import type {
   Outlet,
   OutletListBody,
   SalesSummaryReport,
-  SalesTotals,
   Session,
   Shift,
   Staff,
@@ -119,47 +118,6 @@ export function staff(changes: Partial<Staff> = {}): Staff {
     lockState: "none",
     createdAt,
     updatedAt: createdAt,
-    ...changes,
-  };
-}
-
-export function outlet(changes: Partial<Outlet> = {}): Outlet {
-  return {
-    id,
-    name: "Kopi Senja · Kemang",
-    address: null,
-    phone: null,
-    legalEntityId: null,
-    timeZone: "Asia/Jakarta",
-    businessDayCutoff: "00:00",
-    businessDayEffectiveFrom: null,
-    isActive: true,
-    createdAt,
-    updatedAt: createdAt,
-    ...changes,
-  };
-}
-
-export const noSales: SalesTotals = {
-  salesCount: 0,
-  itemsAmount: 0,
-  discountAmount: 0,
-  taxAmount: 0,
-  totalAmount: 0,
-  salesExcludingTaxAmount: 0,
-  refundAmount: 0,
-  refundTaxAmount: 0,
-};
-
-export function salesSummary(
-  changes: Partial<SalesSummaryReport> = {},
-): SalesSummaryReport {
-  return {
-    businessDateFrom: "2026-12-11",
-    businessDateTo: "2026-12-22",
-    rows: [],
-    grandTotals: noSales,
-    dataAsOf: "2026-12-20T14:32:00+07:00",
     ...changes,
   };
 }
