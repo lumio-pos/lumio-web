@@ -270,6 +270,35 @@ test("says nothing about a search before its answer", async () => {
   expect(await screen.findByText(/“pandan wangi”/)).toBeInTheDocument();
 });
 
+test("a business without products learns how to start", async () => {
+  const { user, router } = openProducts("/products", { products: [] });
+
+  const card = await screen.findByRole("region", {
+    name: "Tambahkan produk pertamamu",
+  });
+  expect(
+    within(card)
+      .getAllByRole("listitem")
+      .map(({ textContent }) => textContent),
+  ).toEqual([
+    "1Buat kategoriJadi tab di kasir, misalnya Kopi atau Makanan.",
+    "2Tambah produkNama, harga, dan foto. Barcode untuk barang kemasan.",
+    "3Pasang grup pilihanUntuk ukuran, suhu, atau level gula.",
+  ]);
+  // No list, nothing to filter, and one button to add.
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Tambah produk" })).toHaveAttribute(
+    "href",
+    "/products/new",
+  );
+
+  await user.click(screen.getByRole("link", { name: "Buat kategori dulu" }));
+  await waitFor(() =>
+    expect(router.state.location.href).toBe("/products/categories"),
+  );
+});
+
 test("a role that only reads finds no products and nothing to filter", async () => {
   openProducts("/products", {
     products: [],
@@ -282,6 +311,13 @@ test("a role that only reads finds no products and nothing to filter", async () 
   expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   expect(screen.queryByText("0 produk")).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Tambah produk" })).toBeNull();
+});
+
+test("an archived product is no reason to start from the beginning", async () => {
+  openProducts("/products", { products: [matcha] });
+
+  expect(await findRows()).toHaveLength(1);
+  expect(screen.queryByText("Tambahkan produk pertamamu")).toBeNull();
 });
 
 test("a row leads to its product, and Back to the list as it was", async () => {

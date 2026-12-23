@@ -26,6 +26,7 @@ import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { ArchiveProduct, useTurnOnProduct } from "./archive-product.tsx";
 import { useCatalogueAccess } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
+import { FirstProductCard } from "./first-product-card.tsx";
 import { ProductsTable } from "./products-table.tsx";
 import { ProductsToolbar } from "./products-toolbar.tsx";
 import { type ProductFilters, productsQuery } from "./queries.ts";
@@ -103,6 +104,7 @@ export function ProductsPage({
   const isOutdated = list.isPlaceholderData || total > 0;
   const products = rows?.length === 0 && isOutdated ? undefined : rows;
   const isEmpty = products?.length === 0 && !isFiltered;
+  const isFirstRun = isEmpty && canManage;
 
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
@@ -112,7 +114,8 @@ export function ProductsPage({
         titleId={titleId}
         lacksOutlets={lacksOutlets}
         actions={
-          canManage && (
+          canManage &&
+          !isFirstRun && (
             <ButtonLink
               to="/products/new"
               icon={<PlusIcon />}
@@ -147,6 +150,7 @@ export function ProductsPage({
         />
       );
     }
+    if (isFirstRun) return <FirstProductCard unavailableReason={locked} />;
     return (
       <>
         <PendingStatus isPending={!products} />
