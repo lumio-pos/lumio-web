@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from "react";
 import { defineMessages, FormattedMessage } from "react-intl";
+import { ToastProvider } from "../ui/toast/toast.tsx";
 import styles from "./app-shell.module.css";
 
 const messages = defineMessages({
@@ -19,20 +20,23 @@ type AppShellProps = {
 /** The frame of the pages behind sign-in. It stays while they change. */
 export function AppShell({ sidebar, banner, children }: AppShellProps) {
   return (
-    <div className={styles.shell}>
-      <a
-        href="#content"
-        className={`lumio-text-label ${styles.skipLink}`}
-        onClick={skipToContent}
-      >
-        <FormattedMessage {...messages.skipToContent} />
-      </a>
-      {sidebar}
-      <div className={styles.column}>
-        <div className={styles.banner}>{banner}</div>
-        {children}
+    // Outside the pages, so that a toast outlives the page that shows it.
+    <ToastProvider>
+      <div className={styles.shell}>
+        <a
+          href="#content"
+          className={`lumio-text-label ${styles.skipLink}`}
+          onClick={skipToContent}
+        >
+          <FormattedMessage {...messages.skipToContent} />
+        </a>
+        {sidebar}
+        <div className={styles.column}>
+          <div className={styles.banner}>{banner}</div>
+          {children}
+        </div>
       </div>
-    </div>
+    </ToastProvider>
   );
 }
 
