@@ -1,0 +1,29 @@
+.tabsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-16) var(--lumio-space-24);
+}
+
+.tabsRow > * {
+  max-width: 100%;
+}
+
+.outlet,
+.dates {
+  width: 260px;
+}
+
+/* Keeps the place of the dates until it is known which day is today. */
+.dates {
+  min-height: var(--lumio-control-40);
+}
+
+.noOutlet {
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-48) - 1px) calc(var(--lumio-space-24) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
