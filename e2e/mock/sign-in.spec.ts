@@ -53,6 +53,11 @@ test.describe("Sign in page", () => {
     await expect(form.submit).toBeEnabled();
     await expect(page.getByRole("alert")).toHaveCount(0);
 
+    await expect(page.getByText("Belum punya akun?")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Daftar" })).toHaveAttribute(
+      "href",
+      "/sign-up",
+    );
     await expect(page.getByText("© 2027 Lumio")).toBeVisible();
     await checkPage();
   });
@@ -71,7 +76,7 @@ test.describe("Sign in page", () => {
       for (const part of [
         page.getByText("Lumio", { exact: true }),
         page.getByRole("heading", { name: "Masuk ke Lumio" }),
-        signInForm(page).submit,
+        page.getByRole("link", { name: "Daftar" }),
         page.getByText(/^© \d{4} Lumio$/),
         page.getByText("Semua outlet dalam satu layar"),
         page.getByText(
@@ -98,7 +103,22 @@ test.describe("Sign in page", () => {
     expect(pictures).toEqual([]);
   });
 
-  test("signs in with the keyboard only", async ({ page, api }) => {
+  test("leads to sign-up", async ({ page }) => {
+    await page.goto("/sign-in");
+    await page.getByRole("link", { name: "Daftar" }).click();
+    await expect(page).toHaveTitle("Daftar · Lumio");
+  });
+
+  test("signs in with the keyboard only", async ({
+    page,
+    api,
+    browserName,
+  }) => {
+    // Safari on macOS steps over links unless Option is held.
+    const tab =
+      browserName === "webkit" && process.platform === "darwin"
+        ? "Alt+Tab"
+        : "Tab";
     const answer = held(ok(session()));
     api.answer("createSession", [answer]);
     await page.goto("/sign-in");
@@ -107,13 +127,13 @@ test.describe("Sign in page", () => {
     ).toBeFocused();
     const form = signInForm(page);
 
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tab);
     await expect(form.email).toBeFocused();
     await page.keyboard.type(email);
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tab);
     await expect(form.password).toBeFocused();
     await page.keyboard.type(password);
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tab);
     await expect(
       page.getByRole("button", { name: "Tampilkan kata sandi" }),
     ).toBeFocused();
@@ -122,8 +142,11 @@ test.describe("Sign in page", () => {
       page.getByRole("button", { name: "Sembunyikan kata sandi" }),
     ).toBeFocused();
     await expect(form.password).toHaveAttribute("type", "text");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tab);
     await expect(form.submit).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(page.getByRole("link", { name: "Daftar" })).toBeFocused();
+    await page.keyboard.press(`Shift+${tab}`);
 
     api.answer("getSession", ok(session()));
     await page.keyboard.press("Enter");
@@ -201,6 +224,7 @@ test.describe("Sign in page", () => {
     await expect(
       page.getByRole("button", { name: "Tampilkan kata sandi" }),
     ).toBeDisabled();
+    await expect(page.getByRole("link", { name: "Daftar" })).toBeDisabled();
     await checkPage();
 
     answer.release();

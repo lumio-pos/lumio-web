@@ -79,6 +79,10 @@ test("sends the trimmed email and the exact password once, then opens the app", 
 
   expect(email()).toHaveAttribute("readonly");
   expect(password()).toHaveAttribute("readonly");
+  expect(screen.getByRole("link", { name: "Daftar" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   await user.click(submit());
   // The session comes from the answer, so the start page asks for none.
   const asked = vi.fn(() => fail(401, "E-110006"));

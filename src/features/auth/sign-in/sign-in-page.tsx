@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import * as v from "valibot";
 import { DocumentTitle } from "../../../components/document-title.tsx";
+import { ButtonLink } from "../../../components/ui/button/button-link.tsx";
 import { Button } from "../../../components/ui/button/button.tsx";
 import { PasswordField } from "../../../components/ui/password-field/password-field.tsx";
 import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
@@ -75,6 +76,13 @@ const noticeMessages = defineMessages({
     id: "auth.signIn.notice.accountMayExist",
     defaultMessage: "Akun kamu mungkin sudah jadi. Coba masuk dulu.",
   },
+});
+const signUpMessages = defineMessages({
+  question: {
+    id: "auth.signIn.signUp.question",
+    defaultMessage: "Belum punya akun?",
+  },
+  link: { id: "auth.signIn.signUp.link", defaultMessage: "Daftar" },
 });
 
 const noticeTones = {
@@ -226,6 +234,19 @@ export function SignInPage() {
           <FormattedMessage {...messages.submit} />
         </Button>
       </form>
+      <div className={styles.signUp}>
+        <span className={`lumio-text-body-m ${styles.signUpQuestion}`}>
+          <FormattedMessage {...signUpMessages.question} />
+        </span>
+        <ButtonLink
+          to="/sign-up"
+          variant="ghost"
+          size="small"
+          isDisabled={isSending}
+        >
+          <FormattedMessage {...signUpMessages.link} />
+        </ButtonLink>
+      </div>
     </AuthLayout>
   );
 }
