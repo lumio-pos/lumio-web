@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach, beforeEach, expect, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, expect, vi } from "vitest";
 
 // jsdom has no layout. The scroll restoration of the router calls the first,
 // StatusBanner the second.
@@ -17,4 +17,10 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   expect(console.error).not.toHaveBeenCalled();
+});
+
+// React Aria reads its first message out 100 ms late, when the file can be done
+// and its document gone. Without its place in the page it stays silent.
+afterAll(() => {
+  document.querySelector("[data-live-announcer]")?.remove();
 });
