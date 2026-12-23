@@ -21,6 +21,8 @@ import { Route as ForgotPasswordIndexRouteImport } from './routes/forgot-passwor
 import { Route as ForgotPasswordSentRouteImport } from './routes/forgot-password.sent'
 import { Route as SignUpIndexRouteImport } from './routes/sign-up.index'
 import { Route as SignUpVerifyRouteImport } from './routes/sign-up.verify'
+import { Route as SignedInRolesIndexRouteImport } from './routes/_signed-in/roles.index'
+import { Route as SignedInRolesRoleIdRouteImport } from './routes/_signed-in/roles.$roleId'
 
 const SignedInRoute = SignedInRouteImport.update({
   id: '/_signed-in',
@@ -81,6 +83,16 @@ const SignUpVerifyRoute = SignUpVerifyRouteImport.update({
   path: '/verify',
   getParentRoute: () => SignUpRoute,
 } as any)
+const SignedInRolesIndexRoute = SignedInRolesIndexRouteImport.update({
+  id: '/roles/',
+  path: '/roles/',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInRolesRoleIdRoute = SignedInRolesRoleIdRouteImport.update({
+  id: '/roles/$roleId',
+  path: '/roles/$roleId',
+  getParentRoute: () => SignedInRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SignedInIndexRoute
@@ -94,6 +106,8 @@ export interface FileRoutesByFullPath {
   '/sign-up/verify': typeof SignUpVerifyRoute
   '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/sign-up/': typeof SignUpIndexRoute
+  '/roles/$roleId': typeof SignedInRolesRoleIdRoute
+  '/roles/': typeof SignedInRolesIndexRoute
 }
 export interface FileRoutesByTo {
   '/accept-invitation': typeof AcceptInvitationRoute
@@ -105,6 +119,8 @@ export interface FileRoutesByTo {
   '/': typeof SignedInIndexRoute
   '/forgot-password': typeof ForgotPasswordIndexRoute
   '/sign-up': typeof SignUpIndexRoute
+  '/roles/$roleId': typeof SignedInRolesRoleIdRoute
+  '/roles': typeof SignedInRolesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -120,6 +136,8 @@ export interface FileRoutesById {
   '/_signed-in/': typeof SignedInIndexRoute
   '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/sign-up/': typeof SignUpIndexRoute
+  '/_signed-in/roles/$roleId': typeof SignedInRolesRoleIdRoute
+  '/_signed-in/roles/': typeof SignedInRolesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -135,6 +153,8 @@ export interface FileRouteTypes {
     | '/sign-up/verify'
     | '/forgot-password/'
     | '/sign-up/'
+    | '/roles/$roleId'
+    | '/roles/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/accept-invitation'
@@ -146,6 +166,8 @@ export interface FileRouteTypes {
     | '/'
     | '/forgot-password'
     | '/sign-up'
+    | '/roles/$roleId'
+    | '/roles'
   id:
     | '__root__'
     | '/_signed-in'
@@ -160,6 +182,8 @@ export interface FileRouteTypes {
     | '/_signed-in/'
     | '/forgot-password/'
     | '/sign-up/'
+    | '/_signed-in/roles/$roleId'
+    | '/_signed-in/roles/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -257,17 +281,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignUpVerifyRouteImport
       parentRoute: typeof SignUpRoute
     }
+    '/_signed-in/roles/': {
+      id: '/_signed-in/roles/'
+      path: '/roles'
+      fullPath: '/roles/'
+      preLoaderRoute: typeof SignedInRolesIndexRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/roles/$roleId': {
+      id: '/_signed-in/roles/$roleId'
+      path: '/roles/$roleId'
+      fullPath: '/roles/$roleId'
+      preLoaderRoute: typeof SignedInRolesRoleIdRouteImport
+      parentRoute: typeof SignedInRoute
+    }
   }
 }
 
 interface SignedInRouteChildren {
   SignedInSplatRoute: typeof SignedInSplatRoute
   SignedInIndexRoute: typeof SignedInIndexRoute
+  SignedInRolesRoleIdRoute: typeof SignedInRolesRoleIdRoute
+  SignedInRolesIndexRoute: typeof SignedInRolesIndexRoute
 }
 
 const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInSplatRoute: SignedInSplatRoute,
   SignedInIndexRoute: SignedInIndexRoute,
+  SignedInRolesRoleIdRoute: SignedInRolesRoleIdRoute,
+  SignedInRolesIndexRoute: SignedInRolesIndexRoute,
 }
 
 const SignedInRouteWithChildren = SignedInRoute._addFileChildren(
