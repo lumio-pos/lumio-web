@@ -17,7 +17,7 @@ import { PendingStatus } from "../../components/pending-status.tsx";
 import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
-import { useDisplayName } from "../../lib/display-name.ts";
+import { shortName, useDisplayName } from "../../lib/display-name.ts";
 import { formatDateRange, formatTime } from "../../lib/format.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
@@ -287,11 +287,4 @@ function greetingAt(hour: number) {
   if (hour < 11) return greetings.morning;
   if (hour < 15) return greetings.midday;
   return greetings.afternoon;
-}
-
-/** The first word, unless it is only a part of a name, like "M." or "Al". */
-function shortName(name: string): string {
-  const [first] = name.split(" ");
-  const letters = first.match(/\p{L}/gu) ?? [];
-  return letters.length >= 3 ? first : name;
 }
