@@ -1,0 +1,87 @@
+.rule,
+.options {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lumio-space-8);
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--lumio-space-16);
+  width: 100%;
+}
+
+.title,
+.note {
+  margin: 0;
+}
+
+.note {
+  color: var(--lumio-color-text-secondary);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  /* More than between the two lines of a row. */
+  gap: var(--lumio-space-16);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-areas:
+    "move name name"
+    ". price remove";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--lumio-space-8);
+}
+
+.move {
+  display: flex;
+  grid-area: move;
+}
+
+.name {
+  grid-area: name;
+}
+
+.price {
+  grid-area: price;
+}
+
+.remove {
+  grid-area: remove;
+}
+
+@media (min-width: 600px) {
+  .rows {
+    gap: var(--lumio-space-8);
+  }
+
+  .row {
+    grid-template-areas: "move name price remove";
+    grid-template-columns: auto minmax(0, 1fr) 120px auto;
+  }
+}
+
+.error {
+  display: flex;
+  gap: var(--lumio-space-4);
+  margin: 0;
+  color: var(--lumio-color-status-error-fg);
+}
+
+.errorIcon {
+  flex: none;
+  width: var(--lumio-icon-16);
+  height: var(--lumio-icon-16);
+  margin-top: var(--lumio-space-2);
+}

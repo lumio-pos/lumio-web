@@ -130,6 +130,9 @@ test("a business without groups learns what they are for", async () => {
   expect(
     screen.queryByRole("button", { name: /Semua status/ }),
   ).not.toBeInTheDocument();
+  expect(
+    screen.getAllByRole("button", { name: "Buat grup pilihan" }),
+  ).toHaveLength(1);
 });
 
 test("a role that only reads is not told to make groups", async () => {
@@ -281,9 +284,9 @@ test.each([
   await untilIdle();
 
   expect(screen.getByText(subtitle)).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: /^Aksi untuk/ }),
-  ).not.toBeInTheDocument();
+  for (const name of [/^Aksi untuk/, "Buat grup pilihan"]) {
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  }
   expect(
     screen.queryByText("Pasang grup ke produk dari halaman produknya."),
   ).not.toBeInTheDocument();
@@ -291,13 +294,15 @@ test.each([
 
 test("in a business that does not pay the actions say why", async () => {
   const { user } = openProducts(url, { isReadOnly: true });
+  const reason = "Langganan berhenti. Bayar tagihan untuk mengubah data.";
   await findRows();
 
+  expect(button("Buat grup pilihan")).toHaveAccessibleDescription(reason);
+  await user.click(button("Buat grup pilihan"));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await user.click(button("Aksi untuk Ukuran"));
 
-  for (const item of screen.getAllByRole("menuitem")) {
-    expect(item).toHaveTextContent(
-      "Langganan berhenti. Bayar tagihan untuk mengubah data.",
-    );
-  }
+  expect(
+    screen.getAllByRole("menuitem").map(({ textContent }) => textContent),
+  ).toEqual([`Ubah grup pilihan${reason}`, `Arsipkan${reason}`]);
 });

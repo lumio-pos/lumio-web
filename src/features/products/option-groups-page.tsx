@@ -1,3 +1,4 @@
+import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { type ComponentProps, useId, useState } from "react";
 import { VisuallyHidden } from "react-aria-components";
@@ -11,6 +12,7 @@ import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import {
@@ -38,6 +40,7 @@ import { ArchiveDialog } from "./archive-dialog.tsx";
 import emptyOptionGroups from "./assets/empty-option-groups.svg";
 import { partNames, useCatalogueAccess } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
+import { OptionGroupDrawer } from "./option-group-drawer.tsx";
 import { useChangeOptionGroup } from "./option-group-writes.ts";
 import { describeOptions, describeRule } from "./option-groups.ts";
 import {
@@ -54,6 +57,10 @@ const messages = defineMessages({
     id: "products.optionGroups.documentTitle",
     defaultMessage: "Grup pilihan · Lumio",
   },
+  add: {
+    id: "products.optionGroups.add",
+    defaultMessage: "Buat grup pilihan",
+  },
   hint: {
     id: "products.optionGroups.hint",
     defaultMessage: "Pasang grup ke produk dari halaman produknya.",
@@ -68,6 +75,10 @@ const messages = defineMessages({
   },
   status: { id: "products.optionGroups.status", defaultMessage: "Status" },
   actions: { id: "products.optionGroups.actions", defaultMessage: "Aksi" },
+  edit: {
+    id: "products.optionGroups.edit",
+    defaultMessage: "Ubah grup pilihan",
+  },
   archive: { id: "products.optionGroups.archive", defaultMessage: "Arsipkan" },
   turnOn: {
     id: "products.optionGroups.turnOn",
@@ -123,6 +134,8 @@ export function OptionGroupsPage({
   const list = useQuery(optionGroupsPageQuery({ status, page }));
   const counts = useQuery(optionGroupCountsQuery);
   const { titleRef, retry } = useRetry([list]);
+  // Without a group the form is for a new one.
+  const [form, setForm] = useState<{ group?: ModifierGroup }>();
   const [archived, setArchived] = useState<ModifierGroup>();
   const { turnOn, failureDialog } = useTurnOn({
     session,
@@ -142,12 +155,23 @@ export function OptionGroupsPage({
   const isEmpty = groups?.length === 0 && status === undefined;
   const columns = canManage ? 5 : 4;
 
+  const addButton = (
+    <Button
+      icon={<PlusIcon />}
+      unavailableReason={locked}
+      onPress={() => setForm({})}
+    >
+      <FormattedMessage {...messages.add} />
+    </Button>
+  );
+
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
       <CatalogueHeader
         ref={titleRef}
         part="optionGroups"
         lacksOutlets={lacksOutlets}
+        actions={canManage && !isEmpty && addButton}
       />
       {hasFailed(list) ? (
         <LoadFailedPage
@@ -158,6 +182,14 @@ export function OptionGroupsPage({
         />
       ) : (
         renderList()
+      )}
+      {form && (
+        <OptionGroupDrawer
+          session={session}
+          group={form.group}
+          onClose={() => setForm(undefined)}
+          returnFocusTo={titleRef}
+        />
       )}
       {archived && (
         <ArchiveOptionGroup
@@ -253,6 +285,7 @@ export function OptionGroupsPage({
               // It says what to do.
               canManage && <FormattedMessage {...messages.emptyDescription} />
             }
+            action={canManage && addButton}
           />
         ) : (
           <NoResults
@@ -301,6 +334,12 @@ export function OptionGroupsPage({
 
   function toActions(group: ModifierGroup): MenuAction[] {
     return [
+      {
+        id: "edit",
+        label: intl.formatMessage(messages.edit),
+        unavailableReason: locked,
+        onAction: () => setForm({ group }),
+      },
       group.isActive
         ? {
             id: "archive",

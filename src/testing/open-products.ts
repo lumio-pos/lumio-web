@@ -9,6 +9,7 @@ import type {
   ItemCreate,
   ItemInput,
   ModifierGroup,
+  ModifierGroupCreate,
   ModifierGroupInput,
   Outlet,
   Session,
@@ -22,6 +23,7 @@ import {
   category,
   listOptionGroups,
   listProducts,
+  optionGroup,
   optionGroups,
   outlets,
   product,
@@ -65,7 +67,12 @@ export function openProducts(
   let storedGroups = firstGroups;
   /** The bodies of the writes that were stored, oldest first. */
   const sent: (
-    ItemCreate | ItemInput | CategoryCreate | CategoryInput | ModifierGroupInput
+    | ItemCreate
+    | ItemInput
+    | CategoryCreate
+    | CategoryInput
+    | ModifierGroupCreate
+    | ModifierGroupInput
   )[] = [];
   /** Somebody else changes a product. */
   const changeElsewhere = (changed: Item) => {
@@ -115,6 +122,19 @@ export function openProducts(
       const found = storedGroups.find(({ id }) => id === params.groupId);
       return found ? ok(found) : fail(404, "E-210015");
     }),
+    http.post<never, ModifierGroupCreate>(
+      "/api/modifier-groups",
+      async ({ request }) => {
+        const body = await request.json();
+        sent.push(body);
+        const created = replaceOptionGroup(
+          optionGroup("99", body.name, []),
+          body,
+        );
+        storedGroups = [...storedGroups, created];
+        return ok(created);
+      },
+    ),
     http.put<{ groupId: string }, ModifierGroupInput>(
       "/api/modifier-groups/:groupId",
       async ({ request, params }) => {
