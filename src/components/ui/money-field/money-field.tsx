@@ -6,18 +6,29 @@ import { TextField } from "../text-field/text-field.tsx";
 /** As many as a number holds without rounding. */
 const maxDigits = 15;
 
-type Typed = {
-  digits: string;
+type Digits = { digits: string; isNegative: boolean };
+type Typed = Digits & {
   digitsBehindCaret: number;
   isForwardDelete: boolean;
 };
 
-const toAmount = (digits: string) => (digits === "" ? null : Number(digits));
+function toAmount({ digits, isNegative }: Digits): number | null {
+  if (digits === "") return null;
+  // Not with a minus in front, which makes a -0 out of 0.
+  return isNegative ? 0 - Number(digits) : Number(digits);
+}
+
+function toDigits(amount: number | null): Digits {
+  if (amount === null) return { digits: "", isNegative: false };
+  return { digits: String(Math.abs(amount)), isNegative: amount < 0 };
+}
 
 type MoneyFieldProps = FieldProps<number | null> &
   CompactProps & {
     /** False when the label says it, as in "Besar potongan (Rp)". */
     hasCurrency?: boolean;
+    /** For what comes on top of a price or goes off it: "+Rp 6.000", "-Rp 500". */
+    hasSign?: boolean;
     /** What the column of a small field is about, such as "Rp 0". */
     placeholder?: string;
   };
@@ -27,6 +38,7 @@ export function MoneyField({
   value,
   onChange,
   hasCurrency = true,
+  hasSign = false,
   ...fieldProps
 }: MoneyFieldProps) {
   const intl = useIntl();
@@ -37,10 +49,8 @@ export function MoneyField({
   const [typed, setTyped] = useState<Typed>();
   // While somebody types, the zeros in front stay: without the 2 of 20.000 the
   // field shows 0.000, and a 3 in its place makes 30.000 and not 3.
-  const digits =
-    typed && toAmount(typed.digits) === value
-      ? typed.digits
-      : String(value ?? "");
+  const { digits, isNegative } =
+    typed && toAmount(typed) === value ? typed : toDigits(value);
 
   // The browser puts the caret at the end whenever the text is replaced. Its
   // place is the one with the same digits behind it.
@@ -66,28 +76,37 @@ export function MoneyField({
       .replaceAll(/\D/g, "")
       .replace(/^0+(?=\d)/, "");
     const behind = text.slice(caret).replaceAll(/\D/g, "");
-    const newDigits =
-      before.length + behind.length > maxDigits ? digits : before + behind;
+    // The long minus comes from texts that somebody copies.
+    const hasMinus = hasSign && /[-−]/.test(text);
+    const next = {
+      digits:
+        before.length + behind.length > maxDigits ? digits : before + behind,
+      // One of two signs is the old one. The other was typed in its place.
+      isNegative: hasMinus && !(isNegative && text.includes("+")),
+    };
     setTyped({
-      digits: newDigits,
+      ...next,
       digitsBehindCaret: behind.length,
       isForwardDelete: isForwardDelete.current,
     });
-    onChange(toAmount(newDigits));
+    onChange(toAmount(next));
   }
 
+  const plus = hasSign && digits ? "+" : "";
+  const sign = isNegative ? "-" : plus;
+  const amount =
+    digits &&
+    `${hasCurrency ? "Rp\u00a0" : ""}${intl.formatNumber(Number(digits), {
+      minimumIntegerDigits: digits.length,
+    })}`;
   return (
     <TextField
       {...fieldProps}
       ref={inputRef}
-      inputMode="numeric"
+      // The number pad of an iPhone has no minus.
+      inputMode={hasSign ? undefined : "numeric"}
       autoComplete="off"
-      value={
-        digits &&
-        `${hasCurrency ? "Rp\u00a0" : ""}${intl.formatNumber(Number(digits), {
-          minimumIntegerDigits: digits.length,
-        })}`
-      }
+      value={sign + amount}
       onChange={handleChange}
       onKeyDown={({ key }) => {
         isForwardDelete.current = key === "Delete";
