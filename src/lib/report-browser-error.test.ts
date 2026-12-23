@@ -50,9 +50,10 @@ test("tells the same error once, also when its report failed", async () => {
   reportBrowserError(error);
   await sending.mock.results[0]?.value;
   reportBrowserError(error);
-  reportBrowserError(new Error("Broken elsewhere"));
+  reportBrowserError(new Error("Broken"));
 
-  expect(texts()).toEqual(["Error: Broken", "Error: Broken elsewhere"]);
+  // The second one broke in another place.
+  expect(texts()).toEqual(["Error: Broken", "Error: Broken"]);
 });
 
 test("stops after ten, so that one page cannot use up the limit of the API", () => {
@@ -83,6 +84,33 @@ test("leaves out an error without a connection, also when it comes back", () => 
   connection.mockRestore();
 });
 
+test("cuts the query and the fragment of an address in the stack", () => {
+  const error = new Error("Broken");
+  error.stack = [
+    "Error: Broken",
+    "    at onclick (https://app.lumio.test/staff?search=Rina#token=a1b2:1:9)",
+    "run@https://app.lumio.test/staff?search=Rina#token=a1b2 line 4 > eval:1:9",
+  ].join("\n");
+  reportBrowserError(error);
+
+  expect(reports()[0]?.stack?.split("\n").slice(1)).toEqual([
+    "    at onclick (https://app.lumio.test/staff:1:9)",
+    "run@https://app.lumio.test/staff line 4 > eval:1:9",
+  ]);
+});
+
+test("leaves out an extension, but not a bug of the app below it", () => {
+  const extension = "    at run (chrome-extension://abcdef/content.js:1:9)";
+  const foreign = new Error("Broken extension");
+  foreign.stack = `Error: Broken extension\n${extension}`;
+  const own = new Error("Broken app");
+  own.stack = `Error: Broken app\n${extension}\n    at load (${window.location.origin}/assets/index.js:1:9)`;
+  reportBrowserError(foreign);
+  reportBrowserError(own);
+
+  expect(texts()).toEqual(["Error: Broken app"]);
+});
+
 test("does not repeat the value that a schema refused", () => {
   const Pin = v.pipe(v.string(), v.regex(/^\d{6}$/));
   try {
@@ -106,4 +134,11 @@ test("cuts a long text to what the API takes, between two characters", () => {
       stack: "🧾".repeat(8000),
     }),
   ]);
+});
+
+test("cuts a long path to what the API takes", () => {
+  window.history.replaceState(null, "", `/${"a".repeat(1500)}`);
+  reportBrowserError(new Error("Broken"));
+
+  expect(reports()[0]?.pagePath).toHaveLength(1000);
 });

@@ -17,8 +17,14 @@ export function reportBrowserError(error: unknown): void {
     error instanceof v.ValiError
       ? error.name
       : `${error.name}: ${error.message}`;
-  // Chrome begins the stack with the text of the error, the others do not.
-  const stack = error.stack?.replace(error.message, "") ?? null;
+  const stack = stackOf(error);
+  // An extension runs in the page too, and its bugs would use up the limit.
+  if (
+    stack?.includes("-extension://") &&
+    !stack.includes(window.location.origin)
+  ) {
+    return;
+  }
   const key = `${message}\n${stack}`;
   if (reported.has(key) || reported.size === maxReports) return;
   reported.add(key);
@@ -30,7 +36,7 @@ export function reportBrowserError(error: unknown): void {
     {
       message: firstCharacters(message, 1000),
       stack: stack && firstCharacters(stack, 8000),
-      pagePath: window.location.pathname,
+      pagePath: firstCharacters(window.location.pathname, 1000),
       appVersion: version,
       occurredAt: new Date().toISOString(),
     },
@@ -39,6 +45,16 @@ export function reportBrowserError(error: unknown): void {
   ).catch(() => {
     // Nobody is there to read that a report failed.
   });
+}
+
+function stackOf({ stack, message }: Error) {
+  return (
+    stack
+      // Chrome begins the stack with the text of the error, the others do not.
+      ?.replace(message, "")
+      // A script inside the document stands there with the address of the page.
+      .replace(/(https?:[^\s?#]+)[?#]\S*?(?=:\d+:\d+|\s|$)/g, "$1") ?? null
+  );
 }
 
 // The API counts characters, and half of an emoji is no valid text.
