@@ -73,7 +73,8 @@ export function TableHeaderCell({
 
 /**
  * With a TableLinkCell in it, a press anywhere on the row opens the link. The
- * link is not stretched over the row: in Safari it would cover the whole table.
+ * link is not stretched over the row: Safari had a fault until April 2026 that
+ * lets it cover the whole table.
  */
 export function TableRow({ children }: { children: ReactNode }) {
   return (
