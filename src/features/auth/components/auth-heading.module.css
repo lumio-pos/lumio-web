@@ -1,0 +1,23 @@
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-24);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  /* The intro can hold an email address, which has no place to break. */
+  overflow-wrap: anywhere;
+}
+
+.title {
+  margin: 0;
+  outline: none;
+}
+
+.intro {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}
