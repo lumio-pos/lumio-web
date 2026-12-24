@@ -282,6 +282,10 @@ test("the keyboard alone pays an item back, once, although the first answer got 
   const coffeeField = drawer(page).getByRole("checkbox", { name: /^Es Kopi/ });
   await expect(coffeeField).toBeFocused();
   await expect(coffeeField).not.toBeChecked();
+  // Half a second after a drawer has opened, React Aria focuses it once more
+  // when nothing has the focus, as in the moment after a choice. Only a test is
+  // that fast.
+  await page.waitForTimeout(500);
   await page.keyboard.press("Space");
   await expect(quantity(page)).toHaveValue("2");
   await page.keyboard.press(tab);
