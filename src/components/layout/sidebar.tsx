@@ -1,5 +1,5 @@
 import { type Icon, ListIcon, SignOutIcon, XIcon } from "@phosphor-icons/react";
-import { Link, type LinkProps, useLocation } from "@tanstack/react-router";
+import { Link, type LinkProps, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Heading, VisuallyHidden } from "react-aria-components";
 import {
@@ -53,11 +53,18 @@ export function Sidebar(props: SidebarProps) {
 
 function MenuBar(props: SidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const { href } = useLocation();
+  const { history } = useRouter();
   const close = () => setIsOpen(false);
 
-  // Back leaves the page under the menu.
-  useEffect(() => setIsOpen(false), [href]);
+  // Back closes the menu, also when the person then stays with what they typed.
+  // A page that replaces its own address, such as after a search, does not.
+  useEffect(
+    () =>
+      history.subscribe(({ action }) => {
+        if (action.type !== "REPLACE") setIsOpen(false);
+      }),
+    [history],
+  );
 
   return (
     <header className={styles.bar}>

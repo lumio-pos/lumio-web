@@ -242,6 +242,17 @@ test("a page with typed input asks above the page, and Lanjut mengisi leaves the
   await waitFor(() => expect(router.state.location.href).toBe("/produk"));
 });
 
+test("a page that replaces its own address leaves the menu open", async () => {
+  const { router } = await openMenu({ url: "/staf" });
+
+  await act(() =>
+    router.navigate({ href: "/staf?search=rina", replace: true }),
+  );
+
+  expect(router.state.location.href).toBe("/staf?search=rina");
+  expect(menu()).toBeInTheDocument();
+});
+
 test("Back closes the menu with the page below it", async () => {
   const { user, router } = await openMenu({ url: "/staf" });
   await user.click(link("Produk"));
