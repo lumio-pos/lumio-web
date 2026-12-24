@@ -79,7 +79,8 @@ async function readFirstSteps(
     readAllPages((page) => listDevices(page, { signal })),
   ]);
   // Somebody who works in some outlets sees the sales of those only, and the
-  // business can have sold in the others.
+  // business can have sold in the others. The page does not ask for them, but
+  // their profile can come later than the report.
   const me = staff.rows.find(({ id }) => id === staffId);
   if (!me?.hasAllOutlets) return null;
 

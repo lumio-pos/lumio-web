@@ -397,11 +397,38 @@ test("a role that may not do every step gets the page of the others, and nothing
   expect(extraLists(asked)).toEqual([]);
 });
 
-test("somebody who works in some outlets does not take an old business for a new one", async () => {
+test("somebody who works in some outlets cannot tell how far the business is, and nothing is asked", async () => {
+  const { released, release } = hold();
+  const { asked, untilIdle } = openNewHome({
+    people: [staff({ hasAllOutlets: false })],
+  });
+  apiServer.use(
+    http.get(REPORT, async () => {
+      await released;
+    }),
+  );
+  // The name comes from the same profile as the outlets.
+  await screen.findByRole("heading", { level: 1, name: "Selamat sore, Rina" });
+
+  release();
+
+  await findSalesOfToday();
+  await untilIdle();
+  expect(extraLists(asked)).toEqual([]);
+});
+
+test("a late profile of somebody who works in some outlets does not make an old business new", async () => {
+  const { released, release } = hold();
   openNewHome({ people: [staff({ hasAllOutlets: false })] });
+  apiServer.use(
+    http.get(`${STAFF}/:staffId`, async () => {
+      await released;
+    }),
+  );
 
   await findSalesOfToday();
   expect(queryCard()).not.toBeInTheDocument();
+  release();
 });
 
 test("an outlet of somebody else in the address asks for no steps", async () => {
