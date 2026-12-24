@@ -176,6 +176,32 @@ test("after a write a page reads again when it shows, but not while it is open",
   expect(readOpenPage).toHaveBeenCalledOnce();
 });
 
+test.each([
+  { name: "whose answer got lost", error: new ApiError(null), reads: 2 },
+  { name: "that was refused", error: refusal("E-100005"), reads: 1 },
+])(
+  "after a write $name another page was read $reads time(s)",
+  async ({ error, reads }) => {
+    const client = createQueryClient();
+    const readOtherPage = vi.fn(() => Promise.resolve("answer"));
+    const otherPage = {
+      queryKey: ["stock"],
+      queryFn: readOtherPage,
+      staleTime: Infinity,
+    };
+    await client.fetchQuery(otherPage);
+    const write = new MutationObserver(client, {
+      mutationFn: () => Promise.reject(error),
+    });
+
+    await expect(write.mutate()).rejects.toBe(error);
+    onTestFinished(new QueryObserver(client, otherPage).subscribe(() => {}));
+    await vi.waitFor(() => expect(client.isFetching()).toBe(0));
+
+    expect(readOtherPage).toHaveBeenCalledTimes(reads);
+  },
+);
+
 const failingRead = (client: QueryClient, name: string, code: ErrorCode) =>
   client.fetchQuery({
     queryKey: [name],

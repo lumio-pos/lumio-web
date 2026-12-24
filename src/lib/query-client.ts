@@ -31,14 +31,14 @@ export function createQueryClient(): QueryClient {
       },
     }),
     mutationCache: new MutationCache({
-      // An answer can hold names of other records, such as the item of a stock
-      // level. So a page that is not open now reads again when it shows.
-      onSuccess: () =>
-        void client.invalidateQueries({
-          type: "inactive",
-          refetchType: "none",
-        }),
-      onError: (error) => readRightsAgain(client, error),
+      onSuccess: () => markOtherPagesOld(client),
+      onError: (error) => {
+        // It can be stored although no answer came.
+        if (error instanceof ApiError && error.isWithoutClearAnswer) {
+          markOtherPagesOld(client);
+        }
+        readRightsAgain(client, error);
+      },
     }),
     defaultOptions: {
       // By default a request waits without an error while the browser is
@@ -56,6 +56,14 @@ export function createQueryClient(): QueryClient {
     },
   });
   return client;
+}
+
+/**
+ * An answer can hold names of other records, such as the item of a stock level.
+ * So a page that is not open now reads again when it shows.
+ */
+function markOtherPagesOld(client: QueryClient): void {
+  void client.invalidateQueries({ type: "inactive", refetchType: "none" });
 }
 
 /**
