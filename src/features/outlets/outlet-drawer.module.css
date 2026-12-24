@@ -1,0 +1,3 @@
+.dayChange:not(:empty) {
+  margin-top: var(--lumio-space-16);
+}
