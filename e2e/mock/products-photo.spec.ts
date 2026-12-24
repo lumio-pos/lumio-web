@@ -60,6 +60,14 @@ const widthOf = (page: Page, name: string) =>
     .getByRole("img", { name })
     .evaluate((image: HTMLImageElement) => image.naturalWidth);
 
+/** Whether the browser would ask before a reload and before the tab closes. */
+const asksBeforeReload = (page: Page) =>
+  page.evaluate(() => {
+    const reload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(reload);
+    return reload.defaultPrevented;
+  });
+
 test.beforeEach(async ({ page, api }) => {
   await page.route("https://photos.example/**", (route) =>
     route.fulfill({ contentType: "image/png", body: png(320, 240) }),
@@ -212,4 +220,36 @@ test("a photo comes and goes by keyboard, also over a slow connection", async ({
   await page.keyboard.press("Enter");
   await expect(page.getByText("Foto dihapus")).toBeVisible();
   await expect(button(page, "Pilih file")).toBeFocused();
+});
+
+test("a photo goes on when a link leads away, and a reload asks first", async ({
+  page,
+  api,
+}) => {
+  api.answer("getItem", ok({ ...milkCoffee, photo: readyPhoto }));
+  await page.goto(`/products/${milkCoffee.id}`);
+  const removal = held(ok(null));
+  const upload = held(ok(newPhoto));
+  api.answer("deleteItemPhoto", removal);
+  api.answer("uploadItemPhoto", upload);
+  await button(page, "Hapus foto").click();
+  expect(await asksBeforeReload(page)).toBe(false);
+
+  // It waits until the old photo is gone.
+  await choose(page, "Ganti foto", png(640, 480));
+  await expect(card(page)).toContainText("Foto sedang dikirim");
+  expect(await asksBeforeReload(page)).toBe(true);
+  expect(api.requests("uploadItemPhoto")).toHaveLength(0);
+  removal.release();
+  await expect.poll(() => api.requests("uploadItemPhoto").length).toBe(1);
+
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Produk", exact: true })
+    .click();
+  await expect(page).toHaveURL("/products");
+  expect(await asksBeforeReload(page)).toBe(true);
+  upload.release();
+
+  await expect.poll(() => asksBeforeReload(page)).toBe(false);
 });

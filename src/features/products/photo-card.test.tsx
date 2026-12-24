@@ -3,7 +3,7 @@ import { delay, http, HttpResponse } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import type { ItemPhoto } from "../../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../../lib/api/request.ts";
-import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { apiServer, fail } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import {
   openProducts,
@@ -142,15 +142,11 @@ test("a new photo waits until the old one is gone", async () => {
   expect(await screen.findByText("Foto sedang diproses")).toBeInTheDocument();
 });
 
-test("a photo that is being sent is not left without a question", async () => {
-  const { user, router } = await openPhoto(null);
+test("a photo is still stored when the person goes on meanwhile", async () => {
+  const { user, router, sentPhotos } = await openPhoto(null);
   const { released, release } = hold();
-  apiServer.use(
-    http.put(photoUrl, async () => {
-      await released;
-      return ok(newPhoto);
-    }),
-  );
+  // After that the API of the test answers.
+  apiServer.use(http.put(photoUrl, () => released, { once: true }));
   dropPhoto(photoFile());
   await screen.findByText("Foto sedang dikirim");
   expect(button("Hapus foto")).toBeDisabled();
@@ -158,16 +154,10 @@ test("a photo that is being sent is not left without a question", async () => {
   await user.click(
     screen.getByRole("link", { name: "Produk", current: false }),
   );
-  const question = await screen.findByRole("alertdialog", {
-    name: "Buang perubahan?",
-  });
-  await user.click(
-    within(question).getByRole("button", { name: "Lanjut mengisi" }),
-  );
+  await waitFor(() => expect(router.state.location.href).toBe("/products"));
   release();
 
-  expect(await screen.findByText("Foto disimpan")).toBeInTheDocument();
-  expect(router.state.location.pathname).toBe(url);
+  await waitFor(() => expect(sentPhotos).toEqual(["image/jpeg"]));
 });
 
 test.each<[string, Parameters<typeof photoFile>[0], string]>([

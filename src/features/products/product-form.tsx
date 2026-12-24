@@ -121,7 +121,7 @@ type ProductFormProps = {
   /** The photo is saved apart from the form. */
   photoCard: ReactNode;
   /** A photo would be lost with the page. */
-  hasUnsavedPhoto: boolean;
+  hasUnsavedPhoto?: boolean;
   /**
    * Gets what the form holds and what it started from, and gives back what is
    * stored then. Rejects with the error of the API, and the form shows it.
@@ -142,7 +142,7 @@ export function ProductForm({
   isReadOnly,
   isPriceFirst = false,
   photoCard,
-  hasUnsavedPhoto,
+  hasUnsavedPhoto = false,
   onSave,
   onSaved,
   failureMessages,

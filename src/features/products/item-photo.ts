@@ -4,6 +4,7 @@ import {
   useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import {
   deleteItemPhoto,
@@ -26,6 +27,7 @@ type NextPhoto = File | null;
  */
 export function useItemPhoto(itemId: string) {
   const queryClient = useQueryClient();
+  const { history } = useRouter();
   const mutationKey = ["itemPhoto", itemId];
   const { mutate, mutateAsync } = useMutation({
     mutationKey,
@@ -42,13 +44,21 @@ export function useItemPhoto(itemId: string) {
     },
     // One after the other, or the one before could arrive last and stay.
     scope: { id: `photo of ${itemId}` },
+    // A link in the app lets the upload go on. A reload would break it off, so
+    // the browser asks before that, on whatever page the person is by then.
+    onMutate: (file) =>
+      file &&
+      history.block({ blockerFn: () => false, enableBeforeUnload: true }),
     onSuccess: (photo) =>
       queryClient.setQueryData(
         itemQuery(itemId).queryKey,
         (item) => item && { ...item, photo },
       ),
-    // After a failure too: it can be stored although its answer got lost.
-    onSettled: () => void invalidateReads(queryClient, "/api/items"),
+    onSettled: (_photo, _error, _file, unblock) => {
+      unblock?.();
+      // After a failure too: it can be stored although its answer got lost.
+      void invalidateReads(queryClient, "/api/items");
+    },
   });
   const last = useMutationState<
     MutationState<ItemPhoto | null, Error, NextPhoto>

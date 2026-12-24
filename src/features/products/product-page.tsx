@@ -230,7 +230,6 @@ export function ProductPage({
             isReadOnly={locked !== undefined}
           />
         }
-        hasUnsavedPhoto={itemPhoto.isSending}
         onSave={save}
         failureMessages={{
           "E-110011": intl.formatMessage(messages.missingRight),
