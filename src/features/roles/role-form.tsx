@@ -214,7 +214,7 @@ export function RoleForm({
 
   return (
     <>
-      <DiscardGuard isDirty={isDirty} />
+      <DiscardGuard isDirty={isDirty} isBusy={isSaving} />
       <SaveFailed
         error={failure}
         session={session}

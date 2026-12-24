@@ -222,6 +222,24 @@ test("a second press while it saves sends nothing more", async () => {
   expect(box("Melihat stok")).not.toBeChecked();
 });
 
+test("nothing leads away while it saves, and nothing is asked", async () => {
+  const { user, router } = await openForm(cashierRole);
+  const answer = hold();
+  apiServer.use(
+    http.patch(`/api/roles/${cashierRole.id}`, async () => {
+      await answer.released;
+      return ok({ ...cashierRole, name: "Kasir pagi", version: 2 });
+    }),
+  );
+  await user.type(nameField(), " pagi{Enter}");
+  await user.click(screen.getAllByRole("link", { name: "Peran" })[1]);
+  answer.release();
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(router.state.location.pathname).toBe(`/roles/${cashierRole.id}`);
+});
+
 test("nobody gives a permission that they lack themselves", async () => {
   const { user, sent } = await openForm(role({ permissions: [] }), {
     ...asOwner,
