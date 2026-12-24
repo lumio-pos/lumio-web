@@ -225,13 +225,11 @@ export function ProductPage({
   }
 
   async function save(input: ProductInput, base: ProductFields) {
-    const changes = changedFields(base, input);
-    const hasChanged = Object.keys(changes).length > 0;
-    const saved = hasChanged
-      ? (await change.mutateAsync({ id: itemId, changes })).result
-      : base;
+    const failedTry = change.isError ? change.variables.changes : undefined;
+    const changes = changedFields(base, input, failedTry);
+    const { result } = await change.mutateAsync({ id: itemId, changes });
     showToast(intl.formatMessage(messages.done));
-    return saved;
+    return result;
   }
 }
 

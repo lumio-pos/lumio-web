@@ -39,14 +39,18 @@ export function categoryInput(
 
 /**
  * What the person changed in a form. The rest stays out of a write, because
- * somebody else can have changed it since the form was opened.
+ * somebody else can have changed it since the form was opened. What a failed
+ * try has sent goes out again, because it can be stored although no answer
+ * came.
  */
 export function changedFields<Fields extends object>(
   before: Record<keyof Fields, unknown>,
   after: Fields,
+  sentBefore: object = {},
 ): Partial<Fields> {
   const changes = Object.entries(after).filter(
     ([name, value]) =>
+      name in sentBefore ||
       // Also for the lists of ids, whose order counts.
       JSON.stringify(value) !== JSON.stringify(before[name as keyof Fields]),
   );

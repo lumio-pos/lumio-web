@@ -272,6 +272,26 @@ test("gives a category another name and nothing else", async () => {
   expect(await screen.findByRole("rowheader", { name: "Teh" })).toBeVisible();
 });
 
+test("a name that was stored without an answer can be put back", async () => {
+  const { user, sent } = openProducts(url);
+  apiServer.use(
+    http.put("/api/categories/:categoryId", () => HttpResponse.error(), {
+      once: true,
+    }),
+  );
+  await pickAction(user, coffee.name, "Ubah nama");
+  await user.type(nameField(), " Baru{Enter}");
+  await screen.findByRole("alert");
+
+  await user.clear(nameField());
+  await user.type(nameField(), `${coffee.name}{Enter}`);
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(sent).toEqual([
+    { name: coffee.name, sortOrder: coffee.sortOrder, isActive: true },
+  ]);
+});
+
 test("a name that did not change sends nothing", async () => {
   const { user, sent } = openProducts(url);
 

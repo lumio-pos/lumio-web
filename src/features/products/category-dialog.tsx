@@ -146,7 +146,8 @@ export function CategoryDialog({
       const place = { sortOrder: sortOrder.current, isActive: true };
       await create.mutateAsync({ id, name, ...place });
       showToast(intl.formatMessage(messages.added));
-    } else if (name !== category.name) {
+      // What failed can be stored although no answer came.
+    } else if (name !== category.name || change.isError) {
       await change.mutateAsync({ id: category.id, changes: { name } });
       showToast(intl.formatMessage(messages.changed));
     }

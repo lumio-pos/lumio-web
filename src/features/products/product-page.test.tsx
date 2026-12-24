@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { delay, http } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import type { ErrorCode } from "../../lib/api/request.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
@@ -183,8 +183,7 @@ test("a newer answer fills an untouched form and leaves typed input alone", asyn
 });
 
 test("with nothing changed it sends nothing", async () => {
-  const { user, sent, asked } = await openProduct();
-  asked.length = 0;
+  const { user, sent } = await openProduct();
 
   await user.type(field("Nama produk"), " ");
   await user.click(save());
@@ -192,7 +191,43 @@ test("with nothing changed it sends nothing", async () => {
   expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
   expect(field("Nama produk")).toHaveValue(milkCoffee.name);
   expect(sent).toEqual([]);
-  expect(asked).toEqual([]);
+});
+
+test("a price that was stored without an answer can be put back", async () => {
+  const { user, sent, changeElsewhere } = await openProduct();
+  apiServer.use(
+    http.put(
+      "/api/items/:itemId",
+      () => {
+        changeElsewhere({ ...milkCoffee, price: 24_000 });
+        return HttpResponse.error();
+      },
+      { once: true },
+    ),
+  );
+  await retype(user, "Harga", "24000");
+  await user.click(save());
+  await screen.findByRole("alert");
+
+  await retype(user, "Harga", "22000");
+  await user.click(save());
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(sent).toEqual([coffeeBody]);
+  expect(field("Harga")).toHaveValue("Rp\u00a022.000");
+});
+
+test("without a change a save shows what is stored by now", async () => {
+  const { user, sent, changeElsewhere } = await openProduct();
+  await retype(user, "Harga", "24000");
+  changeElsewhere({ ...milkCoffee, price: 25_000 });
+  await retype(user, "Harga", "22000");
+
+  await user.click(save());
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(field("Harga")).toHaveValue("Rp\u00a025.000");
+  expect(sent).toEqual([]);
 });
 
 test("after a save there is nothing left to lose", async () => {

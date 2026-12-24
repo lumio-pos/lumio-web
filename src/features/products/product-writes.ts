@@ -90,13 +90,15 @@ type ProductChange = { id: string; changes: Partial<ItemInput> };
 /**
  * Changes a product as it is stored by now. The API replaces all of it, and
  * with an older one the write would undo what somebody else has saved since.
+ * Without a change it only reads what that is.
  */
 export function useChangeProduct() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, changes }: ProductChange) => {
-      const { result: stored } = await getItem(id);
-      const input = itemInput(stored, changes);
+      const stored = await getItem(id);
+      if (Object.keys(changes).length === 0) return stored;
+      const input = itemInput(stored.result, changes);
       return namingWhoHas(input.barcode, updateItem(id, input));
     },
     // One after the other, or two of them read the same product, and the second
