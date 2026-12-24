@@ -183,6 +183,27 @@ test("amounts of eleven digits stay whole on a phone", async ({
   expect(await cutTexts(page)).toEqual([name]);
 });
 
+test("a day with more digits than the total stays whole", async ({
+  page,
+  api,
+}) => {
+  const amount = 9_876_543_210_000;
+  api.answer("getSalesSummaryReport", (url) =>
+    ok(
+      salesReportFor(url, [
+        salesRow(kemang, "2026-12-19", { totalAmount: amount }),
+        salesRow(kemang, "2026-12-20", { refundAmount: amount }),
+      ]),
+    ),
+  );
+  await page.goto("/reports");
+
+  const net = page.getByRole("cell", { name: "-Rp 9.876.543.210.000" });
+  await expect(net).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await cutTexts(page)).toEqual([]);
+});
+
 test("the keyboard reaches the tabs, the outlet, the dates and the file", async ({
   page,
   tab,

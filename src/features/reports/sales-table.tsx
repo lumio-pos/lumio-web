@@ -44,12 +44,15 @@ const columns = [
 ] as const;
 const dateWidth = 144;
 
-/** Wider where the total needs it. A cell would cut an amount that is too long. */
-function columnsFor(total: FigureTexts | undefined) {
+/** Wider where a line needs it. A cell would cut an amount that is too long. */
+function columnsFor(lines: FigureTexts[]) {
   return columns.map(({ id, width, padding }) => ({
     id,
     // Linux draws a digit 10 wide, other systems a little less.
-    width: Math.max(width, padding + 10 * (total?.[id].length ?? 0)),
+    width: Math.max(
+      width,
+      ...lines.map((texts) => padding + 10 * texts[id].length),
+    ),
   }));
 }
 
@@ -73,14 +76,22 @@ export function SalesTable({
   children,
 }: SalesTableProps) {
   const intl = useIntl();
+  const rows = days?.map(({ date, figures }) => ({
+    date,
+    texts: toTexts(intl, figures),
+  }));
   const totalTexts = total && toTexts(intl, total);
-  const figureColumns = columnsFor(totalTexts);
+  // A day below zero can have more digits than the total.
+  const figureColumns = columnsFor([
+    ...(rows ?? []).map(({ texts }) => texts),
+    ...(totalTexts ? [totalTexts] : []),
+  ]);
   const minWidth = figureColumns.reduce(
     (sum, { width }) => sum + width,
     dateWidth,
   );
   return (
-    <Table aria-labelledby={labelledBy} minWidth={minWidth} isBusy={!days}>
+    <Table aria-labelledby={labelledBy} minWidth={minWidth} isBusy={!rows}>
       <thead>
         <tr>
           <TableHeaderCell>
@@ -94,11 +105,11 @@ export function SalesTable({
         </tr>
       </thead>
       <tbody>{renderBody()}</tbody>
-      {days && totalTexts && days.length > 0 && (
+      {rows && totalTexts && rows.length > 0 && (
         <tfoot>
           <tr>
             <TableCell isRowHeader isTotal>
-              {intl.formatMessage(totalMessage, { days: days.length })}
+              {intl.formatMessage(totalMessage, { days: rows.length })}
             </TableCell>
             {renderFigures(totalTexts, true)}
           </tr>
@@ -108,13 +119,13 @@ export function SalesTable({
   );
 
   function renderBody() {
-    if (!days) return <TableSkeleton rows={6} columns={columns.length + 1} />;
-    if (days.length === 0) {
+    if (!rows) return <TableSkeleton rows={6} columns={columns.length + 1} />;
+    if (rows.length === 0) {
       return (
         <TableMessage columns={columns.length + 1}>{children}</TableMessage>
       );
     }
-    return days.map(({ date, figures }) => (
+    return rows.map(({ date, texts }) => (
       <tr key={date}>
         <TableCell
           isRowHeader
@@ -124,7 +135,7 @@ export function SalesTable({
         >
           {formatWeekdayDate(intl, date)}
         </TableCell>
-        {renderFigures(toTexts(intl, figures))}
+        {renderFigures(texts)}
       </tr>
     ));
   }
