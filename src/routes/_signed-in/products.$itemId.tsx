@@ -1,6 +1,7 @@
 import { createFileRoute, useLocation } from "@tanstack/react-router";
 import * as v from "valibot";
 import { useSession } from "../../features/auth/session.ts";
+import { forgetFailedPhoto } from "../../features/products/failed-photo.ts";
 import {
   ProductNotFoundPage,
   ProductPage,
@@ -8,6 +9,9 @@ import {
 import { idParam } from "../../lib/search-params.ts";
 
 export const Route = createFileRoute("/_signed-in/products/$itemId")({
+  // Not when the page opens: a new product can bring the failure along.
+  onLeave: ({ context, params }) =>
+    forgetFailedPhoto(context.queryClient, params.itemId),
   component: ProductRoute,
 });
 

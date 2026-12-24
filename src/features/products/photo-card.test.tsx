@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import type { ItemPhoto } from "../../lib/api/generated/model/index.valibot.ts";
@@ -33,6 +34,10 @@ async function openPhoto(
   await screen.findByRole("textbox", { name: "Nama produk" });
   return { ...page, stored };
 }
+
+/** Goes to the list with the link above the title. */
+const leave = (user: UserEvent) =>
+  user.click(screen.getByRole("link", { name: "Produk", current: false }));
 
 /** Drops a file, which no list of accepted types holds back. */
 function dropPhoto(file: File) {
@@ -183,13 +188,47 @@ test("a photo is still stored when the person goes on meanwhile", async () => {
   await screen.findByText("Foto sedang dikirim");
   expect(button("Hapus foto")).toBeDisabled();
 
-  await user.click(
-    screen.getByRole("link", { name: "Produk", current: false }),
-  );
+  await leave(user);
   await waitFor(() => expect(router.state.location.href).toBe("/products"));
   release();
 
   await waitFor(() => expect(sentPhotos).toEqual(["image/jpeg"]));
+});
+
+test("why a photo failed is forgotten when the person leaves", async () => {
+  const { user } = await openPhoto(null);
+  apiServer.use(http.put(photoUrl, () => fail(503, "E-210019")));
+  dropPhoto(photoFile());
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Foto belum tersimpan",
+  );
+
+  await leave(user);
+  await user.click(await screen.findByRole("link", { name: milkCoffee.name }));
+
+  expect(await screen.findByText("Seret foto ke sini")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("a photo that fails after the person left says so when they come back", async () => {
+  const { user } = await openPhoto(null);
+  const { released, release } = hold();
+  apiServer.use(
+    http.put(photoUrl, async () => {
+      await released;
+      return fail(503, "E-210019");
+    }),
+  );
+  dropPhoto(photoFile());
+  await screen.findByText("Foto sedang dikirim");
+
+  await leave(user);
+  release();
+  await user.click(await screen.findByRole("link", { name: milkCoffee.name }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Foto belum tersimpan",
+  );
 });
 
 test.each<[string, Parameters<typeof photoFile>[0], string]>([

@@ -12,6 +12,7 @@ import {
 } from "../../lib/api/generated/endpoints.ts";
 import type { ItemPhoto } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
+import { photoKey } from "./failed-photo.ts";
 import { itemQuery } from "./queries.ts";
 
 // Enough for 5 MB over a slow connection.
@@ -28,7 +29,7 @@ type NextPhoto = File | null;
 export function useItemPhoto(itemId: string) {
   const queryClient = useQueryClient();
   const { history } = useRouter();
-  const mutationKey = ["itemPhoto", itemId];
+  const mutationKey = photoKey(itemId);
   const { mutate, mutateAsync } = useMutation({
     mutationKey,
     mutationFn: async (file: NextPhoto) => {
