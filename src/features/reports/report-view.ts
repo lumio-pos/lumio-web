@@ -50,9 +50,7 @@ export function useReportView(
       : undefined;
   const outlets = isAboutOneOutlet ? inView?.slice(0, 1) : inView;
   const outletId = isAboutOneOutlet ? outlets?.at(0)?.id : filters.outletId;
-  const today = outlets?.length
-    ? todayRange(datesAt(new Date(), outlets).map((date) => ({ today: date })))
-    : undefined;
+  const today = outlets?.length ? todayOf(outlets, filters.to) : undefined;
   const range = today && toRange(filters, today);
   return {
     filters,
@@ -86,6 +84,16 @@ export function outletsInView(
   const chosen = outlets.filter(({ id }) => id === outletId);
   const active = outlets.filter(({ isActive }) => isActive);
   return [chosen, active].find(({ length }) => length > 0) ?? outlets;
+}
+
+/**
+ * What the outlets call today. Beranda goes by the clock of the API, and the
+ * clock of the browser can still be a day behind the end of a link from there.
+ */
+function todayOf(outlets: Outlet[], end: string | undefined): DateRange {
+  const dates = datesAt(new Date(), outlets);
+  const today = todayRange(dates.map((date) => ({ today: date })));
+  return end === addDays(today.to, 1) ? { ...today, to: end } : today;
 }
 
 /** What each of the outlets calls today at that moment. */

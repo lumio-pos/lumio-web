@@ -10,6 +10,7 @@ import type {
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { device } from "../../testing/devices.ts";
 import { hold } from "../../testing/hold.ts";
+import { inRouter } from "../../testing/in-router.tsx";
 import {
   bintaro,
   denpasar,
@@ -31,6 +32,7 @@ import type { HomeOutlet } from "./outlets.ts";
 const serverLead = now.getTime() - Date.now();
 
 const silentTill = device(sudirman, {
+  id: "silent",
   name: "Kasir B",
   lastSyncAt: minutesAgo(26 * 60),
 });
@@ -83,11 +85,13 @@ function renderCard({
   inView = outlets,
 }: { permissions?: Permission[]; inView?: HomeOutlet[] } = {}) {
   return renderPart(
-    <AttentionCard
-      outlets={inView}
-      serverLead={serverLead}
-      session={session({ permissions })}
-    />,
+    inRouter(
+      <AttentionCard
+        outlets={inView}
+        serverLead={serverLead}
+        session={session({ permissions })}
+      />,
+    ),
   );
 }
 
@@ -95,10 +99,8 @@ function renderCard({
 async function findRows() {
   const items = await screen.findAllByRole("listitem");
   return items.map((item) => {
-    const [title, detail] = item.querySelectorAll("div > div");
-    return [title, detail].map((line) =>
-      line.textContent.replaceAll("\u00a0", " "),
-    );
+    const lines = [...item.querySelectorAll("div > div")].slice(-2);
+    return lines.map((line) => line.textContent.replaceAll("\u00a0", " "));
   });
 }
 
@@ -155,6 +157,68 @@ test("counts the records of a kind and their outlets", async () => {
     ["Selisih kas di 2 shift", "2 outlet"],
   ]);
 });
+
+/** The addresses that the rows lead to. */
+const targets = () =>
+  screen.queryAllByRole("link").map((link) => link.getAttribute("href"));
+
+test("a row leads to its records", async () => {
+  answerLists({
+    alerts: [
+      stockAlert(bintaro, "Gula aren", low),
+      stockAlert(kemang, "Teh", low),
+      stockAlert(kemang, "Susu", negative),
+    ],
+    devices: [silentTill],
+    shifts: [closedShift(bintaro, -20_000, { id: "short" })],
+  });
+  renderCard();
+  await findRows();
+
+  expect(targets()).toEqual([
+    // One outlet at a time is all that Stok can show.
+    `/stock?outletId=${bintaro.id}&status=low`,
+    `/stock?outletId=${kemang.id}&status=negative`,
+    `/devices?outletId=${sudirman.id}&deviceId=silent`,
+    "/reports/shifts/short",
+  ]);
+});
+
+test.each([
+  { where: "one outlet", other: sudirman, to: `?outletId=${sudirman.id}` },
+  { where: "two outlets", other: kemang, to: "" },
+])("several tills of $where lead to their list", async ({ other, to }) => {
+  answerLists({
+    devices: [silentTill, device(other, { lastSyncAt: minutesAgo(3000) })],
+  });
+  renderCard();
+  await findRows();
+
+  expect(targets()).toEqual([`/devices${to}`]);
+});
+
+test.each([
+  {
+    permissions: [...allThree, "day-close-reports.view"],
+    to: [
+      `/reports/day-close?outletId=${denpasar.id}&from=2026-12-20&to=2026-12-21`,
+    ],
+  },
+  { permissions: allThree, to: [] },
+] satisfies { permissions: Permission[]; to: string[] }[])(
+  "with $permissions several shifts lead to $to",
+  async ({ permissions, to }) => {
+    // The next day has started in Denpasar only.
+    const ahead = { ...denpasar, today: "2026-12-21" };
+    answerLists({
+      shifts: [closedShift(ahead, 5_000), closedShift(kemang, -1_000)],
+    });
+    renderCard({ permissions, inView: [ahead, kemang] });
+    await findRows();
+
+    expect(targets()).toEqual(to);
+  },
+);
 
 test("a till is silent from 24 hours on, unless it is revoked or new", async () => {
   const till = (name: string, minutes: number, changes: Partial<Device> = {}) =>
@@ -332,13 +396,14 @@ test("forgets what it has read when the role loses the permission", async () => 
     devices: [silentTill],
     shifts: [closedShift(bintaro, -20_000)],
   });
-  const card = (permissions: Permission[]) => (
-    <AttentionCard
-      outlets={outlets}
-      serverLead={serverLead}
-      session={session({ permissions })}
-    />
-  );
+  const card = (permissions: Permission[]) =>
+    inRouter(
+      <AttentionCard
+        outlets={outlets}
+        serverLead={serverLead}
+        session={session({ permissions })}
+      />,
+    );
   const { container, rerender } = renderPart(card(allThree));
   expect(await findRows()).toHaveLength(3);
 

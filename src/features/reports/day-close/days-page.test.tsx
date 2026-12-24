@@ -156,23 +156,32 @@ test.each([
     of: "a range",
     search: "",
     first: "2026-12-14",
+    last: "2026-12-19",
     names: ["Sab, 19 Des", "Jum, 18 Des"],
   },
   {
     of: "today alone",
     search: "?from=2026-12-20&to=2026-12-20",
     first: "2026-12-19",
+    last: "2026-12-19",
     names: ["Sab, 19 Des"],
+  },
+  {
+    of: "tomorrow",
+    search: "?from=2026-12-21&to=2026-12-21",
+    first: "2026-12-20",
+    last: "2026-12-20",
+    names: ["Min, 20 Des"],
   },
 ])(
   "$of ends a day earlier when the date has not begun for the API",
-  async ({ search, first, names }) => {
+  async ({ search, first, last, names }) => {
     const { asked } = openDayClose(`/reports/day-close${search}`);
     apiServer.use(
       http.get(daysOf(bintaro), ({ request }) =>
-        new URL(request.url).searchParams.get("businessDateTo") === "2026-12-20"
-          ? fail(400, "E-100008")
-          : undefined,
+        new URL(request.url).searchParams.get("businessDateTo") === last
+          ? undefined
+          : fail(400, "E-100008"),
       ),
     );
 
@@ -180,7 +189,7 @@ test.each([
 
     expect(requestsIn(asked)).toHaveLength(2);
     expect(requestsIn(asked)[1]).toContain(
-      `businessDateFrom=${first}&businessDateTo=2026-12-19`,
+      `businessDateFrom=${first}&businessDateTo=${last}`,
     );
     expect(rows.map(([name]) => name).slice(0, names.length)).toEqual([
       `${names[0]}Hari ini · 1 shift masih buka`,

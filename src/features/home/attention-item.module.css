@@ -1,10 +1,48 @@
 .item {
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.row {
   display: flex;
   align-items: center;
   gap: var(--lumio-space-12);
   /* Figma draws the line inside the padding. */
   padding-block: calc(var(--lumio-space-12) - 1px) var(--lumio-space-12);
-  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+/* Its colour under the mouse is wider than the text. */
+.link {
+  margin-inline: calc(-1 * var(--lumio-space-12));
+  padding-inline: var(--lumio-space-12);
+  border-radius: var(--lumio-radius-8);
+  outline: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.arrow {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+  color: var(--lumio-color-text-secondary);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    background-color: var(--lumio-color-action-neutral-hover);
+  }
+
+  .link:hover .arrow {
+    color: var(--lumio-color-text-primary);
+  }
+}
+
+.link:active {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--lumio-color-border-focus);
 }
 
 .icon {

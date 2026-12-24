@@ -1,18 +1,11 @@
-import {
-  createRootRoute,
-  createRouter,
-  RouterContextProvider,
-} from "@tanstack/react-router";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { expect, test } from "vitest";
 import statusError from "../../assets/status-error.svg";
+import { inRouter } from "../../testing/in-router.tsx";
 import { StateCard } from "./state-card.tsx";
 
-function renderCard(card: ReactNode) {
-  const router = createRouter({ routeTree: createRootRoute() });
-  render(<RouterContextProvider router={router}>{card}</RouterContextProvider>);
-}
+const renderCard = (card: ReactNode) => render(inRouter(card));
 
 test("shows the title as the heading of the page, the text and the action", () => {
   renderCard(

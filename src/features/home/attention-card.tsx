@@ -133,6 +133,7 @@ export function AttentionCard({
                 finding={finding}
                 outlets={inView}
                 now={devices.readAt}
+                canViewDays={may("day-close-reports.view")}
               />
             ))}
           </ul>

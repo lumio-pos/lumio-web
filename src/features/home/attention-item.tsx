@@ -1,11 +1,14 @@
 import {
+  ArrowRightIcon,
   DeviceTabletIcon,
   type Icon,
   MoneyIcon,
   WarningCircleIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
+import { Link, linkOptions, type LinkProps } from "@tanstack/react-router";
 import { defineMessages, type IntlShape, useIntl } from "react-intl";
+import { addDays } from "../../lib/business-date.ts";
 import { formatRupiah } from "../../lib/format.ts";
 import styles from "./attention-item.module.css";
 import type { AttentionFinding } from "./attention.ts";
@@ -91,36 +94,62 @@ type AttentionItemProps = {
   finding: AttentionFinding;
   outlets: HomeOutlet[];
   now: Date;
+  /** Whether the role may open the business days of an outlet. */
+  canViewDays: boolean;
 };
 
-export function AttentionItem({ finding, outlets, now }: AttentionItemProps) {
+export function AttentionItem(props: AttentionItemProps) {
   const intl = useIntl();
-  const { icon: KindIcon, tone } = looks[finding.kind];
-  const { title, detail } = describe(intl, finding, outlets, now);
-  return (
-    <li className={styles.item}>
+  const { icon: KindIcon, tone } = looks[props.finding.kind];
+  const { title, detail, target } = describe(intl, props);
+  const content = (
+    <>
       <KindIcon aria-hidden className={`${styles.icon} ${styles[tone]}`} />
       <div className={styles.text}>
         <div className="lumio-text-label">{title}</div>
         <div className={`lumio-text-caption ${styles.detail}`}>{detail}</div>
       </div>
+    </>
+  );
+  return (
+    <li className={styles.item}>
+      {target ? (
+        <Link
+          {...target}
+          // Firefox keeps :active, and so the pressed look, after a link is
+          // dragged.
+          draggable={false}
+          className={`${styles.row} ${styles.link}`}
+        >
+          {content}
+          <ArrowRightIcon aria-hidden className={styles.arrow} />
+        </Link>
+      ) : (
+        <div className={styles.row}>{content}</div>
+      )}
     </li>
   );
 }
 
+type Description = {
+  title: string;
+  detail: string;
+  /** The page with the records of the row, when the role may open it. */
+  target?: LinkProps;
+};
+
 function describe(
   intl: IntlShape,
-  finding: AttentionFinding,
-  outlets: HomeOutlet[],
-  now: Date,
-) {
-  const names = new Map(outlets.map(({ id, name }) => [id, name]));
+  { finding, outlets, now, canViewDays }: AttentionItemProps,
+): Description {
   const { rows, isComplete } = finding;
   const atLeast = (count: number) =>
     `${intl.formatNumber(count)}${isComplete ? "" : "+"}`;
   const count = atLeast(rows.length);
   const outletIds = new Set(rows.map(({ outletId }) => outletId));
-  const outlet = names.get(rows[0].outletId) ?? "";
+  const { outletId } = rows[0];
+  const firstOutlet = outlets.find(({ id }) => id === outletId);
+  const outlet = firstOutlet?.name ?? "";
   // The rows that were not read can be from other outlets.
   const isOneOutlet =
     outletIds.size === 1 && (isComplete || outlets.length === 1);
@@ -138,12 +167,26 @@ function describe(
         detail: isOne
           ? intl.formatMessage(messages.stockDetail, { item, outlet })
           : where,
+        // Stok shows one outlet at a time.
+        target: linkOptions({
+          to: "/stock",
+          search: {
+            outletId,
+            status: finding.kind === "lowStock" ? "low" : "negative",
+          },
+        }),
       };
     }
     case "silentDevice": {
       if (!isOne) {
-        const title = intl.formatMessage(messages.silentDevices, { count });
-        return { title, detail: where };
+        return {
+          title: intl.formatMessage(messages.silentDevices, { count }),
+          detail: where,
+          target: linkOptions({
+            to: "/devices",
+            search: { outletId: isOneOutlet ? outletId : undefined },
+          }),
+        };
       }
       const [device] = finding.rows;
       const wait = ageOf(waitsSince(device), now);
@@ -155,14 +198,32 @@ function describe(
           count: wait.count,
         }),
         detail: outlet,
+        target: linkOptions({
+          to: "/devices",
+          search: { outletId, deviceId: device.id },
+        }),
       };
     }
     case "cashDifference": {
       if (!isOne) {
-        const title = intl.formatMessage(messages.cashDifferences, { count });
-        return { title, detail: where };
+        return {
+          title: intl.formatMessage(messages.cashDifferences, { count }),
+          detail: where,
+          // One outlet at a time here too. The shifts are of its last two days.
+          target:
+            canViewDays && firstOutlet
+              ? linkOptions({
+                  to: "/reports/day-close",
+                  search: {
+                    outletId,
+                    from: addDays(firstOutlet.today, -1),
+                    to: firstOutlet.today,
+                  },
+                })
+              : undefined,
+        };
       }
-      const [{ cashDifference, openedBy }] = finding.rows;
+      const [{ id: shiftId, cashDifference, openedBy }] = finding.rows;
       const difference = cashDifference ?? 0;
       return {
         title: intl.formatMessage(
@@ -175,6 +236,10 @@ function describe(
               outlet,
             })
           : intl.formatMessage(messages.shiftWithoutName, { outlet }),
+        target: linkOptions({
+          to: "/reports/shifts/$shiftId",
+          params: { shiftId },
+        }),
       };
     }
   }
