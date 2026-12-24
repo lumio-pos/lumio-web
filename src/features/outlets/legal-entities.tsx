@@ -118,6 +118,18 @@ export function LegalEntities({
   const [nextId, setNextId] = useState(() => crypto.randomUUID());
   const create = useCreateLegalEntity({
     mutation: {
+      // Before the list is read again, which can take long or fail. It has the
+      // new one already when an earlier answer got lost.
+      onSuccess: ({ result }) => {
+        queryClient.setQueryData(
+          legalEntitiesQuery.queryKey,
+          (list) =>
+            list && {
+              ...list,
+              rows: [...list.rows.filter(({ id }) => id !== result.id), result],
+            },
+        );
+      },
       onSettled: () => void invalidateReads(queryClient, "/api/legal-entities"),
     },
   });

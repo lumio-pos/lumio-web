@@ -183,6 +183,7 @@ test("after a lost answer the next try makes no second one", async () => {
   // Read again, because it can exist all the same.
   await findRows(2);
   expect(newName()).toHaveValue(lestari);
+  apiServer.use(http.get(LEGAL_ENTITIES, () => fail(503, "E-100003")));
 
   await user.click(button("Tambah"));
 
@@ -193,6 +194,22 @@ test("after a lost answer the next try makes no second one", async () => {
   expect(sent).toHaveLength(2);
   expect(sent[1]).toEqual(sent[0]);
   await findRows(2);
+});
+
+test("a new one stands in the list also when it cannot be read again", async () => {
+  const { user } = await openDrawer({ legalEntities: [nusantara] });
+  storeIn([]);
+  apiServer.use(http.get(LEGAL_ENTITIES, () => fail(503, "E-100003")));
+
+  await user.type(newName(), `${lestari}{Enter}`);
+
+  expect(
+    await screen.findByText("Badan usaha ditambahkan"),
+  ).toBeInTheDocument();
+  expect(await findRows(2)).toEqual([
+    [nusantara.name, "3 outlet"],
+    [lestari, "Belum dipakai outlet mana pun"],
+  ]);
 });
 
 test("a second press while it is sent sends nothing, and the drawer stays", async () => {
