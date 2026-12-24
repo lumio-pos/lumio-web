@@ -12,6 +12,13 @@ import { managerRole, roles } from "../../testing/roles.ts";
 const STAFF = "/api/staff";
 const ROLES = "/api/roles";
 
+/** More than one page of people, all of them at Sudirman. */
+const cashiers = Array.from({ length: 60 }, (_, index) => ({
+  ...sari,
+  id: `person-${index}`,
+  name: `Kasir ${index + 1}`,
+}));
+
 const table = () => screen.getByRole("table", { name: "Staf" });
 const findRow = (name: string | RegExp) => screen.findByRole("row", { name });
 /** The names of the people in the table, from top to bottom. */
@@ -77,13 +84,20 @@ test("shows those who left, and that their access has stopped", async () => {
   expect(listRequests(asked).at(-1)).toContain("isActive=false");
 });
 
+test("opens the page that the address names", async () => {
+  const { router, asked } = openStaff({
+    url: "/staff?page=2",
+    people: cashiers,
+  });
+
+  await findRow(/^Kasir 60 /);
+  expect(screen.getByText("Menampilkan 51–60 dari 60 staf")).toBeVisible();
+  expect(router.state.location.search).toEqual({ page: 2 });
+  expect(listRequests(asked)).toHaveLength(1);
+});
+
 test("a new outlet starts at the first page", async () => {
-  const many = Array.from({ length: 60 }, (_, index) => ({
-    ...sari,
-    id: `person-${index}`,
-    name: `Kasir ${index + 1}`,
-  }));
-  const { user, router, asked } = openStaff({ people: [...many, dewi] });
+  const { user, router, asked } = openStaff({ people: [...cashiers, dewi] });
   await findRow(/^Kasir 1 /);
   expect(screen.getByText("Menampilkan 1–50 dari 61 staf")).toBeVisible();
 

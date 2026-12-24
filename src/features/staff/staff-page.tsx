@@ -318,12 +318,15 @@ export function StaffPage({
         >
           {!isWaiting && renderMessage()}
         </StaffTable>
-        <Pagination
-          page={page}
-          total={total}
-          noun={intl.formatMessage(messages.noun)}
-          onChange={onPageChange}
-        />
+        {/* Without a total every page but the first would be past the end. */}
+        {list.data && (
+          <Pagination
+            page={page}
+            total={total}
+            noun={intl.formatMessage(messages.noun)}
+            onChange={onPageChange}
+          />
+        )}
       </>
     );
   }
