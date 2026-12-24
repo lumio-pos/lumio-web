@@ -265,6 +265,21 @@ test("a person of some outlets reads why nothing can be changed", async () => {
   ).not.toBeInTheDocument();
 });
 
+test("without the right to change them, the outlets of the person are no reason", async () => {
+  const { untilIdle } = openDiscounts({
+    hasAllOutlets: false,
+    user: { permissions: without("discounts.manage") },
+  });
+  await findRows();
+  await untilIdle();
+
+  expect(
+    screen.getByText(
+      "Diskon yang bisa dipilih kasir saat jualan. Berlaku di semua outlet.",
+    ),
+  ).toBeInTheDocument();
+});
+
 test("when nobody can tell in how many outlets the person works, the API decides", async () => {
   const { untilIdle } = openDiscounts({
     user: { permissions: without("staff.view") },

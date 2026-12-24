@@ -252,8 +252,9 @@ test.each([
     error: "Nama ini sudah dipakai diskon lain.",
   },
   {
+    // Sent without the blanks, and compared without the case.
     twin: "one that is off",
-    name: openingDiscount.name.toUpperCase(),
+    name: ` ${openingDiscount.name.toUpperCase()} `,
     error: "Nama ini sudah dipakai diskon lain. Diskon itu sedang nonaktif.",
   },
   {
@@ -288,7 +289,10 @@ test.each([
 
     await user.type(field("Nama diskon"), " 2{Enter}");
     expect(await screen.findByText("Diskon dibuat")).toBeInTheDocument();
-    expect(sent.map(({ name: each }) => each)).toEqual([name, `${name} 2`]);
+    expect(sent.map(({ name: each }) => each)).toEqual([
+      name.trim(),
+      `${name} 2`.trim(),
+    ]);
     expect(sent[1].id).toBe(sent[0].id);
   },
 );

@@ -164,6 +164,35 @@ test("a change that was stored without an answer can be taken back", async () =>
   ).toBeInTheDocument();
 });
 
+test("a change that was stored without an answer shows in the list", async () => {
+  const { user } = await openForm(happyHour, { lostAnswers: 1 });
+  await user.type(field("Nama diskon"), " 2{Enter}");
+  await screen.findByRole("alert");
+
+  await user.click(button("Batal"));
+  await user.click(button("Buang"));
+
+  expect(
+    await screen.findByRole("rowheader", { name: "Happy hour 2" }),
+  ).toBeInTheDocument();
+});
+
+test("the next press takes the last failure away", async () => {
+  const { user } = await openForm(happyHour, { lostAnswers: 1 });
+  await user.type(field("Nama diskon"), " 2{Enter}");
+  await screen.findByRole("alert");
+
+  await user.clear(field("Nama diskon"));
+  await user.click(button("Simpan"));
+
+  await waitFor(() =>
+    expect(field("Nama diskon")).toHaveAccessibleDescription(
+      "Tulis nama diskon.",
+    ),
+  );
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
 test("a value out of range is refused here too", async () => {
   const { user, sent } = await openForm(happyHour);
 
