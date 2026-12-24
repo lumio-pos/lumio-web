@@ -14,7 +14,11 @@ import {
 } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
-import { getSession, revokeDevice } from "../lib/api/generated/endpoints.ts";
+import {
+  getSession,
+  revokeDevice,
+  useListDevices,
+} from "../lib/api/generated/endpoints.ts";
 import type { Session } from "../lib/api/generated/model/index.valibot.ts";
 import { ApiError, forgetCsrfToken } from "../lib/api/request.ts";
 import type { createAppRouter } from "../router.tsx";
@@ -299,6 +303,11 @@ function PageWithData({ ask }: { ask: () => string }) {
   return <h1>{data}</h1>;
 }
 
+function PageWithDevices() {
+  const { error } = useListDevices();
+  return error ? <button type="button">Coba lagi</button> : null;
+}
+
 test("a page that the role may not open says so and asks the API for nothing", async () => {
   apiServer.use(
     http.get(SESSION, () => ok(session({ permissions: ["reports.view"] }))),
@@ -323,6 +332,24 @@ test("a page that the role may not open says so and asks the API for nothing", a
   expect(main.queryByRole("button")).not.toBeInTheDocument();
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
   expect(ask).not.toHaveBeenCalled();
+});
+
+test("a page that the role lost says so and does not offer to try again", async () => {
+  const { user, router } = openPage("/tidak-ada");
+  replaceHome(router, PageWithDevices);
+  const link = await screen.findByRole("link", { name: "Ke Beranda" });
+  apiServer.use(
+    http.get("/api/devices", () => fail(403, "E-110011")),
+    http.get(SESSION, () =>
+      ok(session({ permissions: without("reports.view") })),
+    ),
+  );
+
+  await user.click(link);
+
+  expect(
+    await screen.findByText("Kamu tidak punya akses ke Beranda"),
+  ).toBeInTheDocument();
 });
 
 /**

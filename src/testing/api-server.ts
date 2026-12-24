@@ -16,7 +16,7 @@ import { tenant } from "./tenant.ts";
  */
 export const apiServer = setupServer(
   http.get("/api/tenant", () => ok(tenant())),
-  http.get("/api/staff/:staffId", () => fail(403, "E-110011")),
+  http.get("/api/staff/:staffId", () => fail(404, "E-160001")),
   http.get("/api/outlets", () => ok([], { total: 0 })),
   http.get("/api/reports/sales-summary", () => ok(salesSummary())),
   http.get("/api/shifts", () => ok([], { hasMore: false })),

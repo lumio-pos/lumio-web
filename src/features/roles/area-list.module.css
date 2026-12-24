@@ -1,0 +1,78 @@
+/* Figma keeps 8 between the parts of this card, and a Card keeps 16. */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  margin-top: calc(-1 * var(--lumio-space-8));
+}
+
+.count {
+  flex: none;
+  color: var(--lumio-color-text-secondary);
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  width: 100%;
+  margin: 0;
+  padding: var(--lumio-space-8) var(--lumio-space-12);
+  border: 0;
+  border-radius: var(--lumio-radius-8);
+  outline: 0;
+  background: none;
+  color: var(--lumio-color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (hover: hover) {
+  .item:hover {
+    background-color: var(--lumio-color-action-neutral-hover);
+  }
+}
+
+.item:active {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--lumio-color-border-focus);
+}
+
+.item[aria-current="true"] {
+  background-color: var(--lumio-color-bg-selected);
+  color: var(--lumio-color-text-brand);
+}
+
+.item[aria-current="true"] .count {
+  color: inherit;
+}
+
+/* Windows replaces the colours above, and the selected item would look like the
+   others. */
+@media (forced-colors: active) {
+  .item[aria-current="true"] {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+    forced-color-adjust: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .item {
+    min-height: var(--lumio-control-48);
+  }
+}

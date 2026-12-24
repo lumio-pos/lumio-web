@@ -102,7 +102,7 @@ export const test = base.extend<{
       // The sidebar asks for both names on every page behind sign-in. The
       // person has none here, so that it shows the email of the session.
       answer("getTenant", ok(tenant()));
-      answer("getStaff", fail(403, "E-110011"));
+      answer("getStaff", fail(404, "E-160001"));
       // The home page opens after every sign-in and finds no outlet here, and
       // nothing in the other lists.
       answer("listOutlets", ok([], { total: 0 }));

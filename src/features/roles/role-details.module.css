@@ -1,0 +1,122 @@
+/* In one column the list of areas comes first and who holds the role last. */
+.columns {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-24);
+}
+
+.side {
+  display: contents;
+}
+
+.holders {
+  order: 1;
+}
+
+.areas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-24);
+  min-width: 0;
+}
+
+/* The space above a card that the list of areas has opened. */
+.area {
+  scroll-margin-top: var(--lumio-space-24);
+}
+
+.permissions {
+  display: grid;
+  gap: var(--lumio-space-12) var(--lumio-space-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.permission {
+  display: grid;
+  grid-template:
+    minmax(var(--lumio-space-32), auto) auto / var(--lumio-icon-24)
+    minmax(0, 1fr);
+  /* A neighbour with a longer note must not pull its two lines apart. */
+  align-content: start;
+  align-items: center;
+  column-gap: var(--lumio-space-8);
+}
+
+.check {
+  width: var(--lumio-icon-24);
+  height: var(--lumio-icon-24);
+  color: var(--lumio-color-status-success-fg);
+}
+
+.note {
+  grid-column: 2;
+}
+
+.note,
+.text {
+  color: var(--lumio-color-text-secondary);
+}
+
+.text {
+  margin: 0;
+}
+
+/* Figma keeps 12 below the title of this card, and a Card keeps 16. */
+.holders .text {
+  margin-top: calc(-1 * var(--lumio-space-4));
+  /* A name can be long and without a place to break. */
+  overflow-wrap: anywhere;
+}
+
+/* There from the start, so that a screen reader hears of its first text. */
+.noMatch:empty {
+  position: absolute;
+}
+
+.noMatch:not(:empty) {
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-48) - 1px) calc(var(--lumio-space-24) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+@media (min-width: 600px) {
+  .permissions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+
+  .areas {
+    grid-area: 1 / 1;
+  }
+
+  .side {
+    display: flex;
+    grid-area: 1 / 2;
+    flex-direction: column;
+    gap: var(--lumio-space-24);
+  }
+}
+
+/* A lower window would cut the list of areas off. */
+@media (min-width: 1280px) and (min-height: 600px) {
+  .list {
+    position: sticky;
+    top: 0;
+    /* Many people can hold a role, so their names go under the list. The space
+       around it, in the colour of the page, keeps them from showing up above it
+       again. */
+    margin-block: calc(-1 * var(--lumio-space-24));
+    padding-block: var(--lumio-space-24);
+    background-color: var(--lumio-color-bg-app);
+  }
+}
