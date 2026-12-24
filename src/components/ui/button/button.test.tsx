@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { createRef, type ReactNode, useState } from "react";
 import { IntlProvider } from "react-intl";
@@ -229,7 +236,7 @@ test("a button that cannot be used says why by hover, by keyboard and by a tap",
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 
   await user.hover(button);
-  expect(screen.getByRole("tooltip")).toHaveTextContent(reason);
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(reason);
   await user.unhover(button);
   await waitFor(() =>
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
@@ -237,18 +244,18 @@ test("a button that cannot be used says why by hover, by keyboard and by a tap",
 
   await user.tab();
   expect(button).toHaveFocus();
-  expect(screen.getByRole("tooltip")).toHaveTextContent(reason);
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(reason);
   // Not read twice while it is open.
   expect(button).toHaveAccessibleDescription(`Outlet baru ${reason}`);
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   await user.keyboard("{Enter}");
-  expect(screen.getByRole("tooltip")).toBeInTheDocument();
+  expect(await screen.findByRole("tooltip")).toBeInTheDocument();
   await user.tab();
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 
   await user.pointer({ keys: "[TouchA]", target: button });
-  expect(screen.getByRole("tooltip")).toBeInTheDocument();
+  expect(await screen.findByRole("tooltip")).toBeInTheDocument();
   await user.pointer({
     keys: "[TouchA]",
     target: screen.getByText("Isi halaman"),
@@ -291,4 +298,18 @@ test("a button keeps the focus when it becomes unavailable", async () => {
   rerender(save(reason));
 
   expect(screen.getByRole("button", { name: "Simpan" })).toHaveFocus();
+});
+
+test("the scroll that brings a button into view leaves its reason open", async () => {
+  renderWithIntl(<Button unavailableReason={reason}>Tambah</Button>);
+
+  act(() => screen.getByRole("button", { name: "Tambah" }).focus());
+  // As late as in Safari.
+  await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  fireEvent.scroll(document);
+
+  const tooltip = await screen.findByRole("tooltip");
+  // Any later one closes it, because it would no longer stand at its button.
+  fireEvent.scroll(document);
+  expect(tooltip).not.toBeInTheDocument();
 });
