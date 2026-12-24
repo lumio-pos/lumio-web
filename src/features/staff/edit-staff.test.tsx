@@ -19,6 +19,7 @@ import {
   rina,
   sari,
 } from "../../testing/people.ts";
+import { without } from "../../testing/permissions.ts";
 import {
   cashierRole,
   managerRole,
@@ -530,6 +531,31 @@ test("an outlet that the manager lost goes although the person holds it", async 
     { hasAllOutlets: false, outletIds: [kemang.id, sudirman.id] },
     { hasAllOutlets: false, outletIds: [sudirman.id] },
   ]);
+});
+
+test("a role that lost the right to a list asks for it no more", async () => {
+  const { user, asked, untilIdle, answerSave } = await openEdit(sari);
+  const refuse = () => {
+    const permissions = without("roles.view", "outlets.view");
+    apiServer.use(
+      http.get("/api/auth/get-session", () =>
+        ok(session({ role: ownerRole, permissions })),
+      ),
+    );
+    return fail(403, "E-130005");
+  };
+  answerSave(refuse, refuse);
+  await user.type(nameField(), " S.");
+  await user.click(save());
+  await screen.findByRole("alert");
+  await untilIdle();
+
+  asked.length = 0;
+  await user.click(save());
+  await waitFor(() => expect(asked).toContain("/api/auth/get-session"));
+  await untilIdle();
+  expect(asked.filter((address) => /roles|outlets/.test(address))).toEqual([]);
+  expect(nameField()).toHaveValue("Sari Dewi S.");
 });
 
 test("nobody changes a profile while the business may only read", async () => {

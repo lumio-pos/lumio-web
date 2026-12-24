@@ -105,9 +105,15 @@ export function useStaffChoices(
   session: Session,
   profile?: Staff,
 ): StaffChoices {
-  const roles = useQuery(allRolesQuery).data?.rows ?? [];
+  // Who loses the right to a list keeps the form with what was read before.
+  const roles =
+    useQuery({
+      ...allRolesQuery,
+      enabled: session.permissions.includes("roles.view"),
+    }).data?.rows ?? [];
   const outlets = useQuery({
     ...outletsQuery(session),
+    enabled: session.permissions.includes("outlets.view"),
     // The boxes stay while those of other outlets are on their way.
     placeholderData: keepPreviousData,
   });
