@@ -1,0 +1,183 @@
+import type {
+  DayCloseReport,
+  DayCloseSummary,
+  Shift,
+  TenderTotal,
+} from "../lib/api/generated/model/index.valibot.ts";
+import { bintaro } from "./outlets.ts";
+
+export const saturday = "2026-12-19";
+
+const id = (end: string) => `0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b${end}`;
+const budi = { id: id("8b01"), name: "Budi Santoso" };
+const sari = { id: id("8b02"), name: "Sari Lestari" };
+const kasirA = { deviceId: id("8d10"), deviceName: "Kasir A" };
+const kasirB = { deviceId: id("8d11"), deviceName: "Kasir B" };
+
+const tenders = {
+  cash: { tenderId: id("8f30"), tenderName: "Tunai" },
+  edc_qris: { tenderId: id("8f31"), tenderName: "QRIS di mesin EDC" },
+  edc_card: { tenderId: id("8f32"), tenderName: "Kartu di mesin EDC" },
+  static_qris: { tenderId: id("8f33"), tenderName: "QRIS statis" },
+  bank_transfer: { tenderId: id("8f34"), tenderName: "Transfer bank" },
+};
+
+export function tenderTotal(
+  kind: TenderTotal["kind"],
+  paymentCount: number,
+  paidAmount: number,
+  refundedAmount = 0,
+): TenderTotal {
+  return {
+    ...tenders[kind],
+    kind,
+    paymentCount,
+    paidAmount,
+    refundedAmount,
+    netAmount: paidAmount - refundedAmount,
+  };
+}
+
+/** A shift of Budi that was closed on the till, short of 20.000. */
+export const budisShift: Shift = {
+  ...kasirA,
+  id: id("8e10"),
+  outletId: bintaro.id,
+  status: "closed",
+  businessDate: saturday,
+  openedAt: "2026-12-19T00:02:00.000Z",
+  openReceivedAt: "2026-12-19T00:02:00.000Z",
+  openedBy: budi,
+  openingFloat: 250_000,
+  expectedCash: 870_000,
+  closedAt: "2026-12-19T08:10:00.000Z",
+  closeReceivedAt: "2026-12-19T08:10:00.000Z",
+  closedBy: budi,
+  closeSource: "device",
+  countedCash: 850_000,
+  cashDifference: -20_000,
+  flags: [],
+};
+
+/** A shift of Sari that nobody closed. */
+export const sarisShift: Shift = {
+  ...budisShift,
+  ...kasirB,
+  id: id("8e11"),
+  status: "open",
+  openedAt: "2026-12-19T08:05:00.000Z",
+  openReceivedAt: "2026-12-19T08:05:00.000Z",
+  openedBy: sari,
+  expectedCash: 835_000,
+  closedAt: null,
+  closeReceivedAt: null,
+  closedBy: null,
+  closeSource: null,
+  countedCash: null,
+  cashDifference: null,
+};
+
+const cardOnTheDay = tenderTotal("edc_card", 9, 356_000, 28_000);
+
+/** Saturday 19 December in Bintaro, as the design draws it. */
+export function dayClose(
+  changes: Partial<DayCloseReport> = {},
+): DayCloseReport {
+  return {
+    outletId: bintaro.id,
+    businessDate: saturday,
+    timeZone: "Asia/Jakarta",
+    businessDayStartsAt: "2026-12-18T17:00:00.000Z",
+    businessDayEndsAt: "2026-12-19T17:00:00.000Z",
+    generatedAt: "2026-12-20T07:32:00.000Z",
+    isComplete: false,
+    tenderTotals: [
+      tenderTotal("cash", 41, 1_240_000),
+      tenderTotal("edc_qris", 28, 812_000),
+      cardOnTheDay,
+      tenderTotal("static_qris", 6, 148_000),
+      tenderTotal("bank_transfer", 1, 96_000),
+    ],
+    cash: {
+      openingFloat: 500_000,
+      breakdown: {
+        cashSales: 1_240_000,
+        cashRefunds: 0,
+        payIns: 0,
+        payOuts: 35_000,
+      },
+      expectedCash: 1_705_000,
+      countedCash: null,
+      cashDifference: null,
+    },
+    shifts: [budisShift, sarisShift],
+    devices: [
+      {
+        ...kasirA,
+        lastSyncAt: "2026-12-19T17:15:00.000Z",
+        hasOpenShift: false,
+        mayHavePendingSales: false,
+      },
+      {
+        ...kasirB,
+        lastSyncAt: "2026-12-19T14:40:00.000Z",
+        hasOpenShift: true,
+        mayHavePendingSales: true,
+      },
+    ],
+    nonCashPaymentCount: 45,
+    quarantinedOperationCount: 0,
+    unknownShiftOperationCount: 0,
+    ...changes,
+  };
+}
+
+function summary(
+  businessDate: string,
+  cash: number,
+  nonCash: number,
+  cashDifference: number | null,
+  changes: Partial<DayCloseSummary> = {},
+): DayCloseSummary {
+  return {
+    businessDate,
+    isComplete: true,
+    openShiftCount: 0,
+    pendingDeviceCount: 0,
+    cashDifference,
+    tenderTotals: [
+      tenderTotal("cash", 40, cash),
+      tenderTotal("edc_qris", 20, nonCash - 100_000),
+      tenderTotal("edc_card", 3, 128_000, 28_000),
+    ],
+    ...changes,
+  };
+}
+
+/** The week of the design in Bintaro, the latest day first. */
+export const weekSummaries: DayCloseSummary[] = [
+  summary("2026-12-20", 520_000, 600_000, null, {
+    isComplete: false,
+    openShiftCount: 1,
+    pendingDeviceCount: 2,
+  }),
+  summary(saturday, 1_240_000, 1_384_000, null, {
+    isComplete: false,
+    openShiftCount: 1,
+    pendingDeviceCount: 1,
+  }),
+  summary("2026-12-18", 1_050_000, 1_260_000, 0),
+  summary("2026-12-17", 905_000, 1_080_000, 5_000),
+  summary("2026-12-16", 990_000, 1_150_000, -12_000),
+  summary("2026-12-15", 830_000, 1_040_000, 0),
+  summary("2026-12-14", 925_000, 1_080_000, 0),
+];
+
+/** What the API answers to an address of the list. */
+export function summariesFor({ searchParams }: URL): DayCloseSummary[] {
+  const from = searchParams.get("businessDateFrom") ?? "";
+  const to = searchParams.get("businessDateTo") ?? "";
+  return weekSummaries.filter(
+    ({ businessDate }) => from <= businessDate && businessDate <= to,
+  );
+}

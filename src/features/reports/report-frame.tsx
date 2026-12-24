@@ -134,7 +134,8 @@ export function ReportFrame({
           <div className={styles.outlet}>
             <OutletSelect
               outlets={outletList.data && toOptions()}
-              outletId={outletId}
+              outletId={view.outletId}
+              hasAll={!view.isAboutOneOutlet}
               onChange={(id) => onFilterChange({ outletId: id })}
             />
           </div>

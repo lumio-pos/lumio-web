@@ -4,14 +4,22 @@ import styles from "./amount-list.module.css";
 type AmountListProps = {
   /** Closer to each other, under a table that adds up to them. */
   isDense?: boolean;
+  isBusy?: boolean;
   /** One Amount for each line. */
   children: ReactNode;
 };
 
 /** Amounts below each other, with their names at the left. */
-export function AmountList({ isDense = false, children }: AmountListProps) {
+export function AmountList({
+  isDense = false,
+  isBusy,
+  children,
+}: AmountListProps) {
   return (
-    <dl className={`${styles.list} ${isDense ? styles.dense : ""}`}>
+    <dl
+      aria-busy={isBusy}
+      className={`${styles.list} ${isDense ? styles.dense : ""}`}
+    >
       {children}
     </dl>
   );
@@ -21,7 +29,7 @@ type AmountProps = {
   label: string;
   /** Adds up what stands above it. */
   isTotal?: boolean;
-  children: string;
+  children: ReactNode;
 };
 
 export function Amount({ label, isTotal = false, children }: AmountProps) {

@@ -2,11 +2,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--lumio-space-12);
+  /* In a wide card an amount would stand far from its name. */
+  max-width: 480px;
   margin: 0;
 }
 
 .dense {
   gap: var(--lumio-space-8);
+  /* Its amounts stand below those of the table. */
+  max-width: none;
 }
 
 .amount {
