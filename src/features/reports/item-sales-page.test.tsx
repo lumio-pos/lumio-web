@@ -200,6 +200,26 @@ test.each([
   },
 );
 
+test("a day that has not begun for a slow clock is shown all the same", async () => {
+  const { asked } = openReport("/reports/items?from=2026-12-21&to=2026-12-21", {
+    items: [
+      itemSales(bintaro, "Americano", 3, 54_000, {
+        businessDate: "2026-12-21",
+      }),
+    ],
+  });
+
+  const [[name]] = await findRows();
+
+  expect(name).toBe("Americano");
+  expect(itemsIn(asked)[0]).toContain(
+    "businessDateFrom=2026-12-21&businessDateTo=2026-12-21",
+  );
+  expect(
+    screen.getByRole("button", { name: /^21 Des 2026/ }),
+  ).toBeInTheDocument();
+});
+
 test("a range without a sale says so", async () => {
   openReport(`/reports/items?outletId=${denpasar.id}`, { items: [] });
 
