@@ -324,6 +324,8 @@ for (const width of [1440, 320]) {
       await checkPage();
       await menuButton(page).click();
       sidebar = menu(page);
+      // Leaves a strip of the page to press on.
+      expect((await sidebar.boundingBox())!.width).toBe(272);
     }
     for (const name of Object.values(longNames)) {
       const line = sidebar.getByText(name);

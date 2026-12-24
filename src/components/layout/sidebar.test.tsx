@@ -242,6 +242,17 @@ test("a page with typed input asks above the page, and Lanjut mengisi leaves the
   await waitFor(() => expect(router.state.location.href).toBe("/produk"));
 });
 
+test("Ganti kata sandi on a page with typed input leaves the menu closed", async () => {
+  const { user, router } = await openMenu({ page: <DiscardGuard isDirty /> });
+  await user.click(screen.getByRole("button", { name: /^Akun Rina/ }));
+  await user.click(screen.getByRole("menuitem", { name: "Ganti kata sandi" }));
+
+  await user.click(screen.getByRole("button", { name: "Lanjut mengisi" }));
+
+  expect(router.state.location.href).toBe("/");
+  expect(menu()).not.toBeInTheDocument();
+});
+
 test("a page that replaces its own address leaves the menu open", async () => {
   const { router } = await openMenu({ url: "/staf" });
 
