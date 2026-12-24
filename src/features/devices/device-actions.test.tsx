@@ -237,6 +237,17 @@ test("says that a device has gone in the meantime", async () => {
   expect(banner).toHaveTextContent("Data ini tidak ditemukan lagi.");
 });
 
+test("a device that is gone leaves the focus in its drawer", async () => {
+  const { user } = openChangeable({ url: `/devices?deviceId=${barTill.id}` });
+  await user.click(await findButton("Ubah nama"));
+  await findDialog("Ubah nama perangkat");
+  apiServer.use(http.all(DEVICE, () => fail(404, "E-170001")));
+  await user.type(nameField(), " 2{Enter}");
+
+  await findDialog("Perangkat ini tidak ditemukan");
+  await waitFor(() => expect(button("Lihat semua perangkat")).toHaveFocus());
+});
+
 test("a business that may only read can cut off a till, but not rename it", async () => {
   const { user, sent } = openChangeable({ user: readOnly });
   await user.click(await findButton("Aksi untuk Kasir bar"));

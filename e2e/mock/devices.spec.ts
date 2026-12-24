@@ -289,6 +289,26 @@ test("a name that could not be saved stays in its field", async ({
   await expect(page.getByRole("link", { name: renamed.name })).toBeVisible();
 });
 
+test("a device that is gone leaves the focus in its drawer", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  await page.goto(addressOf(frontTill));
+  await button(page, "Ubah nama").click();
+  await page.getByRole("textbox", { name: "Nama perangkat" }).fill("Kasir");
+  api.answer("updateDevice", fail(404, "E-170001"));
+  api.answer("getDevice", fail(404, "E-170001"));
+  await page.keyboard.press("Enter");
+
+  await expect(dialog(page, "Perangkat ini tidak ditemukan")).toBeVisible();
+  await expect(button(page, "Lihat semua perangkat")).toBeFocused();
+  await checkPage();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/devices");
+  await expect(title(page)).toBeFocused();
+});
+
 test("a business that may only read sees why, and still connects its devices again", async ({
   page,
   api,

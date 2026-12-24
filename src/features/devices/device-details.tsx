@@ -170,7 +170,8 @@ export function DeviceDetails({
         {...layerProps}
         title={intl.formatMessage(messages.goneTitle)}
         footer={
-          <CloseButton>
+          // Whatever had the focus is gone with the device.
+          <CloseButton autoFocus>
             <FormattedMessage {...messages.seeAll} />
           </CloseButton>
         }
