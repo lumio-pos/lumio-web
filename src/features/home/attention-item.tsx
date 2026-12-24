@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import { Link, linkOptions, type LinkProps } from "@tanstack/react-router";
 import { defineMessages, type IntlShape, useIntl } from "react-intl";
+import { addDays } from "../../lib/business-date.ts";
 import { formatRupiah } from "../../lib/format.ts";
 import styles from "./attention-item.module.css";
 import type { AttentionFinding } from "./attention.ts";
@@ -93,6 +94,8 @@ type AttentionItemProps = {
   finding: AttentionFinding;
   outlets: HomeOutlet[];
   now: Date;
+  /** Whether the role may open the business days of an outlet. */
+  canViewDays: boolean;
 };
 
 export function AttentionItem(props: AttentionItemProps) {
@@ -131,13 +134,13 @@ export function AttentionItem(props: AttentionItemProps) {
 type Description = {
   title: string;
   detail: string;
-  /** The page with the records of the row. */
+  /** The page with the records of the row, when the role may open it. */
   target?: LinkProps;
 };
 
 function describe(
   intl: IntlShape,
-  { finding, outlets, now }: AttentionItemProps,
+  { finding, outlets, now, canViewDays }: AttentionItemProps,
 ): Description {
   const { rows, isComplete } = finding;
   const atLeast = (count: number) =>
@@ -145,7 +148,8 @@ function describe(
   const count = atLeast(rows.length);
   const outletIds = new Set(rows.map(({ outletId }) => outletId));
   const { outletId } = rows[0];
-  const outlet = outlets.find(({ id }) => id === outletId)?.name ?? "";
+  const firstOutlet = outlets.find(({ id }) => id === outletId);
+  const outlet = firstOutlet?.name ?? "";
   // The rows that were not read can be from other outlets.
   const isOneOutlet =
     outletIds.size === 1 && (isComplete || outlets.length === 1);
@@ -202,10 +206,24 @@ function describe(
     }
     case "cashDifference": {
       if (!isOne) {
-        const title = intl.formatMessage(messages.cashDifferences, { count });
-        return { title, detail: where };
+        return {
+          title: intl.formatMessage(messages.cashDifferences, { count }),
+          detail: where,
+          // One outlet at a time here too. The shifts are of its last two days.
+          target:
+            canViewDays && firstOutlet
+              ? linkOptions({
+                  to: "/reports/day-close",
+                  search: {
+                    outletId,
+                    from: addDays(firstOutlet.today, -1),
+                    to: firstOutlet.today,
+                  },
+                })
+              : undefined,
+        };
       }
-      const [{ cashDifference, openedBy }] = finding.rows;
+      const [{ id: shiftId, cashDifference, openedBy }] = finding.rows;
       const difference = cashDifference ?? 0;
       return {
         title: intl.formatMessage(
@@ -218,6 +236,10 @@ function describe(
               outlet,
             })
           : intl.formatMessage(messages.shiftWithoutName, { outlet }),
+        target: linkOptions({
+          to: "/reports/shifts/$shiftId",
+          params: { shiftId },
+        }),
       };
     }
   }

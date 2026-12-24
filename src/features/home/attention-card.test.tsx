@@ -170,7 +170,7 @@ test("counts the records of a kind and their outlets", async () => {
 
 /** The addresses that the rows lead to. */
 const targets = () =>
-  screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+  screen.queryAllByRole("link").map((link) => link.getAttribute("href"));
 
 test("a row leads to its records", async () => {
   answerLists({
@@ -180,6 +180,7 @@ test("a row leads to its records", async () => {
       stockAlert(kemang, "Susu", negative),
     ],
     devices: [silentTill],
+    shifts: [closedShift(bintaro, -20_000, { id: "short" })],
   });
   renderCard();
   await findRows();
@@ -189,6 +190,7 @@ test("a row leads to its records", async () => {
     `/stock?outletId=${bintaro.id}&status=low`,
     `/stock?outletId=${kemang.id}&status=negative`,
     `/devices?outletId=${sudirman.id}&deviceId=silent`,
+    "/reports/shifts/short",
   ]);
 });
 
@@ -204,6 +206,29 @@ test.each([
 
   expect(targets()).toEqual([`/devices${to}`]);
 });
+
+test.each([
+  {
+    permissions: [...allThree, "day-close-reports.view"],
+    to: [
+      `/reports/day-close?outletId=${denpasar.id}&from=2026-12-20&to=2026-12-21`,
+    ],
+  },
+  { permissions: allThree, to: [] },
+] satisfies { permissions: Permission[]; to: string[] }[])(
+  "with $permissions several shifts lead to $to",
+  async ({ permissions, to }) => {
+    // The next day has started in Denpasar only.
+    const ahead = { ...denpasar, today: "2026-12-21" };
+    answerLists({
+      shifts: [closedShift(ahead, 5_000), closedShift(kemang, -1_000)],
+    });
+    renderCard({ permissions, inView: [ahead, kemang] });
+    await findRows();
+
+    expect(targets()).toEqual(to);
+  },
+);
 
 test("a till is silent from 24 hours on, unless it is revoked or new", async () => {
   const till = (name: string, minutes: number, changes: Partial<Device> = {}) =>

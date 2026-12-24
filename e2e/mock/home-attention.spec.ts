@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import type { Permission } from "../../src/lib/api/generated/model/index.valibot.ts";
+import { budisShift, shiftReport } from "../../src/testing/day-close.ts";
 import { barTill } from "../../src/testing/devices.ts";
 import {
   closedShifts,
@@ -81,8 +82,7 @@ test("shows the figures of the design beside the sales", async ({ page }) => {
   await page.goto("/");
 
   await expect(checksOf(page).getByRole("listitem")).toHaveText(checks);
-  // Nothing leads to the shifts yet, because their page does not exist.
-  await expect(checksOf(page).getByRole("link")).toHaveText(checks.slice(0, 3));
+  await expect(checksOf(page).getByRole("link")).toHaveText(checks);
 
   await expect(
     outletsOf(page).getByRole("columnheader", { name: "Sinkron terakhir" }),
@@ -226,6 +226,24 @@ test("a till to check is one press away, and closing it leaves its outlet", asyn
   await expect(details).toBeHidden();
   await expect(page).toHaveURL(`/devices?outletId=${sudirman.id}`);
   await expect(field(page, "Outlet")).toContainText(sudirman.name);
+});
+
+test("a shift to check is one press away", async ({ page, api }) => {
+  api.answer("listShifts", ({ searchParams }) =>
+    ok(searchParams.get("status") === "open" ? openShifts : [budisShift], {
+      hasMore: false,
+    }),
+  );
+  api.answer("getShiftReport", ok(shiftReport()));
+  await page.goto("/");
+
+  await page
+    .getByRole("link", { name: "Kas shift kurang Rp 20.000" })
+    .press("Enter");
+
+  await expect(page).toHaveURL(`/reports/shifts/${budisShift.id}`);
+  await expect(title(page)).toHaveText("Shift Budi Santoso");
+  await expect(title(page)).toBeFocused();
 });
 
 test("the best sellers lead to the report of the same day", async ({
