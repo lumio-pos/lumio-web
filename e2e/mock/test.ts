@@ -211,10 +211,15 @@ export const test = base.extend<{
   },
 });
 
-/** What every page behind sign-in shows, and no other page. */
+/**
+ * What every page behind sign-in shows, and no other page. A window under 1024
+ * wide has a button in place of the sidebar, without the name and the email.
+ */
 export async function expectSignedIn(page: Page, nameOrEmail?: string) {
   await expect(
-    page.getByRole("navigation", { name: "Menu utama" }),
+    page
+      .getByRole("navigation", { name: "Menu utama" })
+      .or(page.getByRole("button", { name: "Menu", exact: true })),
   ).toBeVisible();
   if (nameOrEmail) await expect(page.getByText(nameOrEmail)).toBeVisible();
 }

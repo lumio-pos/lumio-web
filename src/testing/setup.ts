@@ -7,6 +7,20 @@ import { afterAll, afterEach, beforeEach, expect, vi } from "vitest";
 window.scrollTo = () => {};
 Element.prototype.scrollIntoView = () => {};
 
+// Nor does it have media queries. This one follows `resizeWindow`.
+window.matchMedia = (query) => {
+  const minWidth = Number(/^\(min-width: (\d+)px\)$/.exec(query)?.[1]);
+  return {
+    get matches() {
+      return window.innerWidth >= minWidth;
+    },
+    addEventListener: (_type: string, listener: () => void) =>
+      window.addEventListener("resize", listener),
+    removeEventListener: (_type: string, listener: () => void) =>
+      window.removeEventListener("resize", listener),
+  } as MediaQueryList;
+};
+
 // The first test of a file also loads the code of its page. On a busy machine
 // that takes longer than the usual second.
 configure({ asyncUtilTimeout: 3000 });

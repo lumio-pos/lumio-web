@@ -30,6 +30,9 @@ export type ButtonProps = {
   "aria-disabled"?: boolean;
   /** The id of a text that tells buttons with the same label apart. */
   "aria-describedby"?: string;
+  /** For a button that opens a dialog, with `aria-expanded`. */
+  "aria-haspopup"?: "dialog";
+  "aria-expanded"?: boolean;
   children: ReactNode;
   ref?: Ref<HTMLButtonElement>;
 } & (
@@ -55,6 +58,8 @@ export function Button({
   unavailableReason,
   "aria-disabled": ariaDisabled,
   "aria-describedby": describedBy,
+  "aria-haspopup": hasPopup,
+  "aria-expanded": isExpanded,
   type,
   form,
   onPress,
@@ -88,6 +93,8 @@ export function Button({
           [describedBy, isUnavailable && reasonId].filter(Boolean).join(" ") ||
           undefined
         }
+        aria-haspopup={hasPopup}
+        aria-expanded={isExpanded}
         onPress={isUnavailable ? () => setIsReasonOpen(true) : onPress}
         onFocusChange={setIsFocused}
         className={`lumio-text-label ${styles.button} ${styles[variant]} ${styles[size]} ${isFullWidth ? styles.fullWidth : ""} ${isIconOnly ? styles.iconOnly : ""}`}

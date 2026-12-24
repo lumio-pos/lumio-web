@@ -352,7 +352,7 @@ for (const { name, subscription, time, list, text, link } of states) {
       api.answer("listInvoices", listOf(list));
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
-      await expectSignedIn(page, "Rina Wijaya");
+      await expectSignedIn(page);
 
       await expect(banner(page).getByText(text)).toBeVisible();
       await checkPage();

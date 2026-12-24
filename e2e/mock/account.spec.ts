@@ -194,7 +194,7 @@ test("the own profile in Staf is one press away, and Back returns", async ({
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
 
-  test("shows long names and opens the menu below the row", async ({
+  test("shows long names, and the menu behind the button has all of it", async ({
     page,
     api,
     checkPage,
@@ -228,12 +228,9 @@ test.describe("on a phone", () => {
     ).toBeVisible();
     await checkPage();
 
-    const trigger = button(page, `Akun ${name} ${role.name}`);
-    await trigger.tap();
-    const menu = page.getByRole("menu");
-    await expect(menu).toBeInViewport({ ratio: 1 });
-    const row = (await trigger.boundingBox())!;
-    expect((await menu.boundingBox())!.y).toBeGreaterThan(row.y + row.height);
+    await button(page, "Menu").tap();
+    await button(page, `Akun ${name} ${role.name}`).tap();
+    await expect(page.getByRole("menu")).toBeInViewport({ ratio: 1 });
     await checkPage();
 
     await item(page, "Ganti kata sandi").tap();
@@ -252,6 +249,7 @@ test.describe("on a phone", () => {
     api.answer("deleteSession", [ok(null)]);
     await page.goto("/account");
     await expectSignedIn(page);
+    await button(page, "Menu").tap();
     await button(page, "Akun Rina Wijaya Owner").tap();
     await expect(item(page, "Keluar")).toBeVisible();
     api.answer("getSession", fail(401, "E-110006"));

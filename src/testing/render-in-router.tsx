@@ -12,7 +12,7 @@ import { renderPart } from "./render-part.tsx";
 export async function renderInRouter(part: ReactNode, url = "/") {
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => <main>{part}</main>,
+      component: () => <main id="content">{part}</main>,
       notFoundComponent: () => null,
     }),
     history: createMemoryHistory({ initialEntries: [url] }),

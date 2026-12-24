@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { session } from "../../src/testing/session.ts";
 import { staff } from "../../src/testing/staff.ts";
 import { tenant } from "../../src/testing/tenant.ts";
@@ -5,6 +6,20 @@ import { fail, held, ok } from "./answers.ts";
 import { expect, expectSignedIn, test } from "./test.ts";
 
 const staffId = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cd1";
+const menuButton = (page: Page) =>
+  page.getByRole("button", { name: "Menu", exact: true });
+const menu = (page: Page) => page.getByRole("dialog", { name: "Menu utama" });
+
+/** Copies of the first item stand in for the pages that do not exist yet. */
+async function fillMenu(page: Page) {
+  const items = page.getByRole("navigation").getByRole("listitem");
+  await items.first().evaluate((item) => {
+    while (item.parentElement!.children.length < 11) {
+      item.after(item.cloneNode(true));
+    }
+  });
+  await expect(items).toHaveCount(11);
+}
 
 test.beforeEach(async ({ page, api }) => {
   await page.clock.setFixedTime("2026-12-20T15:32:00+07:00");
@@ -17,13 +32,11 @@ test.beforeEach(async ({ page, api }) => {
   );
 });
 
-for (const { width, height, place } of [
-  { width: 1440, height: 900, place: "beside" },
-  { width: 1024, height: 768, place: "beside" },
-  { width: 1023, height: 768, place: "above" },
-  { width: 375, height: 667, place: "above" },
+for (const { width, height } of [
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768 },
 ]) {
-  test(`stands ${place} the page in a window ${width} wide`, async ({
+  test(`stands beside the page in a window ${width} wide`, async ({
     page,
     checkPage,
   }) => {
@@ -39,18 +52,192 @@ for (const { width, height, place } of [
     await expect(page.getByText("Minggu, 20 Des 2026")).toBeVisible();
     await checkPage();
 
-    const sidebar = (await page.getByRole("banner").boundingBox())!;
+    const sidebar = await page.getByRole("banner").boundingBox();
     // Fails when there is a second one.
-    const main = (await page.getByRole("main").boundingBox())!;
-    if (place === "beside") {
-      expect(sidebar).toEqual({ x: 0, y: 0, width: 248, height });
-      expect(main).toMatchObject({ x: 248, y: 0, width: width - 248 });
-    } else {
-      expect(sidebar).toMatchObject({ x: 0, y: 0, width });
-      expect(main).toMatchObject({ x: 0, y: sidebar.height, width });
-    }
+    const main = await page.getByRole("main").boundingBox();
+    expect(sidebar).toEqual({ x: 0, y: 0, width: 248, height });
+    expect(main).toMatchObject({ x: 248, y: 0, width: width - 248 });
   });
 }
+
+for (const { width, height } of [
+  { width: 1023, height: 768 },
+  { width: 375, height: 667 },
+]) {
+  test(`is a bar with a button for the menu in a window ${width} wide`, async ({
+    page,
+    checkPage,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+
+    await expectSignedIn(page);
+    await expect(page.getByText("Kopi Senja")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Selamat sore, Rina" }),
+    ).toBeVisible();
+    await checkPage();
+    const bar = await page.getByRole("banner").boundingBox();
+    const main = await page.getByRole("main").boundingBox();
+    expect(bar).toEqual({ x: 0, y: 0, width, height: 81 });
+    expect(main).toMatchObject({ x: 0, y: 81, width });
+
+    await menuButton(page).click();
+    await expect(menu(page).getByRole("link").first()).toBeFocused();
+    await expect(menu(page).getByText("Kopi Senja")).toBeVisible();
+    await expect(menu(page).getByText("Rina Wijaya")).toBeVisible();
+    await expect(menu(page).getByText("Owner")).toBeVisible();
+    expect(await menu(page).boundingBox()).toEqual({
+      x: 0,
+      y: 0,
+      width: 320,
+      height,
+    });
+    await checkPage();
+    await page.keyboard.press("Escape");
+    await expect(menuButton(page)).toBeFocused();
+    await expect(menu(page)).toHaveCount(0);
+
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("banner")).toBeHidden();
+  });
+}
+
+test("every page in the menu of a narrow window can be reached with the keyboard alone", async ({
+  page,
+  checkPage,
+  tab,
+}) => {
+  await page.setViewportSize({ width: 1023, height: 400 });
+  await page.goto("/account");
+  await expectSignedIn(page);
+  await page.keyboard.press(tab);
+  await page.keyboard.press(tab);
+  await expect(menuButton(page)).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(menu(page)).toBeVisible();
+  await fillMenu(page);
+  const links = menu(page).getByRole("link");
+  await expect(links.first()).toBeFocused();
+  await page.keyboard.press(`Shift+${tab}`);
+  await expect(
+    menu(page).getByRole("button", { name: "Tutup menu" }),
+  ).toBeFocused();
+  await page.keyboard.press(tab);
+  for (const link of await links.all()) {
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press(tab);
+  }
+  await expect(
+    menu(page).getByRole("button", { name: "Akun Rina Wijaya Owner" }),
+  ).toBeFocused();
+  await checkPage();
+  await page.keyboard.press(tab);
+  await expect(
+    menu(page).getByRole("button", { name: "Keluar" }),
+  ).toBeFocused();
+
+  // Safari on a Mac does not go round to the first one.
+  await page.keyboard.press("Escape");
+  await expect(menuButton(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(links.first()).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByRole("heading", { name: "Selamat sore, Rina" }),
+  ).toBeFocused();
+  await expect(page).toHaveURL("/");
+  await expect(menu(page)).toHaveCount(0);
+});
+
+test.describe("on a phone", () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 667 } });
+
+  test("every page in the menu can be reached with a finger", async ({
+    page,
+    checkPage,
+  }) => {
+    await page.goto("/account");
+    await menuButton(page).tap();
+    await menu(page).getByRole("link", { name: "Beranda" }).tap();
+    await expect(
+      page.getByRole("heading", { name: "Selamat sore, Rina" }),
+    ).toBeFocused();
+    await expect(menu(page)).toHaveCount(0);
+
+    await menuButton(page).tap();
+    await fillMenu(page);
+    const last = menu(page).getByRole("link").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(
+      menu(page).getByRole("button", { name: "Keluar" }),
+    ).toBeInViewport({ ratio: 1 });
+    await checkPage();
+
+    // Beside the menu.
+    await page.touchscreen.tap(360, 300);
+    await expect(menu(page)).toHaveCount(0);
+    await expect(menuButton(page)).toBeFocused();
+  });
+});
+
+test("the page behind the menu does not scroll, and a window that grows has the sidebar again", async ({
+  page,
+  checkPage,
+}) => {
+  await page.setViewportSize({ width: 1023, height: 700 });
+  await page.goto("/");
+  await expectSignedIn(page);
+  await page.getByRole("main").evaluate((main) => {
+    main.style.height = "2000px";
+  });
+  await menuButton(page).click();
+  await expect(menu(page)).toBeVisible();
+  await page.mouse.move(800, 300);
+  await page.mouse.wheel(0, 600);
+  await page.keyboard.press("Escape");
+  await expect(menuButton(page)).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+
+  await page.keyboard.press("Enter");
+  await expect(menu(page)).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 700 });
+
+  await expect(menu(page)).toHaveCount(0);
+  await expectSignedIn(page, "Rina Wijaya");
+  await checkPage();
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+});
+
+test("a window that gets narrow keeps the place in the page, and the focus is not lost", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.goto("/");
+  await expectSignedIn(page);
+  await page.getByRole("main").evaluate((main) => {
+    main.style.height = "2000px";
+  });
+  await page.evaluate(() => scrollTo(0, 600));
+
+  await page.setViewportSize({ width: 1023, height: 700 });
+
+  await expect(menuButton(page)).toBeAttached();
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).not.toBeInViewport();
+
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.getByRole("link", { name: "Beranda" }).focus();
+  await page.setViewportSize({ width: 1023, height: 700 });
+
+  await expect(title).toBeFocused();
+  await expect(title).not.toBeInViewport();
+});
 
 test("does not flash the email before the name", async ({ page, api }) => {
   const names = held(ok(staff()));
@@ -138,7 +325,17 @@ for (const width of [1440, 320]) {
     await page.goto("/");
     await expectSignedIn(page);
 
-    const sidebar = page.getByRole("banner");
+    let sidebar = page.getByRole("banner");
+    if (width === 320) {
+      const business = sidebar.getByText(longNames.business);
+      expect((await business.boundingBox())!.height).toBeLessThanOrEqual(20);
+      await expect(menuButton(page)).toBeInViewport({ ratio: 1 });
+      await checkPage();
+      await menuButton(page).click();
+      sidebar = menu(page);
+      // Leaves a strip of the page to press on.
+      expect((await sidebar.boundingBox())!.width).toBe(272);
+    }
     for (const name of Object.values(longNames)) {
       const line = sidebar.getByText(name);
       await expect(line).toBeInViewport({ ratio: 1 });
@@ -165,20 +362,13 @@ test("keeps the brand and the sign-out in view while eleven items and the page s
   await page.setViewportSize({ width: 1280, height: 400 });
   await page.goto("/");
   await expectSignedIn(page, "Rina Wijaya");
-  // Copies stand in for the pages that do not exist yet.
-  const items = page.getByRole("navigation").getByRole("listitem");
-  await items.filter({ hasText: "Beranda" }).evaluate((item) => {
-    while (item.parentElement!.children.length < 11) {
-      item.after(item.cloneNode(true));
-    }
-  });
+  await fillMenu(page);
   await page.getByRole("main").evaluate((main) => {
     main.style.height = "2000px";
   });
-  await expect(items).toHaveCount(11);
   await checkPage();
 
-  const lastLink = items.last().getByRole("link");
+  const lastLink = page.getByRole("navigation").getByRole("link").last();
   await expect(lastLink).not.toBeInViewport();
   await lastLink.focus();
   await expect(lastLink).toBeInViewport({ ratio: 1 });
@@ -208,8 +398,9 @@ for (const { width, gap } of [
     api.answer("deleteSession", fail(400, "E-100008"));
     await page.setViewportSize({ width, height: 700 });
     await page.goto("/");
-    await expectSignedIn(page, "Rina Wijaya");
+    await expectSignedIn(page);
 
+    if (width < 1024) await menuButton(page).click();
     await page.getByRole("button", { name: "Keluar" }).click();
 
     const banner = (await page.getByRole("alert").boundingBox())!;
