@@ -7,10 +7,12 @@ import {
   getListCategoriesQueryKey,
   getListItemsQueryKey,
   getListItemsQueryOptions,
+  getListModifierGroupsQueryKey,
   getListModifierGroupsQueryOptions,
   getListRecipeVersionsQueryOptions,
   listCategories,
   listItems,
+  listModifierGroups,
 } from "../../lib/api/generated/endpoints.ts";
 import type { Item } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError } from "../../lib/api/request.ts";
@@ -105,6 +107,19 @@ export function optionGroupsPageQuery({
     { query: { staleTime: 60 * 1000, placeholderData: keepPreviousData } },
   );
 }
+
+/**
+ * Every option group by name, the archived ones included. It has no age, like
+ * the product whose groups it names.
+ */
+export const optionGroupsQuery = queryOptions({
+  queryKey: [...getListModifierGroupsQueryKey(), "all"],
+  queryFn: ({ signal }) =>
+    readAllPages((page) =>
+      listModifierGroups({ sort: "name", ...page }, { signal }),
+    ),
+  select: ({ rows }) => rows,
+});
 
 const activeProducts = {
   isIngredient: false,

@@ -125,6 +125,7 @@ export function NewProductPage({ session }: { session: Session }) {
         session={session}
         categories={categories.data}
         stored={newProduct}
+        canManage
         isReadOnly={locked !== undefined || create.isPending}
         onSave={async (input) => {
           const { result } = await create.mutateAsync({

@@ -75,6 +75,7 @@ test("adds a product with all that the person chose, and shows the list", async 
       isStocked: true,
       isIngredient: false,
       isActive: true,
+      modifierGroupIds: [],
       unavailableOutletIds: [kemang.id, sudirman.id].sort(),
     },
   ]);

@@ -42,7 +42,11 @@ import { partNames, useCatalogueAccess } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
 import { OptionGroupDrawer } from "./option-group-drawer.tsx";
 import { useChangeOptionGroup } from "./option-group-writes.ts";
-import { describeOptions, describeRule } from "./option-groups.ts";
+import {
+  describeOptions,
+  describeRule,
+  optionGroupsFailedMessage,
+} from "./option-groups.ts";
 import {
   type OptionGroupFilters,
   optionGroupCountsQuery,
@@ -83,10 +87,6 @@ const messages = defineMessages({
   turnOn: {
     id: "products.optionGroups.turnOn",
     defaultMessage: "Aktifkan lagi",
-  },
-  failed: {
-    id: "products.optionGroups.failed",
-    defaultMessage: "Daftar grup pilihan belum bisa dibuka",
   },
   empty: {
     id: "products.optionGroups.empty",
@@ -175,7 +175,7 @@ export function OptionGroupsPage({
       />
       {hasFailed(list) ? (
         <LoadFailedPage
-          title={intl.formatMessage(messages.failed)}
+          title={intl.formatMessage(optionGroupsFailedMessage)}
           error={list.error}
           isRetrying={list.isFetching}
           onRetry={() => void retry()}

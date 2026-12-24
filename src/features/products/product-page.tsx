@@ -214,6 +214,7 @@ export function ProductPage({
         categories={allCategories}
         stored={product}
         hasRecipe={hasRecipe}
+        canManage={canManage}
         isReadOnly={!canManage || locked !== undefined || change.isPending}
         isPriceFirst={isPriceFirst}
         onSave={save}

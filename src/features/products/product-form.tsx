@@ -24,6 +24,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../../lib/api/request.ts";
 import { noCategoryMessage, toCategoryOptions } from "./category-names.ts";
+import { OptionGroupsCard } from "./option-groups-card.tsx";
 import {
   type ProductFields,
   type ProductInput,
@@ -105,6 +106,8 @@ type ProductFormProps = {
   /** As the product is stored, or what a new one starts with. */
   stored: ProductFields;
   hasRecipe?: boolean;
+  canManage: boolean;
+  /** While a save runs, and when nothing can be saved. */
   isReadOnly: boolean;
   /** The person came to change the price. */
   isPriceFirst?: boolean;
@@ -124,6 +127,7 @@ export function ProductForm({
   categories,
   stored,
   hasRecipe = false,
+  canManage,
   isReadOnly,
   isPriceFirst = false,
   onSave,
@@ -294,6 +298,16 @@ export function ProductForm({
                 </form.Field>
               </div>
             </Card>
+            <form.Field name="modifierGroupIds">
+              {(field) => (
+                <OptionGroupsCard
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                  canManage={canManage}
+                  isReadOnly={isReadOnly}
+                />
+              )}
+            </form.Field>
           </div>
           <div className={styles.column}>
             <Card title={intl.formatMessage(messages.atTill)}>

@@ -1,4 +1,4 @@
-import { defineMessages, type IntlShape } from "react-intl";
+import { defineMessage, defineMessages, type IntlShape } from "react-intl";
 import type { ModifierGroup } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../lib/format.ts";
 
@@ -19,6 +19,11 @@ const messages = defineMessages<{
     id: "products.optionGroup.between",
     defaultMessage: "Wajib, pilih {min, number} sampai {max, number}",
   },
+});
+
+export const optionGroupsFailedMessage = defineMessage({
+  id: "products.optionGroups.failed",
+  defaultMessage: "Daftar grup pilihan belum bisa dibuka",
 });
 
 /** How many options the cashier picks: "Wajib, pilih 1" */

@@ -1,0 +1,31 @@
+.empty {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}
+
+/* The badge stays whole when the name does not fit. */
+.archived {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu {
+  width: min(320px, 100vw - 2 * var(--lumio-space-12));
+}
+
+.item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.options {
+  color: var(--lumio-color-text-secondary);
+  overflow-wrap: anywhere;
+}

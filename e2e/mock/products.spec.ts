@@ -7,8 +7,10 @@ import {
   categories,
   category,
   coffee,
+  listOptionGroups,
   listProducts,
   milkCoffee,
+  optionGroups,
   outlets,
   product,
   products,
@@ -38,6 +40,10 @@ test.beforeEach(({ api }) => {
   api.answer("listCategories", ok(categories, { total: categories.length }));
   api.answer("getBillSettings", ok(billSettings()));
   api.answer("listItems", listOf(products));
+  api.answer("listModifierGroups", (url) => {
+    const { result, meta } = listOptionGroups(optionGroups, url);
+    return ok(result, meta);
+  });
   api.answer("getItem", (url) => {
     const found = products.find(({ id }) => url.pathname.endsWith(id));
     return found ? ok(found) : fail(404, "E-210009");
@@ -182,6 +188,8 @@ test("the keyboard alone adds a product, once, although the first answer got los
   await page.keyboard.type("8998866200301");
   await page.keyboard.press("Enter");
   await expect(field(page, "Barcode (opsional)")).toBeFocused();
+  await page.keyboard.press(tabKey);
+  await expect(button(page, "Tambah grup pilihan")).toBeFocused();
   await page.keyboard.press(tabKey);
   await expect(page.getByRole("checkbox", { name: "Kena PBJT" })).toBeFocused();
   await page.keyboard.press("Space");
