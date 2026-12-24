@@ -426,6 +426,26 @@ test("the list stays when only its figures fail", async () => {
   expect(screen.getByRole("searchbox")).toBeInTheDocument();
 });
 
+test("the figures are complete although the value of the stock did not come", async () => {
+  openStock(atKemang);
+  apiServer.use(
+    http.get("/api/outlets/:outletId/stock-levels", ({ request }) =>
+      // The list asks for fewer.
+      new URL(request.url).searchParams.get("pageSize") === "200"
+        ? fail(403, "E-110007")
+        : undefined,
+    ),
+  );
+  await findRows();
+
+  await waitFor(() =>
+    expect(readTiles()).toContain("Nilai stok | – | Dari biaya rata-rata"),
+  );
+  expect(screen.getByText("Nilai stok").closest("dl")).not.toHaveAttribute(
+    "aria-busy",
+  );
+});
+
 test("a role without the stock finds it closed", async () => {
   const { asked, untilIdle } = openStock(atKemang, {
     user: { permissions: without("stock.view") },

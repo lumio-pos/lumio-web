@@ -67,8 +67,9 @@ export function StockTiles({ outletId, canViewCosts }: StockTilesProps) {
       count: alerts.data.rows.filter(matches).length,
     });
   };
+  const value = describeValue();
   return (
-    <MetricTiles isBusy={!alerts.data || (canViewCosts && !levels.data)}>
+    <MetricTiles isBusy={!alerts.data || (canViewCosts && !value)}>
       <MetricTile
         icon={WarningIcon}
         tone="warning"
@@ -87,7 +88,7 @@ export function StockTiles({ outletId, canViewCosts }: StockTilesProps) {
         <MetricTile
           icon={MoneyIcon}
           label={intl.formatMessage(messages.value)}
-          figure={describeValue()}
+          figure={value}
           caption={intl.formatMessage(messages.valueCaption)}
         />
       )}
