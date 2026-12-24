@@ -320,6 +320,7 @@ test.each<[ErrorCode, string]>([
   expect(alert).toHaveTextContent("Produk tersimpan, resepnya belum");
   expect(alert).toHaveTextContent(text);
   expect(amount(beans)).toHaveValue("20");
+  expect(screen.queryByText("Perubahan disimpan")).not.toBeInTheDocument();
 });
 
 test("a new line takes the focus and offers what is not used yet", async () => {
@@ -471,6 +472,35 @@ test("the same amount in another way of writing makes no version", async () => {
   expect(sent).toEqual([]);
   expect(amount(beans)).toHaveValue("18");
 });
+
+test("a line that is taken away and added again makes no version", async () => {
+  const { user, sent } = await openRecipe();
+
+  await user.click(button(`Hapus ${beans.name}`));
+  await addLine(user, beans);
+  await user.keyboard("18");
+  await user.click(save());
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(sent).toEqual([]);
+});
+
+// So many lines take jsdom some seconds on a busy machine.
+test(
+  "a recipe takes at most 100 ingredients",
+  { timeout: 20_000 },
+  async () => {
+    const many = Array.from({ length: 100 }, (_, index) => ({
+      ingredientId: `x${index}`,
+      quantity: "1",
+    }));
+    await openRecipe({
+      versions: [recipeVersion(1, "2026-12-18T03:12:00.000Z", many)],
+    });
+
+    expect(button("Tambah bahan")).toBeDisabled();
+  },
+);
 
 test("speaks of the unit that stands in the form", async () => {
   const { user } = await openRecipe();
