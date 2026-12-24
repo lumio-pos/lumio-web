@@ -25,6 +25,7 @@ import { emailAddress } from "../../lib/email.ts";
 import styles from "./invite-dialog.module.css";
 import { useShortName } from "./staff-names.ts";
 import { StaffSaveFailed } from "./staff-save-failed.tsx";
+import type { FailedInvitation } from "./use-invitation-actions.ts";
 import { useSendInvitation } from "./use-send-invitation.ts";
 
 const messages = defineMessages({
@@ -46,7 +47,10 @@ const messages = defineMessages({
   },
 });
 const messagesWithName = defineMessages<
-  Record<"title" | "intro" | "empty" | "notPossible", { name: string }>
+  Record<
+    "title" | "intro" | "notReplaced" | "empty" | "notPossible",
+    { name: string }
+  >
 >({
   title: {
     id: "staff.invite.title",
@@ -56,6 +60,11 @@ const messagesWithName = defineMessages<
     id: "staff.invite.intro",
     defaultMessage:
       "{name} akan menerima link untuk membuat kata sandi. Link berlaku 7 hari.",
+  },
+  notReplaced: {
+    id: "staff.invite.notReplaced",
+    defaultMessage:
+      "Undangan lama sudah dibatalkan. Kirim undangan baru supaya {name} bisa membuat kata sandi.",
   },
   empty: { id: "staff.invite.empty", defaultMessage: "Tulis email {name}." },
   notPossible: {
@@ -73,6 +82,8 @@ type InviteDialogProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   profile: Staff;
   /** Undefined for a role that the person cannot look up. */
   role: string | undefined;
+  /** The one that should have replaced another. */
+  failed?: FailedInvitation;
   session: Session;
 };
 
@@ -80,6 +91,7 @@ type InviteDialogProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
 export function InviteDialog({
   profile,
   role,
+  failed,
   session,
   onClose,
   returnFocusTo,
@@ -89,8 +101,8 @@ export function InviteDialog({
   const roleId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   // One for the dialog. After a lost answer nobody gets a second email.
-  const [id] = useState(() => crypto.randomUUID());
-  const [failure, setFailure] = useState<Error | null>(null);
+  const [id] = useState(() => failed?.id ?? crypto.randomUUID());
+  const [failure, setFailure] = useState(failed?.error ?? null);
   const { send, isSending } = useSendInvitation(session);
 
   const malformed = intl.formatMessage(messages.malformed);
@@ -101,7 +113,7 @@ export function InviteDialog({
     }),
   });
   const form = useForm({
-    defaultValues: { email: "" },
+    defaultValues: { email: failed?.email ?? "" },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: schema },
     onSubmitInvalid: ({ formApi }) =>
@@ -127,7 +139,10 @@ export function InviteDialog({
   return (
     <Dialog
       title={intl.formatMessage(messagesWithName.title, { name })}
-      subtitle={intl.formatMessage(messagesWithName.intro, { name })}
+      subtitle={intl.formatMessage(
+        failed ? messagesWithName.notReplaced : messagesWithName.intro,
+        { name },
+      )}
       banner={
         <StaffSaveFailed
           error={failure}

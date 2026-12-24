@@ -1,8 +1,11 @@
 import type { Ref } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
-import { Button } from "../../components/ui/button/button.tsx";
 import type { Staff } from "../../lib/api/generated/model/index.valibot.ts";
-import { DetailsSection, DetailsText } from "./details-section.tsx";
+import {
+  DetailsButton,
+  DetailsSection,
+  DetailsText,
+} from "./details-section.tsx";
 import type { ProfileAction } from "./profile-actions.ts";
 
 const messages = defineMessages({
@@ -55,14 +58,13 @@ export function StatusSection({
       titleRef={titleRef}
       actions={
         action && (
-          <Button
+          <DetailsButton
             variant={isActive ? "danger" : "primary"}
-            size="small"
             unavailableReason={action.unavailableReason}
             onPress={action.onAction}
           >
             {action.label}
-          </Button>
+          </DetailsButton>
         )
       }
     >

@@ -1,23 +1,28 @@
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
-import type { Ref } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import {
   defineMessage,
   defineMessages,
   FormattedMessage,
   useIntl,
 } from "react-intl";
-import { Button } from "../../components/ui/button/button.tsx";
 import type {
   Invitation,
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { DetailsSection, DetailsText } from "./details-section.tsx";
+import {
+  DetailsButton,
+  DetailsSection,
+  DetailsText,
+} from "./details-section.tsx";
 import { invitationOf } from "./invitations.ts";
 import { AccessBadge } from "./staff-badges.tsx";
 
 const messages = defineMessages({
   title: { id: "staff.access.title", defaultMessage: "Akses back office" },
   invite: { id: "staff.access.invite", defaultMessage: "Undang" },
+  sendAgain: { id: "staff.access.sendAgain", defaultMessage: "Kirim ulang" },
+  cancel: { id: "staff.access.cancel", defaultMessage: "Batalkan undangan" },
 });
 const messagesWithName = defineMessages<
   Record<
@@ -62,8 +67,12 @@ type AccessSectionProps = {
   isEditable: boolean;
   /** Why nobody can be invited now. */
   unavailableReason: string | undefined;
+  /** What is on its way for the invitation. */
+  running: "send" | "cancel" | undefined;
   onInvite: () => void;
-  titleRef: Ref<HTMLHeadingElement>;
+  onSendAgain: (invitation: Invitation) => void;
+  onCancel: (invitation: Invitation) => void;
+  titleRef: RefObject<HTMLHeadingElement | null>;
 };
 
 export function AccessSection({
@@ -72,7 +81,10 @@ export function AccessSection({
   invitations,
   isEditable,
   unavailableReason,
+  running,
   onInvite,
+  onSendAgain,
+  onCancel,
   titleRef,
 }: AccessSectionProps) {
   const intl = useIntl();
@@ -81,28 +93,64 @@ export function AccessSection({
   const canInvite =
     isEditable && profile.isActive && invitations !== undefined && !hasBadge;
   const badge = <AccessBadge profile={profile} invitations={invitations} />;
+
+  // Its buttons go with the invitation, and one of them can have the focus. The
+  // title takes it before the drawer does.
+  const isInvited = invitation !== undefined;
+  const wasInvited = useRef(isInvited);
+  useLayoutEffect(() => {
+    if (wasInvited.current && document.activeElement === document.body) {
+      titleRef.current?.focus({ preventScroll: true });
+    }
+    wasInvited.current = isInvited;
+  }, [isInvited, titleRef]);
+
   return (
     <DetailsSection
       title={intl.formatMessage(messages.title)}
       titleRef={titleRef}
-      actions={
-        canInvite && (
-          <Button
-            variant="secondary"
-            size="small"
-            icon={<EnvelopeSimpleIcon />}
-            unavailableReason={unavailableReason}
-            onPress={onInvite}
-          >
-            <FormattedMessage {...messages.invite} />
-          </Button>
-        )
-      }
+      actions={renderActions()}
     >
       {hasBadge && <div>{badge}</div>}
       <DetailsText>{renderText()}</DetailsText>
     </DetailsSection>
   );
+
+  function renderActions() {
+    if (canInvite) {
+      return (
+        <DetailsButton
+          variant="secondary"
+          icon={<EnvelopeSimpleIcon />}
+          unavailableReason={unavailableReason}
+          onPress={onInvite}
+        >
+          <FormattedMessage {...messages.invite} />
+        </DetailsButton>
+      );
+    }
+    if (!isEditable || !invitation) return undefined;
+    return (
+      <>
+        <DetailsButton
+          variant="secondary"
+          icon={<EnvelopeSimpleIcon />}
+          isPending={running === "send"}
+          unavailableReason={unavailableReason}
+          onPress={() => onSendAgain(invitation)}
+        >
+          <FormattedMessage {...messages.sendAgain} />
+        </DetailsButton>
+        <DetailsButton
+          variant="ghost"
+          isPending={running === "cancel"}
+          onPress={() => onCancel(invitation)}
+        >
+          <FormattedMessage {...messages.cancel} />
+        </DetailsButton>
+      </>
+    );
+  }
 
   function renderText() {
     if (invitation) {
