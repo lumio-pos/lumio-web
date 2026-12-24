@@ -10,6 +10,7 @@ import { openStock } from "../../testing/open-stock.ts";
 import { kemang } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
 import {
+  cup,
   items,
   level,
   levels,
@@ -34,6 +35,15 @@ async function openThreshold(user: UserEvent, name = milk.name) {
     name: `Batas menipis ${name}`,
   });
   return { dialog, field: within(dialog).getByRole("textbox") };
+}
+
+/** What the menu of a row offers. */
+async function actionsOf(user: UserEvent, name: string) {
+  await user.click(
+    await screen.findByRole("button", { name: `Aksi untuk ${name}` }),
+  );
+  const actions = await screen.findAllByRole("menuitem");
+  return actions.map(({ textContent }) => textContent);
 }
 
 const thresholdOf = async (name: string) => {
@@ -215,17 +225,18 @@ test("a limit whose answer got lost shows once the dialog is closed", async () =
   await waitFor(async () => expect(await thresholdOf(milk.name)).toBe("7 ml"));
 });
 
-test("a role that only reads has nothing to do on the page", async () => {
-  openStock(atKemang, { user: { permissions: without("stock.manage") } });
-  await screen.findAllByRole("rowheader");
+test("a role that only reads can still look at the history", async () => {
+  const { user } = openStock(atKemang, {
+    user: { permissions: without("stock.manage") },
+  });
 
-  expect(screen.queryByRole("button", { name: /^Aksi untuk/ })).toBeNull();
-  expect(screen.queryByRole("columnheader", { name: "Aksi" })).toBeNull();
+  expect(await actionsOf(user, milk.name)).toEqual(["Lihat riwayat"]);
+  await user.keyboard("{Escape}");
   expect(screen.queryByRole("link", { name: "Barang masuk" })).toBeNull();
 });
 
-test("an untracked ingredient has no actions", async () => {
-  const { untilIdle } = openStock(atKemang, {
+test("an untracked ingredient has nothing to change", async () => {
+  const { user, untilIdle } = openStock(atKemang, {
     items: items.map((item) =>
       item.id === milk.id ? { ...milk, isStocked: false } : item,
     ),
@@ -233,12 +244,14 @@ test("an untracked ingredient has no actions", async () => {
   await screen.findAllByRole("rowheader");
   await untilIdle();
 
-  expect(screen.getAllByRole("button", { name: /^Aksi untuk/ })).toHaveLength(
-    levels.length - 1,
-  );
-  expect(
-    screen.queryByRole("button", { name: `Aksi untuk ${milk.name}` }),
-  ).toBeNull();
+  expect(await actionsOf(user, milk.name)).toEqual(["Lihat riwayat"]);
+  await user.keyboard("{Escape}");
+  expect(await actionsOf(user, cup.name)).toEqual([
+    "Ubah batas menipis",
+    "Koreksi stok",
+    "Catat terbuang",
+    "Lihat riwayat",
+  ]);
 });
 
 test("in a business that does not pay every action says why", async () => {

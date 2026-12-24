@@ -12,6 +12,7 @@ import { itemSearchQuery, type StockItem } from "./stock-queries.ts";
 
 const messages = defineMessages({
   placeholder: { id: "stock.picker.placeholder", defaultMessage: "Cari item" },
+  all: { id: "stock.picker.all", defaultMessage: "Semua item" },
   notFound: {
     id: "stock.picker.notFound",
     defaultMessage: "Item tidak ditemukan.",
@@ -41,6 +42,11 @@ type ItemPickerProps = FieldProps<StockItem | null> &
     outletId: string;
     /** The ids of what the other lines are about. */
     taken?: string[];
+    /**
+     * Finds what the outlet has a stock of, also what is archived by now. An
+     * empty field means all of them.
+     */
+    isFilter?: boolean;
   };
 
 /** Finds one of the items whose stock is tracked. */
@@ -48,13 +54,16 @@ export function ItemPicker({
   session,
   outletId,
   taken = [],
+  isFilter = false,
   onChange,
   ...fieldProps
 }: ItemPickerProps) {
   const intl = useIntl();
   const [text, setText] = useState("");
+  const canViewCatalogue = session.permissions.includes("catalogue.view");
+  const source = isFilter || !canViewCatalogue ? "outlet" : "catalogue";
   const found = useQuery({
-    ...itemSearchQuery(session, outletId, text),
+    ...itemSearchQuery(source, outletId, text),
     placeholderData: keepPreviousData,
   });
   const { items = [], isCut = false } = found.data ?? {};
@@ -79,6 +88,7 @@ export function ItemPicker({
         hasFailed(found) ? intl.formatMessage(messages.failed) : undefined
       }
       placeholder={intl.formatMessage(messages.placeholder)}
+      allLabel={isFilter ? intl.formatMessage(messages.all) : undefined}
     />
   );
 }

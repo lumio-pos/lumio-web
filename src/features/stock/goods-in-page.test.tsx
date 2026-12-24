@@ -166,13 +166,18 @@ test("what changed after a lost answer is not entered on top of it", async () =>
 
   expect(
     await screen.findByText(
-      "Catatan ini sudah tersimpan dengan isian sebelumnya. Cek stoknya di daftar sebelum mencatat lagi.",
+      "Catatan ini sudah tersimpan dengan isian sebelumnya. Periksa di Riwayat sebelum mencatat lagi.",
     ),
   ).toBeInTheDocument();
   // Nor with another try, as a new number would make it a second delivery.
   await user.click(save());
   await waitFor(() => expect(save()).toBeEnabled());
   expect(written.map(({ path }) => path)).toEqual([addressOf(kemang)]);
+  // It stands in the history of the outlet that the first try was for.
+  expect(screen.getByRole("link", { name: "Lihat riwayat" })).toHaveAttribute(
+    "href",
+    `/stock/history?outletId=${kemang.id}`,
+  );
 });
 
 test("1.5 is refused with a hint and never becomes 15", async () => {

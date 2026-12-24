@@ -166,9 +166,12 @@ test("does not store a changed correction beside the one before", async () => {
 
   await waitFor(() =>
     expect(within(drawer).getByRole("alert")).toHaveTextContent(
-      /^Catatan ini sudah tersimpan dengan isian sebelumnya\. Cek stoknya di daftar sebelum mencatat lagi\.$/,
+      /^Catatan ini sudah tersimpan dengan isian sebelumnya\. Periksa di Riwayat sebelum mencatat lagi\.Lihat riwayat$/,
     ),
   );
+  expect(
+    within(drawer).getByRole("link", { name: "Lihat riwayat" }),
+  ).toHaveAttribute("href", `/stock/history?outletId=${kemang.id}`);
   expect(written).toHaveLength(1);
   // The list behind it shows what is stored.
   await user.click(within(drawer).getByRole("button", { name: "Batal" }));

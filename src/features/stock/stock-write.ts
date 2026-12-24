@@ -6,11 +6,6 @@ import { ApiError, type ErrorCode } from "../../lib/api/request.ts";
 import { readStockAgain } from "./stock-queries.ts";
 
 const messages = defineMessages({
-  savedBefore: {
-    id: "stock.write.savedBefore",
-    defaultMessage:
-      "Catatan ini sudah tersimpan dengan isian sebelumnya. Cek stoknya di daftar sebelum mencatat lagi.",
-  },
   missingRight: {
     id: "stock.write.missingRight",
     defaultMessage:
@@ -37,7 +32,6 @@ export function stockFailures(
   intl: IntlShape,
 ): Partial<Record<ErrorCode, string>> {
   return {
-    "E-100009": intl.formatMessage(messages.savedBefore),
     "E-110011": intl.formatMessage(messages.missingRight),
     "E-180004": intl.formatMessage(messages.archivedOutlet),
     "E-220001": intl.formatMessage(messages.itemNotFound),

@@ -17,6 +17,7 @@ import type {
   Session,
   StockLevel,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { addDays, businessDateAt } from "../../lib/business-date.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import emptyProducts from "./assets/empty-products.svg";
 import { NoOutlet } from "./no-outlet.tsx";
@@ -52,6 +53,7 @@ const messages = defineMessages({
     id: "stock.page.correction",
     defaultMessage: "Koreksi stok",
   },
+  history: { id: "stock.page.history", defaultMessage: "Lihat riwayat" },
   noun: { id: "stock.page.noun", defaultMessage: "item" },
   failed: {
     id: "stock.page.failed",
@@ -141,6 +143,7 @@ export function StockPage({
         ref={titleRef}
         session={session}
         titleId={titleId}
+        outletId={outletId}
         outlets={outlets}
         outlet={outlet}
         onOutletChange={onOutletChange}
@@ -202,7 +205,7 @@ export function StockPage({
           ingredients={ingredients.data}
           canViewCosts={canViewCosts}
           isBusy={!rows || levels.isPlaceholderData}
-          toActions={canManage ? toActions : undefined}
+          toActions={toActions}
         >
           {isEmpty ? (
             <EmptyState
@@ -248,10 +251,25 @@ export function StockPage({
   }
 
   function toActions(level: StockLevel): MenuAction[] {
-    // The API refuses every write on it.
-    const isUntracked =
-      ingredients.data?.byId.get(level.itemId)?.isStocked === false;
-    if (!outlet || isUntracked) return [];
+    if (!outlet) return [];
+    const { itemId } = level;
+    const today = businessDateAt(new Date(), outlet);
+    const history: MenuAction = {
+      id: "history",
+      label: intl.formatMessage(messages.history),
+      link: {
+        to: "/stock/history",
+        search: {
+          outletId: outlet.id,
+          itemId,
+          from: addDays(today, -29),
+          to: today,
+        },
+      },
+    };
+    // The API refuses every write on what is not tracked.
+    const isUntracked = ingredients.data?.byId.get(itemId)?.isStocked === false;
+    if (!canManage || isUntracked) return [history];
     const open = (part: Layer["part"]) => ({
       unavailableReason: locked,
       onAction: () => setLayer({ part, level, outlet }),
@@ -272,6 +290,7 @@ export function StockPage({
         label: intl.formatMessage(wasteMessage),
         ...open(StockWaste),
       },
+      history,
     ];
   }
 }

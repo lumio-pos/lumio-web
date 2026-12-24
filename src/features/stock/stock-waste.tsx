@@ -15,7 +15,6 @@ import {
   refusedTextMessage,
   showRefusal,
 } from "../../components/form/show-refusal.ts";
-import { SaveFailed } from "../../components/save-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { DecimalField } from "../../components/ui/decimal-field/decimal-field.tsx";
 import { CloseButton } from "../../components/ui/dialog/close-button.tsx";
@@ -43,6 +42,7 @@ import {
 import { reasonMessages } from "./reasons.ts";
 import styles from "./stock.module.css";
 import { levelQuery, readStockAgain, type StockItem } from "./stock-queries.ts";
+import { StockWriteFailed } from "./stock-write-failed.tsx";
 import { stockFailures, stockWrite } from "./stock-write.ts";
 import { noteSchema } from "./texts.ts";
 
@@ -267,11 +267,11 @@ export function StockWaste({
       }}
       returnFocusTo={returnFocusTo}
       banner={
-        <SaveFailed
+        <StockWriteFailed
           error={failure}
           session={session}
           title={intl.formatMessage(messages.notSaved)}
-          messages={stockFailures(intl)}
+          outletId={outlet.id}
         />
       }
       onSubmit={() => {

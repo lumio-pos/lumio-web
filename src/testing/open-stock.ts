@@ -6,11 +6,13 @@ import type {
   Session,
   StockAdjustmentCreate,
   StockLevel,
+  StockMovement,
   StockReceiptCreate,
   WasteEntryCreate,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "./api-server.ts";
 import { openPage } from "./open-page.tsx";
+import { everybody, listed, rina } from "./people.ts";
 import { allPermissions } from "./permissions.ts";
 import { listProducts } from "./products.ts";
 import { session } from "./session.ts";
@@ -21,7 +23,9 @@ import {
   listAlerts,
   level,
   listLevels,
+  listMovements,
   movement,
+  movements as allMovements,
   outlets as allOutlets,
 } from "./stock.ts";
 import type { SuccessBody } from "./success-body.ts";
@@ -29,6 +33,8 @@ import type { SuccessBody } from "./success-body.ts";
 type Stock = {
   outlets?: Outlet[];
   levels?: StockLevel[];
+  /** The newest first. */
+  movements?: StockMovement[];
   items?: Item[];
   user?: Partial<Session>;
   /** Whether the business has not paid, so that nobody can change anything. */
@@ -44,6 +50,7 @@ export function openStock(
   {
     outlets = allOutlets,
     levels = allLevels,
+    movements = allMovements,
     items = allItems,
     user: { permissions = allPermissions, ...user } = {},
     isReadOnly = false,
@@ -60,8 +67,15 @@ export function openStock(
     stored = stored.map((level) => (level === before ? after : level));
     return after;
   };
-  /** The first change of an item makes its level. */
-  const add = (outletId: unknown, itemId: string, delta: string) => {
+  let history = movements.map((entry) =>
+    canViewCosts ? entry : { ...entry, totalCostAmount: null },
+  );
+  /** Stores a change. The first one of an item makes its level. */
+  const add = (
+    outletId: unknown,
+    itemId: string,
+    { quantityDelta, ...entry }: Partial<StockMovement>,
+  ) => {
     let before = at(outletId).find((level) => level.itemId === itemId);
     if (!before) {
       const outlet = outlets.find(({ id }) => id === outletId);
@@ -70,9 +84,18 @@ export function openStock(
       before = level(item, "0", { outlet });
       stored = [...stored, before];
     }
-    return change(before, {
-      onHand: String(Number(before.onHand) + Number(delta)),
+    const after = change(before, {
+      onHand: String(Number(before.onHand) + Number(quantityDelta)),
     });
+    const added = movement(after, {
+      id: crypto.randomUUID(),
+      quantityDelta,
+      isNegativeAfter: after.isNegative,
+      staffId: rina.id,
+      ...entry,
+    });
+    history = [added, ...history];
+    return added;
   };
 
   /** The writes that were stored, oldest first. */
@@ -121,6 +144,21 @@ export function openStock(
         return found ? ok(found) : fail(404, "E-220001", { field: "itemId" });
       },
     ),
+    http.get(
+      "/api/outlets/:outletId/stock-movements",
+      ({ request, params: { outletId } }) => {
+        const { result, meta } = listMovements(
+          history.filter((entry) => entry.outletId === outletId),
+          new URL(request.url),
+        );
+        return ok(result, meta);
+      },
+    ),
+    http.get("/api/staff", ({ request }) => {
+      const { searchParams } = new URL(request.url);
+      const { rows, total } = listed(everybody, searchParams);
+      return ok(rows, { total });
+    }),
     http.get("/api/stock-alerts", ({ request }) => {
       const url = new URL(request.url);
       const { result, meta } = listAlerts(
@@ -142,20 +180,15 @@ export function openStock(
     http.post(
       "/api/outlets/:outletId/stock-adjustments",
       ({ request, params: { outletId } }) =>
-        create<StockAdjustmentCreate>(
-          request,
-          ({ itemId, quantityDelta, ...entry }) =>
-            movement(add(outletId, itemId, quantityDelta), {
-              ...entry,
-              quantityDelta,
-            }),
+        create<StockAdjustmentCreate>(request, ({ itemId, ...entry }) =>
+          add(outletId, itemId, entry),
         ),
     ),
     http.post(
       "/api/outlets/:outletId/waste-entries",
       ({ request, params: { outletId } }) =>
         create<WasteEntryCreate>(request, ({ itemId, quantity, ...entry }) =>
-          movement(add(outletId, itemId, `-${quantity}`), {
+          add(outletId, itemId, {
             ...entry,
             type: "waste",
             quantityDelta: `-${quantity}`,
@@ -167,7 +200,7 @@ export function openStock(
       ({ request, params: { outletId } }) =>
         create<StockReceiptCreate>(request, ({ id, lines, ...texts }) =>
           lines.map(({ itemId, quantity, unitCostAmount }) =>
-            movement(add(outletId, itemId, quantity), {
+            add(outletId, itemId, {
               ...texts,
               type: "goods_in",
               reason: null,

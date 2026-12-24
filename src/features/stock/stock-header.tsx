@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from "react";
 import { defineMessages, useIntl } from "react-intl";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { OutletSelect } from "../../components/outlet-select.tsx";
+import { TabLinks } from "../../components/ui/tab-links/tab-links.tsx";
 import type {
   Outlet,
   Session,
@@ -15,11 +16,16 @@ const messages = defineMessages({
     defaultMessage:
       "Stok per outlet. Penjualan mengurangi stok setelah tablet sinkron.",
   },
+  tabs: { id: "stock.header.tabs", defaultMessage: "Bagian stok" },
+  levels: { id: "stock.header.levels", defaultMessage: "Stok" },
+  history: { id: "stock.header.history", defaultMessage: "Riwayat" },
 });
 
 type StockHeaderProps = {
   session: Session;
   titleId?: string;
+  /** Of the address. It goes along to the other tabs. */
+  outletId: string | undefined;
   /** The active ones. Undefined while they load. */
   outlets: Outlet[] | undefined;
   outlet: Outlet | undefined;
@@ -32,6 +38,7 @@ type StockHeaderProps = {
 export function StockHeader({
   session,
   titleId,
+  outletId,
   outlets,
   outlet,
   onOutletChange,
@@ -49,8 +56,25 @@ export function StockHeader({
         subtitle={intl.formatMessage(messages.subtitle)}
         actions={actions}
       />
-      {hasSelect && (
-        <div className={styles.outletRow}>
+      <div className={styles.tabsRow}>
+        <TabLinks
+          label={intl.formatMessage(messages.tabs)}
+          tabs={[
+            {
+              id: "levels",
+              name: intl.formatMessage(messages.levels),
+              to: "/stock",
+              search: { outletId },
+            },
+            {
+              id: "history",
+              name: intl.formatMessage(messages.history),
+              to: "/stock/history",
+              search: { outletId },
+            },
+          ]}
+        />
+        {hasSelect && (
           <div className={styles.outlet}>
             <OutletSelect
               outlets={outlets}
@@ -59,8 +83,8 @@ export function StockHeader({
               hasAll={false}
             />
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </>
   );
 }

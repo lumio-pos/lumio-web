@@ -5,19 +5,20 @@
   gap: var(--lumio-space-8);
 }
 
-.outletRow {
+.tabsRow {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-16) var(--lumio-space-24);
+}
+
+.tabsRow > * {
+  max-width: 100%;
 }
 
 .outlet {
-  width: 100%;
-}
-
-@media (min-width: 600px) {
-  .outlet {
-    width: 260px;
-  }
+  width: 260px;
 }
 
 .search {

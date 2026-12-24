@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { level, milk } from "../../testing/stock.ts";
 import {
   addQuantities,
+  formatCost,
   formatQuantity,
   formatUnitCost,
   isUnitCostTooLarge,
@@ -97,4 +98,17 @@ test("writes quantities and unit costs as the back office shows them", () => {
   expect(formatUnitCost(intl, "260", "g")).toBe("Rp\u00a0260 / g");
   expect(formatUnitCost(intl, "17.8571", "ml")).toBe("Rp\u00a017,86 / ml");
   expect(formatUnitCost(intl, "0.45", "g")).toBe("Rp\u00a00,45 / g");
+});
+
+test("writes a change with its sign, and its cost in whole rupiah", () => {
+  const change = (quantity: string, unit: string | undefined) =>
+    formatQuantity(intl, quantity, unit, { hasSign: true });
+  expect(change("12000", "ml")).toBe("+12.000\u00a0ml");
+  expect(change("-0.5", "g")).toBe("-0,5\u00a0g");
+  expect(change("0", "pcs")).toBe("0\u00a0pcs");
+  expect(change("48", undefined)).toBe("+48");
+  expect(formatCost(intl, "216000")).toBe("Rp\u00a0216.000");
+  // Half a rupiah goes away from zero, as the API rounds.
+  expect(formatCost(intl, "-9000.5")).toBe("-Rp\u00a09.001");
+  expect(formatCost(intl, "-0.4999")).toBe("Rp\u00a00");
 });

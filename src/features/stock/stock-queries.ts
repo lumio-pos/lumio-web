@@ -1,4 +1,8 @@
-import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  type QueryClient,
+  queryOptions,
+} from "@tanstack/react-query";
 import type { ComboBoxOption } from "../../components/ui/combo-box/combo-box.tsx";
 import { pageSize } from "../../components/ui/pagination/pagination.tsx";
 import { type List, readAllPages } from "../../lib/api/all-pages.ts";
@@ -8,15 +12,18 @@ import {
   getListStockAlertsQueryKey,
   getListStockLevelsQueryKey,
   getListStockLevelsQueryOptions,
+  getListStockMovementsQueryKey,
   getStockLevel,
   listItems,
   listStockAlerts,
   listStockLevels,
+  listStockMovements,
 } from "../../lib/api/generated/endpoints.ts";
 import type {
   Item,
-  Session,
+  ListStockMovementsParams,
   StockLevel,
+  StockMovement,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { ApiError } from "../../lib/api/request.ts";
@@ -80,6 +87,39 @@ export function allLevelsQuery(outletId: string) {
   });
 }
 
+/** Those of the address. What is left out does not filter. */
+export type HistoryFilters = {
+  itemId?: string;
+  type?: StockMovement["type"];
+  from?: string;
+  to?: string;
+};
+
+/** Every change of the stock of an outlet, the newest first, in parts. */
+export function movementsQuery(
+  outletId: string,
+  params: ListStockMovementsParams,
+) {
+  const [address, ...rest] = getListStockMovementsQueryKey(outletId, params);
+  return infiniteQueryOptions({
+    // Not the key of a single part, which holds another answer.
+    queryKey: [address, ...rest, "in parts"],
+    queryFn: ({ pageParam: cursor, signal }) =>
+      listStockMovements(
+        outletId,
+        { ...params, limit: pageSize, cursor },
+        { signal },
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: ({ meta }) =>
+      meta.hasMore ? meta.nextCursor : undefined,
+    staleTime: 60 * 1000,
+    // Never the rows of another outlet under the name of this one.
+    placeholderData: (last, lastQuery) =>
+      lastQuery?.queryKey[0] === address ? last : undefined,
+  });
+}
+
 /** What runs low or is below zero, the way Beranda counts it. */
 export function stockAlertsQuery(outletId: string) {
   const params = { outletId };
@@ -120,20 +160,20 @@ export type StockItem = Required<ComboBoxOption>;
 const searchSize = 50;
 
 /**
- * The first items that fit a part of a name or a whole barcode. Who may not see
- * the catalogue finds what the outlet has a stock of.
+ * The first items that fit a part of a name: those of the catalogue whose stock
+ * is tracked, by a whole barcode too, or what the outlet has a stock of.
  */
 export function itemSearchQuery(
-  { permissions }: Session,
+  source: "catalogue" | "outlet",
   outletId: string,
   text: string,
 ) {
   const search = { search: text || undefined, pageSize: searchSize };
-  const hasCatalogue = permissions.includes("catalogue.view");
+  const isCatalogue = source === "catalogue";
   return queryOptions({
     // Not the key of a list, which holds another answer.
     queryKey: [
-      ...(hasCatalogue
+      ...(isCatalogue
         ? getListItemsQueryKey(search)
         : getListStockLevelsQueryKey(outletId, search)),
       "choices",
@@ -141,7 +181,7 @@ export function itemSearchQuery(
     queryFn: async ({
       signal,
     }): Promise<{ items: StockItem[]; isCut: boolean }> => {
-      if (!hasCatalogue) {
+      if (!isCatalogue) {
         const { result } = await listStockLevels(
           outletId,
           { ...search, sort: "itemName" },
