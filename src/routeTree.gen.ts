@@ -23,6 +23,10 @@ import { Route as ForgotPasswordIndexRouteImport } from './routes/forgot-passwor
 import { Route as ForgotPasswordSentRouteImport } from './routes/forgot-password.sent'
 import { Route as SignUpIndexRouteImport } from './routes/sign-up.index'
 import { Route as SignUpVerifyRouteImport } from './routes/sign-up.verify'
+import { Route as SignedInProductsIndexRouteImport } from './routes/_signed-in/products.index'
+import { Route as SignedInProductsItemIdRouteImport } from './routes/_signed-in/products.$itemId'
+import { Route as SignedInProductsCategoriesRouteImport } from './routes/_signed-in/products.categories'
+import { Route as SignedInProductsNewRouteImport } from './routes/_signed-in/products.new'
 import { Route as SignedInRolesIndexRouteImport } from './routes/_signed-in/roles.index'
 import { Route as SignedInRolesRoleIdRouteImport } from './routes/_signed-in/roles.$roleId'
 
@@ -95,6 +99,27 @@ const SignUpVerifyRoute = SignUpVerifyRouteImport.update({
   path: '/verify',
   getParentRoute: () => SignUpRoute,
 } as any)
+const SignedInProductsIndexRoute = SignedInProductsIndexRouteImport.update({
+  id: '/products/',
+  path: '/products/',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInProductsItemIdRoute = SignedInProductsItemIdRouteImport.update({
+  id: '/products/$itemId',
+  path: '/products/$itemId',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInProductsCategoriesRoute =
+  SignedInProductsCategoriesRouteImport.update({
+    id: '/products/categories',
+    path: '/products/categories',
+    getParentRoute: () => SignedInRoute,
+  } as any)
+const SignedInProductsNewRoute = SignedInProductsNewRouteImport.update({
+  id: '/products/new',
+  path: '/products/new',
+  getParentRoute: () => SignedInRoute,
+} as any)
 const SignedInRolesIndexRoute = SignedInRolesIndexRouteImport.update({
   id: '/roles/',
   path: '/roles/',
@@ -120,7 +145,11 @@ export interface FileRoutesByFullPath {
   '/sign-up/verify': typeof SignUpVerifyRoute
   '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/sign-up/': typeof SignUpIndexRoute
+  '/products/$itemId': typeof SignedInProductsItemIdRoute
+  '/products/categories': typeof SignedInProductsCategoriesRoute
+  '/products/new': typeof SignedInProductsNewRoute
   '/roles/$roleId': typeof SignedInRolesRoleIdRoute
+  '/products/': typeof SignedInProductsIndexRoute
   '/roles/': typeof SignedInRolesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -135,7 +164,11 @@ export interface FileRoutesByTo {
   '/': typeof SignedInIndexRoute
   '/forgot-password': typeof ForgotPasswordIndexRoute
   '/sign-up': typeof SignUpIndexRoute
+  '/products/$itemId': typeof SignedInProductsItemIdRoute
+  '/products/categories': typeof SignedInProductsCategoriesRoute
+  '/products/new': typeof SignedInProductsNewRoute
   '/roles/$roleId': typeof SignedInRolesRoleIdRoute
+  '/products': typeof SignedInProductsIndexRoute
   '/roles': typeof SignedInRolesIndexRoute
 }
 export interface FileRoutesById {
@@ -154,7 +187,11 @@ export interface FileRoutesById {
   '/_signed-in/': typeof SignedInIndexRoute
   '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/sign-up/': typeof SignUpIndexRoute
+  '/_signed-in/products/$itemId': typeof SignedInProductsItemIdRoute
+  '/_signed-in/products/categories': typeof SignedInProductsCategoriesRoute
+  '/_signed-in/products/new': typeof SignedInProductsNewRoute
   '/_signed-in/roles/$roleId': typeof SignedInRolesRoleIdRoute
+  '/_signed-in/products/': typeof SignedInProductsIndexRoute
   '/_signed-in/roles/': typeof SignedInRolesIndexRoute
 }
 export interface FileRouteTypes {
@@ -173,7 +210,11 @@ export interface FileRouteTypes {
     | '/sign-up/verify'
     | '/forgot-password/'
     | '/sign-up/'
+    | '/products/$itemId'
+    | '/products/categories'
+    | '/products/new'
     | '/roles/$roleId'
+    | '/products/'
     | '/roles/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -188,7 +229,11 @@ export interface FileRouteTypes {
     | '/'
     | '/forgot-password'
     | '/sign-up'
+    | '/products/$itemId'
+    | '/products/categories'
+    | '/products/new'
     | '/roles/$roleId'
+    | '/products'
     | '/roles'
   id:
     | '__root__'
@@ -206,7 +251,11 @@ export interface FileRouteTypes {
     | '/_signed-in/'
     | '/forgot-password/'
     | '/sign-up/'
+    | '/_signed-in/products/$itemId'
+    | '/_signed-in/products/categories'
+    | '/_signed-in/products/new'
     | '/_signed-in/roles/$roleId'
+    | '/_signed-in/products/'
     | '/_signed-in/roles/'
   fileRoutesById: FileRoutesById
 }
@@ -319,6 +368,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignUpVerifyRouteImport
       parentRoute: typeof SignUpRoute
     }
+    '/_signed-in/products/': {
+      id: '/_signed-in/products/'
+      path: '/products'
+      fullPath: '/products/'
+      preLoaderRoute: typeof SignedInProductsIndexRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/products/$itemId': {
+      id: '/_signed-in/products/$itemId'
+      path: '/products/$itemId'
+      fullPath: '/products/$itemId'
+      preLoaderRoute: typeof SignedInProductsItemIdRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/products/categories': {
+      id: '/_signed-in/products/categories'
+      path: '/products/categories'
+      fullPath: '/products/categories'
+      preLoaderRoute: typeof SignedInProductsCategoriesRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/products/new': {
+      id: '/_signed-in/products/new'
+      path: '/products/new'
+      fullPath: '/products/new'
+      preLoaderRoute: typeof SignedInProductsNewRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signed-in/roles/': {
       id: '/_signed-in/roles/'
       path: '/roles'
@@ -341,7 +418,11 @@ interface SignedInRouteChildren {
   SignedInDiscountsRoute: typeof SignedInDiscountsRoute
   SignedInOutletsRoute: typeof SignedInOutletsRoute
   SignedInIndexRoute: typeof SignedInIndexRoute
+  SignedInProductsItemIdRoute: typeof SignedInProductsItemIdRoute
+  SignedInProductsCategoriesRoute: typeof SignedInProductsCategoriesRoute
+  SignedInProductsNewRoute: typeof SignedInProductsNewRoute
   SignedInRolesRoleIdRoute: typeof SignedInRolesRoleIdRoute
+  SignedInProductsIndexRoute: typeof SignedInProductsIndexRoute
   SignedInRolesIndexRoute: typeof SignedInRolesIndexRoute
 }
 
@@ -350,7 +431,11 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInDiscountsRoute: SignedInDiscountsRoute,
   SignedInOutletsRoute: SignedInOutletsRoute,
   SignedInIndexRoute: SignedInIndexRoute,
+  SignedInProductsItemIdRoute: SignedInProductsItemIdRoute,
+  SignedInProductsCategoriesRoute: SignedInProductsCategoriesRoute,
+  SignedInProductsNewRoute: SignedInProductsNewRoute,
   SignedInRolesRoleIdRoute: SignedInRolesRoleIdRoute,
+  SignedInProductsIndexRoute: SignedInProductsIndexRoute,
   SignedInRolesIndexRoute: SignedInRolesIndexRoute,
 }
 

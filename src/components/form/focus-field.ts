@@ -22,7 +22,12 @@ export function focusFirstInvalidField(
     if (control === document.activeElement) speak(error.message);
     // React writes the error of a refused request to the page in a microtask of
     // its own, which is queued already.
-    else queueMicrotask(() => control?.focus());
+    queueMicrotask(() => {
+      control?.focus();
+      // Safari scrolls to the text in the control and leaves the error below
+      // the window.
+      field.scrollIntoView({ block: "nearest" });
+    });
     return;
   }
 }

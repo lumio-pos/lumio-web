@@ -62,6 +62,21 @@ test.each<[string, Errors]>([
   expect(screen.getByRole("status")).toBeEmptyDOMElement();
 });
 
+test("the first wrong field comes into view with its error", async () => {
+  const scrolled: (string | null)[] = [];
+  vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (
+    this: Element,
+  ) {
+    scrolled.push(this.textContent);
+  });
+  const user = userEvent.setup();
+  render(<SignUpForm errors={{ email: wrong, password: wrong }} />);
+
+  await user.click(screen.getByRole("button", { name: "Kirim kode" }));
+
+  expect(scrolled).toEqual(["EmailTulis ulang."]);
+});
+
 const spokenError = () =>
   within(screen.getByRole("status")).getByRole("img", {
     name: "Tulis ulang.",

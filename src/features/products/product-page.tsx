@@ -1,0 +1,272 @@
+import { useQuery } from "@tanstack/react-query";
+import { useId, useState } from "react";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  useIntl,
+} from "react-intl";
+import emptySearch from "../../assets/empty-search.svg";
+import { BackLink } from "../../components/layout/back-link.tsx";
+import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
+import { PageHeader } from "../../components/layout/page-header.tsx";
+import { Page } from "../../components/layout/page.tsx";
+import { StateCard } from "../../components/layout/state-card.tsx";
+import { PendingStatus } from "../../components/pending-status.tsx";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
+import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
+import { useToast } from "../../components/ui/toast/toast.tsx";
+import { readOnlyReason } from "../../lib/access.ts";
+import type {
+  Category,
+  Item,
+  Session,
+} from "../../lib/api/generated/model/index.valibot.ts";
+import { formatDateTime } from "../../lib/format.ts";
+import { hasFailed, useRetry } from "../../lib/query-state.ts";
+import { ArchiveProduct, useTurnOnProduct } from "./archive-product.tsx";
+import {
+  partNames,
+  sharedReason,
+  useAccessAtOpening,
+} from "./catalogue-access.ts";
+import { categoriesFailedMessage } from "./category-names.ts";
+import { changedFields } from "./inputs.ts";
+import type { ProductFields, ProductInput } from "./product-fields.ts";
+import { ProductForm, ProductSkeleton } from "./product-form.tsx";
+import styles from "./product-page.module.css";
+import { useChangeProduct } from "./product-writes.ts";
+import { categoriesQuery, currentRecipeQuery, itemQuery } from "./queries.ts";
+import { StatusBadge } from "./status.tsx";
+
+const messages = defineMessages({
+  failed: {
+    id: "products.page.failed",
+    defaultMessage: "Produk ini belum bisa dibuka",
+  },
+  archive: { id: "products.page.archive", defaultMessage: "Arsipkan" },
+  turnOn: { id: "products.page.turnOn", defaultMessage: "Aktifkan lagi" },
+  save: { id: "products.page.save", defaultMessage: "Simpan perubahan" },
+  done: { id: "products.page.done", defaultMessage: "Perubahan disimpan" },
+  missingRight: {
+    id: "products.page.missingRight",
+    defaultMessage:
+      "Peranmu tidak lagi bisa mengubah produk. Isianmu tetap ada di sini. Minta pemilik usaha mengubah peranmu, lalu tekan Simpan perubahan lagi.",
+  },
+  notFoundTitle: {
+    id: "products.notFound.title",
+    defaultMessage: "Produk tidak ditemukan",
+  },
+  notFoundDescription: {
+    id: "products.notFound.description",
+    defaultMessage: "Produk ini tidak ada di usahamu.",
+  },
+  toList: {
+    id: "products.notFound.toList",
+    defaultMessage: "Ke daftar produk",
+  },
+});
+const documentTitleMessage = defineMessage<{ page: string }>({
+  id: "products.page.documentTitle",
+  defaultMessage: "{page} · Lumio",
+});
+const changedAtMessage = defineMessage<{ time: string }>({
+  id: "products.page.changedAt",
+  defaultMessage: "Terakhir diubah {time}.",
+});
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** The link was about the price of the product that it opened. */
+    isPriceFirst?: boolean;
+  }
+}
+
+type ProductPageProps = {
+  session: Session;
+  itemId: string;
+  /** The person came to change the price. */
+  isPriceFirst: boolean;
+};
+
+export function ProductPage({
+  session,
+  itemId,
+  isPriceFirst,
+}: ProductPageProps) {
+  const intl = useIntl();
+  const formId = useId();
+  const showToast = useToast();
+  const { canManage, lacksOutlets } = useAccessAtOpening(session);
+  const locked = readOnlyReason(intl, session);
+  const item = useQuery(itemQuery(itemId));
+  // Read again, or the field is blank for a category that is new elsewhere.
+  const categories = useQuery({ ...categoriesQuery, staleTime: 0 });
+  const { titleRef, retry } = useRetry([item, categories]);
+  const hasRecipe = useHasRecipe(item.data);
+  const change = useChangeProduct();
+  const [isArchiving, setIsArchiving] = useState(false);
+  const { turnOn, isTurningOn, failureDialog } = useTurnOnProduct({
+    session,
+    returnFocusTo: titleRef,
+  });
+
+  if (item.data === null || item.data?.isIngredient) {
+    return <ProductNotFoundPage />;
+  }
+
+  const title = item.data?.name ?? intl.formatMessage(partNames.products);
+  return (
+    <Page
+      documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
+    >
+      <PendingStatus isPending={!item.data || !categories.data} />
+      <BackLink to="/products">
+        {intl.formatMessage(partNames.products)}
+      </BackLink>
+      <PageHeader
+        ref={titleRef}
+        title={title}
+        badge={
+          item.data?.isActive === false && <StatusBadge isActive={false} />
+        }
+        subtitle={renderSubtitle()}
+        actions={
+          canManage && item.data && categories.data && renderActions(item.data)
+        }
+      />
+      {renderContent()}
+      {isArchiving && item.data && (
+        <ArchiveProduct
+          session={session}
+          product={item.data}
+          onClose={() => setIsArchiving(false)}
+          returnFocusTo={titleRef}
+        />
+      )}
+      {failureDialog}
+    </Page>
+  );
+
+  function renderSubtitle() {
+    if (lacksOutlets) return sharedReason(intl, "products");
+    if (hasFailed(item)) return undefined;
+    if (!item.data) return <SkeletonBar width={200} />;
+    return intl.formatMessage(changedAtMessage, {
+      time: formatDateTime(intl, item.data.updatedAt, {
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      }),
+    });
+  }
+
+  function renderActions(product: Item) {
+    return (
+      <div className={styles.actions}>
+        {/* One button, so that it keeps the focus when its label changes. */}
+        <Button
+          variant="secondary"
+          isPending={isTurningOn}
+          unavailableReason={locked}
+          onPress={() =>
+            product.isActive ? setIsArchiving(true) : turnOn(product)
+          }
+        >
+          <FormattedMessage
+            {...(product.isActive ? messages.archive : messages.turnOn)}
+          />
+        </Button>
+        <Button
+          type="submit"
+          form={formId}
+          isPending={change.isPending}
+          unavailableReason={locked}
+        >
+          <FormattedMessage {...messages.save} />
+        </Button>
+      </div>
+    );
+  }
+
+  function renderContent() {
+    if (hasFailed(item) || hasFailed(categories)) {
+      const failed = hasFailed(item) ? item : categories;
+      return (
+        <LoadFailedPage
+          title={intl.formatMessage(
+            failed === item ? messages.failed : categoriesFailedMessage,
+          )}
+          error={failed.error}
+          isRetrying={item.isFetching || categories.isFetching}
+          onRetry={() => void retry()}
+        />
+      );
+    }
+    if (!item.data || !categories.data) return <ProductSkeleton />;
+    return renderForm(item.data, categories.data);
+  }
+
+  function renderForm(product: Item, allCategories: Category[]) {
+    return (
+      <ProductForm
+        id={formId}
+        session={session}
+        categories={allCategories}
+        stored={product}
+        hasRecipe={hasRecipe}
+        isReadOnly={!canManage || locked !== undefined || change.isPending}
+        isPriceFirst={isPriceFirst}
+        onSave={save}
+        failureMessages={{
+          "E-110011": intl.formatMessage(messages.missingRight),
+          "E-180002": sharedReason(intl, "products"),
+        }}
+      />
+    );
+  }
+
+  async function save(input: ProductInput, base: ProductFields) {
+    const failedTry = change.isError ? change.variables.changes : undefined;
+    const changes = changedFields(base, input, failedTry);
+    const { result } = await change.mutateAsync({ id: itemId, changes });
+    showToast(intl.formatMessage(messages.done));
+    return result;
+  }
+}
+
+/**
+ * Whether a sale of the product uses up ingredients. A recipe is taken off by a
+ * version without lines. Until that one is read, there is a recipe.
+ */
+function useHasRecipe(item: Item | null | undefined): boolean {
+  const hasVersion = typeof item?.currentRecipeVersionId === "string";
+  const recipe = useQuery({
+    ...currentRecipeQuery(item?.id ?? ""),
+    enabled: hasVersion,
+  });
+  return hasVersion && recipe.data?.lines.length !== 0;
+}
+
+/** For an address without a product behind it. */
+export function ProductNotFoundPage() {
+  const intl = useIntl();
+  const title = intl.formatMessage(messages.notFoundTitle);
+  return (
+    <Page
+      documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
+    >
+      <StateCard
+        illustration={emptySearch}
+        title={title}
+        action={
+          // Or the router calls the list the open page.
+          <ButtonLink to="/products" activeOptions={{ exact: true }}>
+            <FormattedMessage {...messages.toList} />
+          </ButtonLink>
+        }
+      >
+        <FormattedMessage {...messages.notFoundDescription} />
+      </StateCard>
+    </Page>
+  );
+}

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { screen, waitFor } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { expect, test } from "vitest";
 import { hold } from "../../../testing/hold.ts";
 import {
@@ -174,4 +174,50 @@ test("only the dialog above it answers to Escape", async () => {
   expect(question()).not.toBeInTheDocument();
   expect(nameField()).toHaveValue("Kemang");
   await waitFor(() => expect(button("Pilih zona")).toHaveFocus());
+});
+
+test("a drawer that takes the focus itself gives it on when the question above it is answered", async () => {
+  const answer = hold();
+  // React Aria focuses a drawer again half a second after it opened. Here that
+  // happens while the question goes.
+  function Question(page: PageProps) {
+    useLayoutEffect(() => () => queueMicrotask(() => drawer()?.focus()), []);
+    return <Dialog {...page} title="Nonaktifkan?" />;
+  }
+  function Details(page: PageProps) {
+    const [isAsked, setIsAsked] = useState(false);
+    const statusRef = useRef<HTMLHeadingElement>(null);
+    return (
+      <Drawer {...page} title="Tambah outlet">
+        <h3 ref={statusRef} tabIndex={-1}>
+          Status
+        </h3>
+        <Button
+          onPress={() => {
+            setIsAsked(true);
+            void answer.released.then(() => setIsAsked(false));
+          }}
+        >
+          Nonaktifkan
+        </Button>
+        {isAsked && (
+          <Question
+            onClose={() => setIsAsked(false)}
+            returnFocusTo={statusRef}
+          />
+        )}
+      </Drawer>
+    );
+  }
+  const { user } = await openLayer((page) => <Details {...page} />);
+
+  await user.click(button("Nonaktifkan"));
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(button("Nonaktifkan")).toHaveFocus());
+
+  await user.click(button("Nonaktifkan"));
+  answer.release();
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { name: "Status" })).toHaveFocus(),
+  );
 });
