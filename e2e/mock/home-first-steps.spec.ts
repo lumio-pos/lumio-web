@@ -118,6 +118,7 @@ test("each button opens the page of its step, and after the last one the sales s
   api.answer("listModifierGroups", ok([], { total: 0 }));
   api.answer("getBillSettings", ok(billSettings()));
   api.answer("listRoles", ok(roles, { total: roles.length }));
+  api.answer("listInvitations", ok([], { total: 0 }));
   api.answer("listOutletTenders", ok([cash], { total: 1 }));
   await page.goto("/");
   await expect(card(page).getByText("0 dari 5 selesai")).toBeVisible();
