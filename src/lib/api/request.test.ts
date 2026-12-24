@@ -21,6 +21,7 @@ import {
   ApiError,
   ApiTimeoutError,
   forgetCsrfToken,
+  requestCsv,
   setSessionEndedHandler,
 } from "./request.ts";
 
@@ -423,4 +424,128 @@ test("nothing personal reaches web storage or an error message", async () => {
     expect(text).not.toContain(credentials.email);
     expect(text).not.toContain(credentials.password);
   }
+});
+
+const EXPORT = "/api/reports/sales_summary/export";
+const table = "businessDate,salesCount\r\n2026-12-20,186\r\n";
+
+function csv(content: string, headers: Record<string, string> = {}) {
+  return new HttpResponse(content, {
+    headers: { "content-type": "text/csv; charset=utf-8", ...headers },
+  });
+}
+
+const download = (signal = new AbortController().signal) =>
+  requestCsv(EXPORT, signal);
+
+test("a file comes with its name and its content as sent", async () => {
+  apiServer.use(
+    http.get(EXPORT, () =>
+      csv(`\uFEFF${table}`, {
+        "content-disposition":
+          'attachment; filename="sales_summary_2026-12-14_2026-12-20.csv"',
+      }),
+    ),
+  );
+
+  const { name, content } = await download();
+
+  expect(name).toBe("sales_summary_2026-12-14_2026-12-20.csv");
+  // text() takes the byte order mark off, which Excel needs.
+  const bytes = new Uint8Array(await content.arrayBuffer());
+  expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+  expect(await content.text()).toBe(table);
+});
+
+test("a file without a name gets one", async () => {
+  apiServer.use(http.get(EXPORT, () => csv(table)));
+
+  expect((await download()).name).toBe("laporan.csv");
+});
+
+test("a file that ends within a record is a lost connection", async () => {
+  apiServer.use(http.get(EXPORT, () => csv(table.slice(0, -6))));
+
+  const error = await apiError(download());
+
+  expect(error.status).toBeNull();
+  expect(error.isWithoutClearAnswer).toBe(true);
+});
+
+test("a refused file is an ApiError with its code and the wait", async () => {
+  apiServer.use(
+    http.get(EXPORT, () => fail(503, "E-600003", { retryAfterSeconds: 30 })),
+  );
+
+  const error = await apiError(download());
+
+  expect(error.hasCode("E-600003")).toBe(true);
+  expect(error.retryAfterSeconds).toBe(30);
+});
+
+test.each([200, 502])(
+  "an HTML page with status %i is no file",
+  async (status) => {
+    apiServer.use(
+      http.get(EXPORT, () => HttpResponse.html("<h1>Proxy</h1>", { status })),
+    );
+
+    expect((await apiError(download())).status).toBe(status);
+  },
+);
+
+test("a file that is asked for after the session has ended ends it here too", async () => {
+  await signIn(tokenA);
+  apiServer.use(http.get(EXPORT, () => fail(401, "E-110006")));
+
+  await apiError(download());
+
+  expect(sessionEnded).toHaveBeenCalledOnce();
+});
+
+test("a file has 90 seconds to begin, and then all the time it needs", async () => {
+  vi.useFakeTimers();
+  const fetchMock = vi.spyOn(globalThis, "fetch");
+  onTestFinished(() => fetchMock.mockRestore());
+  /** Answers after 89 seconds and sends the file for an hour after that. */
+  fetchMock.mockImplementationOnce(async (_url, init) => {
+    await new Promise((done) => setTimeout(done, 89_000));
+    const body = new ReadableStream({
+      start(controller) {
+        init?.signal?.addEventListener("abort", () =>
+          controller.error(init.signal?.reason),
+        );
+        setTimeout(() => {
+          controller.enqueue(new TextEncoder().encode(table));
+          controller.close();
+        }, 3_600_000);
+      },
+    });
+    return new Response(body, { headers: { "content-type": "text/csv" } });
+  });
+  const file = download();
+  await vi.advanceTimersByTimeAsync(89_000 + 3_600_000);
+  expect(await (await file).content.text()).toBe(table);
+
+  fetchMock.mockImplementationOnce(
+    (_url, init) =>
+      new Promise((_, reject) => {
+        init?.signal?.addEventListener("abort", () =>
+          reject(init.signal?.reason as Error),
+        );
+      }),
+  );
+  const failure = apiError(download());
+  await vi.advanceTimersByTimeAsync(90_000);
+  expect(await failure).toBeInstanceOf(ApiTimeoutError);
+});
+
+test("a download that the page gives up ends with its reason", async () => {
+  apiServer.use(http.get(EXPORT, () => delay("infinite")));
+  const controller = new AbortController();
+  const failure = rejection(download(controller.signal));
+
+  controller.abort();
+
+  expect(await failure).toBe(controller.signal.reason);
 });

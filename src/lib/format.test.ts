@@ -14,11 +14,13 @@ import {
   formatDates,
   formatDateTime,
   formatDay,
+  formatOutletTime,
   formatRupiah,
   formatShortDateTime,
   formatShortDay,
   formatTime,
   formatWeekday,
+  formatWeekdayDate,
 } from "./format.ts";
 
 const intl = createIntl({ locale: "id", defaultLocale: "id" });
@@ -97,6 +99,27 @@ test.each([
 
   expect(write(false)).toBe(time);
   expect(write(true)).toBe(timeAndZone);
+});
+
+test("writes a date with its short weekday", () => {
+  expect(formatWeekdayDate(intl, "2026-12-19")).toBe("Sab, 19 Des");
+});
+
+const jakarta = { timeZone: "Asia/Jakarta" };
+const makassar = { timeZone: "Asia/Makassar" };
+
+test.each([
+  { here: "Asia/Jakarta", outlets: [jakarta, jakarta], time: "14.32" },
+  { here: "Asia/Singapore", outlets: [makassar], time: "15.32" },
+  { here: "Asia/Jakarta", outlets: [makassar], time: "15.32 WITA" },
+  { here: "Asia/Jakarta", outlets: [jakarta, makassar], time: "14.32 WIB" },
+  { here: "Asia/Jayapura", outlets: [jakarta, makassar], time: "16.32 WIT" },
+])("writes the time of $outlets seen from $here", ({ here, outlets, time }) => {
+  vi.stubEnv("TZ", here);
+
+  expect(formatOutletTime(intl, "2026-12-20T07:32:00.000Z", outlets)).toBe(
+    time,
+  );
 });
 
 test("writes a date", () => {

@@ -1,0 +1,83 @@
+import { defineMessage, defineMessages, useIntl } from "react-intl";
+import {
+  MetricTile,
+  MetricTiles,
+} from "../../components/ui/metric-tile/metric-tile.tsx";
+import { formatRupiah } from "../../lib/format.ts";
+import {
+  averageAmount,
+  figureNames,
+  netAmount,
+  type SalesFigures,
+} from "./sales-summary.ts";
+
+const captions = defineMessages<{
+  net: { gross: string; refund: string };
+  count: { average: string };
+  discount: { days: number };
+}>({
+  net: {
+    id: "reports.sales.tiles.net",
+    defaultMessage: "Kotor {gross}, refund {refund}",
+  },
+  count: {
+    id: "reports.sales.tiles.count",
+    defaultMessage: "Rata-rata {average} per transaksi",
+  },
+  discount: {
+    id: "reports.sales.tiles.discount",
+    defaultMessage: "Dari {days, number} hari",
+  },
+});
+const taxCaption = defineMessage({
+  id: "reports.sales.tiles.tax",
+  defaultMessage: "Sudah termasuk di penjualan kotor",
+});
+
+type SalesTilesProps = {
+  /** Of the whole report. Undefined while it loads. */
+  total: SalesFigures | undefined;
+  dayCount: number;
+};
+
+export function SalesTiles({ total, dayCount }: SalesTilesProps) {
+  const intl = useIntl();
+  const amount = (value: number) => formatRupiah(intl, value);
+  return (
+    <MetricTiles isBusy={!total}>
+      <MetricTile
+        label={intl.formatMessage(figureNames.net)}
+        figure={total && amount(netAmount(total))}
+        caption={
+          total &&
+          intl.formatMessage(captions.net, {
+            gross: amount(total.totalAmount),
+            refund: amount(total.refundAmount),
+          })
+        }
+      />
+      <MetricTile
+        label={intl.formatMessage(figureNames.count)}
+        figure={total && intl.formatNumber(total.salesCount)}
+        caption={
+          total &&
+          intl.formatMessage(captions.count, {
+            average: amount(averageAmount(total)),
+          })
+        }
+      />
+      <MetricTile
+        label={intl.formatMessage(figureNames.discount)}
+        figure={total && amount(total.discountAmount)}
+        caption={
+          total && intl.formatMessage(captions.discount, { days: dayCount })
+        }
+      />
+      <MetricTile
+        label={intl.formatMessage(figureNames.tax)}
+        figure={total && amount(total.taxAmount)}
+        caption={total && intl.formatMessage(taxCaption)}
+      />
+    </MetricTiles>
+  );
+}

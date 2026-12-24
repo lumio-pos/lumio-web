@@ -49,6 +49,15 @@ function aheadOfUtc({ timeZone, businessDayCutoff }: BusinessDay): number {
   return ((utcOffsetHours[timeZone] - hours) * 60 - minutes) * minuteMs;
 }
 
+/**
+ * The first and the last date that the outlets call today. They differ while a
+ * new day has started in some of them only. Needs at least one outlet.
+ */
+export function todayRange(outlets: { today: string }[]) {
+  const dates = outlets.map(({ today }) => today).sort();
+  return { from: dates[0], to: dates[dates.length - 1] };
+}
+
 export function addDays(date: string, days: number): string {
   // A date without a time is read as midnight UTC, where every day has 24 hours.
   return toUtcDate(Date.parse(date) + days * dayMs);

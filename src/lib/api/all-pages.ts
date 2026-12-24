@@ -1,7 +1,4 @@
 const pageSize = 200;
-// A list is read one page after the other, and a longer one would keep the page
-// waiting and the server busy.
-const maxPages = 5;
 
 export type List<Row> = {
   rows: Row[];
@@ -14,13 +11,20 @@ type ReadPage<Row> = (params: {
   pageSize: number;
 }) => Promise<{ result: Row[]; meta: { total?: number } }>;
 
-/**
- * Reads a list by page number to its end, or its first 1,000 rows. With
- * `needsAll` it stops after the first page when the list is longer than that.
- */
+type ReadOptions = {
+  /** Stop after the first page when the list has more than `maxPages`. */
+  needsAll?: boolean;
+  /**
+   * How many pages of 200 rows are read. They come one after the other, and
+   * more of them keep the page waiting and the server busy.
+   */
+  maxPages?: number;
+};
+
+/** Reads a list by page number to its end, or its first `maxPages`. */
 export async function readAllPages<Row>(
   readPage: ReadPage<Row>,
-  { needsAll = false }: { needsAll?: boolean } = {},
+  { needsAll = false, maxPages = 5 }: ReadOptions = {},
 ): Promise<List<Row>> {
   const rows: Row[] = [];
   for (let page = 1; ; page += 1) {

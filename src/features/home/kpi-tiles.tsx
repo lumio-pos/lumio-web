@@ -8,9 +8,9 @@ import {
   MetricTile,
   MetricTiles,
 } from "../../components/ui/metric-tile/metric-tile.tsx";
+import { todayRange } from "../../lib/business-date.ts";
 import { formatRupiah, formatWeekday } from "../../lib/format.ts";
 import { hasFailed } from "../../lib/query-state.ts";
-import { todayRange } from "./outlets.ts";
 import {
   hasSales,
   type SalesProps,

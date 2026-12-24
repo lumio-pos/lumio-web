@@ -15,15 +15,16 @@ import { OutletSelect } from "../../components/outlet-select.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { todayRange } from "../../lib/business-date.ts";
 import { shortName, useDisplayName } from "../../lib/display-name.ts";
-import { formatDateRange, formatTime } from "../../lib/format.ts";
+import { formatDateRange, formatOutletTime } from "../../lib/format.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { AttentionCard } from "./attention-card.tsx";
 import styles from "./home-page.module.css";
 import { KpiTiles } from "./kpi-tiles.tsx";
 import { OutletTable } from "./outlet-table.tsx";
-import { type HomeOutlet, outletsInView, todayRange } from "./outlets.ts";
+import { type HomeOutlet, outletsInView } from "./outlets.ts";
 import { SalesChartCard } from "./sales-chart-card.tsx";
 import { salesSummaryQuery } from "./sales-summary.ts";
 import { TopProductsCard } from "./top-products-card.tsx";
@@ -227,27 +228,8 @@ function describeData(
   if (!dataAsOf) return date;
   return intl.formatMessage(dataAsOfMessage, {
     date,
-    time: timeInView(intl, dataAsOf, outlets),
+    time: formatOutletTime(intl, dataAsOf, outlets),
   });
-}
-
-/**
- * The time where the outlets are, or here when they are in several zones. It
- * names its zone when an outlet has another time than the browser.
- */
-function timeInView(
-  intl: IntlShape,
-  instant: string,
-  outlets: HomeOutlet[],
-): string {
-  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const zones = [...new Set(outlets.map(({ timeZone }) => timeZone))];
-  const timeIn = (timeZone: string, hasZoneLabel: boolean) =>
-    formatTime(intl, instant, { timeZone, hasZoneLabel });
-  const hasZoneLabel = zones.some(
-    (zone) => timeIn(zone, false) !== timeIn(here, false),
-  );
-  return timeIn(zones.length === 1 ? zones[0] : here, hasZoneLabel);
 }
 
 function greetingAt(hour: number) {

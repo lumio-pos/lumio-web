@@ -59,3 +59,17 @@ test("does not read on when only the whole list is of use", async () => {
   ).toBe(true);
   expect(justFits.asked).toHaveLength(5);
 });
+
+test("reads as many pages as the caller allows", async () => {
+  const tooLong = numbers(401);
+  const justFits = numbers(400);
+  const options = { needsAll: true, maxPages: 2 };
+
+  expect((await readAllPages(tooLong.readPage, options)).isComplete).toBe(
+    false,
+  );
+  expect(tooLong.asked).toHaveLength(1);
+  expect((await readAllPages(justFits.readPage, options)).rows).toHaveLength(
+    400,
+  );
+});

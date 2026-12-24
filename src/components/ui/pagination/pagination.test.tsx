@@ -56,6 +56,39 @@ test.each([0, 1, 50])("shows nothing for %i rows", (total) => {
 });
 
 test.each([
+  {
+    total: 8,
+    text: "Menampilkan 1–8 dari 8 · tunai tidak ditampilkan",
+    arrows: 0,
+  },
+  {
+    total: 51,
+    text: "Menampilkan 1–50 dari 51 · tunai tidak ditampilkan",
+    arrows: 2,
+  },
+])("a note stands below $total rows", ({ total, text, arrows }) => {
+  renderPart(
+    <Pagination
+      page={1}
+      total={total}
+      note="tunai tidak ditampilkan"
+      onChange={vi.fn()}
+    />,
+  );
+
+  expect(screen.getByText(text)).toBeInTheDocument();
+  expect(screen.queryAllByRole("button")).toHaveLength(arrows);
+});
+
+test("a note alone shows nothing", () => {
+  const { container } = renderPart(
+    <Pagination page={1} total={0} note="tunai" onChange={vi.fn()} />,
+  );
+
+  expect(container).toBeEmptyDOMElement();
+});
+
+test.each([
   { total: 120, lastPage: 3 },
   { total: 0, lastPage: 1 },
 ])(

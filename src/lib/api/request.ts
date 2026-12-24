@@ -68,6 +68,9 @@ const SessionResult = v.object({
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS", "TRACE"]);
 const TIMEOUT_MS = 30_000;
+// The API makes one file at a time, and the next one waits up to 30 seconds
+// before it begins.
+const FILE_TIMEOUT_MS = 90_000;
 
 // In memory only: the token must never reach web storage.
 let csrfToken: string | null = null;
@@ -92,26 +95,14 @@ export async function request<T>(
     headers.set("x-csrf-token", tokenAtSend);
   }
 
-  const { status, ok, body } = await send(url, { ...options, headers });
-
-  const envelope = v.safeParse(Envelope, body);
-  if (!envelope.success) throw new ApiError(status);
-  if (!ok) {
-    const { errors, meta } = envelope.output;
-    const error = new ApiError(status, errors, meta.retryAfterSeconds);
-    // A GET carries no token header but counts too. The comparison keeps a late
-    // or second answer of an old session from ending the current one.
-    if (
-      status === 401 &&
-      error.hasCode("E-110006") &&
-      tokenAtSend !== null &&
-      tokenAtSend === csrfToken
-    ) {
-      forgetCsrfToken();
-      handleSessionEnded();
-    }
-    throw error;
-  }
+  const answer = await send(
+    url,
+    { ...options, headers },
+    TIMEOUT_MS,
+    readAnswer,
+  );
+  const { ok, body } = answer;
+  if (!ok || !v.is(Envelope, body)) throw toError(answer, tokenAtSend);
 
   const session = v.safeParse(SessionResult, body);
   // A sign-in always counts. A session read that was overtaken by a sign-in or a
@@ -122,22 +113,91 @@ export async function request<T>(
   return body as T;
 }
 
-async function send(url: string, options: RequestInit) {
+export type CsvFile = { name: string; content: Blob };
+
+/** Downloads a file. A refusal or a part of a file is an ApiError. */
+export async function requestCsv(
+  url: string,
+  signal: AbortSignal,
+): Promise<CsvFile> {
+  const tokenAtSend = csrfToken;
+  const result = await send<Answer | CsvFile>(
+    url,
+    { signal },
+    FILE_TIMEOUT_MS,
+    async (response, stopTimer) => {
+      const type = response.headers.get("content-type");
+      if (!response.ok || !type?.startsWith("text/csv")) {
+        return readAnswer(response);
+      }
+      // The rest takes as long as the size and the connection need.
+      stopTimer();
+      return { name: nameOf(response), content: await response.blob() };
+    },
+  );
+  if (!("content" in result)) throw toError(result, tokenAtSend);
+  // Not every browser reports a body that ended early. The API ends each record
+  // with a line break, the last one too.
+  const end = await result.content.slice(-2).text();
+  if (end !== "\r\n") throw new ApiError(null);
+  return result;
+}
+
+function nameOf({ headers }: Response): string {
+  const disposition = headers.get("content-disposition") ?? "";
+  return /filename="([^"]+)"/.exec(disposition)?.[1] ?? "laporan.csv";
+}
+
+type Answer = { status: number; ok: boolean; body: unknown };
+
+async function readAnswer(response: Response): Promise<Answer> {
+  const body = parseJson(await response.text());
+  return { status: response.status, ok: response.ok, body };
+}
+
+/** Also ends the session when the answer says that there is none. */
+function toError(
+  { status, body }: Answer,
+  tokenAtSend: string | null,
+): ApiError {
+  const envelope = v.safeParse(Envelope, body);
+  if (!envelope.success) return new ApiError(status);
+  const { errors, meta } = envelope.output;
+  const error = new ApiError(status, errors, meta.retryAfterSeconds);
+  // A GET carries no token header but counts too. The comparison keeps a late
+  // or second answer of an old session from ending the current one.
+  if (
+    status === 401 &&
+    error.hasCode("E-110006") &&
+    tokenAtSend !== null &&
+    tokenAtSend === csrfToken
+  ) {
+    forgetCsrfToken();
+    handleSessionEnded();
+  }
+  return error;
+}
+
+async function send<Result>(
+  url: string,
+  options: RequestInit,
+  timeoutMs: number,
+  read: (response: Response, stopTimer: () => void) => Promise<Result>,
+): Promise<Result> {
   const { signal } = options;
   signal?.throwIfAborted();
   // AbortSignal.any would join the two, but Safari has it only since 17.4.
   const controller = new AbortController();
   const forwardAbort = () => controller.abort(signal?.reason);
   signal?.addEventListener("abort", forwardAbort);
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
       ...options,
       signal: controller.signal,
     });
     // The body counts as part of the answer, so the timeout covers it too.
-    const body = parseJson(await response.text());
-    return { status: response.status, ok: response.ok, body };
+    return await read(response, () => clearTimeout(timer));
   } catch (error) {
     // TanStack Query needs its own abort back unchanged.
     if (signal?.aborted) throw error;

@@ -1,0 +1,40 @@
+import type { LinkProps } from "@tanstack/react-router";
+import { defineMessages, type MessageDescriptor } from "react-intl";
+import type {
+  Permission,
+  Session,
+} from "../../lib/api/generated/model/index.valibot.ts";
+
+const messages = defineMessages({
+  sales: { id: "reports.tabs.sales", defaultMessage: "Penjualan" },
+  items: { id: "reports.tabs.items", defaultMessage: "Per produk" },
+});
+
+type ReportTab = {
+  id: string;
+  to: LinkProps["to"];
+  name: MessageDescriptor;
+  permission: Permission;
+};
+
+/** Every tab in its order. The role sees those that it has the permission for. */
+export const reportTabs: ReportTab[] = [
+  {
+    id: "sales",
+    to: "/reports",
+    name: messages.sales,
+    permission: "reports.view",
+  },
+  {
+    id: "items",
+    to: "/reports/items",
+    name: messages.items,
+    permission: "reports.view",
+  },
+];
+
+export function tabsFor({ permissions }: Session): ReportTab[] {
+  return reportTabs.filter(({ permission }) =>
+    permissions.includes(permission),
+  );
+}

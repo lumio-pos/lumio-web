@@ -43,12 +43,3 @@ export function outletsInView(
     return isInView ? [{ id, name, timeZone, today }] : [];
   });
 }
-
-/**
- * The first and the last date that the outlets call today. They differ while a
- * new day has started in some of them only. Needs at least one outlet.
- */
-export function todayRange(outlets: HomeOutlet[]) {
-  const dates = outlets.map(({ today }) => today).sort();
-  return { from: dates[0], to: dates[dates.length - 1] };
-}

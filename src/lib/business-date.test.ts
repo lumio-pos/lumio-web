@@ -3,6 +3,7 @@ import {
   addDays,
   businessDateAt,
   businessDayChangeAt,
+  todayRange,
 } from "./business-date.ts";
 
 // The zone of the browser must not count.
@@ -41,6 +42,19 @@ test("at one instant outlets can be on different dates", () => {
   );
 
   expect(dates).toEqual(["2026-12-20", "2026-12-20", "2026-12-21"]);
+});
+
+test.each([
+  { todays: ["2026-12-20"], from: "2026-12-20", to: "2026-12-20" },
+  {
+    todays: ["2027-01-01", "2026-12-31", "2027-01-01"],
+    from: "2026-12-31",
+    to: "2027-01-01",
+  },
+])("today is from $from to $to at $todays", ({ todays, from, to }) => {
+  const outlets = todays.map((today) => ({ today }));
+
+  expect(todayRange(outlets)).toEqual({ from, to });
 });
 
 const day = (
