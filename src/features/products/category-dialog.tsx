@@ -88,12 +88,14 @@ type CategoryDialogProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
   /** Undefined for a new one. */
   category: Category | undefined;
+  onAdded: () => void;
 };
 
 /** Adds a category as the last tab of the till, or gives one another name. */
 export function CategoryDialog({
   session,
   category,
+  onAdded,
   onClose,
   returnFocusTo,
 }: CategoryDialogProps) {
@@ -146,6 +148,7 @@ export function CategoryDialog({
       const place = { sortOrder: sortOrder.current, isActive: true };
       await create.mutateAsync({ id, name, ...place });
       showToast(intl.formatMessage(messages.added));
+      onAdded();
       // What failed can be stored although no answer came.
     } else if (name !== category.name || change.isError) {
       await change.mutateAsync({ id: category.id, changes: { name } });

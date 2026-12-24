@@ -45,6 +45,16 @@ test.each([
   expect(withPlainBlanks(formatRupiah(intl, amount))).toBe(text);
 });
 
+test.each([
+  [5_000, "+Rp 5.000"],
+  [-2_000, "-Rp 2.000"],
+  [0, "Rp 0"],
+])("writes the change %d as %s", (amount, text) => {
+  const shown = formatRupiah(intl, amount, { hasSign: true });
+
+  expect(withPlainBlanks(shown)).toBe(text);
+});
+
 test("writes an average that rounds to zero without a minus", () => {
   const average = Math.round(-1 / 3);
 

@@ -3,6 +3,8 @@ import type {
   CategoryInput,
   Item,
   ItemInput,
+  ModifierGroup,
+  ModifierGroupInput,
 } from "../../lib/api/generated/model/index.valibot.ts";
 
 /**
@@ -35,6 +37,47 @@ export function categoryInput(
   changes: Partial<CategoryInput>,
 ): CategoryInput {
   return { ...stored, ...changes };
+}
+
+/** An option as a form holds it. The API makes its id, and null asks for one. */
+export type OptionFields = {
+  id: string | null;
+  name: string;
+  priceDelta: number;
+};
+
+export type OptionGroupChanges = Partial<
+  Omit<ModifierGroupInput, "options"> & { options: OptionFields[] }
+>;
+
+/**
+ * The API replaces an option group with its options, and archives each option
+ * that is left out. The archived ones stay out: there can be more of them than
+ * a body takes. What an option does to the stock goes back as it is stored.
+ */
+export function optionGroupInput(
+  {
+    id: _id,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    options: storedOptions,
+    ...stored
+  }: ModifierGroup,
+  {
+    options = storedOptions.filter(({ isActive }) => isActive),
+    ...changes
+  }: OptionGroupChanges,
+): ModifierGroupInput {
+  return {
+    ...stored,
+    ...changes,
+    options: options.map((option) => ({
+      ingredientDeltas: [],
+      ...storedOptions.find(({ id }) => id === option.id),
+      ...option,
+      isActive: true,
+    })),
+  };
 }
 
 /**

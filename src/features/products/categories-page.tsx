@@ -12,6 +12,7 @@ import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { SaveFailed } from "../../components/save-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
@@ -19,6 +20,7 @@ import {
   type MenuAction,
   RowMenu,
 } from "../../components/ui/menu/row-menu.tsx";
+import { ReorderButtons } from "../../components/ui/reorder-buttons/reorder-buttons.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import {
   Table,
@@ -37,13 +39,19 @@ import type {
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import emptyCategories from "./assets/empty-categories.svg";
 import { ArchiveCategory } from "./archive-category.tsx";
-import { partNames, useCatalogueAccess } from "./catalogue-access.ts";
+import {
+  partNames,
+  sharedReason,
+  useCatalogueAccess,
+} from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
 import { CategoryDialog } from "./category-dialog.tsx";
 import { categoriesFailedMessage } from "./category-names.ts";
-import { useChangeCategory } from "./category-writes.ts";
+import { useChangeCategory, useReorderCategories } from "./category-writes.ts";
+import { moved } from "./moved.ts";
 import { categoriesQuery, productCountsQuery, type Status } from "./queries.ts";
 import { StatusBadge, StatusSelect } from "./status.tsx";
+import styles from "./toolbar-hint.module.css";
 import { useTurnOn } from "./use-turn-on.tsx";
 
 const messages = defineMessages({
@@ -51,6 +59,16 @@ const messages = defineMessages({
     id: "products.categories.documentTitle",
     defaultMessage: "Kategori · Lumio",
   },
+  hint: {
+    id: "products.categories.hint",
+    defaultMessage:
+      "Naikkan atau turunkan baris untuk mengubah urutan tab kategori di kasir.",
+  },
+  orderFailed: {
+    id: "products.categories.orderFailed",
+    defaultMessage: "Urutan belum tersimpan semua",
+  },
+  order: { id: "products.categories.order", defaultMessage: "Urutan" },
   category: {
     id: "products.categories.category",
     defaultMessage: "Kategori",
@@ -89,8 +107,6 @@ const countMessage = defineMessage<{ count: number }>({
   defaultMessage: "{count, number} kategori",
 });
 
-const columns = 4;
-
 type CategoriesPageProps = {
   session: Session;
   /** Of the address. Undefined for both. */
@@ -121,12 +137,18 @@ export function CategoriesPage({
     // The row then leaves this filter, and its menu goes with the focus.
     onDone: status === "archived" ? focusTitle : undefined,
   });
+  const { reorder, order, error: orderError } = useReorderCategories();
 
   const isEmpty = list.data?.length === 0;
-  const categories = list.data?.filter(
-    ({ isActive }) =>
-      status === undefined || isActive === (status === "active"),
-  );
+  const categories =
+    list.data &&
+    inOrder(list.data, order).filter(
+      ({ isActive }) =>
+        status === undefined || isActive === (status === "active"),
+    );
+  // A place between the rows of a filter says nothing about the others.
+  const canReorder = canManage && status === undefined;
+  const columns = canReorder ? 5 : 4;
 
   const addButton = (
     <Button
@@ -164,7 +186,20 @@ export function CategoriesPage({
               }
             >
               <StatusSelect status={status} onChange={onStatusChange} />
+              {canReorder && (
+                <p className={`lumio-text-body-m ${styles.hint}`}>
+                  <FormattedMessage {...messages.hint} />
+                </p>
+              )}
             </Toolbar>
+          )}
+          {orderError && (
+            <SaveFailed
+              error={orderError}
+              session={session}
+              title={intl.formatMessage(messages.orderFailed)}
+              messages={{ "E-180002": sharedReason(intl, "categories") }}
+            />
           )}
           {/* The title of the page is the one of all tabs. */}
           <VisuallyHidden elementType="h2" id={tableTitleId}>
@@ -173,11 +208,16 @@ export function CategoriesPage({
           <Table
             aria-labelledby={tableTitleId}
             // Leaves 240 for the names.
-            minWidth={622}
+            minWidth={canReorder ? 718 : 622}
             isBusy={!categories}
           >
             <thead>
               <tr>
+                {canReorder && (
+                  <TableHeaderCell width={96} isLabelHidden>
+                    <FormattedMessage {...messages.order} />
+                  </TableHeaderCell>
+                )}
                 <TableHeaderCell>
                   <FormattedMessage {...messages.category} />
                 </TableHeaderCell>
@@ -200,6 +240,10 @@ export function CategoriesPage({
         <CategoryDialog
           session={session}
           category={form.category}
+          onAdded={() => {
+            // It could hide the new category.
+            if (status) onStatusChange(undefined);
+          }}
           onClose={() => setForm(undefined)}
           returnFocusTo={titleRef}
         />
@@ -248,10 +292,29 @@ export function CategoriesPage({
     );
   }
 
-  function renderRow(category: Category) {
+  function renderRow(category: Category, index: number, shown: Category[]) {
     const { id, name, isActive } = category;
     return (
       <TableRow key={id}>
+        {canReorder && (
+          <TableActionCell>
+            <ReorderButtons
+              name={name}
+              position={index + 1}
+              total={shown.length}
+              isDisabled={locked !== undefined}
+              onMove={(step) =>
+                reorder(
+                  moved(
+                    shown.map((each) => each.id),
+                    index,
+                    step,
+                  ),
+                )
+              }
+            />
+          </TableActionCell>
+        )}
         <TableCell isRowHeader>{name}</TableCell>
         <TableCell align="right">{renderCount(id)}</TableCell>
         <TableCell>
@@ -299,4 +362,11 @@ export function CategoriesPage({
           },
     ];
   }
+}
+
+/** The categories in this order, and behind them those that it does not name. */
+function inOrder(categories: Category[], ids: string[]): Category[] {
+  const place = ({ id }: Category) =>
+    ids.includes(id) ? ids.indexOf(id) : ids.length;
+  return [...categories].sort((one, other) => place(one) - place(other));
 }

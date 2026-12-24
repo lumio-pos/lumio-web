@@ -7,9 +7,12 @@ import {
   getListCategoriesQueryKey,
   getListItemsQueryKey,
   getListItemsQueryOptions,
+  getListModifierGroupsQueryKey,
+  getListModifierGroupsQueryOptions,
   getListRecipeVersionsQueryOptions,
   listCategories,
   listItems,
+  listModifierGroups,
 } from "../../lib/api/generated/endpoints.ts";
 import type { Item } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError } from "../../lib/api/request.ts";
@@ -86,6 +89,38 @@ export const categoriesQuery = queryOptions({
   staleTime: 5 * 60 * 1000,
 });
 
+/** Those of the address of the option groups. */
+export type OptionGroupFilters = Pick<ProductFilters, "status" | "page">;
+
+/** One page of the option groups by name. */
+export function optionGroupsPageQuery({
+  status,
+  page = 1,
+}: OptionGroupFilters) {
+  return getListModifierGroupsQueryOptions(
+    {
+      isActive: status === undefined ? undefined : status === "active",
+      sort: "name",
+      page,
+      pageSize,
+    },
+    { query: { staleTime: 60 * 1000, placeholderData: keepPreviousData } },
+  );
+}
+
+/**
+ * Every option group by name, the archived ones included. It has no age, like
+ * the product whose groups it names.
+ */
+export const optionGroupsQuery = queryOptions({
+  queryKey: [...getListModifierGroupsQueryKey(), "all"],
+  queryFn: ({ signal }) =>
+    readAllPages((page) =>
+      listModifierGroups({ sort: "name", ...page }, { signal }),
+    ),
+  select: ({ rows }) => rows,
+});
+
 const activeProducts = {
   isIngredient: false,
   isActive: true,
@@ -93,27 +128,40 @@ const activeProducts = {
   sort: "createdAt",
 } as const;
 
+const activeProductsQuery = {
+  queryKey: [...getListItemsQueryKey(activeProducts), "all"],
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    readAllPages(
+      (page) => listItems({ ...activeProducts, ...page }, { signal }),
+      { needsAll: true },
+    ),
+  staleTime: 60 * 1000,
+};
+
 /**
  * How many active products each category has, by its id. Null when there are
  * more of them than are read.
  */
 export const productCountsQuery = queryOptions({
-  queryKey: [...getListItemsQueryKey(activeProducts), "all"],
-  queryFn: ({ signal }) =>
-    readAllPages(
-      (page) => listItems({ ...activeProducts, ...page }, { signal }),
-      { needsAll: true },
-    ),
-  select: countByCategory,
-  staleTime: 60 * 1000,
+  ...activeProductsQuery,
+  select: (list) => countProducts(list, ({ categoryId }) => [categoryId]),
 });
 
-function countByCategory({ rows, isComplete }: List<Item>) {
+/** The same for each option group. */
+export const optionGroupCountsQuery = queryOptions({
+  ...activeProductsQuery,
+  select: (list) =>
+    countProducts(list, ({ modifierGroupIds }) => modifierGroupIds),
+});
+
+function countProducts(
+  { rows, isComplete }: List<Item>,
+  toIds: (product: Item) => (string | null)[],
+) {
   if (!isComplete) return null;
-  const counts = new Map<string, number>();
-  for (const { categoryId } of rows) {
-    if (categoryId === null) continue;
-    counts.set(categoryId, (counts.get(categoryId) ?? 0) + 1);
+  const counts = new Map<string | null, number>();
+  for (const id of rows.flatMap(toIds)) {
+    counts.set(id, (counts.get(id) ?? 0) + 1);
   }
   return counts;
 }

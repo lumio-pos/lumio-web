@@ -34,6 +34,17 @@ const textsOf = {
       defaultMessage: "Kategori belum diarsipkan",
     },
   }),
+  optionGroups: defineMessages({
+    consequences: {
+      id: "products.archive.optionGroup",
+      defaultMessage:
+        "Grup ini hilang dari kasir setelah tablet sinkron, juga di produk yang memakainya.",
+    },
+    failed: {
+      id: "products.archive.optionGroupFailed",
+      defaultMessage: "Grup pilihan belum diarsipkan",
+    },
+  }),
 };
 const confirmMessage = defineMessage({
   id: "products.archive.confirm",

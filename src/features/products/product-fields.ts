@@ -44,6 +44,7 @@ export type ProductFields = Pick<
   | "barcode"
   | "isTaxed"
   | "isStocked"
+  | "modifierGroupIds"
   | "unavailableOutletIds"
 >;
 
@@ -57,6 +58,7 @@ export const newProduct: ProductFields = {
   barcode: null,
   isTaxed: true,
   isStocked: false,
+  modifierGroupIds: [],
   unavailableOutletIds: [],
 };
 
@@ -69,6 +71,7 @@ export function toFormValues({
   barcode,
   isTaxed,
   isStocked,
+  modifierGroupIds,
   unavailableOutletIds,
 }: ProductFields) {
   return {
@@ -79,6 +82,7 @@ export function toFormValues({
     barcode: barcode ?? "",
     isTaxed,
     isStocked,
+    modifierGroupIds,
     unavailableOutletIds,
   };
 }
@@ -109,6 +113,7 @@ export function productSchema(intl: IntlShape) {
     ),
     isTaxed: v.boolean(),
     isStocked: v.boolean(),
+    modifierGroupIds: v.array(v.string()),
     unavailableOutletIds: v.array(v.string()),
   });
 }

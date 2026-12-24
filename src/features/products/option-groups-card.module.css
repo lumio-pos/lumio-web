@@ -1,0 +1,37 @@
+.empty {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}
+
+/* The badge stays whole when the name does not fit. */
+.archived {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu {
+  width: min(320px, 100vw - 2 * var(--lumio-space-12));
+}
+
+.item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+/* A group can have 50 options, which would fill more than the window. The first
+   ones tell two groups with one name apart. */
+.options {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--lumio-color-text-secondary);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

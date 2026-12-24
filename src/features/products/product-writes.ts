@@ -85,7 +85,19 @@ export function useCreateProduct() {
   });
 }
 
-type ProductChange = { id: string; changes: Partial<ItemInput> };
+type ProductChange = {
+  id: string;
+  changes: Partial<ItemInput>;
+  /**
+   * For a change of the option groups: every list of them that the form has
+   * read or sent. The API holds one of these, unless somebody else has changed
+   * it.
+   */
+  knownGroupIds?: string[][];
+};
+
+/** The groups go out as one list, and it would undo what the form missed. */
+export class GroupsChangedError extends Error {}
 
 /**
  * Changes a product as it is stored by now. The API replaces all of it, and
@@ -95,9 +107,12 @@ type ProductChange = { id: string; changes: Partial<ItemInput> };
 export function useChangeProduct() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, changes }: ProductChange) => {
+    mutationFn: async ({ id, changes, knownGroupIds = [] }: ProductChange) => {
       const stored = await getItem(id);
       if (Object.keys(changes).length === 0) return stored;
+      const groupIds = stored.result.modifierGroupIds.join();
+      const isKnown = knownGroupIds.some((known) => known.join() === groupIds);
+      if (changes.modifierGroupIds && !isKnown) throw new GroupsChangedError();
       const input = itemInput(stored.result, changes);
       return namingWhoHas(input.barcode, updateItem(id, input));
     },

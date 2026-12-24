@@ -33,10 +33,12 @@ import {
 } from "./catalogue-access.ts";
 import { categoriesFailedMessage } from "./category-names.ts";
 import { changedFields } from "./inputs.ts";
+import { useItemPhoto, usePhotoWait } from "./item-photo.ts";
+import { ItemPhotoCard } from "./photo-card.tsx";
 import type { ProductFields, ProductInput } from "./product-fields.ts";
 import { ProductForm, ProductSkeleton } from "./product-form.tsx";
 import styles from "./product-page.module.css";
-import { useChangeProduct } from "./product-writes.ts";
+import { GroupsChangedError, useChangeProduct } from "./product-writes.ts";
 import { categoriesQuery, currentRecipeQuery, itemQuery } from "./queries.ts";
 import { StatusBadge } from "./status.tsx";
 
@@ -105,6 +107,8 @@ export function ProductPage({
   const categories = useQuery({ ...categoriesQuery, staleTime: 0 });
   const { titleRef, retry } = useRetry([item, categories]);
   const hasRecipe = useHasRecipe(item.data);
+  const itemPhoto = useItemPhoto(itemId);
+  usePhotoWait(item.data?.photo, item.refetch);
   const change = useChangeProduct();
   const [isArchiving, setIsArchiving] = useState(false);
   const { turnOn, isTurningOn, failureDialog } = useTurnOnProduct({
@@ -214,8 +218,18 @@ export function ProductPage({
         categories={allCategories}
         stored={product}
         hasRecipe={hasRecipe}
+        canManage={canManage}
         isReadOnly={!canManage || locked !== undefined || change.isPending}
         isPriceFirst={isPriceFirst}
+        photoCard={
+          <ItemPhotoCard
+            session={session}
+            product={product}
+            itemPhoto={itemPhoto}
+            canManage={canManage}
+            isReadOnly={locked !== undefined}
+          />
+        }
         onSave={save}
         failureMessages={{
           "E-110011": intl.formatMessage(messages.missingRight),
@@ -226,9 +240,20 @@ export function ProductPage({
   }
 
   async function save(input: ProductInput, base: ProductFields) {
-    const failedTry = change.isError ? change.variables.changes : undefined;
-    const changes = changedFields(base, input, failedTry);
-    const { result } = await change.mutateAsync({ id: itemId, changes });
+    // A try that was refused here has sent nothing.
+    const failedTry =
+      change.isError && !(change.error instanceof GroupsChangedError)
+        ? change.variables
+        : undefined;
+    const { result } = await change.mutateAsync({
+      id: itemId,
+      changes: changedFields(base, input, failedTry?.changes),
+      knownGroupIds: [
+        base.modifierGroupIds,
+        input.modifierGroupIds,
+        ...(failedTry?.knownGroupIds ?? []),
+      ],
+    });
     showToast(intl.formatMessage(messages.done));
     return result;
   }

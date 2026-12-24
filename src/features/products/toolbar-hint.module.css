@@ -1,0 +1,5 @@
+/* Beside the filters of a list, or below them in a narrow window. */
+.hint {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}

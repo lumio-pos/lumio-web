@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { BackLink } from "../../components/layout/back-link.tsx";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
@@ -21,7 +21,9 @@ import {
   useAccessAtOpening,
 } from "./catalogue-access.ts";
 import { categoriesFailedMessage } from "./category-names.ts";
-import { newProduct } from "./product-fields.ts";
+import { useItemPhoto } from "./item-photo.ts";
+import { PhotoCard } from "./photo-card.tsx";
+import { newProduct, type ProductInput } from "./product-fields.ts";
 import { ProductForm, ProductSkeleton } from "./product-form.tsx";
 import styles from "./product-page.module.css";
 import { useCreateProduct } from "./product-writes.ts";
@@ -40,6 +42,10 @@ const messages = defineMessages({
   cancel: { id: "products.new.cancel", defaultMessage: "Batal" },
   save: { id: "products.new.save", defaultMessage: "Simpan produk" },
   done: { id: "products.new.done", defaultMessage: "Produk disimpan" },
+  chosenPhoto: {
+    id: "products.new.chosenPhoto",
+    defaultMessage: "Foto yang dipilih",
+  },
   missingRight: {
     id: "products.new.missingRight",
     defaultMessage:
@@ -66,6 +72,17 @@ export function NewProductPage({ session }: { session: Session }) {
   // lost never makes a second product.
   const [id] = useState(() => crypto.randomUUID());
   const create = useCreateProduct();
+  const [photo, setPhoto] = useState<{ file: File; url: string }>();
+  const { changePhotoAsync, isSending } = useItemPhoto(id);
+  const hasPhotoFailed = useRef(false);
+  const isSaving = create.isPending || isSending;
+
+  useEffect(
+    () => () => {
+      if (photo) URL.revokeObjectURL(photo.url);
+    },
+    [photo],
+  );
 
   if (!canManage) {
     return (
@@ -94,7 +111,7 @@ export function NewProductPage({ session }: { session: Session }) {
               <Button
                 type="submit"
                 form={formId}
-                isPending={create.isPending}
+                isPending={isSaving}
                 unavailableReason={locked}
               >
                 <FormattedMessage {...messages.save} />
@@ -119,28 +136,34 @@ export function NewProductPage({ session }: { session: Session }) {
       );
     }
     if (!categories.data) return <ProductSkeleton />;
+    const isReadOnly = locked !== undefined || isSaving;
+    const chosenPhoto = photo && {
+      status: "ready" as const,
+      url: photo.url,
+      alt: intl.formatMessage(messages.chosenPhoto),
+    };
     return (
       <ProductForm
         id={formId}
         session={session}
         categories={categories.data}
         stored={newProduct}
-        isReadOnly={locked !== undefined || create.isPending}
-        onSave={async (input) => {
-          const { result } = await create.mutateAsync({
-            id,
-            ...input,
-            isIngredient: false,
-            isActive: true,
-          });
-          showToast(intl.formatMessage(messages.done));
-          return result;
-        }}
-        // Without the filters of before, which could hide the new product. Back
-        // must not lead to an empty form.
-        onSaved={() =>
-          void navigate({ to: "/products", replace: true, ignoreBlocker: true })
+        canManage
+        isReadOnly={isReadOnly}
+        photoCard={
+          <PhotoCard
+            photo={isSending ? { status: "sending" } : chosenPhoto}
+            canManage
+            isReadOnly={isReadOnly}
+            onChoose={(file) =>
+              setPhoto({ file, url: URL.createObjectURL(file) })
+            }
+            onRemove={() => setPhoto(undefined)}
+          />
         }
+        hasUnsavedPhoto={photo !== undefined}
+        onSave={save}
+        onSaved={leave}
         failureMessages={{
           "E-100009": intl.formatMessage(messages.savedBefore),
           "E-110011": intl.formatMessage(messages.missingRight),
@@ -148,5 +171,35 @@ export function NewProductPage({ session }: { session: Session }) {
         }}
       />
     );
+  }
+
+  async function save(input: ProductInput) {
+    const { result } = await create.mutateAsync({
+      id,
+      ...input,
+      isIngredient: false,
+      isActive: true,
+    });
+    if (photo) {
+      // The product is stored, whatever becomes of its photo.
+      await changePhotoAsync(photo.file).catch(() => {
+        hasPhotoFailed.current = true;
+      });
+    }
+    showToast(intl.formatMessage(messages.done));
+    return result;
+  }
+
+  function leave() {
+    // Back must not lead to an empty form.
+    const options = { replace: true, ignoreBlocker: true };
+    if (hasPhotoFailed.current) {
+      // The photo card of that page says why.
+      const params = { itemId: id };
+      void navigate({ to: "/products/$itemId", params, ...options });
+    } else {
+      // Without the filters of before, which could hide the new product.
+      void navigate({ to: "/products", ...options });
+    }
   }
 }

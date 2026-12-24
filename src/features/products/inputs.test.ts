@@ -1,15 +1,22 @@
 import { expect, test } from "vitest";
 import type { ItemInput } from "../../lib/api/generated/model/index.valibot.ts";
-import { bottled, coffee, milkCoffee, water } from "../../testing/products.ts";
 import { bintaro, sudirman } from "../../testing/outlets.ts";
-import { categoryInput, changedFields, itemInput } from "./inputs.ts";
+import {
+  bottled,
+  coffee,
+  milkCoffee,
+  option,
+  optionGroup,
+  readyPhoto,
+  water,
+} from "../../testing/products.ts";
+import {
+  categoryInput,
+  changedFields,
+  itemInput,
+  optionGroupInput,
+} from "./inputs.ts";
 
-const photo = {
-  originalUrl: "https://photos.example/es-kopi.jpg",
-  status: "ready" as const,
-  thumbnails: [],
-  updatedAt: "2026-12-18T07:20:00.000Z",
-};
 /** With something in every field that a change can clear. */
 const stored = {
   ...milkCoffee,
@@ -18,7 +25,7 @@ const stored = {
   isTaxed: false,
   unavailableOutletIds: [bintaro.id, sudirman.id],
   currentRecipeVersionId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9300",
-  photo,
+  photo: readyPhoto,
 };
 const whole: ItemInput = {
   name: "Es Kopi Susu Gula Aren",
@@ -87,6 +94,59 @@ test.each([
     isActive: true,
     ...changes,
   });
+});
+
+const milk = [
+  { ingredientId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9033", quantity: "50" },
+];
+const regular = option("00", "Regular");
+const large = option("01", "Large", 5_000, { ingredientDeltas: milk });
+const huge = option("02", "Jumbo", 9_000, { isActive: false });
+const sizes = optionGroup("00", "Ukuran", [regular, large, huge]);
+
+test.each([
+  [{ isActive: false }],
+  [{ name: "Ukuran gelas" }],
+  [{ minChoices: 0, maxChoices: 2 }],
+])("a group keeps its options at a change of %o", (changes) => {
+  expect(optionGroupInput(sizes, changes)).toEqual({
+    name: "Ukuran",
+    minChoices: 1,
+    maxChoices: 1,
+    isActive: true,
+    // Without the archived one, which stays archived that way.
+    options: [regular, large],
+    ...changes,
+  });
+});
+
+test("an option keeps what it does to the stock, and a new one does nothing", () => {
+  const { options } = optionGroupInput(sizes, {
+    options: [
+      { id: large.id, name: "Besar", priceDelta: 6_000 },
+      { id: null, name: "Kecil", priceDelta: -2_000 },
+      { id: huge.id, name: "Jumbo", priceDelta: 9_000 },
+    ],
+  });
+
+  expect(options).toEqual([
+    {
+      id: large.id,
+      name: "Besar",
+      priceDelta: 6_000,
+      isActive: true,
+      ingredientDeltas: milk,
+    },
+    {
+      id: null,
+      name: "Kecil",
+      priceDelta: -2_000,
+      isActive: true,
+      ingredientDeltas: [],
+    },
+    // Somebody else took it off while the form was open.
+    { ...huge, isActive: true },
+  ]);
 });
 
 test("only what differs counts as changed", () => {

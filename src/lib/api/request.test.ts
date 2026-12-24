@@ -243,6 +243,19 @@ test("30 seconds without an answer count as no connection", async () => {
   expect((await failure).status).toBeNull();
 });
 
+test("a request that asks for longer than 30 seconds gets it", async () => {
+  vi.useFakeTimers();
+  apiServer.use(http.get(SESSION, () => delay("infinite")));
+  const settled = vi.fn();
+  const failure = apiError(getSession({ timeoutMs: 60_000 })).finally(settled);
+
+  await vi.advanceTimersByTimeAsync(59_999);
+  expect(settled).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+
+  expect(await failure).toBeInstanceOf(ApiTimeoutError);
+});
+
 test("the 30 seconds include the body of the answer", async () => {
   vi.useFakeTimers();
   // Not through MSW: aborting a body that never ends crashes its interceptor.

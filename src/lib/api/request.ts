@@ -84,9 +84,14 @@ export function forgetCsrfToken(): void {
   csrfToken = null;
 }
 
+type RequestOptions = RequestInit & {
+  /** Longer than usual for a body that takes long to send, such as a photo. */
+  timeoutMs?: number;
+};
+
 export async function request<T>(
   url: string,
-  options: RequestInit,
+  { timeoutMs = TIMEOUT_MS, ...options }: RequestOptions,
 ): Promise<T> {
   const tokenAtSend = csrfToken;
   const isSafe = SAFE_METHODS.has(options.method ?? "GET");
@@ -98,7 +103,7 @@ export async function request<T>(
   const answer = await send(
     url,
     { ...options, headers },
-    TIMEOUT_MS,
+    timeoutMs,
     readAnswer,
   );
   const { ok, body } = answer;
