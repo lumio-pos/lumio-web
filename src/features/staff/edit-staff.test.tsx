@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import type {
@@ -10,7 +10,7 @@ import type { ErrorCode } from "../../lib/api/request.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { openStaff, readOnly } from "../../testing/open-staff.tsx";
-import { bintaro, kemang, sudirman } from "../../testing/outlets.ts";
+import { bintaro, kemang, outlet, sudirman } from "../../testing/outlets.ts";
 import {
   andi,
   budi,
@@ -109,6 +109,19 @@ test("sends only what is new and shows it at once", async () => {
   await screen.findByRole("link", { name: "Andi Putra", hidden: true });
 });
 
+test("two presses at once save once", async () => {
+  const { user, sent } = await openEdit(sari);
+  await user.type(nameField(), " S.");
+
+  act(() => {
+    save().click();
+    save().click();
+  });
+
+  await screen.findByText("Perubahan disimpan");
+  expect(sent).toEqual([{ name: "Sari Dewi S." }]);
+});
+
 test("closes without a request when nothing is new", async () => {
   const { user, sent } = await openEdit(andi);
 
@@ -178,6 +191,29 @@ test("keeps an archived outlet that somebody holds, without a box", async () => 
   expect(sent).toEqual([
     { hasAllOutlets: false, outletIds: [closed.id, kemang.id] },
   ]);
+});
+
+test("takes at most 50 single outlets", async () => {
+  const outlets = Array.from({ length: 51 }, (_, index) =>
+    outlet(`${index + 1}`),
+  );
+  const { user, sent } = await openEdit(
+    { ...sari, outletIds: outlets.slice(1).map(({ id }) => id) },
+    { outlets },
+  );
+
+  await user.click(box("Kopi Senja · 1"));
+  await user.click(save());
+
+  expect(
+    screen.getByRole("group", { name: "Outlet" }),
+  ).toHaveAccessibleDescription("Pilih maksimal 50 outlet, atau semua outlet.");
+  expect(sent).toEqual([]);
+
+  await user.click(box(ALL_OUTLETS));
+  await user.click(save());
+  await screen.findByText("Perubahan disimpan");
+  expect(sent).toEqual([{ hasAllOutlets: true, outletIds: [] }]);
 });
 
 test("asks for a name and at least one outlet", async () => {

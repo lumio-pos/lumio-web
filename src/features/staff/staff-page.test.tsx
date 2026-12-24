@@ -106,10 +106,13 @@ test("a new outlet starts at the first page", async () => {
   expect(names()).toHaveLength(11);
   expect(router.state.location.search).toEqual({ page: 2 });
 
+  await choose(user, "Outlet", sudirman.name);
+  await screen.findByText("Menampilkan 1–50 dari 60 staf");
+  expect(router.state.location.search).toEqual({ outletId: sudirman.id });
+  expect(listRequests(asked).at(-1)).toContain(`outletId=${sudirman.id}`);
+
   await choose(user, "Outlet", kemang.name);
   await waitFor(() => expect(names()).toEqual(["Dewi Lestari"]));
-  expect(router.state.location.search).toEqual({ outletId: kemang.id });
-  expect(listRequests(asked).at(-1)).toContain(`outletId=${kemang.id}`);
   expect(screen.queryByText(/^Menampilkan/)).not.toBeInTheDocument();
 });
 
