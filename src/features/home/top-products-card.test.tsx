@@ -161,17 +161,21 @@ test("counts each outlet on its own today, and no outlet out of view", async () 
 });
 
 test.each([
-  { inView: [kemang], search: `?outletId=${kemang.id}&from=2026-12-20` },
-  { inView: outlets, search: "?from=2026-12-20" },
+  {
+    inView: [kemang],
+    search: `?outletId=${kemang.id}&from=2026-12-20&to=2026-12-20`,
+  },
+  // The next day has started in Denpasar only.
+  {
+    inView: [kemang, { ...denpasar, today: "2026-12-21" }],
+    search: "?from=2026-12-20&to=2026-12-21",
+  },
 ])("leads to the report of the same day in $search", async (_case) => {
   answerItemSales([itemSales(kemang, "Americano", 38, 684_000)]);
   renderCard(_case.inView);
   await findProducts();
 
-  expect(reportLink()).toHaveAttribute(
-    "href",
-    `/reports/items${_case.search}&to=2026-12-20`,
-  );
+  expect(reportLink()).toHaveAttribute("href", `/reports/items${_case.search}`);
 });
 
 test("names a product as most of it was sold, and one that has no name", async () => {
