@@ -124,8 +124,9 @@ export function OptionGroupsCard({
     return (
       <Table
         aria-labelledby={titleId}
-        // Leaves 200 for the names.
-        minWidth={canManage ? 584 : 416}
+        // The card has no more in a window of 1280 with a scrollbar, and the last
+        // buttons would hide behind its edge.
+        minWidth={canManage ? 512 : 416}
         isBusy={!groups}
       >
         <thead>
