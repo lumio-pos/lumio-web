@@ -23,7 +23,7 @@
 
 /* The space above a card that the list of areas has opened. */
 .area {
-  scroll-margin-top: var(--lumio-space-24);
+  scroll-margin-top: var(--lumio-space-20);
 }
 
 .permissions {
@@ -98,9 +98,10 @@
     top: 0;
     /* What stands below the list can be long, so it goes under it. The space
        around the list, in the colour of the page, keeps that from showing up
-       above it again. */
-    margin-block: calc(-1 * var(--lumio-space-24));
-    padding-block: var(--lumio-space-24);
+       above it again. It leaves 4 of the 24 below the header free, for the
+       focus ring of a button there. */
+    margin-block: calc(-1 * var(--lumio-space-20));
+    padding-block: var(--lumio-space-20);
     background-color: var(--lumio-color-bg-app);
   }
 }

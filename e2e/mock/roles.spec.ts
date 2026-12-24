@@ -165,7 +165,7 @@ test("the list of areas leads to a card and follows the page", async ({
   const products = page.getByRole("region", { name: "Produk dan stok" });
   await expect(products.getByRole("heading")).toBeFocused();
   await expect(selected).toHaveText("Produk dan stok6 dari 6");
-  expect((await products.boundingBox())!.y).toBe(24);
+  expect((await products.boundingBox())!.y).toBe(20);
   await checkPage();
 
   // The page ends before the last card is at the top.
@@ -208,6 +208,29 @@ test("the list of areas stays in sight beside many names", async ({
     // Nothing lies above it.
     await area(page, "Di kasir").click({ trial: true });
   }
+});
+
+test("the list of areas covers no focus ring above it", async ({
+  page,
+  api,
+}) => {
+  // Then the header ends with its button, without a line about the holders.
+  api.answer(
+    "getSession",
+    ok({ ...owner, permissions: without("staff.view") }),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/roles/${ownerRole.id}`);
+  const copy = page.getByRole("button", { name: "Salin peran" });
+  const { x, y, height } = (await copy.boundingBox())!;
+
+  // The ring reaches 4 beyond the button.
+  const isFree = await page.evaluate(
+    ([left, top]) =>
+      document.elementFromPoint(left, top)!.querySelector("h1") !== null,
+    [x + 20, y + height + 3],
+  );
+  expect(isFree).toBe(true);
 });
 
 test("the search leaves the cards that fit, and its button brings all back", async ({
