@@ -135,7 +135,7 @@ type ConnectDeviceProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
 
 /**
  * Makes a code that connects a till to an outlet, and shows it once. The code
- * stands nowhere but in the state of this dialog, and goes with it.
+ * stands nowhere but in this dialog, and goes with it.
  */
 export function ConnectDevice({
   device,
@@ -158,6 +158,7 @@ export function ConnectDevice({
       ]);
       return result.code;
     },
+    // By default the answer would outlive the dialog by five minutes.
     gcTime: 0,
   });
   const schema = v.object({
@@ -178,8 +179,6 @@ export function ConnectDevice({
       const until = Date.now() + lifetime;
       try {
         const text = await create.mutateAsync(chosenId);
-        // It keeps the answer until then.
-        create.reset();
         const outlet = outlets.find(({ id }) => id === chosenId);
         setCode({ text, until, outletName: outlet?.name ?? "" });
       } catch (error) {

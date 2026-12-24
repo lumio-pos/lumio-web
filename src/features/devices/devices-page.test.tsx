@@ -222,13 +222,14 @@ test("takes the filters off that leave no device", async () => {
 });
 
 test("asks nothing about an outlet of others", async () => {
-  const { user, asked } = openDevices({
+  const { user, asked, untilIdle } = openDevices({
     url: `/devices?outletId=${bintaro.id}`,
   });
 
   await screen.findByRole("heading", {
     name: "Kamu tidak punya akses ke outlet ini",
   });
+  await untilIdle();
   expect(listRequests(asked)).toEqual([]);
 
   await choose(user, "Outlet", kemang.name);

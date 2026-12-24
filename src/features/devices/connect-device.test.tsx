@@ -162,6 +162,16 @@ test("counts down by the time that has passed here, whatever the clock says", as
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
+test("the ten minutes run from the press on, however slow the answer is", async () => {
+  const { user } = openDevices({ outlets: [sudirman], devices: [barTill] });
+  answerCodes("7KQ4M2XHPD");
+
+  await user.click(await findButton("Hubungkan perangkat"));
+  vi.setSystemTime("2026-12-20T07:33:00.000Z");
+
+  await screen.findByText("Berlaku 9.00 lagi · hanya untuk satu perangkat");
+});
+
 test("connects a device again at its outlet", async () => {
   const { user } = openDevices();
   const sent = answerCodes("7KQ4M2XHPD");
