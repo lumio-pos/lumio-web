@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { defineMessage, defineMessages, FormattedMessage } from "react-intl";
+import ownerWithSetupChecklist from "../../../assets/owner-with-setup-checklist.svg";
 import ownerAtLaptop from "../assets/owner-at-laptop.svg";
 import ownerWavingAtOutlet from "../assets/owner-waving-at-outlet.svg";
-import ownerWithSetupChecklist from "../assets/owner-with-setup-checklist.svg";
 import styles from "./auth-layout.module.css";
 
 const messages = defineMessages({
