@@ -2,8 +2,8 @@ import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { Card } from "../../components/ui/card/card.tsx";
 import { SearchField } from "../../components/ui/search-field/search-field.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
+import type { AreaId, RoleArea } from "../../lib/permissions.ts";
 import styles from "./area-list.module.css";
-import type { AreaId, RoleArea } from "./permissions.ts";
 
 const messages = defineMessages({
   title: { id: "roles.areaList.title", defaultMessage: "Izin" },

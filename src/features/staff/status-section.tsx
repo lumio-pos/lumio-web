@@ -1,11 +1,11 @@
 import type { Ref } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
-import type { Staff } from "../../lib/api/generated/model/index.valibot.ts";
 import {
-  DetailsButton,
   DetailsSection,
   DetailsText,
-} from "./details-section.tsx";
+} from "../../components/ui/details-section/details-section.tsx";
+import type { Staff } from "../../lib/api/generated/model/index.valibot.ts";
+import { DetailsButton } from "./details-button.tsx";
 import type { ProfileAction } from "./profile-actions.ts";
 
 const messages = defineMessages({

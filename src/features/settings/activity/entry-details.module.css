@@ -1,0 +1,35 @@
+.tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--lumio-control-40);
+  height: var(--lumio-control-40);
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-subtle);
+  color: var(--lumio-color-text-secondary);
+}
+
+.tileIcon {
+  width: var(--lumio-icon-24);
+  height: var(--lumio-icon-24);
+}
+
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lumio-space-24);
+}
+
+/* A cell of a table keeps to one line, and here everything has to be readable. */
+.cell {
+  display: block;
+  padding-block: var(--lumio-space-12);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* A line for each part, and the lines that a text of the receipt has itself. */
+.texts {
+  white-space: pre-line;
+}

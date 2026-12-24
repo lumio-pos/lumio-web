@@ -3,6 +3,8 @@ import {
   addDays,
   businessDateAt,
   businessDayChangeAt,
+  dateAt,
+  startOfDate,
   todayRange,
 } from "./business-date.ts";
 
@@ -134,4 +136,19 @@ test.each([
   ["2026-11-02", -2, "2026-10-31"],
 ])("%s and %i days is %s", (date, days, result) => {
   expect(addDays(date, days)).toBe(result);
+});
+
+test.each([
+  ["Asia/Jakarta", "2026-12-20", "2026-12-19T17:00:00.000Z"],
+  ["Asia/Makassar", "2026-12-20", "2026-12-19T16:00:00.000Z"],
+  ["Asia/Jayapura", "2027-01-01", "2026-12-31T15:00:00.000Z"],
+  // The one of the browser, in winter and in summer.
+  ["America/New_York", "2026-12-20", "2026-12-20T05:00:00.000Z"],
+  ["America/New_York", "2026-07-20", "2026-07-20T04:00:00.000Z"],
+])("in %s the date %s starts at %s", (timeZone, date, start) => {
+  const startMs = Date.parse(start);
+
+  expect(startOfDate(date, timeZone).toISOString()).toBe(start);
+  expect(dateAt(new Date(startMs), timeZone)).toBe(date);
+  expect(dateAt(new Date(startMs - 1), timeZone)).toBe(addDays(date, -1));
 });

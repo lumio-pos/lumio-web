@@ -6,15 +6,15 @@ import {
   FormattedMessage,
   useIntl,
 } from "react-intl";
+import {
+  DetailsSection,
+  DetailsText,
+} from "../../components/ui/details-section/details-section.tsx";
 import type {
   Invitation,
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import {
-  DetailsButton,
-  DetailsSection,
-  DetailsText,
-} from "./details-section.tsx";
+import { DetailsButton } from "./details-button.tsx";
 import { invitationOf } from "./invitations.ts";
 import { AccessBadge } from "./staff-badges.tsx";
 

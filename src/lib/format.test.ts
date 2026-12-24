@@ -21,6 +21,7 @@ import {
   formatTime,
   formatWeekday,
   formatWeekdayDate,
+  zoneOfOutlets,
 } from "./format.ts";
 
 const intl = createIntl({ locale: "id", defaultLocale: "id" });
@@ -133,6 +134,23 @@ test.each([
   expect(formatOutletTime(intl, "2026-12-20T07:32:00.000Z", outlets)).toBe(
     time,
   );
+});
+
+test("writes the seconds for a log", () => {
+  const zone = { timeZone: "Asia/Jakarta", hasSeconds: true };
+
+  expect(formatDateTime(intl, "2026-12-20T07:10:05.000Z", zone)).toBe(
+    "20 Des 2026, 14.10.05",
+  );
+});
+
+test("other formats take the same zone of the outlets", () => {
+  const instant = "2026-12-20T17:30:00.000Z";
+  const write = (outlets: { timeZone: string }[]) =>
+    formatDateTime(intl, instant, zoneOfOutlets(intl, instant, outlets));
+
+  expect(write([makassar, makassar])).toBe("21 Des 2026, 01.30 WITA");
+  expect(write([])).toBe("20 Des 2026, 12.30");
 });
 
 test("writes a date", () => {

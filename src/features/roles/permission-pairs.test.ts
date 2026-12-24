@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import type { Permission } from "../../lib/api/generated/model/index.valibot.ts";
+import { permissionTexts } from "../../lib/permissions.ts";
 import { allPermissions, without } from "../../testing/permissions.ts";
 import { canGive, clear, tick, whatNeeds } from "./permission-pairs.ts";
-import { permissionTexts } from "./permissions.ts";
 
 test.each<{ added: Permission[]; held: Permission[]; then: Permission[] }>([
   { held: [], added: ["sales.sell"], then: ["sales.sell"] },

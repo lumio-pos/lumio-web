@@ -1,8 +1,5 @@
 import { defineMessages, type MessageDescriptor } from "react-intl";
-import type {
-  Permission,
-  Role,
-} from "../../lib/api/generated/model/index.valibot.ts";
+import type { Permission, Role } from "./api/generated/model/index.valibot.ts";
 
 export type AreaId =
   "cashier" | "sales" | "products" | "selling" | "staff" | "business";

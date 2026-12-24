@@ -107,6 +107,8 @@ type Zone = {
   timeZone: string;
   /** Adds WIB, WITA or WIT. */
   hasZoneLabel?: boolean;
+  /** "14.32.05", for a log. */
+  hasSeconds?: boolean;
 };
 
 /** "18 Des 2026, 14.32", or "18 Des 2026, 14.32 WIB" with the label. */
@@ -143,12 +145,13 @@ export function formatShortDateTime(
 export function formatTime(
   intl: IntlShape,
   instant: string,
-  { timeZone, hasZoneLabel = false }: Zone,
+  { timeZone, hasZoneLabel = false, hasSeconds = false }: Zone,
 ): string {
   return intl.formatTime(instant, {
     timeZone,
     hour: "2-digit",
     minute: "2-digit",
+    second: hasSeconds ? "2-digit" : undefined,
     timeZoneName: hasZoneLabel ? "short" : undefined,
   });
 }
@@ -162,12 +165,20 @@ export function formatOutletTime(
   instant: string,
   outlets: { timeZone: string }[],
 ): string {
+  return formatTime(intl, instant, zoneOfOutlets(intl, instant, outlets));
+}
+
+/** The same for other formats, as the zone that they take. */
+export function zoneOfOutlets(
+  intl: IntlShape,
+  instant: string,
+  outlets: { timeZone: string }[],
+) {
   const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const zones = [...new Set(outlets.map(({ timeZone }) => timeZone))];
-  const timeIn = (timeZone: string, hasZoneLabel: boolean) =>
-    formatTime(intl, instant, { timeZone, hasZoneLabel });
-  const hasZoneLabel = zones.some(
-    (zone) => timeIn(zone, false) !== timeIn(here, false),
-  );
-  return timeIn(zones.length === 1 ? zones[0] : here, hasZoneLabel);
+  const timeIn = (timeZone: string) => formatTime(intl, instant, { timeZone });
+  return {
+    timeZone: zones.length === 1 ? zones[0] : here,
+    hasZoneLabel: zones.some((zone) => timeIn(zone) !== timeIn(here)),
+  };
 }
