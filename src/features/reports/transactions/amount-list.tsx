@@ -1,0 +1,40 @@
+import type { ReactNode } from "react";
+import styles from "./amount-list.module.css";
+
+type AmountListProps = {
+  /** Closer to each other, under a table that adds up to them. */
+  isDense?: boolean;
+  /** One Amount for each line. */
+  children: ReactNode;
+};
+
+/** Amounts below each other, with their names at the left. */
+export function AmountList({ isDense = false, children }: AmountListProps) {
+  return (
+    <dl className={`${styles.list} ${isDense ? styles.dense : ""}`}>
+      {children}
+    </dl>
+  );
+}
+
+type AmountProps = {
+  label: string;
+  /** Adds up what stands above it. */
+  isTotal?: boolean;
+  children: string;
+};
+
+export function Amount({ label, isTotal = false, children }: AmountProps) {
+  return (
+    <div
+      className={
+        isTotal
+          ? `lumio-text-label ${styles.amount} ${styles.total}`
+          : `lumio-text-body-m ${styles.amount}`
+      }
+    >
+      <dt className={styles.label}>{label}</dt>
+      <dd className={styles.value}>{children}</dd>
+    </div>
+  );
+}

@@ -3,10 +3,13 @@ import type {
   RefundLine,
   Sale,
   SaleLineDetail,
+  SaleSummary,
   SaleTender,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { bintaro } from "./outlets.ts";
+import { openShift } from "./shifts.ts";
 import { staff } from "./staff.ts";
+import { tender } from "./tenders.ts";
 
 const id = (end: string) => `0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b${end}`;
 
@@ -79,6 +82,16 @@ export const transfer = {
   tenderId: id("0403"),
   kind: "bank_transfer",
   name: "Transfer bank",
+} as const;
+const edcQris = {
+  tenderId: id("0404"),
+  kind: "edc_qris",
+  name: "QRIS di mesin EDC",
+} as const;
+const staticQris = {
+  tenderId: id("0405"),
+  kind: "static_qris",
+  name: "QRIS statis",
 } as const;
 
 const paid = (
@@ -160,3 +173,92 @@ export function refund(
     ...changes,
   };
 }
+
+/** What the outlet of the sale accepts. */
+export const outletTenders = [cash, card, transfer].map(
+  ({ tenderId, kind, name }) => tender(tenderId, { kind, name }),
+);
+
+/** The shift that the sale belongs to, still open. */
+export const saleShift = openShift(bintaro, {
+  id: saleShiftId,
+  deviceId: till.id,
+  deviceName: till.name,
+  openedBy: { id: cashier.id, name: cashier.name },
+});
+
+/** A sale in the list, by the end of its receipt number and its UTC time. */
+export function saleSummary(
+  number: string,
+  time: string,
+  { tender = card, ...changes }: Partial<SaleSummary> & SummaryTender = {},
+): SaleSummary {
+  const { totalAmount = 82_000 } = changes;
+  return {
+    id: id(number),
+    outletId: bintaro.id,
+    deviceId: till.id,
+    shiftId: saleShiftId,
+    staffId: cashier.id,
+    businessDate: "2026-12-19",
+    soldAt: `2026-12-19T${time}:00.000Z`,
+    orderNumber: number,
+    receiptNumber: `BTR-B-00${number}`,
+    status: "paid",
+    flags: [],
+    discountAmount: 0,
+    taxAmount: Math.round(totalAmount / 11),
+    totalAmount,
+    tenders: [{ ...tender, amount: totalAmount }],
+    ...changes,
+  };
+}
+
+type SummaryTender = {
+  tender?: Pick<SaleTender, "tenderId" | "kind" | "name">;
+};
+
+export const otherCashier = staff({ id: id("0101"), name: "Budi Santoso" });
+export const otherTill = { id: id("0201"), name: "Kasir A" };
+
+/** The sales that the design lists, the newest first. */
+export const saturdaySales: SaleSummary[] = [
+  saleSummary("0486", "14:32", {
+    orderNumber: "51",
+    totalAmount: 44_000,
+    tender: edcQris,
+  }),
+  saleSummary("0481", "14:05", { orderNumber: "49", totalAmount: 68_000 }),
+  saleSummary("0477", "13:47", {
+    orderNumber: "46",
+    totalAmount: 26_000,
+    tender: staticQris,
+  }),
+  saleSummary("0472", "13:12", {
+    orderNumber: "44",
+    totalAmount: 57_000,
+    tender: cash,
+    flags: ["totals_mismatch"],
+  }),
+  saleSummary("0470", "12:42", {
+    orderNumber: "38",
+    status: "partially_refunded",
+  }),
+  saleSummary("0455", "11:12", {
+    orderNumber: "30",
+    totalAmount: 96_000,
+    tender: transfer,
+  }),
+  saleSummary("0402", "07:51", {
+    orderNumber: "22",
+    receiptNumber: "BTR-A-000402",
+    staffId: otherCashier.id,
+    deviceId: otherTill.id,
+    status: "refunded",
+    totalAmount: 64_000,
+    tenders: [
+      { ...cash, amount: 40_000 },
+      { ...staticQris, amount: 24_000 },
+    ],
+  }),
+];

@@ -1,0 +1,39 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+  margin: 0;
+}
+
+.dense {
+  gap: var(--lumio-space-8);
+}
+
+.amount {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--lumio-space-16);
+}
+
+.total {
+  padding-top: var(--lumio-space-12);
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.label,
+.value {
+  min-width: 0;
+  margin: 0;
+  /* A reference number has no place to break. */
+  overflow-wrap: anywhere;
+}
+
+.amount:not(.total) > .label {
+  color: var(--lumio-color-text-secondary);
+}
+
+.value {
+  margin-left: auto;
+  text-align: right;
+}

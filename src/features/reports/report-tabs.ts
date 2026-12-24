@@ -8,6 +8,10 @@ import type {
 const messages = defineMessages({
   sales: { id: "reports.tabs.sales", defaultMessage: "Penjualan" },
   items: { id: "reports.tabs.items", defaultMessage: "Per produk" },
+  transactions: {
+    id: "reports.tabs.transactions",
+    defaultMessage: "Transaksi",
+  },
 });
 
 type ReportTab = {
@@ -30,6 +34,12 @@ export const reportTabs: ReportTab[] = [
     to: "/reports/items",
     name: messages.items,
     permission: "reports.view",
+  },
+  {
+    id: "transactions",
+    to: "/reports/transactions",
+    name: messages.transactions,
+    permission: "sales.view",
   },
 ];
 
