@@ -7,6 +7,7 @@ import type { ErrorBody } from "../../src/lib/api/generated/model/index.valibot.
 import { salesSummary } from "../../src/testing/sales.ts";
 import type { AnswerOf } from "../../src/testing/success-body.ts";
 import { tenant } from "../../src/testing/tenant.ts";
+import { earlierSale } from "../../src/testing/transactions.ts";
 import { fail, ok } from "./answers.ts";
 import type { Answer } from "./answers.ts";
 
@@ -104,9 +105,11 @@ export const test = base.extend<{
       answer("getTenant", ok(tenant()));
       answer("getStaff", fail(404, "E-160001"));
       // The home page opens after every sign-in and finds no outlet here, and
-      // nothing in the other lists.
+      // nothing in the other lists, but one sale of long ago. A business
+      // without any would get its first steps there.
       answer("listOutlets", ok([], { total: 0 }));
       answer("getSalesSummaryReport", ok(salesSummary()));
+      answer("listSales", ok([earlierSale], { hasMore: false }));
       answer("listShifts", ok([], { hasMore: false }));
       answer("listDevices", ok([], { total: 0 }));
       answer("listStockAlerts", ok([], { total: 0 }));

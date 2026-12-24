@@ -218,6 +218,12 @@ type SummaryTender = {
   tender?: Pick<SaleTender, "tenderId" | "kind" | "name">;
 };
 
+/** From before the days that the home page shows. */
+export const earlierSale = saleSummary("0007", "05:12", {
+  businessDate: "2026-12-05",
+  soldAt: "2026-12-05T05:12:00.000Z",
+});
+
 export const otherCashier = staff({ id: id("0101"), name: "Budi Santoso" });
 export const otherTill = { id: id("0201"), name: "Kasir A" };
 
