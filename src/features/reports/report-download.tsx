@@ -22,6 +22,7 @@ const messages = defineMessages({
 });
 
 type Download = { report: ReportKind; params: ExportReportParams };
+type Started = Download & { signal: AbortSignal };
 
 /** Saves a report as a CSV file. */
 export function useReportDownload() {
@@ -29,14 +30,23 @@ export function useReportDownload() {
   // Who leaves the page gives the file up. The API makes one at a time, and the
   // next one would wait for it.
   useEffect(() => () => controllerRef.current?.abort(), []);
-  return useMutation({
-    mutationFn: async ({ report, params }: Download) => {
-      const controller = new AbortController();
-      controllerRef.current = controller;
+  const { mutate, error, isPending } = useMutation({
+    mutationFn: async ({ report, params, signal }: Started) => {
       const url = getExportReportUrl(report, params);
-      save(await requestCsv(url, controller.signal));
+      save(await requestCsv(url, signal));
+    },
+    onSettled: () => {
+      controllerRef.current = undefined;
     },
   });
+  return { start, error, isPending };
+
+  function start(download: Download) {
+    // The second press of a double click comes before the button is busy.
+    if (controllerRef.current) return;
+    controllerRef.current = new AbortController();
+    mutate({ ...download, signal: controllerRef.current.signal });
+  }
 }
 
 function save({ name, content }: CsvFile) {

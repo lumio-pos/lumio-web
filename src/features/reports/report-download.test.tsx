@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { beforeEach, expect, test, vi } from "vitest";
 import { apiServer, fail } from "../../testing/api-server.ts";
@@ -76,6 +76,22 @@ test.each([
     expect(button).toHaveFocus();
   },
 );
+
+test("a double click asks for one file", async () => {
+  const { asked } = openReport("/reports");
+  apiServer.use(http.get(EXPORT, () => csv()));
+  const button = await findDownload();
+  await waitFor(() => expect(button).toBeEnabled());
+
+  // Both presses before the page can show that the first one counts.
+  act(() => {
+    button.click();
+    button.click();
+  });
+
+  await waitFor(() => expect(saved).not.toHaveLength(0));
+  expect(exportsIn(asked)).toHaveLength(1);
+});
 
 test.each([
   {

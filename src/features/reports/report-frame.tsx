@@ -112,7 +112,7 @@ export function ReportFrame({
               variant="secondary"
               isPending={download.isPending}
               isDisabled={!params}
-              onPress={() => params && download.mutate({ report: csv, params })}
+              onPress={() => params && download.start({ report: csv, params })}
             >
               <FormattedMessage {...messages.download} />
             </Button>
