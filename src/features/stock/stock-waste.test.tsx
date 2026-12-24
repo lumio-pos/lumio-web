@@ -1,15 +1,16 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { hold } from "../../testing/hold.ts";
 import { textOf } from "../../testing/open-home.tsx";
 import { openStock } from "../../testing/open-stock.ts";
 import { bintaro, kemang } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
 import { product } from "../../testing/products.ts";
 import { session } from "../../testing/session.ts";
-import { items, level, milk } from "../../testing/stock.ts";
+import { items, level, listLevels, milk } from "../../testing/stock.ts";
 
 const atKemang = `/stock?outletId=${kemang.id}`;
 const address = `/api/outlets/${kemang.id}/waste-entries`;
@@ -176,6 +177,53 @@ test("waste whose answer got lost is stored once", async () => {
   await screen.findByText("Terbuang tercatat");
   expect(written).toHaveLength(1);
   await waitFor(async () => expect(await onHand()).toBe("800 ml"));
+});
+
+test("closing after a lost answer reads the stock again, which can be stored by then", async () => {
+  const { user, untilIdle } = openStock(atKemang);
+  const drawer = await openForMilk(user);
+  await fillIn(user, "500");
+  apiServer.use(http.post(address, () => HttpResponse.error()));
+  await user.click(save());
+  await within(drawer).findByRole("alert");
+  await untilIdle();
+
+  // It arrives after all.
+  apiServer.use(
+    http.get("/api/outlets/:outletId/stock-levels", ({ request }) => {
+      const { result, meta } = listLevels(
+        [level(milk, "1300")],
+        new URL(request.url),
+      );
+      return ok(result, meta);
+    }),
+  );
+  await user.click(within(drawer).getByRole("button", { name: "Batal" }));
+  await user.click(await screen.findByRole("button", { name: "Buang" }));
+
+  await waitFor(async () => expect(await onHand()).toBe("1.300 ml"));
+});
+
+test("nothing changes and nothing closes while the entry is sent", async () => {
+  const { user, written } = openStock(atKemang);
+  const drawer = await openForMilk(user);
+  await fillIn(user, "500");
+  const { released, release } = hold();
+  apiServer.use(
+    http.post(address, async () => {
+      await released;
+      return undefined;
+    }),
+  );
+  await user.click(save());
+
+  await waitFor(() => expect(quantityField()).toHaveAttribute("readonly"));
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(drawer).toBeInTheDocument();
+  release();
+  await screen.findByText("Terbuang tercatat");
+  expect(written).toMatchObject([{ body: { quantity: "500" } }]);
 });
 
 test("stays with its outlet, whatever the address says", async () => {

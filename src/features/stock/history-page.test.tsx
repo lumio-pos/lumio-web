@@ -291,6 +291,40 @@ test("the filters go to the address and to the API", async () => {
   await waitFor(() => expect(names()).toHaveLength(movements.length));
 });
 
+test("the filter offers what has a stock, also when it is no choice any more", async () => {
+  const { user } = openHistory(atKemang, {
+    items: [{ ...milk, isActive: false }],
+  });
+  await findRows();
+
+  await user.click(itemFilter());
+  await user.type(itemFilter(), "susu");
+
+  expect(
+    await screen.findByRole("option", { name: `${milk.name} · ml` }),
+  ).toBeInTheDocument();
+});
+
+test("nothing is said about a new filter before it has its answer", async () => {
+  const { user } = openHistory(`${atKemang}&type=count`);
+  await screen.findByText("Perubahan stok tidak ditemukan");
+  const { released, release } = hold();
+  apiServer.use(
+    http.get(address, async () => {
+      await released;
+      return undefined;
+    }),
+  );
+
+  await chooseType(user, "Terjual");
+  await waitFor(() =>
+    expect(screen.queryByText("Perubahan stok tidak ditemukan")).toBeNull(),
+  );
+  expect(readRows()).toEqual([]);
+  release();
+  expect(await findRows()).toHaveLength(2);
+});
+
 test("the dates go to the address and to the API", async () => {
   const { user, router, asked } = openHistory();
   await findRows();
@@ -370,6 +404,18 @@ test("an item keeps its name in an outlet that never had it", async () => {
   await user.click(await screen.findByRole("option", { name: bintaro.name }));
 
   await screen.findByText("Perubahan stok tidak ditemukan");
+  expect(itemFilter()).toHaveValue(milk.name);
+});
+
+test("an item is named by its changes when the stock does not come", async () => {
+  openHistory(`${atKemang}&itemId=${milk.id}`);
+  apiServer.use(
+    http.get("/api/outlets/:outletId/stock-levels", () =>
+      fail(400, "E-100008"),
+    ),
+  );
+
+  await findRows();
   expect(itemFilter()).toHaveValue(milk.name);
 });
 
