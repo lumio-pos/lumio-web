@@ -120,8 +120,14 @@ export function PbjtCard({ session }: { session: Session }) {
   const settings = useGetBillSettings();
   const { titleRef, retry } = useRetry([settings]);
   const [failure, setFailure] = useState<Error | null>(null);
-  // While nobody can tell, the API decides.
-  const worksInSome = useWorksInAllOutlets(session) === false;
+  // While nobody can tell, the API decides. A refused save asks again, and the
+  // form keeps the first answer for the same reason as the right below.
+  const worksInAll = useWorksInAllOutlets(session);
+  const [firstAnswer, setFirstAnswer] = useState(worksInAll);
+  if (firstAnswer === undefined && worksInAll !== undefined) {
+    setFirstAnswer(worksInAll);
+  }
+  const worksInSome = firstAnswer === false;
   // A refused save reads the session again. Asked at every render, this would
   // take the button away while the text says to press it once more.
   const [hasRight] = useState(() =>

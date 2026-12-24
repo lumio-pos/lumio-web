@@ -8,6 +8,7 @@ import { hold } from "../../testing/hold.ts";
 import { now } from "../../testing/now.ts";
 import { without } from "../../testing/permissions.ts";
 import { openTax } from "../../testing/settings.ts";
+import { staff } from "../../testing/staff.ts";
 
 const card = () => within(screen.getByRole("region", { name: "PBJT" }));
 const rate = () => card().getByRole("textbox", { name: "Tarif PBJT (%)" });
@@ -284,8 +285,13 @@ test("a person of some outlets only reads it, and learns why", async () => {
 });
 
 test("says so when the person has just lost some of the outlets", async () => {
-  const { user } = await openForm();
+  const { user, asked, untilIdle } = await openForm();
+  await untilIdle();
   refuse(403, "E-180002");
+  apiServer.use(
+    http.get("/api/staff/:staffId", () => ok(staff({ hasAllOutlets: false }))),
+  );
+  asked.length = 0;
 
   await user.clear(rate());
   await user.type(rate(), "5{Enter}");
@@ -295,7 +301,13 @@ test("says so when the person has just lost some of the outlets", async () => {
   expect(alert).toHaveTextContent(
     "Berlaku untuk semua outlet, jadi hanya bisa diubah oleh orang yang mengelola semua outlet.",
   );
+  await waitFor(() =>
+    expect(asked.some((url) => url.startsWith("/api/staff/"))).toBe(true),
+  );
+  await untilIdle();
   expect(rate()).toHaveValue("5");
+  expect(rate()).not.toHaveAttribute("readonly");
+  expect(save()).toBeInTheDocument();
 });
 
 test("a role without the right reads the tax and cannot change it", async () => {
