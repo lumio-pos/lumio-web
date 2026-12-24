@@ -184,6 +184,28 @@ test.each(["staff.manage", "staff.view"] as const)(
   },
 );
 
+test("a role that may not see the staff any more loses the name as well", async () => {
+  answerStaff();
+  answerOutlets(kemang);
+  openPage("/account");
+  await waitFor(() => expect(facts()).toMatchObject({ Nama: "Rina Wijaya" }));
+
+  apiServer.use(
+    http.get("/api/auth/get-session", () =>
+      ok(session({ permissions: without("staff.view") })),
+    ),
+  );
+  window.dispatchEvent(new Event("visibilitychange"));
+
+  await waitFor(() =>
+    expect(facts()).toEqual({
+      Email: email,
+      Peran: "Owner",
+      Outlet: "Kopi Senja · Kemang",
+    }),
+  );
+});
+
 test.each([
   { hasAllOutlets: true, expected: "Semua outlet" },
   { hasAllOutlets: false, expected: undefined },
