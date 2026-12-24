@@ -13,7 +13,7 @@ export type EntrySubject = {
   kind: RecordKind;
   ids: string[];
   /** What the entry itself holds of it. Left out without a name. */
-  own?: KnownRecord;
+  own?: Extract<KnownRecord, { state: "inEntry" }>;
   /** Whether nothing but the `entityId` says which record it is. */
   isGuess: boolean;
 };
@@ -39,9 +39,15 @@ export function subjectOf(entry: AuditEvent): EntrySubject | undefined {
   const values = valuesOf(entry);
   if (!idField) {
     const name = values[kind === "sale" ? "receiptNumber" : "name"];
-    const own: KnownRecord | undefined =
+    const { isIngredient } = values;
+    const own: EntrySubject["own"] =
       typeof name === "string"
-        ? { state: "inEntry", name, isIngredient: values.isIngredient === true }
+        ? {
+            state: "inEntry",
+            name,
+            isIngredient:
+              typeof isIngredient === "boolean" ? isIngredient : undefined,
+          }
         : undefined;
     return { kind, ids: [entityId], own, isGuess: false };
   }
@@ -67,6 +73,23 @@ export function findSubject(
   if (record.state === "found") return record;
   if (own) return own;
   return isGuess && record.state !== "loading" ? { state: "unknown" } : record;
+}
+
+/**
+ * The record as it was then, if the entry holds its name. That spares a request
+ * for each row, unless the entry leaves open whether an item is an ingredient.
+ */
+export function findSubjectThen(
+  subject: EntrySubject,
+  lookUp: LookUp,
+): KnownRecord {
+  const { kind, ids, own } = subject;
+  if (!own) return findSubject(subject, lookUp);
+  if (kind !== "product" || own.isIngredient !== undefined) return own;
+  const record = lookUp(kind, ids[0]);
+  return record.state === "found"
+    ? { ...own, isIngredient: record.isIngredient }
+    : own;
 }
 
 /** The fields as they are now, or as they were when nothing is left of them. */

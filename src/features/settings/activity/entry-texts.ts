@@ -24,8 +24,7 @@ import {
   startUpper,
 } from "./entry-records.ts";
 import {
-  type EntrySubject,
-  findSubject,
+  findSubjectThen,
   linesOf,
   lockOf,
   subjectOf,
@@ -196,8 +195,9 @@ export function actionTitle(
 export function entryTitle(
   entry: AuditEvent,
   changes: Change[],
-  { intl, lookUp }: EntryContext,
+  context: EntryContext,
 ): string {
+  const { intl, lookUp } = context;
   if (lockOf(entry)) return intl.formatMessage(messages.lockTitle);
   const subject = subjectOf(entry);
   const [field, ...others] = new Set(changes.map((change) => change.field));
@@ -206,9 +206,11 @@ export function entryTitle(
     const label = fieldLabel(intl, field);
     return intl.formatMessage(templates.changed, { label });
   }
-  const isOneRecord = subject?.ids.length === 1;
-  const record = isOneRecord ? findSubject(subject, lookUp) : undefined;
-  return actionTitle(intl, entry.action, record);
+  // Only the word of an item depends on which one it is.
+  const isOneItem = valueContext(entry, context).itemId !== undefined;
+  const item =
+    subject && isOneItem ? findSubjectThen(subject, lookUp) : undefined;
+  return actionTitle(intl, entry.action, item);
 }
 
 export type Actor = {
@@ -311,7 +313,7 @@ function nameSubject(entry: AuditEvent, intl: IntlShape, lookUp: LookUp) {
   // The sentence of such an action has no place for a name.
   if (!subject) return { name: "", withNoun: "" };
   const { kind, ids } = subject;
-  const record = recordInTable(subject, lookUp);
+  const record = findSubjectThen(subject, lookUp);
   const texts = describeRecord(intl, kind, record);
   if (ids.length < 2) return texts;
   const items =
@@ -322,11 +324,6 @@ function nameSubject(entry: AuditEvent, intl: IntlShape, lookUp: LookUp) {
         })
       : intl.formatMessage(templates.items, { count: ids.length });
   return { name: items, withNoun: items };
-}
-
-/** As it was then, if the entry says it. That takes no request for each row. */
-function recordInTable(subject: EntrySubject, lookUp: LookUp): KnownRecord {
-  return subject.own ?? findSubject(subject, lookUp);
 }
 
 /** What changed, for "mengubah harga Es Kopi Susu". */
@@ -369,7 +366,7 @@ function describeDetail(
 ): string | undefined {
   const { intl, lookUp } = context;
   const subject = subjectOf(entry);
-  if (subject && recordInTable(subject, lookUp).state === "deleted") {
+  if (subject && findSubjectThen(subject, lookUp).state === "deleted") {
     const noun = nounOf(intl, subject.kind);
     return intl.formatMessage(templates.nameGone, { noun });
   }

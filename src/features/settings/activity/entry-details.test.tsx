@@ -381,6 +381,51 @@ test("a new ingredient has its word before its item has come", async () => {
   await untilIdle();
 });
 
+test("an entry opens from its row with the word of its item", async () => {
+  const { released, release } = hold();
+  const { user } = openActivity("", {
+    events: [
+      auditEvent("item.update", {
+        entityId: beans.id,
+        before: { name: "Biji kopi", unit: "kg" },
+        after: { name: beans.name, unit: "g" },
+      }),
+    ],
+  });
+  apiServer.use(
+    http.get("/api/items/:itemId", async () => {
+      await released;
+      return ok(beans);
+    }),
+  );
+  const row = await screen.findByRole("rowheader");
+  expect(within(row).queryByRole("link")).not.toBeInTheDocument();
+
+  release();
+  await user.click(await screen.findByRole("link", { name: /mengubah nama/ }));
+  expect(
+    await screen.findByRole("dialog", { name: "Mengubah bahan baku" }),
+  ).toBeVisible();
+});
+
+test("a product that is an ingredient today was added as a product", async () => {
+  const { drawer, readFacts } = await openEntry(
+    auditEvent("item.create", {
+      entityId: milkCoffee.id,
+      after: { name: milkCoffee.name, isIngredient: false },
+    }),
+    { items: [{ ...milkCoffee, isIngredient: true }] },
+  );
+
+  expect(
+    drawer.getByRole("heading", { name: "Menambah produk" }),
+  ).toBeVisible();
+  expect(readFacts().slice(0, 2)).toEqual([
+    ["Produk", milkCoffee.name],
+    ["Bahan baku", "Tidak"],
+  ]);
+});
+
 test("the line of an ingredient has its own word, whoever reads it", async () => {
   const { readFacts } = await openEntry(newBeans, {
     permissions: without("catalogue.view"),

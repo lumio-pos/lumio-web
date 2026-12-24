@@ -10,7 +10,13 @@ import {
   type Watched,
   watched,
 } from "./entry-records.ts";
-import { findSubject, lockOf, subjectOf, valuesOf } from "./entry-subject.ts";
+import {
+  findSubject,
+  findSubjectThen,
+  lockOf,
+  subjectOf,
+  valuesOf,
+} from "./entry-subject.ts";
 import { describeActor, describeWay, valueContext } from "./entry-texts.ts";
 import type { EntryContext } from "./entry-values.ts";
 
@@ -99,10 +105,11 @@ function describeSubject(entry: AuditEvent, context: EntryContext) {
     findSubject(subject, lookUp),
   );
   if (record.state === "unknown") return undefined;
+  const then = findSubjectThen(subject, context.lookUp);
   return {
     id: subject.ids[0],
     fact: {
-      label: startUpper(nounOf(intl, kind, record)),
+      label: startUpper(nounOf(intl, kind, then)),
       value: [recordTitle(intl, kind, record)],
       isLoading,
     },
