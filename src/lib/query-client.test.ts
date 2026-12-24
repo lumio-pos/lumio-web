@@ -155,6 +155,27 @@ test("a refused write does not wait for the session", async () => {
   expect(client.isFetching()).toBe(1);
 });
 
+test("after a write a page reads again when it shows, but not while it is open", async () => {
+  const client = createQueryClient();
+  const readOpenPage = await read(client, ["products"]);
+  const readOtherPage = vi.fn(() => Promise.resolve("answer"));
+  const otherPage = {
+    queryKey: ["stock"],
+    queryFn: readOtherPage,
+    staleTime: Infinity,
+  };
+  await client.fetchQuery(otherPage);
+
+  await new MutationObserver(client, {
+    mutationFn: () => Promise.resolve("saved"),
+  }).mutate();
+
+  expect(readOtherPage).toHaveBeenCalledOnce();
+  onTestFinished(new QueryObserver(client, otherPage).subscribe(() => {}));
+  await vi.waitFor(() => expect(readOtherPage).toHaveBeenCalledTimes(2));
+  expect(readOpenPage).toHaveBeenCalledOnce();
+});
+
 const failingRead = (client: QueryClient, name: string, code: ErrorCode) =>
   client.fetchQuery({
     queryKey: [name],

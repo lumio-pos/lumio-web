@@ -3,7 +3,11 @@ import { now } from "../../src/testing/now.ts";
 import { bintaro, kemang } from "../../src/testing/outlets.ts";
 import { everybody, listed } from "../../src/testing/people.ts";
 import { allPermissions } from "../../src/testing/permissions.ts";
-import { listProducts, product } from "../../src/testing/products.ts";
+import {
+  billSettings,
+  listProducts,
+  product,
+} from "../../src/testing/products.ts";
 import { session } from "../../src/testing/session.ts";
 import { staff } from "../../src/testing/staff.ts";
 import {
@@ -106,6 +110,38 @@ test("shows the stock of an outlet as the design draws it", async ({
   await expect(page.getByText("7 item")).toBeVisible();
   await expect(page).toHaveTitle("Stok · Lumio");
   await checkPage();
+});
+
+test("shows the new name of an item right after it was changed in Produk", async ({
+  page,
+  api,
+}) => {
+  const renamed = { ...water, name: "Aqua botol 600 ml" };
+  const menu = page.getByRole("navigation", { name: "Menu utama" });
+  api.answer("listCategories", ok([], { total: 0 }));
+  api.answer("listModifierGroups", ok([], { total: 0 }));
+  api.answer("listRecipeVersions", ok([], { total: 0 }));
+  api.answer("getBillSettings", ok(billSettings()));
+  api.answer("getItem", ok(water));
+  await page.goto("/stock");
+  await expect(page.getByRole("rowheader", { name: water.name })).toBeVisible();
+
+  await menu.getByRole("link", { name: "Produk" }).click();
+  await page.getByRole("link", { name: water.name }).click();
+  await page.getByRole("textbox", { name: "Nama produk" }).fill(renamed.name);
+  api.answer("updateItem", ok(renamed));
+  api.answer("getItem", ok(renamed));
+  api.answer("listStockLevels", (url) => {
+    const { result, meta } = listLevels([level(renamed, "48")], url);
+    return ok(result, meta);
+  });
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Perubahan disimpan")).toBeVisible();
+  await menu.getByRole("link", { name: "Stok" }).click();
+
+  await expect(
+    page.getByRole("rowheader", { name: renamed.name }),
+  ).toBeVisible();
 });
 
 test("on a phone only the table scrolls sideways, whatever the names are", async ({

@@ -31,6 +31,13 @@ export function createQueryClient(): QueryClient {
       },
     }),
     mutationCache: new MutationCache({
+      // An answer can hold names of other records, such as the item of a stock
+      // level. So a page that is not open now reads again when it shows.
+      onSuccess: () =>
+        void client.invalidateQueries({
+          type: "inactive",
+          refetchType: "none",
+        }),
       onError: (error) => readRightsAgain(client, error),
     }),
     defaultOptions: {
