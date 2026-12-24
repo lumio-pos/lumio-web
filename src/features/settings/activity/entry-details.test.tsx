@@ -233,6 +233,32 @@ test("a long delivery reads its names in one go", async () => {
   expect(asked.filter((url) => url.startsWith("/api/items?"))).toHaveLength(1);
 });
 
+test("a long delivery names the items beyond the end of the list too", async () => {
+  // The list is read up to 1,000 items, so the last six are not in it.
+  const items = Array.from({ length: 1_006 }, (_, index) =>
+    product("", `Barang ${index + 1}`, {
+      id: `0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b${String(index).padStart(4, "0")}`,
+    }),
+  );
+  const delivered = items.slice(-12);
+  const { readFacts } = await openEntry(
+    auditEvent("stock_receipt.create", {
+      after: {
+        outletId: kemang.id,
+        lines: delivered.map(({ id }) => ({ itemId: id, quantity: "3" })),
+      },
+    }),
+    { items },
+  );
+
+  // These take a second round of requests.
+  await waitFor(() =>
+    expect(readFacts()[0][1].split("\n")).toEqual(
+      delivered.map(({ name }) => `${name} · 3 pcs`),
+    ),
+  );
+});
+
 test("a record that is gone has no page to open, but still a history", async () => {
   const { drawer, readFacts } = await openEntry(
     auditEvent("item.create", {

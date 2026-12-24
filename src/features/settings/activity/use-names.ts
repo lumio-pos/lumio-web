@@ -173,9 +173,13 @@ export function useNames<Drawn>(
   const hasManyItems =
     can("item") && [...wanted.values()].filter(isItem).length > mostSingleItems;
   const allItems = useQuery({ ...allItemsQuery, enabled: hasManyItems });
+  // The list is cut after its first pages, and a shop can have more items.
+  const isBeyondList = (id: string) =>
+    allItems.data?.isComplete === false &&
+    !allItems.data.rows.some((item) => item.id === id);
   const singles = [...wanted].flatMap(([id, kind]) => {
     const single = sources[kind]?.single;
-    const isInList = hasManyItems && isItem(kind);
+    const isInList = hasManyItems && isItem(kind) && !isBeyondList(id);
     return single && can(kind) && !isInList ? { id, single } : [];
   });
   const answers = useQueries({
@@ -194,7 +198,9 @@ export function useNames<Drawn>(
     : elsewhere;
   return draw((kind, id) => {
     if (!can(kind)) return unknown;
-    if (hasManyItems && isItem(kind)) return findIn(allItems, id, unknown);
+    if (hasManyItems && isItem(kind) && !answerOf.has(id)) {
+      return findIn(allItems, id, unknown);
+    }
     switch (kind) {
       case "staff":
         return findIn(staff, id, missingPerson);
