@@ -133,7 +133,8 @@ export function LegalEntityField({
     { id: none, name: intl.formatMessage(messages.noLegalEntity) },
     ...(legalEntities.data ?? []),
   ];
-  if (!legalEntities.data && value !== null) {
+  // Another person can have made it since the list was read.
+  if (value !== null && !options.some(({ id }) => id === value)) {
     options.push({ id: value, name: intl.formatMessage(messages.notLoaded) });
   }
   return (

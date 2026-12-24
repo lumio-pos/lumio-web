@@ -291,6 +291,12 @@ test("without the legal entities the rest can be changed", async () => {
   expect(field("Nama outlet")).not.toHaveAttribute("readonly");
 });
 
+test("a legal entity that is not in the list yet is no empty field", async () => {
+  await openForm(sudirman, { legalEntities: [senjaBali] });
+
+  expect(select("Badan usaha")).toHaveTextContent("Belum termuat");
+});
+
 test("a change that takes the outlet out of the filtered list leaves the title in focus", async () => {
   const { user } = await openForm(kemang, {
     url: `/outlets?legalEntityId=${nusantara.id}`,
