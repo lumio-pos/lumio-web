@@ -410,6 +410,31 @@ test("the same name again sends nothing and closes", async () => {
   expect(screen.queryByText("Nama badan usaha disimpan")).toBeNull();
 });
 
+test("a second press while a new name is sent sends nothing, and the dialog stays", async () => {
+  const answer = hold();
+  const page = await openDrawer();
+  const send = vi.fn(async () => {
+    await answer.released;
+    return ok(nusantara);
+  });
+  const path = `${LEGAL_ENTITIES}/:id`;
+  apiServer.use(
+    http.patch(path, () => fail(503, "E-100003"), { once: true }),
+    http.patch(path, send),
+  );
+  await openRename(page, nusantara);
+  await page.user.keyboard(" 2{Enter}");
+  await screen.findByRole("alert");
+
+  await page.user.keyboard("{Enter}{Enter}{Escape}");
+
+  expect(rename()).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  answer.release();
+  await waitFor(() => expect(rename()).not.toBeInTheDocument());
+  expect(send).toHaveBeenCalledOnce();
+});
+
 test("a name that was stored without an answer can be taken back", async () => {
   const legalEntities = [senjaBali, nusantara];
   const page = await openDrawer({ legalEntities });
