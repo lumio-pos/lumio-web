@@ -12,7 +12,7 @@ import type {
   Sale,
 } from "../../../lib/api/generated/model/index.valibot.ts";
 import { formatDate, formatRupiah, formatTime } from "../../../lib/format.ts";
-import { Amount, AmountList } from "./amount-list.tsx";
+import { Amount, AmountList } from "../amount-list.tsx";
 import { zoneOf } from "./outlet-zone.ts";
 import styles from "./receipt-page.module.css";
 import { refundableAmount } from "./refund-rules.ts";
