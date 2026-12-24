@@ -17,6 +17,10 @@ import {
 import { SaveFailed } from "../../components/save-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { Checkbox } from "../../components/ui/checkbox/checkbox.tsx";
+import {
+  DetailsSection,
+  DetailsText,
+} from "../../components/ui/details-section/details-section.tsx";
 import { CloseButton } from "../../components/ui/dialog/close-button.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { Drawer } from "../../components/ui/drawer/drawer.tsx";
@@ -37,7 +41,6 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { DeletePrinter } from "./delete-printer.tsx";
-import { DetailsSection, DetailsText } from "./details-section.tsx";
 import styles from "./printer-form.module.css";
 import {
   changesTo,

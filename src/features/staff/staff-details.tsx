@@ -5,6 +5,10 @@ import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
 import { Avatar } from "../../components/ui/avatar/avatar.tsx";
 import { DetailList } from "../../components/ui/detail-list/detail-list.tsx";
+import {
+  DetailsSection,
+  DetailsText,
+} from "../../components/ui/details-section/details-section.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { Drawer } from "../../components/ui/drawer/drawer.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
@@ -19,11 +23,7 @@ import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { AccessSection } from "./access-section.tsx";
 import { ActionLayer } from "./action-layer.tsx";
 import { DeleteQuestion } from "./delete-question.tsx";
-import {
-  DetailsButton,
-  DetailsSection,
-  DetailsText,
-} from "./details-section.tsx";
+import { DetailsButton } from "./details-button.tsx";
 import { InviteDialog } from "./invite-dialog.tsx";
 import { PartlyFailed } from "./partly-failed.tsx";
 import { PinSection } from "./pin-section.tsx";

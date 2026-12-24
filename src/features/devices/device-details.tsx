@@ -7,6 +7,10 @@ import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { DetailList } from "../../components/ui/detail-list/detail-list.tsx";
+import {
+  DetailsSection,
+  DetailsText,
+} from "../../components/ui/details-section/details-section.tsx";
 import { CloseButton } from "../../components/ui/dialog/close-button.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { Drawer } from "../../components/ui/drawer/drawer.tsx";
@@ -21,7 +25,6 @@ import type {
 import { formatDateTime } from "../../lib/format.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
-import { DetailsSection, DetailsText } from "./details-section.tsx";
 import { DeviceBadge } from "./device-badge.tsx";
 import styles from "./device-details.module.css";
 import { formatPlace } from "./device-place.ts";

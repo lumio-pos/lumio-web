@@ -4,6 +4,10 @@ import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { Badge } from "../../components/ui/badge/badge.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
+import {
+  DetailsSection,
+  DetailsText,
+} from "../../components/ui/details-section/details-section.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import { readOnlyReason } from "../../lib/access.ts";
@@ -11,7 +15,6 @@ import type {
   DevicePrinter,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { DetailsSection, DetailsText } from "./details-section.tsx";
 import { connectionNames, limitMessage, paperNames } from "./printer-names.ts";
 import styles from "./printers-section.module.css";
 import type { Printers } from "./use-printers.ts";
