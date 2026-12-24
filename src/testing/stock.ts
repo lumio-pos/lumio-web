@@ -1,0 +1,154 @@
+import type {
+  Item,
+  Outlet,
+  StockAlert,
+  StockLevel,
+  StockMovement,
+} from "../lib/api/generated/model/index.valibot.ts";
+import { minutesAgo, now, sunday } from "./now.ts";
+import { bintaro, kemang, sudirman } from "./outlets.ts";
+import { bottledTea, croissant, product, water } from "./products.ts";
+
+// The stock of Kemang as the design draws it, for a business with three outlets.
+export const outlets = [bintaro, kemang, sudirman];
+
+const ingredient = (end: string, name: string, unit: string) =>
+  product(end, name, {
+    unit,
+    price: null,
+    isIngredient: true,
+    isStocked: true,
+  });
+export const beans = ingredient("30", "Biji kopi house blend", "g");
+export const cup = ingredient("31", "Cup plastik 16 oz", "pcs");
+export const palmSugar = ingredient("32", "Gula aren cair", "ml");
+export const milk = ingredient("33", "Susu UHT full cream", "ml");
+export const pastry: Item = { ...croissant, isStocked: true };
+export { bottledTea, water };
+export const items = [water, beans, pastry, cup, palmSugar, milk, bottledTea];
+
+type Quantities = Pick<
+  StockLevel,
+  "onHand" | "lowStockThreshold" | "averageCostAmount"
+>;
+
+/** With the two marks that the API works out. */
+export function changeLevel(
+  before: Omit<StockLevel, "isLow" | "isNegative">,
+  changes: Partial<Quantities>,
+): StockLevel {
+  const after = { ...before, ...changes };
+  const { lowStockThreshold: limit } = after;
+  const onHand = Number(after.onHand);
+  return {
+    ...after,
+    isLow: limit !== null && onHand <= Number(limit),
+    isNegative: onHand < 0,
+  };
+}
+
+export function level(
+  { id: itemId, name: itemName, unit }: Item,
+  onHand: string,
+  {
+    outlet = kemang,
+    ...changes
+  }: Partial<Quantities> & { outlet?: Outlet } = {},
+): StockLevel {
+  return changeLevel(
+    {
+      outletId: outlet.id,
+      itemId,
+      itemName,
+      unit,
+      onHand,
+      lowStockThreshold: null,
+      averageCostAmount: "0",
+      updatedAt: minutesAgo(30),
+    },
+    changes,
+  );
+}
+
+export const levels = [
+  level(water, "48", { lowStockThreshold: "12", averageCostAmount: "3500" }),
+  level(beans, "4250", { lowStockThreshold: "2000", averageCostAmount: "260" }),
+  level(pastry, "6", { averageCostAmount: "14000" }),
+  level(cup, "-24", { lowStockThreshold: "100", averageCostAmount: "850" }),
+  level(palmSugar, "650", {
+    lowStockThreshold: "1000",
+    averageCostAmount: "45",
+  }),
+  level(milk, "1800", { lowStockThreshold: "5000", averageCostAmount: "18" }),
+  level(bottledTea, "30", {
+    lowStockThreshold: "12",
+    averageCostAmount: "5200",
+  }),
+];
+
+/** One line of the history: by default a correction that adds one. */
+export function movement(
+  { itemId, itemName, outletId }: StockLevel,
+  changes: Partial<StockMovement> = {},
+): StockMovement {
+  return {
+    id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8a01",
+    outletId,
+    itemId,
+    itemName,
+    type: "adjustment",
+    quantityDelta: "1",
+    wastedQuantity: null,
+    unitCostAmount: null,
+    totalCostAmount: null,
+    averageCostAfterAmount: null,
+    isNegativeAfter: false,
+    reason: "correction",
+    note: null,
+    reference: null,
+    documentId: null,
+    saleId: null,
+    saleLineId: null,
+    recipeVersionId: null,
+    staffId: null,
+    refundId: null,
+    occurredAt: now.toISOString(),
+    businessDate: sunday,
+    createdAt: now.toISOString(),
+    ...changes,
+  };
+}
+
+/** What the API answers at the address of the levels: one page of what fits. */
+export function listLevels(stored: StockLevel[], { searchParams }: URL) {
+  const search = searchParams.get("search")?.toLowerCase() ?? "";
+  const status = searchParams.get("status") ?? "all";
+  return pageOf(
+    stored.filter(
+      ({ itemName, isLow, isNegative }) =>
+        itemName.toLowerCase().includes(search) &&
+        (status !== "negative" || isNegative) &&
+        (status !== "low" || isLow || isNegative),
+    ),
+    searchParams,
+  );
+}
+
+/** The same for what runs low or is below zero. */
+export function listAlerts(stored: StockLevel[], { searchParams }: URL) {
+  const rows = stored
+    .filter(({ isLow, isNegative }) => isLow || isNegative)
+    .map(
+      ({ unit, averageCostAmount, updatedAt, ...alert }): StockAlert => alert,
+    );
+  return pageOf(rows, searchParams);
+}
+
+function pageOf<Row>(rows: Row[], searchParams: URLSearchParams) {
+  const page = Number(searchParams.get("page") ?? 1);
+  const pageSize = Number(searchParams.get("pageSize") ?? 50);
+  return {
+    result: rows.slice((page - 1) * pageSize, page * pageSize),
+    meta: { page, pageSize, total: rows.length },
+  };
+}

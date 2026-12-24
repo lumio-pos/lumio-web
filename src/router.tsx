@@ -6,6 +6,7 @@ import { forgetSession, sessionQuery } from "./features/auth/session.ts";
 import { leaveSignInNotice } from "./features/auth/sign-in-notice.ts";
 import { getDeleteSessionMutationKey } from "./lib/api/generated/endpoints.ts";
 import { setSessionEndedHandler } from "./lib/api/request.ts";
+import { keepDrafts } from "./lib/drafts.ts";
 import { routeTree } from "./routeTree.gen.ts";
 
 export function createAppRouter(queryClient: QueryClient) {
@@ -44,6 +45,7 @@ export function createAppRouter(queryClient: QueryClient) {
       });
       if (session && isBehindSignIn) {
         keepLastPage(queryClient, { accountId: session.accountId, href });
+        keepDrafts(queryClient, session.accountId);
       }
     }
     void router.navigate({

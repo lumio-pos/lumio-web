@@ -181,12 +181,16 @@ export const test = base.extend<{
 
     await use(async ({ isBroken } = { isBroken: false }) => {
       await page.evaluate(() => document.fonts.ready);
-      const { violations } = await new AxeBuilder({ page })
+      const axe = new AxeBuilder({ page })
         // React Aria keeps a spoken message here for 7 seconds. It points at a
         // button, which may be gone by then.
         .exclude("[data-live-announcer]")
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-        .analyze();
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]);
+      // Beside the open menu of a combo box React Aria hides the page from
+      // screen readers. The focus is in the field, and leaving closes the menu.
+      const openComboBox = page.locator("[role=combobox][aria-expanded=true]");
+      if (await openComboBox.isVisible()) axe.disableRules("aria-hidden-focus");
+      const { violations } = await axe.analyze();
       expect(violations).toEqual([]);
       await expect(page.locator("head > title")).toHaveCount(1);
       expect(

@@ -1,0 +1,72 @@
+.outletRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.outlet {
+  width: 100%;
+}
+
+@media (min-width: 600px) {
+  .outlet {
+    width: 260px;
+  }
+}
+
+.search {
+  width: 280px;
+}
+
+.status {
+  width: 180px;
+}
+
+.box {
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.noOutlet {
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-48) - 1px) calc(var(--lumio-space-24) - 1px);
+}
+
+/* As the select field that it stands for. */
+.onlyOutlet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  overflow-wrap: anywhere;
+}
+
+.onlyOutlet > p {
+  margin: 0;
+}
+
+.onlyOutlet > :last-child {
+  display: flex;
+  align-items: center;
+  min-height: var(--lumio-control-48);
+}
+
+.itemBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  padding: var(--lumio-space-12);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
+  overflow-wrap: anywhere;
+}
+
+.itemName,
+.itemDetail,
+.caption {
+  margin: 0;
+}
+
+.itemDetail,
+.caption {
+  color: var(--lumio-color-text-secondary);
+}

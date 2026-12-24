@@ -1,0 +1,184 @@
+import { http, HttpResponse } from "msw";
+import type {
+  Item,
+  LowStockThresholdUpdate,
+  Outlet,
+  Session,
+  StockAdjustmentCreate,
+  StockLevel,
+  StockReceiptCreate,
+} from "../lib/api/generated/model/index.valibot.ts";
+import { apiServer, fail, ok } from "./api-server.ts";
+import { openPage } from "./open-page.tsx";
+import { allPermissions } from "./permissions.ts";
+import { listProducts } from "./products.ts";
+import { session } from "./session.ts";
+import {
+  items as allItems,
+  levels as allLevels,
+  changeLevel,
+  listAlerts,
+  level,
+  listLevels,
+  movement,
+  outlets as allOutlets,
+} from "./stock.ts";
+import type { SuccessBody } from "./success-body.ts";
+
+type Stock = {
+  outlets?: Outlet[];
+  levels?: StockLevel[];
+  items?: Item[];
+  user?: Partial<Session>;
+  /** Whether the business has not paid, so that nobody can change anything. */
+  isReadOnly?: boolean;
+};
+
+/**
+ * Opens a page of the stock that the design draws, with the changes of the test.
+ * It answers to an address and stores a write as the API does.
+ */
+export function openStock(
+  url: string,
+  {
+    outlets = allOutlets,
+    levels = allLevels,
+    items = allItems,
+    user: { permissions = allPermissions, ...user } = {},
+    isReadOnly = false,
+  }: Stock = {},
+) {
+  const canViewCosts = permissions.includes("costs.view");
+  let stored = levels.map((level) =>
+    canViewCosts ? level : { ...level, averageCostAmount: null },
+  );
+  const at = (outletId: unknown) =>
+    stored.filter((level) => level.outletId === outletId);
+  const change = (before: StockLevel, changes: Partial<StockLevel>) => {
+    const after = changeLevel(before, changes);
+    stored = stored.map((level) => (level === before ? after : level));
+    return after;
+  };
+
+  /** The writes that were stored, oldest first. */
+  const written: { path: string; body: unknown }[] = [];
+  const answers = new Map<string, { sent: string; result: Result }>();
+  let isAnswerLost = false;
+  /** Stores a write once, by the id that the page gave it. */
+  const create = async <Body extends { id: string }>(
+    request: Request,
+    store: (body: Body) => Result,
+  ) => {
+    const { pathname: path } = new URL(request.url);
+    const text = await request.text();
+    const body = JSON.parse(text) as Body;
+    // Another outlet makes it another write too.
+    const sent = `${path} ${text}`;
+    const known = answers.get(body.id);
+    if (known && known.sent !== sent) return fail(409, "E-100009");
+    const result = known?.result ?? store(body);
+    if (!known) {
+      written.push({ path, body });
+      answers.set(body.id, { sent, result });
+    }
+    if (!isAnswerLost) return ok(result);
+    isAnswerLost = false;
+    return HttpResponse.error();
+  };
+
+  apiServer.use(
+    http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
+    http.get("/api/items", ({ request }) => {
+      const { result, meta } = listProducts(items, new URL(request.url));
+      return ok(result, meta);
+    }),
+    http.get("/api/outlets/:outletId/stock-levels", ({ request, params }) => {
+      const { result, meta } = listLevels(
+        at(params.outletId),
+        new URL(request.url),
+      );
+      return ok(result, meta);
+    }),
+    http.get("/api/stock-alerts", ({ request }) => {
+      const url = new URL(request.url);
+      const { result, meta } = listAlerts(
+        at(url.searchParams.get("outletId")),
+        url,
+      );
+      return ok(result, meta);
+    }),
+    http.put<{ outletId: string; itemId: string }, LowStockThresholdUpdate>(
+      "/api/outlets/:outletId/stock-levels/:itemId/low-stock-threshold",
+      async ({ request, params: { outletId, itemId } }) => {
+        const body = await request.json();
+        const before = at(outletId).find((level) => level.itemId === itemId);
+        if (!before) return fail(404, "E-220001", { field: "itemId" });
+        written.push({ path: new URL(request.url).pathname, body });
+        return ok(change(before, body));
+      },
+    ),
+    http.post(
+      "/api/outlets/:outletId/stock-adjustments",
+      ({ request, params: { outletId } }) =>
+        create<StockAdjustmentCreate>(
+          request,
+          ({ id, itemId, quantityDelta, reason, note }) => {
+            const before = at(outletId).find(
+              (level) => level.itemId === itemId,
+            );
+            if (!before) throw new Error(`No stock of ${itemId} in the test.`);
+            change(before, {
+              onHand: String(Number(before.onHand) + Number(quantityDelta)),
+            });
+            return movement(before, { id, quantityDelta, reason, note });
+          },
+        ),
+    ),
+    http.post(
+      "/api/outlets/:outletId/stock-receipts",
+      ({ request, params: { outletId } }) =>
+        create<StockReceiptCreate>(request, ({ id, lines, ...texts }) =>
+          lines.map(({ itemId, quantity, unitCostAmount }) => {
+            const outlet = outlets.find((each) => each.id === outletId);
+            const item = items.find((each) => each.id === itemId);
+            if (!item) throw new Error(`No item ${itemId} in the test.`);
+            let before = at(outletId).find((each) => each.itemId === itemId);
+            if (!before) {
+              before = level(item, "0", { outlet });
+              stored = [...stored, before];
+            }
+            change(before, {
+              onHand: String(Number(before.onHand) + Number(quantity)),
+            });
+            return movement(before, {
+              ...texts,
+              type: "goods_in",
+              reason: null,
+              quantityDelta: quantity,
+              unitCostAmount,
+              documentId: id,
+            });
+          }),
+        ),
+    ),
+  );
+  const page = openPage(url, {
+    outletIds: outlets.map(({ id }) => id),
+    subscriptionStatus: {
+      ...session().subscriptionStatus,
+      sellingAllowed: !isReadOnly,
+    },
+    permissions,
+    ...user,
+  });
+  return {
+    ...page,
+    written,
+    /** The next write is stored, and the page never learns of it. */
+    loseNextAnswer: () => {
+      isAnswerLost = true;
+    },
+  };
+}
+
+type Result = SuccessBody["result"];

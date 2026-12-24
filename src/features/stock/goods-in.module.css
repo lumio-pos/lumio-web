@@ -1,0 +1,154 @@
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
+}
+
+/* The banner of a refused save stands above the cards. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-24);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--lumio-space-16);
+  align-items: start;
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-24) - 1px);
+}
+
+.goods {
+  container-type: inline-size;
+}
+
+/* As large as the small fields and buttons are. */
+.columns {
+  --control: var(--lumio-control-40);
+}
+
+@media (pointer: coarse) {
+  .columns {
+    --control: var(--lumio-control-48);
+  }
+}
+
+.head {
+  color: var(--lumio-color-text-secondary);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item,
+.number {
+  min-width: 0;
+}
+
+.caption {
+  display: block;
+  padding-bottom: var(--lumio-space-4);
+  color: var(--lumio-color-text-secondary);
+}
+
+.unitCost {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* The item on a row of its own, and each number below what it is. */
+@container (max-width: 759px) {
+  .head {
+    display: none;
+  }
+
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--lumio-space-8) var(--lumio-space-12);
+  }
+
+  .line:not(:first-child) {
+    padding-top: var(--lumio-space-16);
+    border-top: 1px solid var(--lumio-color-border-default);
+  }
+
+  .item {
+    flex: 1 1 100%;
+  }
+
+  .number {
+    flex: 1 1 110px;
+  }
+
+  /* Beside the field, and not beside the text above it. */
+  .remove {
+    padding-top: calc(1lh + var(--lumio-space-4));
+  }
+}
+
+@container (min-width: 760px) {
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 160px 180px 140px var(--control);
+    gap: var(--lumio-space-12);
+    align-items: start;
+  }
+
+  .head {
+    margin-bottom: var(--lumio-space-16);
+  }
+
+  .head > :last-child {
+    text-align: end;
+  }
+
+  .caption {
+    display: none;
+  }
+
+  .unitCost {
+    justify-content: flex-end;
+    text-align: end;
+  }
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-4) var(--lumio-space-16);
+  min-height: 60px;
+  padding: var(--lumio-space-12) var(--lumio-space-16);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
+  color: var(--lumio-color-text-secondary);
+}
+
+.sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--lumio-space-8);
+  min-width: 0;
+}
+
+.amount {
+  color: var(--lumio-color-text-primary);
+  overflow-wrap: anywhere;
+}

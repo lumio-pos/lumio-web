@@ -120,6 +120,68 @@ test("the server searches when the person stops typing", async () => {
   await waitFor(() => expect(onSearch).toHaveBeenLastCalledWith(""));
 });
 
+test("a scanner types a barcode and Enter, and the answer is taken when it comes", async () => {
+  const onSearch = vi.fn();
+  const onChange = vi.fn();
+  const props = { onSearch, onChange };
+  const { user, rerender } = renderPart(
+    <Item {...props} options={[caramel]} isLoading />,
+  );
+
+  await user.type(field(), "8992761111113{Enter}");
+  expect(field()).toHaveValue("8992761111113");
+  await waitFor(() =>
+    expect(onSearch).toHaveBeenCalledExactlyOnceWith("8992761111113"),
+  );
+  // Still those of the search before.
+  expect(onChange).not.toHaveBeenCalled();
+  rerender(<Item {...props} options={[milk]} />);
+
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(milk);
+  expect(field()).toHaveValue("Susu UHT");
+  expect(field()).toHaveFocus();
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+});
+
+test("the answer to a scanner is also taken when the person has gone on", async () => {
+  const onSearch = vi.fn();
+  const { user, rerender } = renderPart(
+    <Item onSearch={onSearch} options={[]} isLoading />,
+  );
+  const next = screen.getByRole("button", { name: "Simpan" });
+
+  await user.type(field(), "8992761111113{Enter}{Tab}");
+  expect(next).toHaveFocus();
+  expect(field()).toHaveValue("8992761111113");
+  await waitFor(() => expect(onSearch).toHaveBeenCalledOnce());
+  rerender(<Item onSearch={onSearch} options={[milk]} />);
+
+  expect(field()).toHaveValue("Susu UHT");
+  expect(next).toHaveFocus();
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+});
+
+test("Enter takes none of several answers and leaves them open", async () => {
+  const onSearch = vi.fn();
+  const onChange = vi.fn();
+  const { user } = renderPart(
+    <Item
+      onSearch={onSearch}
+      onChange={onChange}
+      options={[caramel, vanilla]}
+    />,
+  );
+
+  await user.type(field(), "sirup");
+  await waitFor(() => expect(onSearch).toHaveBeenCalledWith("sirup"));
+  await user.keyboard("{Enter}");
+
+  expect(field()).toHaveValue("sirup");
+  expect(options()).toEqual(["Sirup karamel · ml", "Sirup vanila · ml"]);
+  await user.keyboard("{ArrowDown}{Enter}");
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(caramel);
+});
+
 test("the menu stays closed after Escape when the server left the chosen option out", async () => {
   const { user } = renderPart(
     <Item value={milk} onSearch={() => {}} options={[caramel]} />,
