@@ -26,27 +26,44 @@ export const maxDays = 93;
 
 export type ReportView = ReturnType<typeof useReportView>;
 
+type ViewOptions = {
+  /**
+   * The tab cannot show all outlets together. Without a choice it shows the
+   * first active one, and the address stays as it is for the other tabs.
+   */
+  isAboutOneOutlet?: boolean;
+};
+
 /** Which outlets and which of their days the tabs show. */
-export function useReportView(session: Session, filters: ReportFilters) {
-  const { outletId } = filters;
+export function useReportView(
+  session: Session,
+  filters: ReportFilters,
+  { isAboutOneOutlet = false }: ViewOptions = {},
+) {
   const outletList = useQuery(outletsQuery(session));
   const isForeign =
-    outletId !== undefined && !session.outletIds.includes(outletId);
-  const outlets =
+    filters.outletId !== undefined &&
+    !session.outletIds.includes(filters.outletId);
+  const inView =
     outletList.data && !isForeign
-      ? outletsInView(outletList.data, outletId)
+      ? outletsInView(outletList.data, filters.outletId)
       : undefined;
+  const outlets = isAboutOneOutlet ? inView?.slice(0, 1) : inView;
+  const outletId = isAboutOneOutlet ? outlets?.at(0)?.id : filters.outletId;
   const today = outlets?.length
     ? todayRange(datesAt(new Date(), outlets).map((date) => ({ today: date })))
     : undefined;
   const range = today && toRange(filters, today);
   return {
     filters,
+    isAboutOneOutlet,
     outletList,
     /** The address names an outlet of others, so nothing is asked. */
     isForeign,
     /** Undefined until the list is there. Empty before the first outlet. */
     outlets,
+    /** Undefined for all outlets, and before the list is there. */
+    outletId,
     today,
     range,
     /** What every report of these days is asked for with. */

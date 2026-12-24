@@ -1,7 +1,8 @@
-import type { MouseEvent, ReactNode } from "react";
+import { type MouseEvent, type ReactNode, useState } from "react";
 import { defineMessages, FormattedMessage } from "react-intl";
 import { ToastProvider } from "../ui/toast/toast.tsx";
 import styles from "./app-shell.module.css";
+import { LeftListsContext } from "./use-list-link.ts";
 
 const messages = defineMessages({
   skipToContent: {
@@ -19,6 +20,7 @@ type AppShellProps = {
 
 /** The frame of the pages behind sign-in. It stays while they change. */
 export function AppShell({ sidebar, banner, children }: AppShellProps) {
+  const [leftLists] = useState(() => new Map<string, object>());
   return (
     // Outside the pages, so that a toast outlives the page that shows it.
     <ToastProvider>
@@ -33,7 +35,7 @@ export function AppShell({ sidebar, banner, children }: AppShellProps) {
         {sidebar}
         <div className={styles.column}>
           <div className={styles.banner}>{banner}</div>
-          {children}
+          <LeftListsContext value={leftLists}>{children}</LeftListsContext>
         </div>
       </div>
     </ToastProvider>

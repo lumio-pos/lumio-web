@@ -17,7 +17,7 @@ import type {
   SaleLineDetail,
 } from "../../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../../lib/format.ts";
-import { Amount, AmountList } from "./amount-list.tsx";
+import { Amount, AmountList } from "../amount-list.tsx";
 import { SaleStatus } from "./sale-status.tsx";
 
 const messages = defineMessages({
@@ -98,7 +98,7 @@ export function ReceiptItems({ sale }: { sale: Sale | undefined }) {
         </tbody>
       </Table>
       {sale && (
-        <AmountList isDense>
+        <AmountList spacing="dense">
           <Amount label={intl.formatMessage(messages.subtotal)}>
             {formatRupiah(intl, sale.itemsAmount)}
           </Amount>

@@ -11,6 +11,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { renderPart } from "../../testing/render-part.tsx";
 import { BackLink } from "./back-link.tsx";
+import { LeftListsContext } from "./use-list-link.ts";
 
 function ItemPage() {
   // As a page does that reads its address.
@@ -23,6 +24,7 @@ function ItemPage() {
       <Link to="." search={{ part: "history" } as never}>
         Riwayat
       </Link>
+      <Link to="/sign-in">Resep</Link>
     </>
   );
 }
@@ -45,12 +47,27 @@ function openStock(url: string) {
       createRoute({
         getParentRoute: () => rootRoute,
         path: "/sign-in",
-        component: () => <Link to="/sign-up/verify">Stok menipis</Link>,
+        component: () => (
+          <>
+            <Link to="/sign-up/verify">Stok menipis</Link>
+            <Link to="/sign-up/verify" search={{ outletId: "bintaro" }}>
+              Stok di Bintaro
+            </Link>
+          </>
+        ),
       }),
     ]),
     history: createMemoryHistory({ initialEntries: [url] }),
   });
-  return { router, ...renderPart(<RouterProvider router={router} />) };
+  return {
+    router,
+    // As in the shell.
+    ...renderPart(
+      <LeftListsContext value={new Map()}>
+        <RouterProvider router={router} />
+      </LeftListsContext>,
+    ),
+  };
 }
 
 test("leads to the list as it was left", async () => {
@@ -88,6 +105,32 @@ test("keeps the filters when the page changes its own address", async () => {
   );
 });
 
+test("still leads there after a page below", async () => {
+  const { user } = openStock("/sign-up?page=3");
+  await user.click(await screen.findByRole("link", { name: "Es Kopi" }));
+  await user.click(await screen.findByRole("link", { name: "Resep" }));
+  await user.click(await screen.findByRole("link", { name: "Stok menipis" }));
+
+  expect(await screen.findByRole("link", { name: "Stok" })).toHaveAttribute(
+    "href",
+    "/sign-up?page=3",
+  );
+});
+
+test("another address of the page has nothing to do with that list", async () => {
+  const { user } = openStock("/sign-up?page=3");
+  await user.click(await screen.findByRole("link", { name: "Es Kopi" }));
+  await user.click(await screen.findByRole("link", { name: "Resep" }));
+  await user.click(
+    await screen.findByRole("link", { name: "Stok di Bintaro" }),
+  );
+
+  expect(await screen.findByRole("link", { name: "Stok" })).toHaveAttribute(
+    "href",
+    "/sign-up?outletId=kemang",
+  );
+});
+
 test("does not take over the search of a page that is not the list", async () => {
   const { user } = openStock("/sign-in?email=rina");
   await user.click(await screen.findByRole("link", { name: "Stok menipis" }));
@@ -96,6 +139,25 @@ test("does not take over the search of a page that is not the list", async () =>
     "href",
     "/sign-up?outletId=kemang",
   );
+});
+
+test("leads to the record above the page", async () => {
+  const rootRoute = createRootRoute({
+    component: () => (
+      <BackLink
+        // The types know only the routes of the app.
+        to={"/days/$date" as "/"}
+        params={{ date: "2026-12-19" }}
+      >
+        Sab, 19 Des 2026
+      </BackLink>
+    ),
+  });
+  const router = createRouter({ routeTree: rootRoute });
+  renderPart(<RouterProvider router={router} />);
+
+  const back = await screen.findByRole("link", { name: "Sab, 19 Des 2026" });
+  expect(back).toHaveAttribute("href", "/days/2026-12-19");
 });
 
 test("is not read as the open page when the list had no filters", async () => {

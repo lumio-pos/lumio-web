@@ -1,0 +1,29 @@
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--lumio-space-16) var(--lumio-space-24);
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  padding-top: var(--lumio-space-16);
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-4) var(--lumio-space-8);
+}
+
+.title,
+.text {
+  margin: 0;
+}
+
+.text {
+  color: var(--lumio-color-text-secondary);
+}
