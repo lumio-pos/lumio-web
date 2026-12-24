@@ -205,6 +205,24 @@ test("the page behind the menu does not scroll, and a window that grows has the 
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
 });
 
+test("a window that gets narrow keeps the place in the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.goto("/");
+  await expectSignedIn(page);
+  await page.getByRole("main").evaluate((main) => {
+    main.style.height = "2000px";
+  });
+  await page.evaluate(() => scrollTo(0, 600));
+
+  await page.setViewportSize({ width: 1023, height: 700 });
+
+  await expect(menuButton(page)).toBeAttached();
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).not.toBeInViewport();
+});
+
 test("does not flash the email before the name", async ({ page, api }) => {
   const names = held(ok(staff()));
   api.answer("getStaff", names);

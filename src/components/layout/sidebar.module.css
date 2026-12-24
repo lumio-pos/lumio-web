@@ -10,7 +10,9 @@
 }
 
 .sidebar {
-  position: sticky;
+  /* For the moment when a window gets narrow and the bar is not there yet. In
+     the flow of the page it would make the browser scroll to the top. */
+  position: fixed;
   top: 0;
   flex: none;
   width: 248px;
@@ -18,6 +20,12 @@
   /* Figma draws the border inside the padding. */
   padding-right: calc(var(--lumio-space-16) - 1px);
   border-right: 1px solid var(--lumio-color-border-default);
+}
+
+@media (min-width: 1024px) {
+  .sidebar {
+    position: sticky;
+  }
 }
 
 .bar {
