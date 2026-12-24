@@ -398,6 +398,12 @@ test("names the outlet that the person has lost meanwhile", async () => {
   await user.type(header(), "!");
   refuse(403, "E-180002");
   apiServer.use(
+    // The read before the save is refused already.
+    http.get<{ outletId: string }>(path, ({ params: { outletId } }) =>
+      outletId === kemang.id
+        ? fail(403, "E-180002")
+        : ok(receiptSettings(outletId)),
+    ),
     http.get("/api/auth/get-session", () =>
       ok(session({ permissions: allPermissions, outletIds: [sudirman.id] })),
     ),

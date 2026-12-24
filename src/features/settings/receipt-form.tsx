@@ -1,5 +1,5 @@
 import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import {
   defineMessage,
@@ -23,11 +23,12 @@ import { useToast } from "../../components/ui/toast/toast.tsx";
 import { readOnlyReason } from "../../lib/access.ts";
 import {
   getGetOutletReceiptSettingsQueryOptions,
-  useUpdateOutletReceiptSettings,
+  updateOutletReceiptSettings,
 } from "../../lib/api/generated/endpoints.ts";
 import type {
   Outlet,
   ReceiptSettings,
+  ReceiptSettingsUpdate,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import formStyles from "./form.module.css";
@@ -115,8 +116,17 @@ export function ReceiptForm({
   );
   const locked = readOnlyReason(intl, session);
   const settingsQuery = getGetOutletReceiptSettingsQueryOptions(outlet.id);
-  const save = useUpdateOutletReceiptSettings({
-    mutation: keepSaved(queryClient, settingsQuery.queryKey),
+  const save = useMutation({
+    // The API replaces all four at once, and somebody else can have changed one
+    // that nobody has touched here. Read inside the mutation, because the read
+    // is refused first when the person has lost the outlet.
+    mutationFn: async (
+      toBody: (newest: ReceiptSettings) => ReceiptSettingsUpdate,
+    ) => {
+      const { result } = await queryClient.fetchQuery(settingsQuery);
+      return updateOutletReceiptSettings(outlet.id, toBody(result));
+    },
+    ...keepSaved(queryClient, settingsQuery.queryKey),
   });
   const text = v.pipe(
     v.string(),
@@ -143,19 +153,15 @@ export function ReceiptForm({
       const { fieldMeta } = formApi.state;
       onTyped(value);
       try {
-        // The API replaces all four at once, and somebody else can have changed
-        // one that nobody has touched here.
-        const { result: newest } = await queryClient.fetchQuery(settingsQuery);
-        const pick = <Name extends keyof typeof typed>(name: Name) =>
-          fieldMeta[name]?.isDirty ? typed[name] : newest[name];
-        const { result } = await save.mutateAsync({
-          outletId: outlet.id,
-          data: {
+        const { result } = await save.mutateAsync((newest) => {
+          const pick = <Name extends keyof typeof typed>(name: Name) =>
+            fieldMeta[name]?.isDirty ? typed[name] : newest[name];
+          return {
             headerText: pick("headerText"),
             footerText: pick("footerText"),
             paperWidth: pick("paperWidth"),
             orderTicketEnabled: pick("orderTicketEnabled"),
-          },
+          };
         });
         formApi.reset(toInput(result));
         onTyped(undefined);
