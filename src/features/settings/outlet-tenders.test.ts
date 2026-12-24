@@ -18,14 +18,14 @@ import {
 const list = (letters: string) => [...letters];
 
 test.each([
-  // base, own, saved now, result
+  // seen, own, saved now, result
   ["abc", "cab", "abc", "cab", "nothing happened meanwhile"],
   ["abc", "cab", "abcd", "cabd", "somebody added one"],
   ["abc", "ab", "abc", "ab", "the own removal stays"],
   ["abc", "abcd", "abdc", "abcd", "both added the same"],
   ["abc", "cab", "ab", "cab", "somebody took one out: the own list counts"],
-])("%s changed to %s over %s gives %s: %s", (base, ids, saved, result) => {
-  const draft = { base: list(base), ids: list(ids) };
+])("%s changed to %s over %s gives %s: %s", (seen, ids, saved, result) => {
+  const draft = { seen: list(seen), ids: list(ids) };
   expect(withLaterOnes(draft, list(saved))).toEqual(list(result));
 });
 
@@ -64,7 +64,7 @@ test("a draft keeps its order, and tells which of its methods are off", () => {
   const saved = [cash, bcaQris, shopQris];
   const draft = {
     outlet: sudirman,
-    base: [cash, bcaCard, bcaQris].map(toId),
+    seen: [cash, bcaCard, bcaQris].map(toId),
     ids: [bcaQris, cash, bcaCard].map(toId),
   };
 

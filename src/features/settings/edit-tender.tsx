@@ -87,7 +87,9 @@ export function EditTender({
     onSubmit: async ({ value, formApi }) => {
       const data = v.parse(schema, value);
       try {
-        if (data.name !== tender.name) {
+        // A try that failed can be stored all the same, so its name is taken back
+        // with a request.
+        if (data.name !== tender.name || update.isError) {
           await update.mutateAsync({ tenderId: tender.id, data });
           showToast(intl.formatMessage(messages.saved));
         }

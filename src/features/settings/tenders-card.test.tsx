@@ -236,6 +236,24 @@ test("the same name closes the dialog and sends nothing", async () => {
   expect(updated).toEqual([]);
 });
 
+test("the old name of a method goes out again after a lost answer", async () => {
+  const { user, updated } = openPayments();
+  apiServer.use(
+    http.patch("/api/tenders/:tenderId", () => Response.error(), {
+      once: true,
+    }),
+  );
+  await choose(user, bcaCard.name, "Ubah nama");
+  await user.type(nameField(), " 2{Enter}");
+  await screen.findByRole("alert");
+
+  await user.clear(nameField());
+  await user.type(nameField(), "BCA EDC{Enter}");
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(updated).toEqual([{ name: "BCA EDC" }]);
+});
+
 test("asks before a method leaves every outlet", async () => {
   const { user, updated } = openPayments();
 

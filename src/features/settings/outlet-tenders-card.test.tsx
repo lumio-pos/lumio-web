@@ -32,6 +32,32 @@ const findOrder = async () => {
   return order();
 };
 
+const listPath = "/api/outlets/:outletId/tenders";
+/**
+ * The next save is stored, its answer gets lost, and from then on the list
+ * cannot be read until `comeBack`.
+ */
+function loseAnswer(store: () => void) {
+  let isOffline = false;
+  apiServer.use(
+    http.get(listPath, () => (isOffline ? fail(400, "E-100008") : undefined)),
+    http.put(
+      listPath,
+      () => {
+        isOffline = true;
+        store();
+        return Response.error();
+      },
+      { once: true },
+    ),
+  );
+  return {
+    comeBack: () => {
+      isOffline = false;
+    },
+  };
+}
+
 const atSudirman = [bcaQris, cash, bcaCard];
 
 function openOne(changes: Parameters<typeof openPayments>[0] = {}) {
@@ -129,7 +155,7 @@ test("Batal brings the saved list back and leaves the focus in the card", async 
   expect(
     await screen.findByText("Metode bayar Kopi Senja · Sudirman tersimpan"),
   ).toBeInTheDocument();
-  expect(replaced).toEqual([]);
+  expect(replaced).toEqual([[bcaQris.id, cash.id, bcaCard.id]]);
 });
 
 test("a method that was turned off meanwhile drops out by name, and the rest stays", async () => {
@@ -295,6 +321,55 @@ test("a list that was saved without an answer is no change any more", async () =
     ).not.toBeInTheDocument(),
   );
   expect(order()).toEqual(["Tunai", "QRIS BCA", "BCA EDC"]);
+});
+
+test.each([
+  ["the list is read again", true],
+  ["no read follows", false],
+])(
+  "what a lost answer has stored can be taken out when %s",
+  async (_when, isBack) => {
+    const { user, replaced, meanwhile, untilIdle } = openOne();
+    await findOrder();
+    const { comeBack } = loseAnswer(() => {
+      meanwhile.accept(sudirman, bcaTransfer);
+      if (isBack) comeBack();
+    });
+    await user.click(checkbox("Transfer BCA"));
+    await user.click(button("Simpan"));
+    await screen.findByRole("alert");
+    await untilIdle();
+    comeBack();
+
+    await user.click(checkbox("Transfer BCA"));
+    await user.click(checkbox("QRIS statis toko"));
+    await user.click(button("Simpan"));
+
+    await screen.findByText("Metode bayar Kopi Senja · Sudirman tersimpan");
+    expect(replaced).toEqual([[bcaQris.id, cash.id, bcaCard.id, shopQris.id]]);
+    expect(others()).toEqual(["Transfer BCA"]);
+  },
+);
+
+test("the list that Batal brought back goes out again after a lost answer", async () => {
+  const { user, replaced, meanwhile, untilIdle } = openOne();
+  await findOrder();
+  const { comeBack } = loseAnswer(() =>
+    meanwhile.accept(sudirman, bcaTransfer),
+  );
+  await user.click(checkbox("Transfer BCA"));
+  await user.click(button("Simpan"));
+  await screen.findByRole("alert");
+  await untilIdle();
+  comeBack();
+
+  await user.click(button("Batal"));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  await user.click(button("Simpan"));
+
+  await screen.findByText("Metode bayar Kopi Senja · Sudirman tersimpan");
+  expect(replaced).toEqual([[bcaQris.id, cash.id, bcaCard.id]]);
+  expect(order()).toEqual(["QRIS BCA", "Tunai", "BCA EDC"]);
 });
 
 test("says that the outlet was archived meanwhile", async () => {

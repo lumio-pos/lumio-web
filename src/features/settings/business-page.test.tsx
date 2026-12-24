@@ -61,7 +61,7 @@ test("saves the new name, and the menu shows it", async () => {
   expect(question()).not.toBeInTheDocument();
 });
 
-test("a name that did not change is not sent", async () => {
+test("a name without a change goes out too, so that what the page says is true", async () => {
   const { user, sent } = await openBusiness();
 
   await user.type(field(), "  ");
@@ -69,7 +69,7 @@ test("a name that did not change is not sent", async () => {
 
   expect(await screen.findByText("Nama usaha tersimpan")).toBeInTheDocument();
   expect(field()).toHaveValue("Kopi Senja");
-  expect(sent).toEqual([]);
+  expect(sent).toEqual([{ name: "Kopi Senja" }]);
 });
 
 test.each([
@@ -171,6 +171,24 @@ test("a name that was saved without an answer shows once the input is discarded"
   await user.click(screen.getByRole("button", { name: "Buang" }));
 
   await waitFor(() => expect(field()).toHaveValue("Kopi Senja Raya"));
+});
+
+test("the old name goes out again after a lost answer, also when no read follows", async () => {
+  const { user, sent } = await openBusiness();
+  apiServer.use(
+    http.get("/api/tenant", () => fail(400, "E-100008")),
+    http.patch("/api/tenant", () => Response.error(), { once: true }),
+  );
+  await user.type(field(), " Raya");
+  await user.click(save());
+  await screen.findByRole("alert");
+
+  await user.clear(field());
+  await user.type(field(), "Kopi Senja");
+  await user.click(save());
+
+  expect(await screen.findByText("Nama usaha tersimpan")).toBeInTheDocument();
+  expect(sent).toEqual([{ name: "Kopi Senja" }]);
 });
 
 test("a role without the right reads the name and why it cannot change it", async () => {

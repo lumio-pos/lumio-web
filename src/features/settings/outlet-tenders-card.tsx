@@ -128,10 +128,11 @@ export function OutletTendersCard({
     draft,
   );
   const ids = accepted.map(toId);
+  const seen = [...new Set([...(draft?.seen ?? []), ...ids])];
   const isDirty = !isSameList(ids, savedIds);
 
   const save = useMutation({
-    mutationFn: async (mine: Draft) => {
+    mutationFn: async (mine: Required<Draft>) => {
       const { id } = mine.outlet;
       const newest = await queryClient.fetchQuery(
         getListOutletTendersQueryOptions(id),
@@ -145,7 +146,7 @@ export function OutletTendersCard({
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, answer);
       setDraft((last) => (last?.outlet.id === id ? undefined : last));
-      showSaved(name);
+      showToast(intl.formatMessage(savedMessage, { outlet: name }));
     },
     onError: async (error, { outlet: { id } }) => {
       const { queryKey } = getListOutletTendersQueryOptions(id);
@@ -160,29 +161,22 @@ export function OutletTendersCard({
   const isOfOutlet = save.variables?.outlet.id === outlet?.id;
   const isSaving = save.isPending && isOfOutlet;
 
-  function showSaved(name: string) {
-    showToast(intl.formatMessage(savedMessage, { outlet: name }));
-  }
-
   function change(next: string[]) {
     if (!outlet) return;
     // The banner about the ones that were turned off stays until the next try.
-    setDraft({ outlet, base: savedIds, ids: [...next, ...dropped.map(toId)] });
+    setDraft({ outlet, seen, ids: [...next, ...dropped.map(toId)] });
   }
 
   function discard() {
-    setDraft(undefined);
+    if (outlet) setDraft({ outlet, seen });
     save.reset();
   }
 
+  // Also a list without a change goes out. An earlier try can have stored
+  // another one, although its answer got lost.
   function submit() {
     if (!outlet) return;
-    if (!isDirty) {
-      discard();
-      showSaved(outlet.name);
-      return;
-    }
-    const shown = { outlet, base: savedIds, ids };
+    const shown = { outlet, seen, ids };
     setDraft(shown);
     save.mutate(shown);
   }

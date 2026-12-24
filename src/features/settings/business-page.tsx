@@ -146,7 +146,9 @@ function BusinessNameForm({
     onSubmit: async ({ value, formApi }) => {
       const data = v.parse(schema, value);
       try {
-        if (data.name !== savedName) await save.mutateAsync({ data });
+        // Also a name without a change goes out. An earlier try can have stored
+        // another one, although its answer got lost.
+        await save.mutateAsync({ data });
         // Without the values it takes a name that somebody else saves later.
         formApi.reset(data);
         showToast(intl.formatMessage(messages.saved));

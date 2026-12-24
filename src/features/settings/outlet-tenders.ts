@@ -3,12 +3,16 @@ import type {
   Tender,
 } from "../../lib/api/generated/model/index.valibot.ts";
 
-/** What the person has changed in the list of an outlet and not saved. */
+/** What the person has done to the list of an outlet since the last save. */
 export type Draft = {
   outlet: Outlet;
-  /** The saved list that was changed. */
-  base: string[];
-  ids: string[];
+  /**
+   * Every method that has stood in the list meanwhile, also one that is out
+   * again. A try without an answer can have stored it.
+   */
+  seen: string[];
+  /** Undefined when all changes were taken back. */
+  ids?: string[];
 };
 
 export const toId = ({ id }: { id: string }) => id;
@@ -19,10 +23,10 @@ export const toId = ({ id }: { id: string }) => id;
  * out.
  */
 export function withLaterOnes(
-  { base, ids }: Pick<Draft, "base" | "ids">,
+  { seen, ids }: { seen: string[]; ids: string[] },
   saved: string[],
 ): string[] {
-  const isLater = (id: string) => !base.includes(id) && !ids.includes(id);
+  const isLater = (id: string) => !seen.includes(id) && !ids.includes(id);
   return [...ids, ...saved.filter(isLater)];
 }
 
@@ -42,7 +46,9 @@ export function toSelection(
   const find = (ids: string[]) => ids.flatMap((id) => known.get(id) ?? []);
   const isOn = ({ isActive }: Tender) => isActive;
   const savedIds = find(saved.map(toId)).filter(isOn).map(toId);
-  const accepted = draft ? withLaterOnes(draft, savedIds) : savedIds;
+  const accepted = draft?.ids
+    ? withLaterOnes({ seen: draft.seen, ids: draft.ids }, savedIds)
+    : savedIds;
   return {
     savedIds,
     /** In the order of the till. */
