@@ -1,5 +1,5 @@
 import { CircleNotchIcon } from "@phosphor-icons/react";
-import { type ReactNode, type Ref, useId, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useId, useState } from "react";
 import {
   Button as RacButton,
   TooltipTrigger,
@@ -119,9 +119,7 @@ export function Button({
             {unavailableReason}
           </span>
           {/* React Aria leaves a closed one in the page after a press. */}
-          {isReasonOpen && (
-            <Tooltip placement="bottom end">{unavailableReason}</Tooltip>
-          )}
+          {isReasonOpen && <Reason>{unavailableReason}</Reason>}
         </>
       )}
       {type === "submit" && (
@@ -141,4 +139,20 @@ export function Button({
       )}
     </TooltipTrigger>
   );
+}
+
+function Reason({ children }: { children: string }) {
+  const [isStill, setIsStill] = useState(false);
+
+  // A scroll closes a tooltip of React Aria, and so did the one that brings the
+  // button into view when it gets the focus. Safari scrolls only after the
+  // focus event, so the event of that scroll can miss the first frame.
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setIsStill(true));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return isStill && <Tooltip placement="bottom end">{children}</Tooltip>;
 }

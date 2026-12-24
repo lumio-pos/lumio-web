@@ -29,6 +29,9 @@ import { Route as SignedInProductsCategoriesRouteImport } from './routes/_signed
 import { Route as SignedInProductsNewRouteImport } from './routes/_signed-in/products.new'
 import { Route as SignedInRolesIndexRouteImport } from './routes/_signed-in/roles.index'
 import { Route as SignedInRolesRoleIdRouteImport } from './routes/_signed-in/roles.$roleId'
+import { Route as SignedInSettingsIndexRouteImport } from './routes/_signed-in/settings.index'
+import { Route as SignedInSettingsBusinessRouteImport } from './routes/_signed-in/settings.business'
+import { Route as SignedInSettingsPaymentsRouteImport } from './routes/_signed-in/settings.payments'
 
 const SignedInRoute = SignedInRouteImport.update({
   id: '/_signed-in',
@@ -130,6 +133,23 @@ const SignedInRolesRoleIdRoute = SignedInRolesRoleIdRouteImport.update({
   path: '/roles/$roleId',
   getParentRoute: () => SignedInRoute,
 } as any)
+const SignedInSettingsIndexRoute = SignedInSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInSettingsBusinessRoute =
+  SignedInSettingsBusinessRouteImport.update({
+    id: '/settings/business',
+    path: '/settings/business',
+    getParentRoute: () => SignedInRoute,
+  } as any)
+const SignedInSettingsPaymentsRoute =
+  SignedInSettingsPaymentsRouteImport.update({
+    id: '/settings/payments',
+    path: '/settings/payments',
+    getParentRoute: () => SignedInRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SignedInIndexRoute
@@ -149,8 +169,11 @@ export interface FileRoutesByFullPath {
   '/products/categories': typeof SignedInProductsCategoriesRoute
   '/products/new': typeof SignedInProductsNewRoute
   '/roles/$roleId': typeof SignedInRolesRoleIdRoute
+  '/settings/business': typeof SignedInSettingsBusinessRoute
+  '/settings/payments': typeof SignedInSettingsPaymentsRoute
   '/products/': typeof SignedInProductsIndexRoute
   '/roles/': typeof SignedInRolesIndexRoute
+  '/settings/': typeof SignedInSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/accept-invitation': typeof AcceptInvitationRoute
@@ -168,8 +191,11 @@ export interface FileRoutesByTo {
   '/products/categories': typeof SignedInProductsCategoriesRoute
   '/products/new': typeof SignedInProductsNewRoute
   '/roles/$roleId': typeof SignedInRolesRoleIdRoute
+  '/settings/business': typeof SignedInSettingsBusinessRoute
+  '/settings/payments': typeof SignedInSettingsPaymentsRoute
   '/products': typeof SignedInProductsIndexRoute
   '/roles': typeof SignedInRolesIndexRoute
+  '/settings': typeof SignedInSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -191,8 +217,11 @@ export interface FileRoutesById {
   '/_signed-in/products/categories': typeof SignedInProductsCategoriesRoute
   '/_signed-in/products/new': typeof SignedInProductsNewRoute
   '/_signed-in/roles/$roleId': typeof SignedInRolesRoleIdRoute
+  '/_signed-in/settings/business': typeof SignedInSettingsBusinessRoute
+  '/_signed-in/settings/payments': typeof SignedInSettingsPaymentsRoute
   '/_signed-in/products/': typeof SignedInProductsIndexRoute
   '/_signed-in/roles/': typeof SignedInRolesIndexRoute
+  '/_signed-in/settings/': typeof SignedInSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -214,8 +243,11 @@ export interface FileRouteTypes {
     | '/products/categories'
     | '/products/new'
     | '/roles/$roleId'
+    | '/settings/business'
+    | '/settings/payments'
     | '/products/'
     | '/roles/'
+    | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/accept-invitation'
@@ -233,8 +265,11 @@ export interface FileRouteTypes {
     | '/products/categories'
     | '/products/new'
     | '/roles/$roleId'
+    | '/settings/business'
+    | '/settings/payments'
     | '/products'
     | '/roles'
+    | '/settings'
   id:
     | '__root__'
     | '/_signed-in'
@@ -255,8 +290,11 @@ export interface FileRouteTypes {
     | '/_signed-in/products/categories'
     | '/_signed-in/products/new'
     | '/_signed-in/roles/$roleId'
+    | '/_signed-in/settings/business'
+    | '/_signed-in/settings/payments'
     | '/_signed-in/products/'
     | '/_signed-in/roles/'
+    | '/_signed-in/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -410,6 +448,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInRolesRoleIdRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/settings/': {
+      id: '/_signed-in/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SignedInSettingsIndexRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/settings/business': {
+      id: '/_signed-in/settings/business'
+      path: '/settings/business'
+      fullPath: '/settings/business'
+      preLoaderRoute: typeof SignedInSettingsBusinessRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/settings/payments': {
+      id: '/_signed-in/settings/payments'
+      path: '/settings/payments'
+      fullPath: '/settings/payments'
+      preLoaderRoute: typeof SignedInSettingsPaymentsRouteImport
+      parentRoute: typeof SignedInRoute
+    }
   }
 }
 
@@ -422,8 +481,11 @@ interface SignedInRouteChildren {
   SignedInProductsCategoriesRoute: typeof SignedInProductsCategoriesRoute
   SignedInProductsNewRoute: typeof SignedInProductsNewRoute
   SignedInRolesRoleIdRoute: typeof SignedInRolesRoleIdRoute
+  SignedInSettingsBusinessRoute: typeof SignedInSettingsBusinessRoute
+  SignedInSettingsPaymentsRoute: typeof SignedInSettingsPaymentsRoute
   SignedInProductsIndexRoute: typeof SignedInProductsIndexRoute
   SignedInRolesIndexRoute: typeof SignedInRolesIndexRoute
+  SignedInSettingsIndexRoute: typeof SignedInSettingsIndexRoute
 }
 
 const SignedInRouteChildren: SignedInRouteChildren = {
@@ -435,8 +497,11 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInProductsCategoriesRoute: SignedInProductsCategoriesRoute,
   SignedInProductsNewRoute: SignedInProductsNewRoute,
   SignedInRolesRoleIdRoute: SignedInRolesRoleIdRoute,
+  SignedInSettingsBusinessRoute: SignedInSettingsBusinessRoute,
+  SignedInSettingsPaymentsRoute: SignedInSettingsPaymentsRoute,
   SignedInProductsIndexRoute: SignedInProductsIndexRoute,
   SignedInRolesIndexRoute: SignedInRolesIndexRoute,
+  SignedInSettingsIndexRoute: SignedInSettingsIndexRoute,
 }
 
 const SignedInRouteWithChildren = SignedInRoute._addFileChildren(
