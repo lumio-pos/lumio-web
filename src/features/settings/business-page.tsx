@@ -183,7 +183,10 @@ function BusinessNameForm({
       <DiscardGuard
         isDirty={isDirty}
         isBusy={save.isPending}
-        onDiscard={() => form.reset()}
+        onDiscard={() => {
+          form.reset();
+          onFailure(null);
+        }}
       />
       <div className={styles.name}>
         <form.Field name="name">

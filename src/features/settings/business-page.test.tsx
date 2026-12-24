@@ -191,6 +191,8 @@ test("a name that was saved without an answer shows once the input is discarded"
   await user.click(screen.getByRole("button", { name: "Buang" }));
 
   await waitFor(() => expect(field()).toHaveValue("Kopi Senja Raya"));
+  // Nothing on the page is unsaved any more.
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 test("the old name goes out again after a lost answer, also when no read follows", async () => {
