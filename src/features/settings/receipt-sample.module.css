@@ -1,0 +1,52 @@
+.paper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  width: 100%;
+  /* As wide as in the card beside the form, also when the card gets wider. */
+  max-width: 252px;
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-16) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+}
+
+.text {
+  margin: 0;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lines,
+.footer {
+  padding-top: var(--lumio-space-8);
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  margin: 0;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--lumio-space-8);
+}
+
+.amount {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.pale,
+.note {
+  color: var(--lumio-color-text-secondary);
+}
+
+.note {
+  margin: 0;
+}

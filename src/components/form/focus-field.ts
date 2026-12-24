@@ -15,7 +15,7 @@ export function focusFirstInvalidField(
     if (!error) continue;
     // A select is a button. What stands behind the input, such as the eye of a
     // password, comes later in the page.
-    const control = field.querySelector<HTMLElement>("input, button");
+    const control = field.querySelector<HTMLElement>("input, textarea, button");
     // A screen reader reads the error when the focus arrives in the field. It
     // does not notice a focus that stays, nor one that leaves and comes back
     // at once.

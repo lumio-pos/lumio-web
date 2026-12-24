@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { hold } from "../../testing/hold.ts";
 import {
   findRows,
   openProducts,
@@ -9,9 +10,11 @@ import {
 } from "../../testing/open-products.ts";
 import { without } from "../../testing/permissions.ts";
 import {
+  bakery,
   categories,
   category,
   coffee,
+  food,
   product,
   seasonal,
   tea,
@@ -25,6 +28,10 @@ const uuid =
 const title = () => screen.getByRole("heading", { level: 1 });
 const button = (name: string) => screen.getByRole("button", { name });
 const nameField = () => screen.getByRole("textbox", { name: "Nama kategori" });
+const names = () =>
+  screen.getAllByRole("rowheader").map((header) => header.textContent);
+const hint =
+  "Naikkan atau turunkan baris untuk mengubah urutan tab kategori di kasir.";
 
 test("shows the categories in the order of the till", async () => {
   const { asked, untilIdle } = openProducts("/products/categories");
@@ -178,6 +185,127 @@ test("a list that failed can be asked for again", async () => {
   expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
 });
 
+test("a category moves at once, and the till gets the new order", async () => {
+  const { user, sent, untilIdle } = openProducts(url);
+  await findRows();
+
+  await user.click(button("Turunkan Kopi"));
+
+  const newOrder = [
+    "Teh & non-kopi",
+    "Kopi",
+    "Makanan",
+    "Roti & kue",
+    "Minuman kemasan",
+    "Menu Lebaran",
+  ];
+  expect(names()).toEqual(newOrder);
+  expect(button("Turunkan Kopi")).toHaveFocus();
+  expect(
+    screen.getByRole("img", { name: "Kopi sekarang urutan 2 dari 6." }),
+  ).toBeInTheDocument();
+  await waitFor(() =>
+    expect(sent).toEqual([
+      { name: "Teh & non-kopi", sortOrder: 0, isActive: true },
+      { name: "Kopi", sortOrder: 1, isActive: true },
+    ]),
+  );
+  await untilIdle();
+  expect(names()).toEqual(newOrder);
+});
+
+test("a new order leaves alone what somebody else has changed", async () => {
+  // Those with the same place stand by name.
+  const seen = [coffee, food, tea].map((each) => ({ ...each, sortOrder: 4 }));
+  const { user, sent } = openProducts(url, {
+    categories: [
+      ...seen.map((each) =>
+        each.id === food.id ? { ...each, name: "Makanan berat" } : each,
+      ),
+      { ...bakery, sortOrder: 9 },
+    ],
+  });
+  apiServer.use(
+    http.get("/api/categories", () => ok(seen, { total: 3 }), { once: true }),
+  );
+  await findRows();
+
+  await user.click(button("Naikkan Makanan"));
+
+  await waitFor(() =>
+    expect(sent).toEqual([
+      { name: "Makanan berat", sortOrder: 0, isActive: true },
+      { name: "Kopi", sortOrder: 1, isActive: true },
+      { name: "Teh & non-kopi", sortOrder: 2, isActive: true },
+      { name: "Roti & kue", sortOrder: 3, isActive: true },
+    ]),
+  );
+});
+
+test("quick presses store the last order only", async () => {
+  const { user, sent, untilIdle } = openProducts(url, {
+    categories: [coffee, tea, food, bakery],
+  });
+  await findRows();
+  const { released, release } = hold();
+  apiServer.use(
+    http.put("/api/categories/:categoryId", () => released, { once: true }),
+  );
+
+  for (const _ of [1, 2, 3]) await user.click(button("Turunkan Kopi"));
+  const newOrder = ["Teh & non-kopi", "Makanan", "Roti & kue", "Kopi"];
+  expect(names()).toEqual(newOrder);
+  // At the end of the list the other button is off.
+  expect(button("Naikkan Kopi")).toHaveFocus();
+  release();
+
+  await waitFor(() => expect(sent.at(-1)).toMatchObject({ sortOrder: 3 }));
+  await untilIdle();
+  expect(names()).toEqual(newOrder);
+  // Not the second place, which it passed.
+  expect(sent.filter((body) => "name" in body && body.name === "Kopi")).toEqual(
+    [
+      { name: "Kopi", sortOrder: 1, isActive: true },
+      { name: "Kopi", sortOrder: 3, isActive: true },
+    ],
+  );
+});
+
+test("an order that was not stored goes back and says so", async () => {
+  const { user, sent, untilIdle } = openProducts(url, {
+    categories: [coffee, tea],
+  });
+  await findRows();
+  apiServer.use(
+    http.put("/api/categories/:categoryId", () => fail(403, "E-180002"), {
+      once: true,
+    }),
+  );
+
+  await user.click(button("Turunkan Kopi"));
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("Urutan belum tersimpan semua");
+  expect(alert).toHaveTextContent("Kategori berlaku di semua outlet");
+  expect(names()).toEqual(["Kopi", "Teh & non-kopi"]);
+
+  await user.click(button("Turunkan Kopi"));
+  expect(alert).not.toBeInTheDocument();
+  await waitFor(() => expect(sent).toHaveLength(2));
+  await untilIdle();
+  expect(names()).toEqual(["Teh & non-kopi", "Kopi"]);
+});
+
+test("a filter hides the buttons for the order", async () => {
+  openProducts("/products/categories?status=active");
+
+  expect(await findRows()).toHaveLength(5);
+  expect(
+    screen.queryByRole("button", { name: /^(Naikkan|Turunkan)/ }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText(hint)).not.toBeInTheDocument();
+});
+
 test("adds a category as the last tab of the till", async () => {
   const { user, sent } = openProducts(url);
   await findRows();
@@ -205,6 +333,42 @@ test("adds a category as the last tab of the till", async () => {
     await screen.findByRole("rowheader", { name: "Menu Natal" }),
   ).toBeInTheDocument();
   await waitFor(() => expect(title()).toHaveFocus());
+});
+
+test("a new category takes off the filter that could hide it", async () => {
+  const { user, router } = openProducts(`${url}?status=archived`);
+  await screen.findByRole("rowheader", { name: seasonal.name });
+
+  await user.click(button("Tambah kategori"));
+  await user.type(nameField(), "Menu Natal{Enter}");
+
+  expect(
+    await screen.findByRole("rowheader", { name: "Menu Natal" }),
+  ).toBeInTheDocument();
+  expect(names()).toHaveLength(categories.length + 1);
+  expect(router.state.location.search).toEqual({});
+  await waitFor(() => expect(title()).toHaveFocus());
+});
+
+test("a late answer does not move a person who has left", async () => {
+  const answer = hold();
+  const { user, router, untilIdle } = openProducts("/products");
+  apiServer.use(
+    http.post("/api/categories", () => answer.released.then(() => undefined)),
+  );
+  await act(() => router.navigate({ to: url, search: { status: "archived" } }));
+  await user.click(
+    await screen.findByRole("button", { name: "Tambah kategori" }),
+  );
+  await user.type(nameField(), "Menu Natal{Enter}");
+
+  act(() => router.history.back());
+  await screen.findByRole("rowheader", { name: /^Americano/ });
+  answer.release();
+
+  await screen.findByText("Kategori disimpan");
+  await untilIdle();
+  expect(router.state.location.pathname).toBe("/products");
 });
 
 test("the first category takes the first place", async () => {
@@ -487,8 +651,11 @@ test.each([
   await findRows();
   await untilIdle();
   expect(
-    screen.queryByRole("button", { name: "Tambah kategori" }),
+    screen.queryByRole("button", {
+      name: /^(Tambah kategori|Naikkan|Turunkan)/,
+    }),
   ).not.toBeInTheDocument();
+  expect(screen.queryByText(hint)).not.toBeInTheDocument();
 
   await user.click(button("Aksi untuk Kopi"));
 
@@ -502,6 +669,7 @@ test("in a business that does not pay the actions say why", async () => {
   const reason = "Langganan berhenti. Bayar tagihan untuk mengubah data.";
   await findRows();
 
+  expect(button("Turunkan Kopi")).toBeDisabled();
   expect(button("Tambah kategori")).toHaveAccessibleDescription(reason);
   await user.click(button("Tambah kategori"));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

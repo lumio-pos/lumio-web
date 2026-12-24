@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import type {
+  Invitation,
   Outlet,
   Session,
   Staff,
@@ -14,6 +15,7 @@ import { bintaro, kemang, outlet, sudirman } from "../../testing/outlets.ts";
 import {
   andi,
   budi,
+  budisInvitation,
   everybody,
   maya,
   rina,
@@ -45,6 +47,7 @@ const save = () => screen.getByRole("button", { name: "Simpan" });
 type EditPage = {
   people?: Staff[];
   outlets?: Outlet[];
+  invitations?: Invitation[];
   user?: Partial<Session>;
 };
 
@@ -214,6 +217,40 @@ test("takes at most 50 single outlets", async () => {
   await user.click(save());
   await screen.findByText("Perubahan disimpan");
   expect(sent).toEqual([{ hasAllOutlets: true, outletIds: [] }]);
+});
+
+test("warns that a new role ends the invitation", async () => {
+  const { user } = await openEdit(budi, { invitations: [budisInvitation] });
+  const form = within(screen.getByRole("dialog"));
+  const choose = async (role: string) => {
+    await user.click(roleField());
+    await user.click(screen.getByRole("option", { name: role }));
+  };
+  expect(form.queryByRole("alert")).not.toBeInTheDocument();
+
+  await choose("Kasir");
+  expect(form.getByRole("alert").textContent).toBe(
+    "Undangan Budi akan dibatalkanBegitu peran baru disimpan, undangan ke budi.santoso@gmail.com berhenti berlaku. Kirim undangan baru kalau Budi tetap perlu back office.",
+  );
+  await choose("Manajer");
+  expect(form.queryByRole("alert")).not.toBeInTheDocument();
+
+  await choose("Kasir");
+  apiServer.use(http.get("/api/invitations", () => fail(503, "E-110009")));
+  await user.click(save());
+  const details = within(
+    await screen.findByRole("dialog", { name: "Budi Santoso" }),
+  );
+  await details.findByRole("button", { name: "Undang" });
+});
+
+test("a new role of somebody without an invitation needs no warning", async () => {
+  const { user } = await openEdit(sari);
+
+  await user.click(roleField());
+  await user.click(screen.getByRole("option", { name: "Manajer" }));
+
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 test("asks for a name and at least one outlet", async () => {

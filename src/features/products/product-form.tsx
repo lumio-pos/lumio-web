@@ -1,6 +1,12 @@
 import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { defineMessages, useIntl } from "react-intl";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import * as v from "valibot";
 import { DiscardGuard } from "../../components/discard-guard.tsx";
 import { fieldProps } from "../../components/form/field-props.ts";
@@ -15,6 +21,7 @@ import { Checkbox } from "../../components/ui/checkbox/checkbox.tsx";
 import { MoneyField } from "../../components/ui/money-field/money-field.tsx";
 import { SelectField } from "../../components/ui/select-field/select-field.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
+import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import { TextField } from "../../components/ui/text-field/text-field.tsx";
 import { useGetBillSettings } from "../../lib/api/generated/endpoints.ts";
 import type {
@@ -24,6 +31,8 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../../lib/api/request.ts";
 import { noCategoryMessage, toCategoryOptions } from "./category-names.ts";
+import { OptionGroupsCard } from "./option-groups-card.tsx";
+import { photoTitle } from "./photo-card.tsx";
 import {
   type ProductFields,
   type ProductInput,
@@ -31,8 +40,10 @@ import {
   toFormValues,
 } from "./product-fields.ts";
 import styles from "./product-form.module.css";
-import { describeRefusals } from "./product-writes.ts";
+import { describeRefusals, GroupsChangedError } from "./product-writes.ts";
+import { RecipeCard } from "./recipe-card.tsx";
 import { SoldAtCard } from "./sold-at-card.tsx";
+import type { RecipeForm } from "./use-recipe-form.ts";
 
 const messages = defineMessages({
   info: { id: "products.form.info", defaultMessage: "Info produk" },
@@ -93,6 +104,11 @@ const messages = defineMessages({
     id: "products.form.notSaved",
     defaultMessage: "Produk belum tersimpan",
   },
+  groupsChanged: {
+    id: "products.form.groupsChanged",
+    defaultMessage:
+      "Grup pilihan produk ini sudah berubah sejak kamu membukanya. Muat ulang halaman ini, lalu ubah lagi.",
+  },
 });
 
 const noCategory = "none";
@@ -105,9 +121,17 @@ type ProductFormProps = {
   /** As the product is stored, or what a new one starts with. */
   stored: ProductFields;
   hasRecipe?: boolean;
+  /** Is saved after the product. Undefined for a new one. */
+  recipe?: RecipeForm;
+  canManage: boolean;
+  /** While a save runs, and when nothing can be saved. */
   isReadOnly: boolean;
   /** The person came to change the price. */
   isPriceFirst?: boolean;
+  /** The photo is saved apart from the form. */
+  photoCard: ReactNode;
+  /** A photo would be lost with the page. */
+  hasUnsavedPhoto?: boolean;
   /**
    * Gets what the form holds and what it started from, and gives back what is
    * stored then. Rejects with the error of the API, and the form shows it.
@@ -124,8 +148,12 @@ export function ProductForm({
   categories,
   stored,
   hasRecipe = false,
+  recipe,
+  canManage,
   isReadOnly,
   isPriceFirst = false,
+  photoCard,
+  hasUnsavedPhoto = false,
   onSave,
   onSaved,
   failureMessages,
@@ -142,6 +170,7 @@ export function ProductForm({
     onSubmitInvalid: ({ formApi }) =>
       focusFirstInvalidField(formRef.current, formApi),
     onSubmit: async ({ value, formApi }) => {
+      if (recipe && !recipe.form.state.isValid) return;
       try {
         const saved = await onSave(v.parse(schema, value), base);
         // Left while the request was open.
@@ -164,6 +193,7 @@ export function ProductForm({
   const isSaving = useStore(form.store, (state) => state.isSubmitting);
   const price = useStore(form.store, (state) => state.values.price);
   const isTaxed = useStore(form.store, (state) => state.values.isTaxed);
+  const unit = useStore(form.store, (state) => state.values.unit);
   const taxHint = useTaxHint(session);
 
   useEffect(() => {
@@ -182,10 +212,20 @@ export function ProductForm({
     return message === undefined ? undefined : { name: field, message };
   }
 
+  async function submit() {
+    setFailure(null);
+    // Before the fields, so that a wrong one above the recipe gets the focus.
+    await recipe?.check();
+    await form.handleSubmit();
+  }
+
   const isPriceChanged = base.price !== null && price !== base.price;
   return (
     <>
-      <DiscardGuard isDirty={isDirty} isBusy={isSaving} />
+      <DiscardGuard
+        isDirty={isDirty || hasUnsavedPhoto || recipe?.isDirty === true}
+        isBusy={isSaving}
+      />
       <form
         id={id}
         ref={formRef}
@@ -193,17 +233,24 @@ export function ProductForm({
         className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
-          if (form.state.isSubmitting) return;
-          setFailure(null);
-          void form.handleSubmit();
+          if (!form.state.isSubmitting) void submit();
         }}
       >
-        <SaveFailed
-          error={failure}
-          session={session}
-          title={intl.formatMessage(messages.notSaved)}
-          messages={failureMessages}
-        />
+        {failure instanceof GroupsChangedError ? (
+          <StatusBanner
+            tone="error"
+            title={intl.formatMessage(messages.notSaved)}
+          >
+            <FormattedMessage {...messages.groupsChanged} />
+          </StatusBanner>
+        ) : (
+          <SaveFailed
+            error={failure}
+            session={session}
+            title={intl.formatMessage(messages.notSaved)}
+            messages={failureMessages}
+          />
+        )}
         <div className={styles.columns}>
           <div className={styles.column}>
             <Card title={intl.formatMessage(messages.info)}>
@@ -294,8 +341,29 @@ export function ProductForm({
                 </form.Field>
               </div>
             </Card>
+            <form.Field name="modifierGroupIds">
+              {(field) => (
+                <OptionGroupsCard
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                  canManage={canManage}
+                  isReadOnly={isReadOnly}
+                />
+              )}
+            </form.Field>
+            {recipe && (
+              <RecipeCard
+                session={session}
+                recipe={recipe}
+                name={base.name}
+                unit={unit.trim() || base.unit}
+                price={price}
+                isSaving={isSaving}
+              />
+            )}
           </div>
           <div className={styles.column}>
+            {photoCard}
             <Card title={intl.formatMessage(messages.atTill)}>
               <form.Field name="isTaxed">
                 {(field) => (
@@ -376,7 +444,7 @@ export function ProductSkeleton() {
         <SkeletonBar width={160} />
         <SkeletonBar width={160} />
       </Card>
-      <Card title={intl.formatMessage(messages.atTill)}>
+      <Card title={intl.formatMessage(photoTitle)}>
         <SkeletonBar width={120} />
         <SkeletonBar width={120} />
       </Card>

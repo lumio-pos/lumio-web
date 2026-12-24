@@ -9,11 +9,9 @@ import { PendingStatus } from "../../components/pending-status.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import { LoadMore } from "../../components/ui/load-more/load-more.tsx";
-import type { List } from "../../lib/api/all-pages.ts";
 import type {
   Outlet,
   Session,
-  StockLevel,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { addDays, businessDateAt } from "../../lib/business-date.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
@@ -27,6 +25,7 @@ import {
   allLevelsQuery,
   type HistoryFilters,
   movementsQuery,
+  toLevelsByItem,
 } from "./stock-queries.ts";
 import { useStockOutlet } from "./use-stock-outlet.ts";
 
@@ -211,9 +210,6 @@ export function HistoryPage({
     );
   }
 }
-
-const toLevelsByItem = ({ rows }: List<StockLevel>) =>
-  new Map(rows.map((level) => [level.itemId, level]));
 
 /** The last seven days of the outlet, unless the address has dates that can be. */
 function toView(outlet: Outlet, { from, to }: HistoryFilters) {

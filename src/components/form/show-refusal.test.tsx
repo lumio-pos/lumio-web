@@ -1,4 +1,4 @@
-import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useRef, useState } from "react";
@@ -25,10 +25,14 @@ function ItemForm({ answers }: { answers: (Error | undefined)[] }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [banner, setBanner] = useState("");
   const form = useForm({
-    defaultValues: { name: "", barcode: "" },
+    defaultValues: { name: "", barcode: "", note: "" },
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: v.object({ name: v.string(), barcode: v.string() }),
+      onDynamic: v.object({
+        name: v.string(),
+        barcode: v.string(),
+        note: v.string(),
+      }),
     },
     onSubmit: async ({ formApi }) => {
       const error = await Promise.resolve(answers.shift());
@@ -48,6 +52,9 @@ function ItemForm({ answers }: { answers: (Error | undefined)[] }) {
       if (!isOnField) setBanner("Belum tersimpan");
     },
   });
+  const note = useStore(form.store, ({ values }) => values.note);
+  const noteMeta = useStore(form.store, ({ fieldMeta }) => fieldMeta.note);
+  const [noteError] = (noteMeta?.errors ?? []) as Error[];
   return (
     <form
       ref={formRef}
@@ -63,6 +70,14 @@ function ItemForm({ answers }: { answers: (Error | undefined)[] }) {
       <form.Field name="barcode">
         {(field) => <TextField label="Barcode" {...fieldProps(field)} />}
       </form.Field>
+      {/* As the rows of a long list, which are too many for a form.Field each. */}
+      <TextField
+        label="Catatan"
+        name="note"
+        value={note}
+        onChange={(text) => form.setFieldValue("note", text)}
+        error={noteError?.message}
+      />
       <button type="submit">Simpan</button>
     </form>
   );
@@ -102,6 +117,21 @@ test("the refusal of a field goes with the next change", async () => {
   await user.keyboard("Es Kopi");
 
   expect(name).toBeValid();
+});
+
+test("a field without form.Field gets its text too, until the next press", async () => {
+  const { user } = await send(
+    refusal({ code: "E-100005", field: "note" }),
+    undefined,
+  );
+  const note = screen.getByRole("textbox", { name: "Catatan" });
+  expect(note).toHaveFocus();
+  expect(note).toHaveAccessibleDescription("Tulis ulang.");
+
+  await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+  expect(await screen.findByText("Tersimpan")).toBeInTheDocument();
+  expect(note).toBeValid();
 });
 
 test("a second press sends again what was refused", async () => {

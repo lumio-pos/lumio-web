@@ -21,6 +21,7 @@ import { Route as SignedInAccountRouteImport } from './routes/_signed-in/account
 import { Route as SignedInBillingRouteImport } from './routes/_signed-in/billing'
 import { Route as SignedInDevicesRouteImport } from './routes/_signed-in/devices'
 import { Route as SignedInDiscountsRouteImport } from './routes/_signed-in/discounts'
+import { Route as SignedInFirstOutletRouteImport } from './routes/_signed-in/first-outlet'
 import { Route as SignedInOutletsRouteImport } from './routes/_signed-in/outlets'
 import { Route as SignedInStaffRouteImport } from './routes/_signed-in/staff'
 import { Route as ForgotPasswordIndexRouteImport } from './routes/forgot-password.index'
@@ -30,17 +31,31 @@ import { Route as SignUpVerifyRouteImport } from './routes/sign-up.verify'
 import { Route as SignedInProductsIndexRouteImport } from './routes/_signed-in/products.index'
 import { Route as SignedInProductsItemIdRouteImport } from './routes/_signed-in/products.$itemId'
 import { Route as SignedInProductsCategoriesRouteImport } from './routes/_signed-in/products.categories'
+import { Route as SignedInProductsIngredientsRouteImport } from './routes/_signed-in/products.ingredients'
 import { Route as SignedInProductsNewRouteImport } from './routes/_signed-in/products.new'
+import { Route as SignedInProductsOptionGroupsRouteImport } from './routes/_signed-in/products.option-groups'
 import { Route as SignedInReportsIndexRouteImport } from './routes/_signed-in/reports.index'
 import { Route as SignedInReportsItemsRouteImport } from './routes/_signed-in/reports.items'
 import { Route as SignedInRolesIndexRouteImport } from './routes/_signed-in/roles.index'
 import { Route as SignedInRolesRoleIdRouteImport } from './routes/_signed-in/roles.$roleId'
 import { Route as SignedInSettingsIndexRouteImport } from './routes/_signed-in/settings.index'
+import { Route as SignedInSettingsActivityRouteImport } from './routes/_signed-in/settings.activity'
 import { Route as SignedInSettingsBusinessRouteImport } from './routes/_signed-in/settings.business'
 import { Route as SignedInSettingsPaymentsRouteImport } from './routes/_signed-in/settings.payments'
+import { Route as SignedInSettingsReceiptRouteImport } from './routes/_signed-in/settings.receipt'
+import { Route as SignedInSettingsTaxRouteImport } from './routes/_signed-in/settings.tax'
 import { Route as SignedInStockIndexRouteImport } from './routes/_signed-in/stock.index'
 import { Route as SignedInStockGoodsInRouteImport } from './routes/_signed-in/stock.goods-in'
 import { Route as SignedInStockHistoryRouteImport } from './routes/_signed-in/stock.history'
+import { Route as SignedInReportsDayCloseIndexRouteImport } from './routes/_signed-in/reports.day-close.index'
+import { Route as SignedInReportsShiftsShiftIdRouteImport } from './routes/_signed-in/reports.shifts.$shiftId'
+import { Route as SignedInReportsTransactionsIndexRouteImport } from './routes/_signed-in/reports.transactions.index'
+import { Route as SignedInReportsTransactionsSaleIdRouteImport } from './routes/_signed-in/reports.transactions.$saleId'
+import { Route as SignedInStockCountsIndexRouteImport } from './routes/_signed-in/stock.counts.index'
+import { Route as SignedInStockCountsStockCountIdRouteImport } from './routes/_signed-in/stock.counts.$stockCountId'
+import { Route as SignedInStockCountsNewRouteImport } from './routes/_signed-in/stock.counts.new'
+import { Route as SignedInReportsDayCloseOutletIdBusinessDateIndexRouteImport } from './routes/_signed-in/reports.day-close.$outletId.$businessDate.index'
+import { Route as SignedInReportsDayCloseOutletIdBusinessDateNonCashRouteImport } from './routes/_signed-in/reports.day-close.$outletId.$businessDate.non-cash'
 
 const SignedInRoute = SignedInRouteImport.update({
   id: '/_signed-in',
@@ -101,6 +116,11 @@ const SignedInDiscountsRoute = SignedInDiscountsRouteImport.update({
   path: '/discounts',
   getParentRoute: () => SignedInRoute,
 } as any)
+const SignedInFirstOutletRoute = SignedInFirstOutletRouteImport.update({
+  id: '/first-outlet',
+  path: '/first-outlet',
+  getParentRoute: () => SignedInRoute,
+} as any)
 const SignedInOutletsRoute = SignedInOutletsRouteImport.update({
   id: '/outlets',
   path: '/outlets',
@@ -147,11 +167,23 @@ const SignedInProductsCategoriesRoute =
     path: '/products/categories',
     getParentRoute: () => SignedInRoute,
   } as any)
+const SignedInProductsIngredientsRoute =
+  SignedInProductsIngredientsRouteImport.update({
+    id: '/products/ingredients',
+    path: '/products/ingredients',
+    getParentRoute: () => SignedInRoute,
+  } as any)
 const SignedInProductsNewRoute = SignedInProductsNewRouteImport.update({
   id: '/products/new',
   path: '/products/new',
   getParentRoute: () => SignedInRoute,
 } as any)
+const SignedInProductsOptionGroupsRoute =
+  SignedInProductsOptionGroupsRouteImport.update({
+    id: '/products/option-groups',
+    path: '/products/option-groups',
+    getParentRoute: () => SignedInRoute,
+  } as any)
 const SignedInReportsIndexRoute = SignedInReportsIndexRouteImport.update({
   id: '/reports/',
   path: '/reports/',
@@ -177,6 +209,12 @@ const SignedInSettingsIndexRoute = SignedInSettingsIndexRouteImport.update({
   path: '/settings/',
   getParentRoute: () => SignedInRoute,
 } as any)
+const SignedInSettingsActivityRoute =
+  SignedInSettingsActivityRouteImport.update({
+    id: '/settings/activity',
+    path: '/settings/activity',
+    getParentRoute: () => SignedInRoute,
+  } as any)
 const SignedInSettingsBusinessRoute =
   SignedInSettingsBusinessRouteImport.update({
     id: '/settings/business',
@@ -189,6 +227,16 @@ const SignedInSettingsPaymentsRoute =
     path: '/settings/payments',
     getParentRoute: () => SignedInRoute,
   } as any)
+const SignedInSettingsReceiptRoute = SignedInSettingsReceiptRouteImport.update({
+  id: '/settings/receipt',
+  path: '/settings/receipt',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInSettingsTaxRoute = SignedInSettingsTaxRouteImport.update({
+  id: '/settings/tax',
+  path: '/settings/tax',
+  getParentRoute: () => SignedInRoute,
+} as any)
 const SignedInStockIndexRoute = SignedInStockIndexRouteImport.update({
   id: '/stock/',
   path: '/stock/',
@@ -204,6 +252,59 @@ const SignedInStockHistoryRoute = SignedInStockHistoryRouteImport.update({
   path: '/stock/history',
   getParentRoute: () => SignedInRoute,
 } as any)
+const SignedInReportsDayCloseIndexRoute =
+  SignedInReportsDayCloseIndexRouteImport.update({
+    id: '/reports/day-close/',
+    path: '/reports/day-close/',
+    getParentRoute: () => SignedInRoute,
+  } as any)
+const SignedInReportsShiftsShiftIdRoute =
+  SignedInReportsShiftsShiftIdRouteImport.update({
+    id: '/reports/shifts/$shiftId',
+    path: '/reports/shifts/$shiftId',
+    getParentRoute: () => SignedInRoute,
+  } as any)
+const SignedInReportsTransactionsIndexRoute =
+  SignedInReportsTransactionsIndexRouteImport.update({
+    id: '/reports/transactions/',
+    path: '/reports/transactions/',
+    getParentRoute: () => SignedInRoute,
+  } as any)
+const SignedInReportsTransactionsSaleIdRoute =
+  SignedInReportsTransactionsSaleIdRouteImport.update({
+    id: '/reports/transactions/$saleId',
+    path: '/reports/transactions/$saleId',
+    getParentRoute: () => SignedInRoute,
+  } as any)
+const SignedInStockCountsIndexRoute =
+  SignedInStockCountsIndexRouteImport.update({
+    id: '/stock/counts/',
+    path: '/stock/counts/',
+    getParentRoute: () => SignedInRoute,
+  } as any)
+const SignedInStockCountsStockCountIdRoute =
+  SignedInStockCountsStockCountIdRouteImport.update({
+    id: '/stock/counts/$stockCountId',
+    path: '/stock/counts/$stockCountId',
+    getParentRoute: () => SignedInRoute,
+  } as any)
+const SignedInStockCountsNewRoute = SignedInStockCountsNewRouteImport.update({
+  id: '/stock/counts/new',
+  path: '/stock/counts/new',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInReportsDayCloseOutletIdBusinessDateIndexRoute =
+  SignedInReportsDayCloseOutletIdBusinessDateIndexRouteImport.update({
+    id: '/reports/day-close/$outletId/$businessDate/',
+    path: '/reports/day-close/$outletId/$businessDate/',
+    getParentRoute: () => SignedInRoute,
+  } as any)
+const SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute =
+  SignedInReportsDayCloseOutletIdBusinessDateNonCashRouteImport.update({
+    id: '/reports/day-close/$outletId/$businessDate/non-cash',
+    path: '/reports/day-close/$outletId/$businessDate/non-cash',
+    getParentRoute: () => SignedInRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SignedInIndexRoute
@@ -217,6 +318,7 @@ export interface FileRoutesByFullPath {
   '/billing': typeof SignedInBillingRoute
   '/devices': typeof SignedInDevicesRoute
   '/discounts': typeof SignedInDiscountsRoute
+  '/first-outlet': typeof SignedInFirstOutletRoute
   '/outlets': typeof SignedInOutletsRoute
   '/staff': typeof SignedInStaffRoute
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
@@ -225,11 +327,16 @@ export interface FileRoutesByFullPath {
   '/sign-up/': typeof SignUpIndexRoute
   '/products/$itemId': typeof SignedInProductsItemIdRoute
   '/products/categories': typeof SignedInProductsCategoriesRoute
+  '/products/ingredients': typeof SignedInProductsIngredientsRoute
   '/products/new': typeof SignedInProductsNewRoute
+  '/products/option-groups': typeof SignedInProductsOptionGroupsRoute
   '/reports/items': typeof SignedInReportsItemsRoute
   '/roles/$roleId': typeof SignedInRolesRoleIdRoute
+  '/settings/activity': typeof SignedInSettingsActivityRoute
   '/settings/business': typeof SignedInSettingsBusinessRoute
   '/settings/payments': typeof SignedInSettingsPaymentsRoute
+  '/settings/receipt': typeof SignedInSettingsReceiptRoute
+  '/settings/tax': typeof SignedInSettingsTaxRoute
   '/stock/goods-in': typeof SignedInStockGoodsInRoute
   '/stock/history': typeof SignedInStockHistoryRoute
   '/products/': typeof SignedInProductsIndexRoute
@@ -237,6 +344,15 @@ export interface FileRoutesByFullPath {
   '/roles/': typeof SignedInRolesIndexRoute
   '/settings/': typeof SignedInSettingsIndexRoute
   '/stock/': typeof SignedInStockIndexRoute
+  '/reports/shifts/$shiftId': typeof SignedInReportsShiftsShiftIdRoute
+  '/reports/transactions/$saleId': typeof SignedInReportsTransactionsSaleIdRoute
+  '/stock/counts/$stockCountId': typeof SignedInStockCountsStockCountIdRoute
+  '/stock/counts/new': typeof SignedInStockCountsNewRoute
+  '/reports/day-close/': typeof SignedInReportsDayCloseIndexRoute
+  '/reports/transactions/': typeof SignedInReportsTransactionsIndexRoute
+  '/stock/counts/': typeof SignedInStockCountsIndexRoute
+  '/reports/day-close/$outletId/$businessDate/non-cash': typeof SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute
+  '/reports/day-close/$outletId/$businessDate/': typeof SignedInReportsDayCloseOutletIdBusinessDateIndexRoute
 }
 export interface FileRoutesByTo {
   '/accept-invitation': typeof AcceptInvitationRoute
@@ -247,6 +363,7 @@ export interface FileRoutesByTo {
   '/billing': typeof SignedInBillingRoute
   '/devices': typeof SignedInDevicesRoute
   '/discounts': typeof SignedInDiscountsRoute
+  '/first-outlet': typeof SignedInFirstOutletRoute
   '/outlets': typeof SignedInOutletsRoute
   '/staff': typeof SignedInStaffRoute
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
@@ -256,11 +373,16 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpIndexRoute
   '/products/$itemId': typeof SignedInProductsItemIdRoute
   '/products/categories': typeof SignedInProductsCategoriesRoute
+  '/products/ingredients': typeof SignedInProductsIngredientsRoute
   '/products/new': typeof SignedInProductsNewRoute
+  '/products/option-groups': typeof SignedInProductsOptionGroupsRoute
   '/reports/items': typeof SignedInReportsItemsRoute
   '/roles/$roleId': typeof SignedInRolesRoleIdRoute
+  '/settings/activity': typeof SignedInSettingsActivityRoute
   '/settings/business': typeof SignedInSettingsBusinessRoute
   '/settings/payments': typeof SignedInSettingsPaymentsRoute
+  '/settings/receipt': typeof SignedInSettingsReceiptRoute
+  '/settings/tax': typeof SignedInSettingsTaxRoute
   '/stock/goods-in': typeof SignedInStockGoodsInRoute
   '/stock/history': typeof SignedInStockHistoryRoute
   '/products': typeof SignedInProductsIndexRoute
@@ -268,6 +390,15 @@ export interface FileRoutesByTo {
   '/roles': typeof SignedInRolesIndexRoute
   '/settings': typeof SignedInSettingsIndexRoute
   '/stock': typeof SignedInStockIndexRoute
+  '/reports/shifts/$shiftId': typeof SignedInReportsShiftsShiftIdRoute
+  '/reports/transactions/$saleId': typeof SignedInReportsTransactionsSaleIdRoute
+  '/stock/counts/$stockCountId': typeof SignedInStockCountsStockCountIdRoute
+  '/stock/counts/new': typeof SignedInStockCountsNewRoute
+  '/reports/day-close': typeof SignedInReportsDayCloseIndexRoute
+  '/reports/transactions': typeof SignedInReportsTransactionsIndexRoute
+  '/stock/counts': typeof SignedInStockCountsIndexRoute
+  '/reports/day-close/$outletId/$businessDate/non-cash': typeof SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute
+  '/reports/day-close/$outletId/$businessDate': typeof SignedInReportsDayCloseOutletIdBusinessDateIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -282,6 +413,7 @@ export interface FileRoutesById {
   '/_signed-in/billing': typeof SignedInBillingRoute
   '/_signed-in/devices': typeof SignedInDevicesRoute
   '/_signed-in/discounts': typeof SignedInDiscountsRoute
+  '/_signed-in/first-outlet': typeof SignedInFirstOutletRoute
   '/_signed-in/outlets': typeof SignedInOutletsRoute
   '/_signed-in/staff': typeof SignedInStaffRoute
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
@@ -291,11 +423,16 @@ export interface FileRoutesById {
   '/sign-up/': typeof SignUpIndexRoute
   '/_signed-in/products/$itemId': typeof SignedInProductsItemIdRoute
   '/_signed-in/products/categories': typeof SignedInProductsCategoriesRoute
+  '/_signed-in/products/ingredients': typeof SignedInProductsIngredientsRoute
   '/_signed-in/products/new': typeof SignedInProductsNewRoute
+  '/_signed-in/products/option-groups': typeof SignedInProductsOptionGroupsRoute
   '/_signed-in/reports/items': typeof SignedInReportsItemsRoute
   '/_signed-in/roles/$roleId': typeof SignedInRolesRoleIdRoute
+  '/_signed-in/settings/activity': typeof SignedInSettingsActivityRoute
   '/_signed-in/settings/business': typeof SignedInSettingsBusinessRoute
   '/_signed-in/settings/payments': typeof SignedInSettingsPaymentsRoute
+  '/_signed-in/settings/receipt': typeof SignedInSettingsReceiptRoute
+  '/_signed-in/settings/tax': typeof SignedInSettingsTaxRoute
   '/_signed-in/stock/goods-in': typeof SignedInStockGoodsInRoute
   '/_signed-in/stock/history': typeof SignedInStockHistoryRoute
   '/_signed-in/products/': typeof SignedInProductsIndexRoute
@@ -303,6 +440,15 @@ export interface FileRoutesById {
   '/_signed-in/roles/': typeof SignedInRolesIndexRoute
   '/_signed-in/settings/': typeof SignedInSettingsIndexRoute
   '/_signed-in/stock/': typeof SignedInStockIndexRoute
+  '/_signed-in/reports/shifts/$shiftId': typeof SignedInReportsShiftsShiftIdRoute
+  '/_signed-in/reports/transactions/$saleId': typeof SignedInReportsTransactionsSaleIdRoute
+  '/_signed-in/stock/counts/$stockCountId': typeof SignedInStockCountsStockCountIdRoute
+  '/_signed-in/stock/counts/new': typeof SignedInStockCountsNewRoute
+  '/_signed-in/reports/day-close/': typeof SignedInReportsDayCloseIndexRoute
+  '/_signed-in/reports/transactions/': typeof SignedInReportsTransactionsIndexRoute
+  '/_signed-in/stock/counts/': typeof SignedInStockCountsIndexRoute
+  '/_signed-in/reports/day-close/$outletId/$businessDate/non-cash': typeof SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute
+  '/_signed-in/reports/day-close/$outletId/$businessDate/': typeof SignedInReportsDayCloseOutletIdBusinessDateIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -318,6 +464,7 @@ export interface FileRouteTypes {
     | '/billing'
     | '/devices'
     | '/discounts'
+    | '/first-outlet'
     | '/outlets'
     | '/staff'
     | '/forgot-password/sent'
@@ -326,11 +473,16 @@ export interface FileRouteTypes {
     | '/sign-up/'
     | '/products/$itemId'
     | '/products/categories'
+    | '/products/ingredients'
     | '/products/new'
+    | '/products/option-groups'
     | '/reports/items'
     | '/roles/$roleId'
+    | '/settings/activity'
     | '/settings/business'
     | '/settings/payments'
+    | '/settings/receipt'
+    | '/settings/tax'
     | '/stock/goods-in'
     | '/stock/history'
     | '/products/'
@@ -338,6 +490,15 @@ export interface FileRouteTypes {
     | '/roles/'
     | '/settings/'
     | '/stock/'
+    | '/reports/shifts/$shiftId'
+    | '/reports/transactions/$saleId'
+    | '/stock/counts/$stockCountId'
+    | '/stock/counts/new'
+    | '/reports/day-close/'
+    | '/reports/transactions/'
+    | '/stock/counts/'
+    | '/reports/day-close/$outletId/$businessDate/non-cash'
+    | '/reports/day-close/$outletId/$businessDate/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/accept-invitation'
@@ -348,6 +509,7 @@ export interface FileRouteTypes {
     | '/billing'
     | '/devices'
     | '/discounts'
+    | '/first-outlet'
     | '/outlets'
     | '/staff'
     | '/forgot-password/sent'
@@ -357,11 +519,16 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/products/$itemId'
     | '/products/categories'
+    | '/products/ingredients'
     | '/products/new'
+    | '/products/option-groups'
     | '/reports/items'
     | '/roles/$roleId'
+    | '/settings/activity'
     | '/settings/business'
     | '/settings/payments'
+    | '/settings/receipt'
+    | '/settings/tax'
     | '/stock/goods-in'
     | '/stock/history'
     | '/products'
@@ -369,6 +536,15 @@ export interface FileRouteTypes {
     | '/roles'
     | '/settings'
     | '/stock'
+    | '/reports/shifts/$shiftId'
+    | '/reports/transactions/$saleId'
+    | '/stock/counts/$stockCountId'
+    | '/stock/counts/new'
+    | '/reports/day-close'
+    | '/reports/transactions'
+    | '/stock/counts'
+    | '/reports/day-close/$outletId/$businessDate/non-cash'
+    | '/reports/day-close/$outletId/$businessDate'
   id:
     | '__root__'
     | '/_signed-in'
@@ -382,6 +558,7 @@ export interface FileRouteTypes {
     | '/_signed-in/billing'
     | '/_signed-in/devices'
     | '/_signed-in/discounts'
+    | '/_signed-in/first-outlet'
     | '/_signed-in/outlets'
     | '/_signed-in/staff'
     | '/forgot-password/sent'
@@ -391,11 +568,16 @@ export interface FileRouteTypes {
     | '/sign-up/'
     | '/_signed-in/products/$itemId'
     | '/_signed-in/products/categories'
+    | '/_signed-in/products/ingredients'
     | '/_signed-in/products/new'
+    | '/_signed-in/products/option-groups'
     | '/_signed-in/reports/items'
     | '/_signed-in/roles/$roleId'
+    | '/_signed-in/settings/activity'
     | '/_signed-in/settings/business'
     | '/_signed-in/settings/payments'
+    | '/_signed-in/settings/receipt'
+    | '/_signed-in/settings/tax'
     | '/_signed-in/stock/goods-in'
     | '/_signed-in/stock/history'
     | '/_signed-in/products/'
@@ -403,6 +585,15 @@ export interface FileRouteTypes {
     | '/_signed-in/roles/'
     | '/_signed-in/settings/'
     | '/_signed-in/stock/'
+    | '/_signed-in/reports/shifts/$shiftId'
+    | '/_signed-in/reports/transactions/$saleId'
+    | '/_signed-in/stock/counts/$stockCountId'
+    | '/_signed-in/stock/counts/new'
+    | '/_signed-in/reports/day-close/'
+    | '/_signed-in/reports/transactions/'
+    | '/_signed-in/stock/counts/'
+    | '/_signed-in/reports/day-close/$outletId/$businessDate/non-cash'
+    | '/_signed-in/reports/day-close/$outletId/$businessDate/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -500,6 +691,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInDiscountsRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/first-outlet': {
+      id: '/_signed-in/first-outlet'
+      path: '/first-outlet'
+      fullPath: '/first-outlet'
+      preLoaderRoute: typeof SignedInFirstOutletRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signed-in/outlets': {
       id: '/_signed-in/outlets'
       path: '/outlets'
@@ -563,11 +761,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInProductsCategoriesRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/products/ingredients': {
+      id: '/_signed-in/products/ingredients'
+      path: '/products/ingredients'
+      fullPath: '/products/ingredients'
+      preLoaderRoute: typeof SignedInProductsIngredientsRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signed-in/products/new': {
       id: '/_signed-in/products/new'
       path: '/products/new'
       fullPath: '/products/new'
       preLoaderRoute: typeof SignedInProductsNewRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/products/option-groups': {
+      id: '/_signed-in/products/option-groups'
+      path: '/products/option-groups'
+      fullPath: '/products/option-groups'
+      preLoaderRoute: typeof SignedInProductsOptionGroupsRouteImport
       parentRoute: typeof SignedInRoute
     }
     '/_signed-in/reports/': {
@@ -605,6 +817,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInSettingsIndexRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/settings/activity': {
+      id: '/_signed-in/settings/activity'
+      path: '/settings/activity'
+      fullPath: '/settings/activity'
+      preLoaderRoute: typeof SignedInSettingsActivityRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signed-in/settings/business': {
       id: '/_signed-in/settings/business'
       path: '/settings/business'
@@ -617,6 +836,20 @@ declare module '@tanstack/react-router' {
       path: '/settings/payments'
       fullPath: '/settings/payments'
       preLoaderRoute: typeof SignedInSettingsPaymentsRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/settings/receipt': {
+      id: '/_signed-in/settings/receipt'
+      path: '/settings/receipt'
+      fullPath: '/settings/receipt'
+      preLoaderRoute: typeof SignedInSettingsReceiptRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/settings/tax': {
+      id: '/_signed-in/settings/tax'
+      path: '/settings/tax'
+      fullPath: '/settings/tax'
+      preLoaderRoute: typeof SignedInSettingsTaxRouteImport
       parentRoute: typeof SignedInRoute
     }
     '/_signed-in/stock/': {
@@ -640,6 +873,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInStockHistoryRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/reports/day-close/': {
+      id: '/_signed-in/reports/day-close/'
+      path: '/reports/day-close'
+      fullPath: '/reports/day-close/'
+      preLoaderRoute: typeof SignedInReportsDayCloseIndexRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/reports/shifts/$shiftId': {
+      id: '/_signed-in/reports/shifts/$shiftId'
+      path: '/reports/shifts/$shiftId'
+      fullPath: '/reports/shifts/$shiftId'
+      preLoaderRoute: typeof SignedInReportsShiftsShiftIdRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/reports/transactions/': {
+      id: '/_signed-in/reports/transactions/'
+      path: '/reports/transactions'
+      fullPath: '/reports/transactions/'
+      preLoaderRoute: typeof SignedInReportsTransactionsIndexRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/reports/transactions/$saleId': {
+      id: '/_signed-in/reports/transactions/$saleId'
+      path: '/reports/transactions/$saleId'
+      fullPath: '/reports/transactions/$saleId'
+      preLoaderRoute: typeof SignedInReportsTransactionsSaleIdRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/stock/counts/': {
+      id: '/_signed-in/stock/counts/'
+      path: '/stock/counts'
+      fullPath: '/stock/counts/'
+      preLoaderRoute: typeof SignedInStockCountsIndexRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/stock/counts/$stockCountId': {
+      id: '/_signed-in/stock/counts/$stockCountId'
+      path: '/stock/counts/$stockCountId'
+      fullPath: '/stock/counts/$stockCountId'
+      preLoaderRoute: typeof SignedInStockCountsStockCountIdRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/stock/counts/new': {
+      id: '/_signed-in/stock/counts/new'
+      path: '/stock/counts/new'
+      fullPath: '/stock/counts/new'
+      preLoaderRoute: typeof SignedInStockCountsNewRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/reports/day-close/$outletId/$businessDate/': {
+      id: '/_signed-in/reports/day-close/$outletId/$businessDate/'
+      path: '/reports/day-close/$outletId/$businessDate'
+      fullPath: '/reports/day-close/$outletId/$businessDate/'
+      preLoaderRoute: typeof SignedInReportsDayCloseOutletIdBusinessDateIndexRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/reports/day-close/$outletId/$businessDate/non-cash': {
+      id: '/_signed-in/reports/day-close/$outletId/$businessDate/non-cash'
+      path: '/reports/day-close/$outletId/$businessDate/non-cash'
+      fullPath: '/reports/day-close/$outletId/$businessDate/non-cash'
+      preLoaderRoute: typeof SignedInReportsDayCloseOutletIdBusinessDateNonCashRouteImport
+      parentRoute: typeof SignedInRoute
+    }
   }
 }
 
@@ -649,16 +945,22 @@ interface SignedInRouteChildren {
   SignedInBillingRoute: typeof SignedInBillingRoute
   SignedInDevicesRoute: typeof SignedInDevicesRoute
   SignedInDiscountsRoute: typeof SignedInDiscountsRoute
+  SignedInFirstOutletRoute: typeof SignedInFirstOutletRoute
   SignedInOutletsRoute: typeof SignedInOutletsRoute
   SignedInStaffRoute: typeof SignedInStaffRoute
   SignedInIndexRoute: typeof SignedInIndexRoute
   SignedInProductsItemIdRoute: typeof SignedInProductsItemIdRoute
   SignedInProductsCategoriesRoute: typeof SignedInProductsCategoriesRoute
+  SignedInProductsIngredientsRoute: typeof SignedInProductsIngredientsRoute
   SignedInProductsNewRoute: typeof SignedInProductsNewRoute
+  SignedInProductsOptionGroupsRoute: typeof SignedInProductsOptionGroupsRoute
   SignedInReportsItemsRoute: typeof SignedInReportsItemsRoute
   SignedInRolesRoleIdRoute: typeof SignedInRolesRoleIdRoute
+  SignedInSettingsActivityRoute: typeof SignedInSettingsActivityRoute
   SignedInSettingsBusinessRoute: typeof SignedInSettingsBusinessRoute
   SignedInSettingsPaymentsRoute: typeof SignedInSettingsPaymentsRoute
+  SignedInSettingsReceiptRoute: typeof SignedInSettingsReceiptRoute
+  SignedInSettingsTaxRoute: typeof SignedInSettingsTaxRoute
   SignedInStockGoodsInRoute: typeof SignedInStockGoodsInRoute
   SignedInStockHistoryRoute: typeof SignedInStockHistoryRoute
   SignedInProductsIndexRoute: typeof SignedInProductsIndexRoute
@@ -666,6 +968,15 @@ interface SignedInRouteChildren {
   SignedInRolesIndexRoute: typeof SignedInRolesIndexRoute
   SignedInSettingsIndexRoute: typeof SignedInSettingsIndexRoute
   SignedInStockIndexRoute: typeof SignedInStockIndexRoute
+  SignedInReportsShiftsShiftIdRoute: typeof SignedInReportsShiftsShiftIdRoute
+  SignedInReportsTransactionsSaleIdRoute: typeof SignedInReportsTransactionsSaleIdRoute
+  SignedInStockCountsStockCountIdRoute: typeof SignedInStockCountsStockCountIdRoute
+  SignedInStockCountsNewRoute: typeof SignedInStockCountsNewRoute
+  SignedInReportsDayCloseIndexRoute: typeof SignedInReportsDayCloseIndexRoute
+  SignedInReportsTransactionsIndexRoute: typeof SignedInReportsTransactionsIndexRoute
+  SignedInStockCountsIndexRoute: typeof SignedInStockCountsIndexRoute
+  SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute: typeof SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute
+  SignedInReportsDayCloseOutletIdBusinessDateIndexRoute: typeof SignedInReportsDayCloseOutletIdBusinessDateIndexRoute
 }
 
 const SignedInRouteChildren: SignedInRouteChildren = {
@@ -674,16 +985,22 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInBillingRoute: SignedInBillingRoute,
   SignedInDevicesRoute: SignedInDevicesRoute,
   SignedInDiscountsRoute: SignedInDiscountsRoute,
+  SignedInFirstOutletRoute: SignedInFirstOutletRoute,
   SignedInOutletsRoute: SignedInOutletsRoute,
   SignedInStaffRoute: SignedInStaffRoute,
   SignedInIndexRoute: SignedInIndexRoute,
   SignedInProductsItemIdRoute: SignedInProductsItemIdRoute,
   SignedInProductsCategoriesRoute: SignedInProductsCategoriesRoute,
+  SignedInProductsIngredientsRoute: SignedInProductsIngredientsRoute,
   SignedInProductsNewRoute: SignedInProductsNewRoute,
+  SignedInProductsOptionGroupsRoute: SignedInProductsOptionGroupsRoute,
   SignedInReportsItemsRoute: SignedInReportsItemsRoute,
   SignedInRolesRoleIdRoute: SignedInRolesRoleIdRoute,
+  SignedInSettingsActivityRoute: SignedInSettingsActivityRoute,
   SignedInSettingsBusinessRoute: SignedInSettingsBusinessRoute,
   SignedInSettingsPaymentsRoute: SignedInSettingsPaymentsRoute,
+  SignedInSettingsReceiptRoute: SignedInSettingsReceiptRoute,
+  SignedInSettingsTaxRoute: SignedInSettingsTaxRoute,
   SignedInStockGoodsInRoute: SignedInStockGoodsInRoute,
   SignedInStockHistoryRoute: SignedInStockHistoryRoute,
   SignedInProductsIndexRoute: SignedInProductsIndexRoute,
@@ -691,6 +1008,18 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInRolesIndexRoute: SignedInRolesIndexRoute,
   SignedInSettingsIndexRoute: SignedInSettingsIndexRoute,
   SignedInStockIndexRoute: SignedInStockIndexRoute,
+  SignedInReportsShiftsShiftIdRoute: SignedInReportsShiftsShiftIdRoute,
+  SignedInReportsTransactionsSaleIdRoute:
+    SignedInReportsTransactionsSaleIdRoute,
+  SignedInStockCountsStockCountIdRoute: SignedInStockCountsStockCountIdRoute,
+  SignedInStockCountsNewRoute: SignedInStockCountsNewRoute,
+  SignedInReportsDayCloseIndexRoute: SignedInReportsDayCloseIndexRoute,
+  SignedInReportsTransactionsIndexRoute: SignedInReportsTransactionsIndexRoute,
+  SignedInStockCountsIndexRoute: SignedInStockCountsIndexRoute,
+  SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute:
+    SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute,
+  SignedInReportsDayCloseOutletIdBusinessDateIndexRoute:
+    SignedInReportsDayCloseOutletIdBusinessDateIndexRoute,
 }
 
 const SignedInRouteWithChildren = SignedInRoute._addFileChildren(

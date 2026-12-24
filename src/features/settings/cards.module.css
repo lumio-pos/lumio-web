@@ -1,0 +1,31 @@
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lumio-space-24);
+}
+
+/* Two columns where the first card has room beside the second. */
+@container (min-width: 780px) {
+  .hasOutlet {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+
+  .hasOutlet > .banner {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}
+
+/* The example is narrower, and a person looks at it while typing. */
+@media (min-width: 1280px) {
+  .hasSample {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
+
+  .hasSample > .banner {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}

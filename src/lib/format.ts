@@ -5,9 +5,17 @@ function withRp(amount: number, digits: string): string {
   return `${amount < 0 ? "-" : ""}Rp\u00a0${digits}`;
 }
 
-/** "Rp 4.865.000", and "-Rp 54.000" below zero. */
-export function formatRupiah(intl: IntlShape, amount: number): string {
-  return withRp(amount, intl.formatNumber(Math.abs(amount)));
+/**
+ * "Rp 4.865.000", and "-Rp 54.000" below zero. With `hasSign` it is
+ * "+Rp 5.000", for what comes on top of a price.
+ */
+export function formatRupiah(
+  intl: IntlShape,
+  amount: number,
+  { hasSign = false }: { hasSign?: boolean } = {},
+): string {
+  const plus = hasSign && amount > 0 ? "+" : "";
+  return `${plus}${withRp(amount, intl.formatNumber(Math.abs(amount)))}`;
 }
 
 /** "Rp 4,87 jt", for a place that has no room for the whole amount. */
@@ -68,13 +76,17 @@ export function formatDay(intl: IntlShape, date: string): string {
   });
 }
 
-/** "Sab, 19 Des" */
-export function formatWeekdayDate(intl: IntlShape, date: string): string {
+/** "Sab, 19 Des", or "Sab, 19 Des 2026" with the year. */
+export function formatWeekdayDate(
+  intl: IntlShape,
+  date: string,
+  { hasYear = false }: { hasYear?: boolean } = {},
+): string {
   return intl.formatDate(date, {
     ...businessDate,
+    ...dayMonthYear,
     weekday: "short",
-    day: "numeric",
-    month: "short",
+    year: hasYear ? "numeric" : undefined,
   });
 }
 
@@ -95,7 +107,14 @@ type Zone = {
   timeZone: string;
   /** Adds WIB, WITA or WIT. */
   hasZoneLabel?: boolean;
+  /** "14.32.05", for a log. */
+  hasSeconds?: boolean;
 };
+
+/** For a time that belongs to no outlet. */
+export function browserZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
 
 /** "18 Des 2026, 14.32", or "18 Des 2026, 14.32 WIB" with the label. */
 export function formatDateTime(
@@ -131,12 +150,13 @@ export function formatShortDateTime(
 export function formatTime(
   intl: IntlShape,
   instant: string,
-  { timeZone, hasZoneLabel = false }: Zone,
+  { timeZone, hasZoneLabel = false, hasSeconds = false }: Zone,
 ): string {
   return intl.formatTime(instant, {
     timeZone,
     hour: "2-digit",
     minute: "2-digit",
+    second: hasSeconds ? "2-digit" : undefined,
     timeZoneName: hasZoneLabel ? "short" : undefined,
   });
 }
@@ -150,12 +170,20 @@ export function formatOutletTime(
   instant: string,
   outlets: { timeZone: string }[],
 ): string {
-  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return formatTime(intl, instant, zoneOfOutlets(intl, instant, outlets));
+}
+
+/** The same for other formats, as the zone that they take. */
+export function zoneOfOutlets(
+  intl: IntlShape,
+  instant: string,
+  outlets: { timeZone: string }[],
+) {
+  const here = browserZone();
   const zones = [...new Set(outlets.map(({ timeZone }) => timeZone))];
-  const timeIn = (timeZone: string, hasZoneLabel: boolean) =>
-    formatTime(intl, instant, { timeZone, hasZoneLabel });
-  const hasZoneLabel = zones.some(
-    (zone) => timeIn(zone, false) !== timeIn(here, false),
-  );
-  return timeIn(zones.length === 1 ? zones[0] : here, hasZoneLabel);
+  const timeIn = (timeZone: string) => formatTime(intl, instant, { timeZone });
+  return {
+    timeZone: zones.length === 1 ? zones[0] : here,
+    hasZoneLabel: zones.some((zone) => timeIn(zone) !== timeIn(here)),
+  };
 }

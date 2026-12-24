@@ -11,6 +11,7 @@ import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { NoOutletAccess } from "../../components/layout/no-outlet-access.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
+import { PartlyFailed } from "../../components/layout/partly-failed.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { OutletSelect } from "../../components/outlet-select.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
@@ -30,14 +31,13 @@ import { AddStaff } from "./add-staff.tsx";
 import emptyStaff from "./assets/empty-staff.svg";
 import { EditStaff } from "./edit-staff.tsx";
 import { OwnProfileBanner } from "./own-profile-banner.tsx";
-import { PartlyFailed } from "./partly-failed.tsx";
 import type { StartedAction } from "./profile-actions.ts";
 import { StaffDetails } from "./staff-details.tsx";
 import styles from "./staff-page.module.css";
 import {
   type StaffFilters,
   staffPageQuery,
-  useStaffNames,
+  useStaffLookups,
 } from "./staff-queries.ts";
 import { StaffTable } from "./staff-table.tsx";
 
@@ -128,7 +128,12 @@ export function StaffPage({
   const intl = useIntl();
   const titleId = useId();
   const worksInAllOutlets = useWorksInAllOutlets(session);
-  const { names, areLoading, failed: failedNames } = useStaffNames(session);
+  const {
+    names,
+    invitations,
+    areLoading,
+    failed: failedLookups,
+  } = useStaffLookups(session);
   const canAdd = (
     ["staff.manage", "roles.view", "outlets.view"] as const
   ).every((permission) => session.permissions.includes(permission));
@@ -152,7 +157,7 @@ export function StaffPage({
     ...staffPageQuery(session, { outletId, status }, page),
     enabled: !isForeign,
   });
-  const failed = [...(hasFailed(list) ? [list] : []), ...failedNames];
+  const failed = [...(hasFailed(list) ? [list] : []), ...failedLookups];
   const { titleRef, retry } = useRetry(failed);
 
   const people = list.data?.result ?? [];
@@ -313,6 +318,7 @@ export function StaffPage({
           people={isWaiting ? undefined : people}
           isBusy={isWaiting || list.isPlaceholderData}
           names={names}
+          invitations={invitations}
           session={session}
           onStart={setStarted}
         >

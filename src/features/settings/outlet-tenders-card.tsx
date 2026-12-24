@@ -1,4 +1,3 @@
-import { StorefrontIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -11,7 +10,6 @@ import { DiscardGuard } from "../../components/discard-guard.tsx";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { Card } from "../../components/ui/card/card.tsx";
-import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import { useToast } from "../../components/ui/toast/toast.tsx";
@@ -23,6 +21,8 @@ import {
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError } from "../../lib/api/request.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
+import { readAgain } from "./keep-saved.ts";
+import { NoOutlet, outletsFailedMessage } from "./no-outlet.tsx";
 import { OutletField } from "./outlet-field.tsx";
 import styles from "./outlet-tenders-card.module.css";
 import {
@@ -33,7 +33,7 @@ import {
   toSelection,
   withLaterOnes,
 } from "./outlet-tenders.ts";
-import pageStyles from "./payments-page.module.css";
+import pageStyles from "./cards.module.css";
 import { SettingNotSaved } from "./setting-not-saved.tsx";
 import { TenderChoices } from "./tender-choices.tsx";
 import { tendersQuery } from "./tender-queries.ts";
@@ -46,22 +46,9 @@ const messages = defineMessages({
     defaultMessage:
       "Centang metode bayar yang diterima outlet ini. Urutannya sama dengan urutan di kasir. Tunai selalu ada.",
   },
-  outletsFailed: {
-    id: "settings.outletTenders.outletsFailed",
-    defaultMessage: "Daftar outlet belum bisa dibuka",
-  },
   loadFailed: {
     id: "settings.outletTenders.loadFailed",
     defaultMessage: "Metode bayar outlet ini belum bisa dibuka",
-  },
-  noOutlet: {
-    id: "settings.outletTenders.noOutlet",
-    defaultMessage: "Belum ada outlet",
-  },
-  noOutletDescription: {
-    id: "settings.outletTenders.noOutletDescription",
-    defaultMessage:
-      "Metode bayar dicentang per outlet, jadi baru bisa setelah ada outlet.",
   },
   reordered: {
     id: "settings.outletTenders.reordered",
@@ -81,10 +68,6 @@ const messages = defineMessages({
 const savedMessage = defineMessage<{ outlet: string }>({
   id: "settings.outletTenders.saved",
   defaultMessage: "Metode bayar {outlet} tersimpan",
-});
-const lostOutletMessage = defineMessage<{ outlet: string }>({
-  id: "settings.outletTenders.lostOutlet",
-  defaultMessage: "Kamu tidak lagi bekerja di {outlet}.",
 });
 const droppedMessage = defineMessage<{ names: string }>({
   id: "settings.outletTenders.dropped",
@@ -110,10 +93,10 @@ export function OutletTendersCard({
   const queryClient = useQueryClient();
   const showToast = useToast();
   const [lastDraft, setDraft] = useState<Draft>();
-  const { outletList, outlets, outlet } = useChosenOutlet(
+  const { outletList, outlets, outlet, lostOutlet } = useChosenOutlet(
     session,
-    // Another one that comes first by name does not take its place.
-    outletId ?? lastDraft?.outlet.id,
+    outletId,
+    lastDraft?.ids && lastDraft.outlet,
   );
   const tenderList = useQuery(tendersQuery);
   const outletTenderList = useQuery({
@@ -132,9 +115,6 @@ export function OutletTendersCard({
   const locked = readOnlyReason(intl, session);
 
   const draft = lastDraft?.outlet.id === outlet?.id ? lastDraft : undefined;
-  const isLost =
-    lastDraft?.ids !== undefined &&
-    outletList.data?.every(({ id }) => id !== lastDraft.outlet.id);
   const { savedIds, accepted, others, dropped } = toSelection(
     outletTenderList.data?.result ?? [],
     tenderList.data ?? [],
@@ -164,8 +144,7 @@ export function OutletTendersCard({
     },
     onError: async (error, { outlet: { id } }) => {
       const { queryKey } = getListOutletTendersQueryOptions(id);
-      // It can be saved although no answer came.
-      void queryClient.invalidateQueries({ queryKey });
+      readAgain(queryClient, queryKey, error);
       if (!(error instanceof ApiError && error.hasCode("E-140005"))) return;
       // Somebody has turned one of them off. This list says which.
       await queryClient.invalidateQueries({ queryKey: tendersQuery.queryKey });
@@ -211,46 +190,34 @@ export function OutletTendersCard({
 
   function renderFailure() {
     const error = isOfOutlet ? save.error : null;
-    const reason = toReason();
-    if (!reason && !error) return null;
+    if (dropped.length === 0 && !lostOutlet && !error) return null;
     const title = intl.formatMessage(messages.notSaved);
     return (
       <div className={pageStyles.banner}>
-        {reason ? (
+        {dropped.length > 0 ? (
           <StatusBanner tone="error" title={title}>
-            {reason}
+            <FormattedMessage
+              {...droppedMessage}
+              values={{
+                names: intl.formatList(dropped.map(({ name }) => name)),
+              }}
+            />
           </StatusBanner>
         ) : (
-          <SettingNotSaved error={error} session={session} title={title} />
+          <SettingNotSaved
+            lostOutlet={lostOutlet}
+            error={error}
+            session={session}
+            title={title}
+          />
         )}
       </div>
     );
   }
 
-  /** What the lists tell better than the code of the API. */
-  function toReason() {
-    if (isLost) {
-      const { name } = lastDraft.outlet;
-      return intl.formatMessage(lostOutletMessage, { outlet: name });
-    }
-    if (dropped.length === 0) return undefined;
-    const names = intl.formatList(dropped.map(({ name }) => name));
-    return intl.formatMessage(droppedMessage, { names });
-  }
-
   function renderContent() {
-    if (hasFailed(outletList)) {
-      return renderLoadFailed(messages.outletsFailed);
-    }
-    if (outlets?.length === 0) {
-      return (
-        <EmptyState
-          icon={StorefrontIcon}
-          title={intl.formatMessage(messages.noOutlet)}
-          description={<FormattedMessage {...messages.noOutletDescription} />}
-        />
-      );
-    }
+    if (hasFailed(outletList)) return renderLoadFailed(outletsFailedMessage);
+    if (outlets?.length === 0) return <NoOutlet />;
     return (
       <>
         <OutletField

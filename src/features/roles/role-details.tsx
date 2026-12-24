@@ -2,8 +2,8 @@ import { CheckIcon } from "@phosphor-icons/react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import type { Role } from "../../lib/api/generated/model/index.valibot.ts";
+import { areasOf, permissionTexts } from "../../lib/permissions.ts";
 import type { Holders } from "./holders.ts";
-import { areasOf, permissionTexts } from "./permissions.ts";
 import { RoleAreas, TextCard } from "./role-areas.tsx";
 import styles from "./role-details.module.css";
 

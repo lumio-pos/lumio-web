@@ -27,6 +27,7 @@ import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { AddOutlet } from "./add-outlet.tsx";
 import { ArchiveOutlet } from "./archive-outlet.tsx";
 import { EditOutlet } from "./edit-outlet.tsx";
+import { LegalEntities } from "./legal-entities.tsx";
 import { legalEntitiesQuery } from "./outlet-queries.ts";
 import styles from "./outlets-page.module.css";
 import { OutletsTable } from "./outlets-table.tsx";
@@ -106,9 +107,10 @@ type OutletsPageProps = {
   onFilterChange: (changes: Filters) => void;
 };
 
-/** The form or question above the list. */
+/** What stands above the list. */
 type Layer =
   | { kind: "add" }
+  | { kind: "legal-entities" }
   // The outlet stays as it was when the form opened, whatever the list reads.
   | { kind: "edit" | "archive"; outlet: Outlet };
 
@@ -133,7 +135,8 @@ export function OutletsPage({
   const [layer, setLayer] = useState<Layer>();
   const closeLayer = () => setLayer(undefined);
   const locked = readOnlyReason(intl, session);
-  const canAdd = useWorksInAllOutlets(session) !== false && canManage;
+  const worksInAll = useWorksInAllOutlets(session);
+  const canAdd = canManage && worksInAll !== false;
 
   // Only those who see the filter can take it off again.
   const legalEntityId = canManage ? filters.legalEntityId : undefined;
@@ -160,14 +163,24 @@ export function OutletsPage({
           canManage ? messages.ownBusiness : messages.ownOutlets,
         )}
         actions={
-          canAdd && (
-            <Button
-              icon={<PlusIcon />}
-              unavailableReason={locked}
-              onPress={() => setLayer({ kind: "add" })}
-            >
-              <FormattedMessage {...messages.add} />
-            </Button>
+          canManage && (
+            <div className={styles.actions}>
+              <Button
+                variant="secondary"
+                onPress={() => setLayer({ kind: "legal-entities" })}
+              >
+                <FormattedMessage {...messages.legalEntity} />
+              </Button>
+              {canAdd && (
+                <Button
+                  icon={<PlusIcon />}
+                  unavailableReason={locked}
+                  onPress={() => setLayer({ kind: "add" })}
+                >
+                  <FormattedMessage {...messages.add} />
+                </Button>
+              )}
+            </div>
           )
         }
       />
@@ -192,6 +205,17 @@ export function OutletsPage({
             // They could hide the new outlet.
             if (filters.status || filters.legalEntityId) clearFilters();
           }}
+          onClose={closeLayer}
+          returnFocusTo={titleRef}
+        />
+      );
+    }
+    if (layer.kind === "legal-entities") {
+      return (
+        <LegalEntities
+          session={session}
+          // The API gives everybody the own outlets only.
+          outlets={worksInAll ? outletList.data : undefined}
           onClose={closeLayer}
           returnFocusTo={titleRef}
         />

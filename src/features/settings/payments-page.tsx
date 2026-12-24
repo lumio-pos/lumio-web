@@ -5,7 +5,7 @@ import { PendingStatus } from "../../components/pending-status.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { isLoading } from "../../lib/query-state.ts";
 import { OutletTendersCard } from "./outlet-tenders-card.tsx";
-import styles from "./payments-page.module.css";
+import styles from "./cards.module.css";
 import { SettingsPage } from "./settings-page.tsx";
 import { TendersCard, type TurnedOn } from "./tenders-card.tsx";
 

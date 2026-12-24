@@ -33,7 +33,7 @@ export type LayerProps = {
   onClose: () => void;
   /**
    * Takes the focus when the parent removes the layer after a save. When the
-   * person closes it, the opener does.
+   * person closes it, the opener does, for as long as it is there.
    */
   returnFocusTo?: RefObject<HTMLElement | null>;
 };
@@ -62,6 +62,9 @@ function isFree(target: Element) {
     (activeElement?.role === "dialog" && activeElement.contains(target))
   );
 }
+
+/** The time that the second press of a double click takes, at most. */
+export const doubleClick = 500;
 
 const LayerContext = createContext({ isBusy: false, close: () => {} });
 
@@ -97,14 +100,24 @@ export function Layer({
   // half a second ago. The microtask comes when all effects are cleared.
   const giveFocusBack = useEffectEvent(() => {
     for (const target of findTargets()) {
-      // The entry of a menu. React Aria is still to find the button of the menu.
-      if (!target.isConnected) return;
-      if (isInert(target)) continue;
+      // The entry of a menu or a select. React Aria is still to find its button.
+      if (target.closest("[role=menu], [role=listbox]")) return;
+      if (!target.isConnected || isInert(target)) continue;
       if (isFree(target)) target.focus({ preventScroll: true });
       return;
     }
   });
   useEffect(() => () => queueMicrotask(() => giveFocusBack()), []);
+
+  // The second press of a double click comes when the first one has opened this.
+  // It does not close the layer, and the first field keeps the focus: the styles
+  // let the press through to the dialog, which would take it.
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = performance.now();
+  }, []);
+  const isSecondPress = () =>
+    performance.now() - openedAt.current < doubleClick;
 
   const close = () => {
     wasClosedByPerson.current = true;
@@ -123,6 +136,7 @@ export function Layer({
       isOpen
       onOpenChange={tryToClose}
       isDismissable={isClosedByPressOutside}
+      shouldCloseOnInteractOutside={() => !isSecondPress()}
       // The lists answer after a save has closed the layer. The opener is still
       // there then, and goes a moment later with the focus.
       restoreFocus={({ defaultTarget }) => {
@@ -142,6 +156,11 @@ export function Layer({
             key={role}
             role={role}
             aria-describedby={describedBy}
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && isSecondPress()) {
+                event.preventDefault();
+              }
+            }}
             className={styles.dialog}
           >
             {children}

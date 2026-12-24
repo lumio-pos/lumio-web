@@ -1,13 +1,9 @@
-import {
-  createRootRoute,
-  createRouter,
-  RouterContextProvider,
-} from "@tanstack/react-router";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { expect, test, vi } from "vitest";
 import { ApiError, ApiTimeoutError } from "../../lib/api/request.ts";
+import { inRouter } from "../../testing/in-router.tsx";
 import { LoadFailedPage } from "./load-failed-page.tsx";
 
 const onRetry = vi.fn();
@@ -15,16 +11,15 @@ const onRetry = vi.fn();
 type State = { error: Error | null; isRetrying: boolean };
 
 function renderFailure(error: Error) {
-  const router = createRouter({ routeTree: createRootRoute() });
   const card = (state: State) => (
     <IntlProvider locale="id" defaultLocale="id">
-      <RouterContextProvider router={router}>
+      {inRouter(
         <LoadFailedPage
           title="Beranda belum bisa dibuka"
           onRetry={onRetry}
           {...state}
-        />
-      </RouterContextProvider>
+        />,
+      )}
     </IntlProvider>
   );
   const { rerender } = render(card({ error, isRetrying: false }));

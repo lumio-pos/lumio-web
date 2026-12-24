@@ -79,14 +79,16 @@ export function ItemSalesPage({
       report={sales}
       failedTitle={intl.formatMessage(messages.failed)}
       csv={isComplete && products?.length === 0 ? undefined : "item_sales"}
+      toolbar={
+        <Toolbar end={isComplete ? describeData() : undefined}>
+          <ReportDates
+            ref={datesRef}
+            view={view}
+            onFilterChange={onFilterChange}
+          />
+        </Toolbar>
+      }
     >
-      <Toolbar end={isComplete ? describeData() : undefined}>
-        <ReportDates
-          ref={datesRef}
-          view={view}
-          onFilterChange={onFilterChange}
-        />
-      </Toolbar>
       <ItemSalesTable
         aria-labelledby={titleId}
         products={isPastEnd ? undefined : shown}

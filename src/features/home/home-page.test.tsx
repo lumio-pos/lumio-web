@@ -335,6 +335,23 @@ test("does not say that there is no outlet before it knows whether an archived o
   ]);
 });
 
+test("does not say that there is no outlet when nobody knows whether an archived one sold today", async () => {
+  const { user, answerSales } = openHome({
+    outlets: [{ ...kemang, isActive: false }],
+  });
+  apiServer.use(http.get(SALES, () => fail(400, "E-100008")));
+
+  await screen.findByRole("heading", { name: "Beranda belum bisa dibuka" });
+  expect(screen.queryByText("Belum ada outlet")).not.toBeInTheDocument();
+
+  apiServer.use(http.get(SALES, answerSales));
+  await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+
+  expect(await findOutletNames(1)).toEqual([
+    expect.stringContaining(kemang.name),
+  ]);
+});
+
 test("without the outlets nothing can show, and one try asks for all that failed", async () => {
   const { user, answerSales } = openHome({ outlets: [kemang] });
   const refuse = vi.fn(() => fail(400, "E-100008"));

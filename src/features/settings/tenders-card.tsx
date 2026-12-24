@@ -34,7 +34,7 @@ import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { AddTender } from "./add-tender.tsx";
 import { EditTender } from "./edit-tender.tsx";
 import { everyOutletMessage } from "./every-outlet-message.ts";
-import styles from "./payments-page.module.css";
+import styles from "./cards.module.css";
 import { tenderKinds } from "./tender-kinds.ts";
 import { readTendersAgain, tendersQuery } from "./tender-queries.ts";
 import { TurnOffTender } from "./turn-off-tender.tsx";

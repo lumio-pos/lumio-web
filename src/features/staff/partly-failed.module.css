@@ -1,7 +1,0 @@
-.line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--lumio-space-8);
-  color: var(--lumio-color-text-secondary);
-}

@@ -18,7 +18,7 @@ async function askForCode(page: Page, email: string) {
   return content.replace(email, "").replace(/\d:\d\d/, "");
 }
 
-test("the mailed code makes the account, and the address then gets the same page as before", async ({
+test("the mailed code makes the account, its owner makes the first outlet, and the address then gets the same page as before", async ({
   page,
 }) => {
   const email = uniqueEmail("rina");
@@ -33,6 +33,14 @@ test("the mailed code makes the account, and the address then gets the same page
   );
   await codeField(page).fill(code);
   await createAccount.click();
+
+  await page
+    .getByRole("textbox", { name: "Nama outlet" })
+    .fill("Warung Uji · Kemang");
+  await page.getByRole("button", { name: "Buat outlet" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /^Selamat / }),
+  ).toBeVisible();
   await expectSignedIn(page, email);
   await expect(page.getByText("Owner")).toBeVisible();
 

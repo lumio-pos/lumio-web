@@ -24,6 +24,16 @@ const textsOf = {
       defaultMessage: "Produk belum diaktifkan",
     },
   }),
+  ingredients: defineMessages({
+    consequences: {
+      id: "products.turnOn.ingredient",
+      defaultMessage: "Bahan ini bisa dipilih lagi di resep produk.",
+    },
+    failed: {
+      id: "products.turnOn.ingredientFailed",
+      defaultMessage: "Bahan baku belum diaktifkan",
+    },
+  }),
   categories: defineMessages({
     consequences: {
       id: "products.turnOn.category",
@@ -32,6 +42,17 @@ const textsOf = {
     failed: {
       id: "products.turnOn.categoryFailed",
       defaultMessage: "Kategori belum diaktifkan",
+    },
+  }),
+  optionGroups: defineMessages({
+    consequences: {
+      id: "products.turnOn.optionGroup",
+      defaultMessage:
+        "Grup ini muncul lagi di kasir setelah tablet sinkron, juga di produk yang memakainya.",
+    },
+    failed: {
+      id: "products.turnOn.optionGroupFailed",
+      defaultMessage: "Grup pilihan belum diaktifkan",
     },
   }),
 };

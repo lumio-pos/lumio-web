@@ -72,6 +72,14 @@ export function addQuantities(quantity: string, change: string): string {
   return toDecimal(parts(quantity) + parts(change), quantityDecimals);
 }
 
+/** By how much a counted quantity differs from what is on hand. */
+export function differenceOf(counted: string, onHand: string): string {
+  return toDecimal(
+    toParts(counted, quantityDecimals) - toParts(onHand, quantityDecimals),
+    quantityDecimals,
+  );
+}
+
 /** What quantities are worth at their average cost, in rupiah. */
 export function stockValue(
   levels: Pick<StockLevel, "onHand" | "averageCostAmount">[],
@@ -114,13 +122,31 @@ export function formatQuantity(
   return unit === undefined ? digits : `${digits}\u00a0${unit}`;
 }
 
-/** "-Rp 9.000" for "-9000.25", which is a cost of the API. */
-export function formatCost(intl: IntlShape, cost: string): string {
+/** "-150 g" and "+4 pcs", but "0" when a count found what was on hand. */
+export function formatDifference(
+  intl: IntlShape,
+  difference: string,
+  unit: string | undefined,
+): string {
+  return Number(difference) === 0
+    ? "0"
+    : formatQuantity(intl, difference, unit, { hasSign: true });
+}
+
+/**
+ * "-Rp 9.000" for "-9000.25", which is a cost of the API. With `hasSign` it is
+ * "+Rp 6.500" above zero.
+ */
+export function formatCost(
+  intl: IntlShape,
+  cost: string,
+  options?: { hasSign?: boolean },
+): string {
   const rupiah = divide(
     toParts(cost, costDecimals),
     10n ** BigInt(costDecimals),
   );
-  return formatRupiah(intl, Number(rupiah));
+  return formatRupiah(intl, Number(rupiah), options);
 }
 
 /** "Rp 17,86 / ml": the cost of one unit, with two decimals at most. */
@@ -146,6 +172,12 @@ function readQuantity(text: string): { value: string } | { problem: Problem } {
   const isTooLarge =
     "value" in parsed && parsed.value.split(".")[0].length > maxQuantityDigits;
   return isTooLarge ? { problem: "tooLarge" } : parsed;
+}
+
+/** What a field holds, or nothing while it is empty or wrong. */
+export function parseQuantity(text: string): string | undefined {
+  const read = readQuantity(text);
+  return "value" in read ? read.value : undefined;
 }
 
 function problemText(intl: IntlShape, problem: Problem): string {

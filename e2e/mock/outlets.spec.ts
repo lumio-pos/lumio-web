@@ -72,7 +72,11 @@ async function openFromRow(page: Page, action: "Ubah" | "Arsipkan") {
 }
 
 /** Beside the drawer or dialog, where the page shows through. */
-const pressOutside = (page: Page) => page.mouse.click(20, 400);
+async function pressOutside(page: Page) {
+  // Earlier it can be the second press of a double click.
+  await page.waitForTimeout(500);
+  await page.mouse.click(20, 400);
+}
 
 /** Of the tooltip. The description of the button has the same words. */
 const shownReason = (page: Page) =>
@@ -268,6 +272,9 @@ test("Back leaves an open form, and asks first when something is typed", async (
     .getByRole("button", { name: "Lanjut mengisi" })
     .click();
   await expect(archiveQuestion(page)).toBeVisible();
+  // The browser puts the address back a moment after the answer, and a Back
+  // before that is lost.
+  await expect(page).toHaveURL("/outlets");
   await page.goBack();
   await discardQuestion(page).getByRole("button", { name: "Buang" }).click();
 
@@ -429,6 +436,37 @@ test("the question above a form leaves the form as it is", async ({
   await expect(nameField(page)).toHaveValue(`${sudirman.name} 2`);
 });
 
+test("what has to go first is one press away, and typed input asks before it goes", async ({
+  page,
+  api,
+}) => {
+  api.answer("archiveOutlet", fail(409, "E-180003"));
+  api.answer("listDevices", ok([device(sudirman)], { total: 1 }));
+  await page.goto("/outlets");
+  await openFromRow(page, "Ubah");
+  await expect(nameField(page)).toBeFocused();
+  await page.keyboard.type(" 2");
+  await page.getByRole("button", { name: "Arsipkan outlet" }).click();
+  await page.getByRole("button", { name: "Arsipkan", exact: true }).click();
+  const devices = page.getByRole("link", { name: "Buka Perangkat" });
+
+  await devices.press("Enter");
+  await expect(discardQuestion(page)).toBeVisible();
+  await page.getByRole("button", { name: "Lanjut mengisi" }).press("Enter");
+  await expect(discardQuestion(page)).toBeHidden();
+  await expect(devices).toBeFocused();
+
+  await devices.press("Enter");
+  await page.getByRole("button", { name: "Buang" }).press("Enter");
+  await expect(page).toHaveURL(`/devices?outletId=${sudirman.id}`);
+  await expect(title(page)).toHaveText("Perangkat");
+  await expect(title(page)).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Outlet$/ })).toContainText(
+    sudirman.name,
+  );
+});
+
 test("a tenant that may only read sees why the buttons do nothing", async ({
   page,
   api,
@@ -467,6 +505,55 @@ test("a tenant that may only read sees why the buttons do nothing", async ({
   await page.keyboard.press("Escape");
   await expect(rowMenu(page)).toBeFocused();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a double click beside the form does not answer the question that it opens", async ({
+  page,
+}) => {
+  await page.goto("/outlets");
+  await openFromRow(page, "Ubah");
+  await nameField(page).fill("Kopi Senja · Blok M");
+  await pressOutside(page);
+  const discard = discardQuestion(page).getByRole("button", { name: "Buang" });
+  const place = (await discard.boundingBox())!;
+  await page.keyboard.press("Escape");
+  await expect(discardQuestion(page)).toHaveCount(0);
+
+  await page.mouse.dblclick(place.x + 10, place.y + 10);
+
+  await expect(discardQuestion(page)).toBeVisible();
+  await expect(nameField(page)).toHaveValue("Kopi Senja · Blok M");
+  await discard.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a double click on the button that opens the form leaves it open, with the focus in it", async ({
+  page,
+}) => {
+  await page.goto("/outlets");
+  // Where the button to close the form comes.
+  const { width, height } = (await addButton(page).boundingBox())!;
+  await addButton(page).dblclick({
+    position: { x: width - 10, y: height / 2 },
+  });
+
+  await page.keyboard.type("Makassar");
+  await expect(nameField(page)).toHaveValue("Makassar");
+});
+
+test("a field takes a press as soon as the form opens", async ({ page }) => {
+  await page.goto("/outlets");
+  await addButton(page).click();
+  const address = drawer(page).getByRole("textbox", { name: "Alamat" });
+  const place = (await address.boundingBox())!;
+  await page.keyboard.press("Escape");
+  await expect(drawer(page)).toHaveCount(0);
+
+  await addButton(page).click();
+  await page.mouse.click(place.x + 40, place.y + 20);
+  await page.keyboard.type("Jalan Pettarani");
+
+  await expect(address).toHaveValue("Jalan Pettarani");
 });
 
 test("on a small phone everything of a long form can be reached", async ({

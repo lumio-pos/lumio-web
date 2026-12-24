@@ -27,6 +27,7 @@ import { hold } from "../testing/hold.ts";
 import { openPage } from "../testing/open-page.tsx";
 import { without } from "../testing/permissions.ts";
 import { renderApp } from "../testing/render-app.tsx";
+import { resizeWindow } from "../testing/resize-window.ts";
 import { session } from "../testing/session.ts";
 import { findShell } from "../testing/signed-in.ts";
 import { staff } from "../testing/staff.ts";
@@ -71,7 +72,7 @@ test("shows who is signed in beside the page", async () => {
   expect(sidebar.getByText(email)).toBeInTheDocument();
   expect(sidebar.getByText("Owner")).toBeInTheDocument();
   expect(screen.getAllByRole("main")).toHaveLength(1);
-  expect(document.title).toBe("Beranda · Lumio");
+  await waitFor(() => expect(document.title).toBe("Beranda · Lumio"));
 });
 
 test("shows the names of the business and the person", async () => {
@@ -732,6 +733,40 @@ test.each([
     await waitFor(() => expect(router.state.location.href).toBe(before));
   },
 );
+
+test("the menu of a narrow window closes on the page it opens, and the title has the focus", async () => {
+  resizeWindow(1023);
+  const { router, user } = openPage("/account");
+  const menuButton = await screen.findByRole("button", { name: "Menu" });
+  await user.click(menuButton);
+  await user.click(screen.getByRole("link", { name: "Beranda" }));
+
+  const home = await screen.findByRole("heading", { name: /^Selamat/ });
+  await waitFor(() => expect(home).toHaveFocus());
+  expect(router.state.location.href).toBe("/");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+  await user.click(menuButton);
+  await user.click(screen.getByRole("link", { name: "Beranda" }));
+
+  await waitFor(() => expect(home).toHaveFocus());
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("a sign-out from the menu of a narrow window says on the page that it failed", async () => {
+  resizeWindow(1023);
+  apiServer.use(http.post(SIGN_OUT, () => fail(503, "E-100003")));
+  const { user } = openPage("/");
+  await user.click(await screen.findByRole("button", { name: "Menu" }));
+
+  await user.click(screen.getByRole("button", { name: "Keluar" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Lumio sedang ada gangguan. Coba lagi beberapa menit lagi.",
+  );
+  await user.click(screen.getByRole("button", { name: "Menu" }));
+  expect(screen.getByRole("button", { name: "Keluar" })).toBeEnabled();
+});
 
 test("two quick presses sign out once", async () => {
   await openShell();

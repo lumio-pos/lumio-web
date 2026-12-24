@@ -10,8 +10,8 @@ import { Card } from "../../components/ui/card/card.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import type { Permission } from "../../lib/api/generated/model/index.valibot.ts";
+import { permissionTexts, type RoleArea } from "../../lib/permissions.ts";
 import { AreaList } from "./area-list.tsx";
-import { permissionTexts, type RoleArea } from "./permissions.ts";
 import styles from "./role-areas.module.css";
 import { useCardInView } from "./use-card-in-view.ts";
 

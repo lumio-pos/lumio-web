@@ -3,7 +3,9 @@ import { http } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
+import { openDayClose } from "../../testing/open-day-close.ts";
 import { openReport } from "../../testing/open-report.ts";
+import { openTransactions } from "../../testing/open-transactions.ts";
 import {
   bintaro,
   denpasar,
@@ -206,11 +208,65 @@ test.each([
 );
 
 test.each([
-  { missing: "reports.view" as const },
-  { missing: "outlets.view" as const },
+  {
+    tab: "Penjualan",
+    open: () => openReport("/reports"),
+    address: "/api/reports/sales-summary",
+    title: "Laporan penjualan belum bisa dibuka",
+  },
+  {
+    tab: "Per produk",
+    open: () => openReport("/reports/items"),
+    address: "/api/reports/item-sales",
+    title: "Laporan produk belum bisa dibuka",
+  },
+  {
+    tab: "Transaksi",
+    open: () => openTransactions("/reports/transactions"),
+    address: "/api/sales",
+    title: "Daftar transaksi belum bisa dibuka",
+  },
+  {
+    tab: "Tutup hari",
+    open: () => openDayClose("/reports/day-close"),
+    address: "/api/outlets/:outletId/day-close-reports",
+    title: "Tutup hari belum bisa dibuka",
+  },
+])(
+  "$tab reads other dates after it could not read the first ones",
+  async ({ open, address, title }) => {
+    const { user } = open();
+    apiServer.use(
+      http.get(address, ({ request }) =>
+        request.url.includes("businessDateFrom=2026-12-14")
+          ? fail(400, "E-100005")
+          : undefined,
+      ),
+    );
+    expect(
+      await screen.findByRole("heading", { name: title }),
+    ).toBeInTheDocument();
+
+    const dates = screen.getByRole("button", { name: /Tanggal$/ });
+    await user.click(dates);
+    await user.click(await screen.findByRole("button", { name: "Bulan ini" }));
+
+    expect(await screen.findAllByRole("rowheader")).not.toHaveLength(0);
+    expect(
+      screen.queryByRole("heading", { name: title }),
+    ).not.toBeInTheDocument();
+    expect(dates).toHaveFocus();
+  },
+);
+
+test.each([
+  {
+    missing: ["reports.view", "sales.view", "day-close-reports.view"] as const,
+  },
+  { missing: ["outlets.view"] as const },
 ])("without $missing there is no page and no request", async ({ missing }) => {
   const { asked, untilIdle } = openReport("/reports", {
-    user: { permissions: without(missing) },
+    user: { permissions: without(...missing) },
   });
 
   expect(

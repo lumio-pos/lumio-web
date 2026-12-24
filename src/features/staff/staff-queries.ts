@@ -19,10 +19,11 @@ import type {
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
-import { ApiError } from "../../lib/api/request.ts";
+import { nullOn } from "../../lib/api/null-on.ts";
 import { outletScope, outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading } from "../../lib/query-state.ts";
 import { allRolesQuery } from "../../lib/roles.ts";
+import { openInvitationsQuery } from "./invitations.ts";
 import type { StaffChoices } from "./staff-input.ts";
 import { rolesToGive } from "./staff-rights.ts";
 
@@ -54,15 +55,7 @@ export function staffPageQuery(
 export function profileQuery(staffId: string) {
   return queryOptions({
     queryKey: getGetStaffQueryKey(staffId),
-    queryFn: async ({ signal }) => {
-      try {
-        return await getStaff(staffId, { signal });
-      } catch (error) {
-        // An error would be gone for as long as the page asks again.
-        if (error instanceof ApiError && error.hasCode("E-160001")) return null;
-        throw error;
-      }
-    },
+    queryFn: ({ signal }) => nullOn("E-160001", getStaff(staffId, { signal })),
     staleTime: 60_000,
   });
 }
@@ -75,14 +68,25 @@ export type StaffNames = {
   outlets: Outlet[] | undefined;
 };
 
-export function useStaffNames(session: Session) {
+/** What the page shows beside the profiles themselves. */
+export function useStaffLookups(session: Session) {
   const canViewRoles = session.permissions.includes("roles.view");
   const canViewOutlets = session.permissions.includes("outlets.view");
+  const canManage = session.permissions.includes("staff.manage");
   const roles = useQuery({ ...allRolesQuery, enabled: canViewRoles });
   const outlets = useQuery({
     ...outletsQuery(session),
     enabled: canViewOutlets,
   });
+  const invitations = useQuery({
+    ...openInvitationsQuery(session),
+    enabled: canManage,
+  });
+  const asked = [
+    ...(canViewRoles ? [roles] : []),
+    ...(canViewOutlets ? [outlets] : []),
+    ...(canManage ? [invitations] : []),
+  ];
   // A role that lost a permission can still have the answer in the cache.
   const names: StaffNames = {
     roles: canViewRoles ? roles.data?.rows : undefined,
@@ -90,13 +94,10 @@ export function useStaffNames(session: Session) {
   };
   return {
     names,
-    areLoading:
-      (canViewRoles && isLoading(roles)) ||
-      (canViewOutlets && isLoading(outlets)),
-    failed: [
-      ...(canViewRoles && hasFailed(roles) ? [roles] : []),
-      ...(canViewOutlets && hasFailed(outlets) ? [outlets] : []),
-    ],
+    // Empty without the permission: an invited person then looks like others.
+    invitations: canManage ? invitations.data?.rows : [],
+    areLoading: asked.some(isLoading),
+    failed: asked.filter(hasFailed),
   };
 }
 
@@ -134,10 +135,16 @@ export function useStaffChoices(
 }
 
 /**
- * After a write to a profile. The answer to one that failed can have got lost,
- * and what refused it can be a role or an outlet that changed in the meantime.
+ * After a write to a profile, which can end its invitation. The answer to one
+ * that failed can have got lost, and what refused it can be a role or an outlet
+ * that changed in the meantime.
  */
 export function readStaffAgain(queryClient: QueryClient, error: Error | null) {
   const others = error ? ["/api/roles", "/api/outlets"] : [];
-  return invalidateReads(queryClient, "/api/staff", ...others);
+  return invalidateReads(
+    queryClient,
+    "/api/staff",
+    "/api/invitations",
+    ...others,
+  );
 }

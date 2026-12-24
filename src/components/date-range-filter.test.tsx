@@ -289,9 +289,12 @@ test("another button can open the filter, which then has the focus", async () =>
   const { user } = renderPart(<FilterWithShortcut />);
 
   await user.click(screen.getByRole("button", { name: "Ubah tanggal" }));
-  expect(
-    await screen.findByRole("dialog", { name: "Tanggal" }),
-  ).toBeInTheDocument();
+  const dialog = await screen.findByRole("dialog", { name: "Tanggal" });
+  // A frame later, because React Aria takes the click of a script for one of a
+  // screen reader.
+  await waitFor(() =>
+    expect(dialog).toContainElement(document.activeElement as HTMLElement),
+  );
   await user.keyboard("{Escape}");
 
   await waitFor(() => expect(trigger()).toHaveFocus());

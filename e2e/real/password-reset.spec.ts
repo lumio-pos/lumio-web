@@ -44,10 +44,10 @@ test("the mailed link sets a new password once and signs out another browser", a
   const otherPage = await otherBrowser.newPage();
   await otherPage.goto("/sign-in");
   await signIn(otherPage, owner);
-  await expectSignedIn(otherPage, owner.email);
+  await expectSignedIn(otherPage);
   // Shows that the session lives until the reset, and not only in the memory of the app.
   await otherPage.reload();
-  await expectSignedIn(otherPage, owner.email);
+  await expectSignedIn(otherPage);
 
   await page.goto(link);
   await savePassword(page, changed.password);
@@ -64,7 +64,7 @@ test("the mailed link sets a new password once and signs out another browser", a
   );
   // The cookie of the ended session is still there and must not get in the way.
   await signIn(otherPage, changed);
-  await expectSignedIn(otherPage, owner.email);
+  await expectSignedIn(otherPage);
   await otherBrowser.close();
 
   await signIn(page, owner);
@@ -72,7 +72,7 @@ test("the mailed link sets a new password once and signs out another browser", a
     "Email atau kata sandi salah. Coba lagi.",
   );
   await signIn(page, changed);
-  await expectSignedIn(page, owner.email);
+  await expectSignedIn(page);
 
   await page.goto(link);
   await savePassword(page, "es-jeruk-3-gelas-malam");

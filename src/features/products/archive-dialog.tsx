@@ -23,6 +23,17 @@ const textsOf = {
       defaultMessage: "Produk belum diarsipkan",
     },
   }),
+  ingredients: defineMessages({
+    consequences: {
+      id: "products.archive.ingredient",
+      defaultMessage:
+        "Bahan ini tidak bisa dipilih lagi. Resep yang memakainya tetap berjalan.",
+    },
+    failed: {
+      id: "products.archive.ingredientFailed",
+      defaultMessage: "Bahan baku belum diarsipkan",
+    },
+  }),
   categories: defineMessages({
     consequences: {
       id: "products.archive.category",
@@ -32,6 +43,17 @@ const textsOf = {
     failed: {
       id: "products.archive.categoryFailed",
       defaultMessage: "Kategori belum diarsipkan",
+    },
+  }),
+  optionGroups: defineMessages({
+    consequences: {
+      id: "products.archive.optionGroup",
+      defaultMessage:
+        "Grup ini hilang dari kasir setelah tablet sinkron, juga di produk yang memakainya.",
+    },
+    failed: {
+      id: "products.archive.optionGroupFailed",
+      defaultMessage: "Grup pilihan belum diarsipkan",
     },
   }),
 };

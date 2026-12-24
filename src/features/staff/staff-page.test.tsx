@@ -11,6 +11,7 @@ import { managerRole, roles } from "../../testing/roles.ts";
 
 const STAFF = "/api/staff";
 const ROLES = "/api/roles";
+const INVITATIONS = "/api/invitations";
 
 /** More than one page of people, all of them at Sudirman. */
 const cashiers = Array.from({ length: 60 }, (_, index) => ({
@@ -56,7 +57,7 @@ test("shows who works where, with which role", async () => {
   ]);
   for (const row of [
     /^Andi Pratama Kasir Kopi Senja · Kemang, Kopi Senja · Sudirman Terkunci —/,
-    /^Budi Santoso Manajer Kopi Senja · Sudirman Sudah diatur —/,
+    /^Budi Santoso Manajer Kopi Senja · Sudirman Sudah diatur Diundang/,
     /^Dewi Lestari Kasir Kopi Senja · Kemang Belum diatur —/,
     /^Yoga Saputra Kasir senior Kopi Senja · Kemang Sudah diatur —/,
   ]) {
@@ -193,6 +194,38 @@ test("shows the list without the names that failed", async () => {
     screen.queryByText("Sebagian belum bisa dimuat."),
   ).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Staf" })).toHaveFocus();
+});
+
+test("nobody passes for uninvited when the invitations failed", async () => {
+  const { user } = openStaff();
+  apiServer.use(
+    http.get(INVITATIONS, () => fail(403, "E-110011"), { once: true }),
+  );
+
+  await findRow(/^Budi Santoso .* Sudah diatur –/);
+  await findRow(/^Rina Wijaya .* Punya akses/);
+  expect(screen.getByText("Sebagian belum bisa dimuat.")).toBeVisible();
+
+  await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+  await findRow(/^Budi Santoso .* Diundang/);
+  await findRow(/^Sari Dewi .* Sudah diatur —/);
+});
+
+test("asks once for the open invitations of everybody", async () => {
+  const { asked } = openStaff();
+  await findRow(/^Budi Santoso .* Diundang/);
+  expect(asked.filter((address) => address.startsWith(INVITATIONS))).toEqual([
+    `${INVITATIONS}?status=pending&page=1&pageSize=200`,
+  ]);
+});
+
+test("a role that only looks asks for no invitations", async () => {
+  const { asked } = openStaff({
+    user: { permissions: without("staff.manage") },
+  });
+
+  await findRow(/^Budi Santoso .* Sudah diatur —/);
+  expect(asked.some((address) => address.startsWith(INVITATIONS))).toBe(false);
 });
 
 test("says where those who leave will be", async () => {

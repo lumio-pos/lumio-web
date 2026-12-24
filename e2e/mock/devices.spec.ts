@@ -12,6 +12,11 @@ import {
 import { now } from "../../src/testing/now.ts";
 import { kemang, sudirman } from "../../src/testing/outlets.ts";
 import { allPermissions } from "../../src/testing/permissions.ts";
+import {
+  mainPrinter,
+  receiptSettings,
+  sparePrinter,
+} from "../../src/testing/printers.ts";
 import { session } from "../../src/testing/session.ts";
 import { staff } from "../../src/testing/staff.ts";
 import { fail, noConnection, ok } from "./answers.ts";
@@ -55,6 +60,12 @@ test.beforeEach(async ({ page, api }) => {
   api.answer("listOutlets", ok([kemang, sudirman], { total: 2 }));
   api.answer("listDevices", ok(tills, { total: tills.length }));
   api.answer("getDevice", ok(frontTill));
+  api.answer(
+    "listDevicePrinters",
+    ok([mainPrinter, sparePrinter], { total: 2 }),
+  );
+  api.answer("getOutletReceiptSettings", ok(receiptSettings));
+  api.answer("listAuditEvents", ok([], { hasMore: false }));
   api.answer("createEnrolmentCode", codeAnswer());
 });
 

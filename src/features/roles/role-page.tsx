@@ -21,7 +21,7 @@ import { readOnlyReason } from "../../lib/access.ts";
 import { useUpdateRole } from "../../lib/api/generated/endpoints.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
-import { formatDateTime } from "../../lib/format.ts";
+import { browserZone, formatDateTime } from "../../lib/format.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { CreateRole } from "./create-role.tsx";
 import { DeleteRole } from "./delete-role.tsx";
@@ -142,7 +142,7 @@ export function RolePage({ session, roleId }: RolePageProps) {
       isForm &&
         intl.formatMessage(changedMessage, {
           time: formatDateTime(intl, data.updatedAt, {
-            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            timeZone: browserZone(),
           }),
         }),
     ];

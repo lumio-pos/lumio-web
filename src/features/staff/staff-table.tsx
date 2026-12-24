@@ -14,6 +14,7 @@ import {
   TableSkeleton,
 } from "../../components/ui/table/table.tsx";
 import type {
+  Invitation,
   Session,
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
@@ -44,6 +45,8 @@ type StaffTableProps = {
   /** Other rows are on their way. */
   isBusy: boolean;
   names: StaffNames;
+  /** Undefined while nobody can tell. */
+  invitations: Invitation[] | undefined;
   session: Session;
   onStart: (action: StartedAction) => void;
   /** What to say below the rows, or in place of them. */
@@ -55,6 +58,7 @@ export function StaffTable({
   people,
   isBusy,
   names,
+  invitations,
   session,
   onStart,
   children,
@@ -90,6 +94,7 @@ export function StaffTable({
               key={person.id}
               person={person}
               names={names}
+              invitations={invitations}
               session={session}
               onStart={onStart}
             />
@@ -103,11 +108,18 @@ export function StaffTable({
   );
 }
 
-type PersonRowProps = Pick<StaffTableProps, "names" | "session" | "onStart"> & {
-  person: Staff;
-};
+type PersonRowProps = Pick<
+  StaffTableProps,
+  "names" | "invitations" | "session" | "onStart"
+> & { person: Staff };
 
-function PersonRow({ person, names, session, onStart }: PersonRowProps) {
+function PersonRow({
+  person,
+  names,
+  invitations,
+  session,
+  onStart,
+}: PersonRowProps) {
   const intl = useIntl();
   const outlets = outletNames(intl, person, names.outlets);
   const details = linkOptions({
@@ -138,8 +150,8 @@ function PersonRow({ person, names, session, onStart }: PersonRowProps) {
       <TableCell>
         <PinBadge profile={person} />
       </TableCell>
-      <TableCell isMuted={!person.hasBackOfficeAccess}>
-        {person.hasBackOfficeAccess ? <AccessBadge profile={person} /> : "—"}
+      <TableCell isMuted>
+        <AccessBadge profile={person} invitations={invitations} />
       </TableCell>
       <TableActionCell>
         <RowMenu

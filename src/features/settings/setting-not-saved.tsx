@@ -1,6 +1,8 @@
-import { defineMessages, useIntl } from "react-intl";
+import type { ComponentProps } from "react";
+import { defineMessage, defineMessages, useIntl } from "react-intl";
 import { SaveFailed } from "../../components/save-failed.tsx";
-import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
+import type { Outlet } from "../../lib/api/generated/model/index.valibot.ts";
 
 const texts = defineMessages({
   lostRight: {
@@ -20,28 +22,38 @@ const texts = defineMessages({
   },
 });
 
-type SettingNotSavedProps = {
-  error: Error | null;
-  session: Session;
-  title: string;
+const lostOutletMessage = defineMessage<{ outlet: string }>({
+  id: "settings.notSaved.lostOutlet",
+  defaultMessage: "Kamu tidak lagi bekerja di {outlet}.",
+});
+
+type SettingNotSavedProps = ComponentProps<typeof SaveFailed> & {
+  /** Goes before any error, because the card shows another outlet by then. */
+  lostOutlet?: Outlet;
 };
 
-/** Why the form of a card was not saved. Stands above the cards. */
+/** Why a setting was not saved. For a form, whose input stays. */
 export function SettingNotSaved({
-  error,
-  session,
-  title,
+  lostOutlet,
+  messages,
+  ...props
 }: SettingNotSavedProps) {
   const intl = useIntl();
+  if (lostOutlet) {
+    return (
+      <StatusBanner tone="error" title={props.title}>
+        {intl.formatMessage(lostOutletMessage, { outlet: lostOutlet.name })}
+      </StatusBanner>
+    );
+  }
   return (
     <SaveFailed
-      error={error}
-      session={session}
-      title={title}
+      {...props}
       messages={{
         "E-110011": intl.formatMessage(texts.lostRight),
         "E-140005": intl.formatMessage(texts.otherMethods),
         "E-180004": intl.formatMessage(texts.archived),
+        ...messages,
       }}
     />
   );

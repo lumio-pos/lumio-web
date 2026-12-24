@@ -17,6 +17,8 @@ Work that waits on an open question:
 - The rounding of cash totals waits on O10.
 - The style policy waits on T10.
 - The build target and the end-to-end browser list wait on O1.
+- A page to sell waits on O13, and reports for each legal entity wait on O18.
+- O14 to O17, O19, O20, T14 and T15 hold nothing up: the pages are built with the first option of each, and an answer can change them.
 
 These docs do not cover the device enrolment flow between the back office and the cashier devices. It is in `docs/contract/devices.md` of `lumio-api`.
 

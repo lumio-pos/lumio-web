@@ -410,11 +410,33 @@ test("Back asks before a change is lost", async ({ page }) => {
   await expect(title(page, "Peran")).toBeFocused();
 });
 
+test("Back asks above the menu of a narrow window too, and Lanjut mengisi closes both", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 700, height: 800 });
+  await page.goto("/roles");
+  await page.getByRole("link", { name: /^Kasir senior/ }).click();
+  await nameField(page).fill("Kasir pagi");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Menu utama" })).toBeVisible();
+
+  await page.goBack();
+  await page.getByRole("button", { name: "Lanjut mengisi" }).click();
+
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(title(page, "Kasir senior")).toBeFocused();
+  await expect(page).toHaveURL(seniorPage);
+  await expect(nameField(page)).toHaveValue("Kasir pagi");
+});
+
 test("a role goes only when nobody holds it", async ({
   page,
   api,
   checkPage,
 }) => {
+  // For the page of the person.
+  api.answer("listInvitations", ok([], { total: 0 }));
   await page.goto("/roles");
   await expect(page.getByText(yoga.name)).toBeAttached();
   await askToDelete(page, "Kasir senior");

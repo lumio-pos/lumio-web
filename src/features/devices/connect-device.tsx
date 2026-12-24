@@ -11,7 +11,10 @@ import { SaveFailed } from "../../components/save-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { CloseButton } from "../../components/ui/dialog/close-button.tsx";
 import { Dialog } from "../../components/ui/dialog/dialog.tsx";
-import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
+import {
+  doubleClick,
+  type LayerProps,
+} from "../../components/ui/dialog/layer.tsx";
 import { SelectField } from "../../components/ui/select-field/select-field.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import { useToast } from "../../components/ui/toast/toast.tsx";
@@ -118,9 +121,6 @@ const messagesWithValues = defineMessages<{
 
 /** How long the API lets a code live, in milliseconds. */
 const lifetime = 10 * 60_000;
-
-/** The time that the second press of a double click takes, at most. */
-const doubleClick = 500;
 
 type Code = { text: string; until: number; outletName: string };
 

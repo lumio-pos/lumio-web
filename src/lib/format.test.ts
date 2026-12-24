@@ -21,6 +21,7 @@ import {
   formatTime,
   formatWeekday,
   formatWeekdayDate,
+  zoneOfOutlets,
 } from "./format.ts";
 
 const intl = createIntl({ locale: "id", defaultLocale: "id" });
@@ -43,6 +44,16 @@ test.each([
   [-54_000, "-Rp 54.000"],
 ])("writes the amount %d as %s", (amount, text) => {
   expect(withPlainBlanks(formatRupiah(intl, amount))).toBe(text);
+});
+
+test.each([
+  [5_000, "+Rp 5.000"],
+  [-2_000, "-Rp 2.000"],
+  [0, "Rp 0"],
+])("writes the change %d as %s", (amount, text) => {
+  const shown = formatRupiah(intl, amount, { hasSign: true });
+
+  expect(withPlainBlanks(shown)).toBe(text);
 });
 
 test("writes an average that rounds to zero without a minus", () => {
@@ -103,6 +114,9 @@ test.each([
 
 test("writes a date with its short weekday", () => {
   expect(formatWeekdayDate(intl, "2026-12-19")).toBe("Sab, 19 Des");
+  expect(formatWeekdayDate(intl, "2027-01-01", { hasYear: true })).toBe(
+    "Jum, 1 Jan 2027",
+  );
 });
 
 const jakarta = { timeZone: "Asia/Jakarta" };
@@ -120,6 +134,23 @@ test.each([
   expect(formatOutletTime(intl, "2026-12-20T07:32:00.000Z", outlets)).toBe(
     time,
   );
+});
+
+test("writes the seconds for a log", () => {
+  const zone = { timeZone: "Asia/Jakarta", hasSeconds: true };
+
+  expect(formatDateTime(intl, "2026-12-20T07:10:05.000Z", zone)).toBe(
+    "20 Des 2026, 14.10.05",
+  );
+});
+
+test("other formats take the same zone of the outlets", () => {
+  const instant = "2026-12-20T17:30:00.000Z";
+  const write = (outlets: { timeZone: string }[]) =>
+    formatDateTime(intl, instant, zoneOfOutlets(intl, instant, outlets));
+
+  expect(write([makassar, makassar])).toBe("21 Des 2026, 01.30 WITA");
+  expect(write([])).toBe("20 Des 2026, 12.30");
 });
 
 test("writes a date", () => {

@@ -89,6 +89,13 @@ test.describe("Sign in page", () => {
       ]) {
         await expect(part).toBeInViewport({ ratio: 1 });
       }
+      const mark = page.getByRole("banner").locator("svg");
+      expect(await mark.boundingBox()).toEqual({
+        x: 64,
+        y: 40,
+        width: 32,
+        height: 32,
+      });
       await checkPage();
     });
   }
@@ -96,7 +103,11 @@ test.describe("Sign in page", () => {
   test("leaves the picture out on a phone", async ({ page, checkPage }) => {
     const pictures: string[] = [];
     page.on("request", (request) => {
-      if (request.resourceType() === "image") pictures.push(request.url());
+      const { pathname } = new URL(request.url());
+      // The tab has its icon at every width, and only Firefox reports it.
+      if (request.resourceType() === "image" && pathname !== "/favicon.svg") {
+        pictures.push(pathname);
+      }
     });
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/sign-in");

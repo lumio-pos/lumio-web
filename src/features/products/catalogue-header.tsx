@@ -2,7 +2,11 @@ import type { ReactNode, Ref } from "react";
 import { defineMessages, useIntl } from "react-intl";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { TabLinks } from "../../components/ui/tab-links/tab-links.tsx";
-import { partNames, sharedReason } from "./catalogue-access.ts";
+import {
+  type CataloguePart,
+  partNames,
+  sharedReason,
+} from "./catalogue-access.ts";
 
 const messages = defineMessages({
   subtitle: {
@@ -15,7 +19,7 @@ const messages = defineMessages({
 
 type CatalogueHeaderProps = {
   /** The part that the open tab shows. */
-  part: keyof typeof partNames;
+  part: CataloguePart;
   titleId?: string;
   /** The person may change the catalogue, only not from some of the outlets. */
   lacksOutlets: boolean;
@@ -54,9 +58,19 @@ export function CatalogueHeader({
             to: "/products",
           },
           {
+            id: "ingredients",
+            name: intl.formatMessage(partNames.ingredients),
+            to: "/products/ingredients",
+          },
+          {
             id: "categories",
             name: intl.formatMessage(partNames.categories),
             to: "/products/categories",
+          },
+          {
+            id: "optionGroups",
+            name: intl.formatMessage(partNames.optionGroups),
+            to: "/products/option-groups",
           },
         ]}
       />

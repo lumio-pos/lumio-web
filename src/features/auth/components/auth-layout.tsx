@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { defineMessage, defineMessages, FormattedMessage } from "react-intl";
+import ownerWithSetupChecklist from "../../../assets/owner-with-setup-checklist.svg";
+import { Logo } from "../../../components/ui/logo/logo.tsx";
 import ownerAtLaptop from "../assets/owner-at-laptop.svg";
 import ownerWavingAtOutlet from "../assets/owner-waving-at-outlet.svg";
-import ownerWithSetupChecklist from "../assets/owner-with-setup-checklist.svg";
 import styles from "./auth-layout.module.css";
 
 const messages = defineMessages({
@@ -34,6 +35,15 @@ const messages = defineMessages({
     defaultMessage:
       "Dengan akun back office, kamu bisa membuka laporan dan pengaturan sesuai peranmu.",
   },
+  firstOutletTitle: {
+    id: "auth.layout.firstOutlet.title",
+    defaultMessage: "Satu akun untuk semua outlet",
+  },
+  firstOutletDescription: {
+    id: "auth.layout.firstOutlet.description",
+    defaultMessage:
+      "Tambah cabang kapan saja. Tiap outlet punya tablet kasir, staf, dan laporannya sendiri.",
+  },
 });
 
 const copyright = defineMessage<{ year: number }>({
@@ -57,20 +67,28 @@ const panels = {
     title: messages.invitationTitle,
     description: messages.invitationDescription,
   },
+  "first-outlet": {
+    illustration: { src: ownerWithSetupChecklist, width: 512, height: 342 },
+    title: messages.firstOutletTitle,
+    description: messages.firstOutletDescription,
+  },
 };
 
 type AuthLayoutProps = {
   panel: keyof typeof panels;
+  headerEnd?: ReactNode;
   children: ReactNode;
 };
 
-export function AuthLayout({ panel, children }: AuthLayoutProps) {
+export function AuthLayout({ panel, headerEnd, children }: AuthLayoutProps) {
   const { illustration, title, description } = panels[panel];
   return (
     <div className={styles.page}>
       <div className={styles.formSide}>
-        <header className="lumio-text-title-l">
+        <header className={`lumio-text-title-l ${styles.header}`}>
+          <Logo size={32} />
           <FormattedMessage {...messages.brand} />
+          {headerEnd && <div className={styles.headerEnd}>{headerEnd}</div>}
         </header>
         <main className={styles.form}>{children}</main>
         <footer className={`lumio-text-caption ${styles.footer}`}>

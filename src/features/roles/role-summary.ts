@@ -1,6 +1,6 @@
 import { defineMessages, type IntlShape } from "react-intl";
 import type { Role } from "../../lib/api/generated/model/index.valibot.ts";
-import { areasOf } from "./permissions.ts";
+import { areasOf } from "../../lib/permissions.ts";
 
 const messages = defineMessages({
   owner: { id: "roles.summary.owner", defaultMessage: "Tidak bisa diubah" },

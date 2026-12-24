@@ -83,6 +83,17 @@ test("a button with only an icon keeps its label as the spoken name", () => {
   expect(screen.getByRole("button", { name: "Keluar" })).toBeInTheDocument();
 });
 
+test("a button that opens a dialog says so, and whether it is open", () => {
+  renderWithIntl(
+    <Button aria-haspopup="dialog" aria-expanded={false}>
+      Menu
+    </Button>,
+  );
+
+  const button = screen.getByRole("button", { name: "Menu", expanded: false });
+  expect(button).toHaveAttribute("aria-haspopup", "dialog");
+});
+
 test("the ref gives the focus to the button", () => {
   const ref = createRef<HTMLButtonElement>();
   renderWithIntl(<Button ref={ref}>Simpan</Button>);

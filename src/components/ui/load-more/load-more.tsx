@@ -29,20 +29,14 @@ export function LoadMore({
 }: LoadMoreProps) {
   const errorId = useId();
   const endRef = useRef<HTMLSpanElement>(null);
-  const wasLoading = useRef(false);
+  const hadFocus = useRef(false);
 
   useEffect(() => {
-    // The last rows took the button away, and the focus with it. Not when the
-    // person has moved on in the meantime.
-    if (
-      wasLoading.current &&
-      !hasMore &&
-      document.activeElement === document.body
-    ) {
+    // The last rows took the button away, and the focus with it.
+    if (!hasMore && hadFocus.current) {
       endRef.current?.focus({ preventScroll: true });
     }
-    wasLoading.current = isLoading;
-  }, [hasMore, isLoading]);
+  }, [hasMore]);
 
   if (!hasMore) {
     return (
@@ -57,6 +51,10 @@ export function LoadMore({
   return (
     <div className={styles.loadMore}>
       <Button
+        // React runs the cleanup while the button still stands in the page.
+        ref={(button) => () => {
+          hadFocus.current = document.activeElement === button;
+        }}
         variant="secondary"
         isPending={isLoading}
         aria-describedby={isRefused ? errorId : undefined}

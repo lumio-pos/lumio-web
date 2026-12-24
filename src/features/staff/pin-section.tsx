@@ -6,9 +6,12 @@ import {
   FormattedMessage,
   useIntl,
 } from "react-intl";
-import { Button } from "../../components/ui/button/button.tsx";
+import {
+  DetailsSection,
+  DetailsText,
+} from "../../components/ui/details-section/details-section.tsx";
 import type { Staff } from "../../lib/api/generated/model/index.valibot.ts";
-import { DetailsSection, DetailsText } from "./details-section.tsx";
+import { DetailsButton } from "./details-button.tsx";
 import type { ProfileAction } from "./profile-actions.ts";
 import { PinBadge } from "./staff-badges.tsx";
 
@@ -72,15 +75,14 @@ export function PinSection({
       titleRef={titleRef}
       actions={
         action && (
-          <Button
+          <DetailsButton
             variant={isWaitedFor ? "primary" : "secondary"}
-            size="small"
             icon={<KeyIcon />}
             unavailableReason={action.unavailableReason}
             onPress={action.onAction}
           >
             {action.label}
-          </Button>
+          </DetailsButton>
         )
       }
     >

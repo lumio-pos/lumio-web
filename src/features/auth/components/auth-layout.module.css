@@ -20,6 +20,20 @@
   width: 100%;
 }
 
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-12);
+}
+
+/* The margins take up what a button is higher than the mark, so that the brand
+   and the form stand where they stand on the pages without it. */
+.headerEnd {
+  margin-block: calc(-1 * var(--lumio-space-8));
+  margin-left: auto;
+}
+
 .footer {
   color: var(--lumio-color-text-secondary);
 }
