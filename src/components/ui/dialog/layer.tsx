@@ -6,6 +6,7 @@ import {
   type RefObject,
   useContext,
   useEffect,
+  useEffectEvent,
   useRef,
 } from "react";
 import {
@@ -49,6 +50,19 @@ type FrameProps = Pick<
   confirmClose?: () => Promise<boolean>;
 };
 
+type FocusTarget = Element & HTMLOrSVGElement;
+
+const isInert = (target: Element) => target.closest("[inert]") !== null;
+
+/** Nothing has the focus, or only the drawer around the target as a whole. */
+function isFree(target: Element) {
+  const { activeElement } = document;
+  return (
+    activeElement === document.body ||
+    (activeElement?.role === "dialog" && activeElement.contains(target))
+  );
+}
+
 const LayerContext = createContext({ isBusy: false, close: () => {} });
 
 /** For the buttons that close the layer around them, the way Escape does. */
@@ -67,23 +81,30 @@ export function Layer({
   children,
 }: FrameProps) {
   const wasClosedByPerson = useRef(false);
-  // The first one that can take it.
-  const nextFocus = useRef<(Element & HTMLOrSVGElement)[]>([]);
+  const opener = useRef(document.activeElement as FocusTarget | null);
+  const findTargets = () => {
+    const other = returnFocusTo?.current;
+    const inOrder = wasClosedByPerson.current
+      ? [opener.current, other]
+      : [other, opener.current];
+    return inOrder.filter((target) => target != null);
+  };
 
-  // React Aria gives the focus back in the frame after the layer is gone. When
-  // an answer of the API closed it, React clears the effects only after that
-  // frame, and until then the page is inert and takes no focus. The microtask
-  // comes when all of them are cleared.
-  useEffect(
-    () => () =>
-      queueMicrotask(() => {
-        for (const target of nextFocus.current) {
-          if (document.activeElement !== document.body) return;
-          target.focus({ preventScroll: true });
-        }
-      }),
-    [],
-  );
+  // React Aria gives the focus back in the frame after the layer is gone. That
+  // can be too early: when an answer of the API closed it, React clears the
+  // effects only after that frame, and until then the page is inert and takes
+  // no focus. And too late: a drawer below takes the focus itself when it opened
+  // half a second ago. The microtask comes when all effects are cleared.
+  const giveFocusBack = useEffectEvent(() => {
+    for (const target of findTargets()) {
+      // The entry of a menu. React Aria is still to find the button of the menu.
+      if (!target.isConnected) return;
+      if (isInert(target)) continue;
+      if (isFree(target)) target.focus({ preventScroll: true });
+      return;
+    }
+  });
+  useEffect(() => () => queueMicrotask(() => giveFocusBack()), []);
 
   const close = () => {
     wasClosedByPerson.current = true;
@@ -104,17 +125,11 @@ export function Layer({
       isDismissable={isClosedByPressOutside}
       // The lists answer after a save has closed the layer. The opener is still
       // there then, and goes a moment later with the focus.
-      restoreFocus={({ defaultTarget: opener }) => {
-        const other = returnFocusTo?.current;
-        nextFocus.current = (
-          wasClosedByPerson.current ? [opener, other] : [other, opener]
-        ).filter((target) => target != null);
+      restoreFocus={({ defaultTarget }) => {
+        opener.current = defaultTarget;
+        const targets = findTargets();
         // Below a drawer that stays open, the title of the page takes no focus.
-        return (
-          nextFocus.current.find((target) => !target.closest("[inert]")) ??
-          nextFocus.current[0] ??
-          null
-        );
+        return targets.find((target) => !isInert(target)) ?? targets[0] ?? null;
       }}
       onMouseDown={keepFocus}
       className={styles.scrim}
