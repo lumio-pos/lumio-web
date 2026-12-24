@@ -47,11 +47,21 @@ test("says that the rows did not come and tries again", async () => {
 test("the focus goes to the end of the list when the last rows have come", async () => {
   const { user, rerender } = renderPart(<LoadMore {...idle} />);
   await user.tab();
+  await user.keyboard("{Enter}");
 
   rerender(<LoadMore {...idle} isLoading />);
   rerender(<LoadMore {...idle} hasMore={false} />);
 
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  expect(screen.getByText("Semua sudah tampil")).toHaveFocus();
+});
+
+test("the focus goes there too when the last rows come at once", async () => {
+  const { user, rerender } = renderPart(<LoadMore {...idle} />);
+  await user.click(screen.getByRole("button"));
+
+  rerender(<LoadMore {...idle} hasMore={false} />);
+
   expect(screen.getByText("Semua sudah tampil")).toHaveFocus();
 });
 
@@ -62,7 +72,9 @@ test("leaves the focus where the person went in the meantime", async () => {
       <input aria-label="Cari" />
     </>
   );
-  const { user, rerender } = renderPart(page({ isLoading: true }));
+  const { user, rerender } = renderPart(page({}));
+  await user.click(screen.getByRole("button"));
+  rerender(page({ isLoading: true }));
 
   await user.click(screen.getByRole("textbox"));
   rerender(page({ hasMore: false }));
@@ -70,8 +82,23 @@ test("leaves the focus where the person went in the meantime", async () => {
   expect(screen.getByRole("textbox")).toHaveFocus();
 });
 
-test("a new filter with a short list does not take the focus", () => {
-  const { rerender } = renderPart(<LoadMore {...idle} />);
+test("a new filter with a short list does not take the focus", async () => {
+  const { user, rerender } = renderPart(<LoadMore {...idle} />);
+  await user.click(screen.getByRole("button"));
+  // The next rows, at once.
+  rerender(<LoadMore {...idle} />);
+  await user.click(document.body);
+
+  rerender(<LoadMore {...idle} hasMore={false} />);
+
+  expect(document.body).toHaveFocus();
+});
+
+test("nor do the last rows after a click beside the button", async () => {
+  const { user, rerender } = renderPart(<LoadMore {...idle} />);
+  await user.click(screen.getByRole("button"));
+  rerender(<LoadMore {...idle} isLoading />);
+  await user.click(document.body);
 
   rerender(<LoadMore {...idle} hasMore={false} />);
 
