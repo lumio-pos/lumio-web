@@ -28,6 +28,8 @@ const messages = defineMessages({
   loading: { id: "ui.comboBox.loading", defaultMessage: "Memuat" },
 });
 
+/** The choice that takes the chosen option back. */
+const allId = "all";
 /** The API takes no more. */
 const maxLength = 120;
 const typingPause = 300;
@@ -54,8 +56,12 @@ type ComboBoxProps = FieldProps<ComboBoxOption | null> &
     emptyText: string;
     /** What the menu says when the options did not come. */
     failure?: string;
-    /** What an empty field means, such as "Semua item". */
     placeholder?: string;
+    /**
+     * What an empty field means, for a filter, such as "Semua item". It is the
+     * first choice of the menu too.
+     */
+    allLabel?: string;
   };
 
 /** A select with a search, for lists that are too long to read. */
@@ -76,6 +82,7 @@ export function ComboBox({
   emptyText,
   failure,
   placeholder,
+  allLabel,
 }: ComboBoxProps) {
   const intl = useIntl();
   const helperId = useId();
@@ -85,6 +92,13 @@ export function ComboBox({
   const [typed, setTyped] = useState<{ text: string; isEntered: boolean }>();
   const search = typed?.text.trim() ?? "";
   const [sent, setSent] = useState("");
+  // Not in place of the message that they are still to come or did not come.
+  const choices =
+    allLabel !== undefined && !search && options.length > 0
+      ? [{ id: allId, name: allLabel }, ...options]
+      : options;
+  // React Aria closes the menu only after the choice of something.
+  const chosenId = value?.id ?? (allLabel === undefined ? null : allId);
 
   const sendSearch = useEffectEvent(() => {
     if (search === sent) return;
@@ -109,7 +123,7 @@ export function ComboBox({
   function choose(id: ComboBoxOption["id"] | null) {
     // Also called with the same option, when the person leaves the field or
     // presses Escape in the middle of a search.
-    if (id !== (value?.id ?? null)) {
+    if (id !== chosenId) {
       onChange(options.find((option) => option.id === id) ?? null);
     } else if (typed?.isEntered && !isAnswered) {
       // The answer is still to take the place of the barcode.
@@ -136,17 +150,18 @@ export function ComboBox({
   return (
     <AriaComboBox
       data-field={name}
-      value={value?.id ?? null}
+      value={chosenId}
       onChange={(id) => choose(id === null ? null : String(id))}
       inputValue={typed?.text ?? value?.name ?? ""}
       onInputChange={(text) => {
-        setTyped({ text, isEntered: false });
+        // React Aria writes the choice into the field, which stays empty here.
+        setTyped(text === allLabel ? undefined : { text, isEntered: false });
         if (text === "") onChange(null);
       }}
       // The text also changes when a search ends, and the menu must stay closed
       // then.
       menuTrigger={typed === undefined ? "manual" : "input"}
-      {...(onSearch ? { items: options } : { defaultItems: options })}
+      {...(onSearch ? { items: choices } : { defaultItems: choices })}
       allowsEmptyCollection
       autoFocus={autoFocus}
       isReadOnly={isReadOnly}
@@ -173,9 +188,10 @@ export function ComboBox({
       <Group role="presentation" className={fieldStyles.box}>
         <Input
           maxLength={maxLength}
-          placeholder={placeholder}
+          // Not while the name of the chosen option is still to come.
+          placeholder={value ? undefined : (allLabel ?? placeholder)}
           title={value?.name}
-          className={`lumio-text-body-l ${fieldStyles.input} ${styles.input}`}
+          className={`lumio-text-body-l ${fieldStyles.input} ${styles.input} ${allLabel ? styles.filter : ""}`}
         />
         <Button className={styles.toggle}>
           <CaretDownIcon aria-hidden className={menuStyles.icon} />

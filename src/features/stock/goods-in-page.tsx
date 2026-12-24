@@ -93,7 +93,7 @@ export function GoodsInPage({ session, outletId }: GoodsInPageProps) {
         subtitle={intl.formatMessage(messages.subtitle)}
         actions={
           opened && (
-            <div className={styles.actions}>
+            <div className={stockStyles.actions}>
               <ButtonLink {...listLink} variant="secondary">
                 <FormattedMessage {...messages.cancel} />
               </ButtonLink>

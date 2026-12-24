@@ -6,10 +6,13 @@ import type {
   Session,
   StockAdjustmentCreate,
   StockLevel,
+  StockMovement,
   StockReceiptCreate,
+  WasteEntryCreate,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "./api-server.ts";
 import { openPage } from "./open-page.tsx";
+import { everybody, listed, rina } from "./people.ts";
 import { allPermissions } from "./permissions.ts";
 import { listProducts } from "./products.ts";
 import { session } from "./session.ts";
@@ -20,7 +23,9 @@ import {
   listAlerts,
   level,
   listLevels,
+  listMovements,
   movement,
+  movements as allMovements,
   outlets as allOutlets,
 } from "./stock.ts";
 import type { SuccessBody } from "./success-body.ts";
@@ -28,6 +33,8 @@ import type { SuccessBody } from "./success-body.ts";
 type Stock = {
   outlets?: Outlet[];
   levels?: StockLevel[];
+  /** The newest first. */
+  movements?: StockMovement[];
   items?: Item[];
   user?: Partial<Session>;
   /** Whether the business has not paid, so that nobody can change anything. */
@@ -43,6 +50,7 @@ export function openStock(
   {
     outlets = allOutlets,
     levels = allLevels,
+    movements = allMovements,
     items = allItems,
     user: { permissions = allPermissions, ...user } = {},
     isReadOnly = false,
@@ -58,6 +66,36 @@ export function openStock(
     const after = changeLevel(before, changes);
     stored = stored.map((level) => (level === before ? after : level));
     return after;
+  };
+  let history = movements.map((entry) =>
+    canViewCosts ? entry : { ...entry, totalCostAmount: null },
+  );
+  /** Stores a change. The first one of an item makes its level. */
+  const add = (
+    outletId: unknown,
+    itemId: string,
+    { quantityDelta, ...entry }: Partial<StockMovement>,
+  ) => {
+    let before = at(outletId).find((level) => level.itemId === itemId);
+    if (!before) {
+      const outlet = outlets.find(({ id }) => id === outletId);
+      const item = items.find(({ id }) => id === itemId);
+      if (!item) throw new Error(`No item ${itemId} in the test.`);
+      before = level(item, "0", { outlet });
+      stored = [...stored, before];
+    }
+    const after = change(before, {
+      onHand: String(Number(before.onHand) + Number(quantityDelta)),
+    });
+    const added = movement(after, {
+      id: crypto.randomUUID(),
+      quantityDelta,
+      isNegativeAfter: after.isNegative,
+      staffId: rina.id,
+      ...entry,
+    });
+    history = [added, ...history];
+    return added;
   };
 
   /** The writes that were stored, oldest first. */
@@ -99,6 +137,28 @@ export function openStock(
       );
       return ok(result, meta);
     }),
+    http.get(
+      "/api/outlets/:outletId/stock-levels/:itemId",
+      ({ params: { outletId, itemId } }) => {
+        const found = at(outletId).find((level) => level.itemId === itemId);
+        return found ? ok(found) : fail(404, "E-220001", { field: "itemId" });
+      },
+    ),
+    http.get(
+      "/api/outlets/:outletId/stock-movements",
+      ({ request, params: { outletId } }) => {
+        const { result, meta } = listMovements(
+          history.filter((entry) => entry.outletId === outletId),
+          new URL(request.url),
+        );
+        return ok(result, meta);
+      },
+    ),
+    http.get("/api/staff", ({ request }) => {
+      const { searchParams } = new URL(request.url);
+      const { rows, total } = listed(everybody, searchParams);
+      return ok(rows, { total });
+    }),
     http.get("/api/stock-alerts", ({ request }) => {
       const url = new URL(request.url);
       const { result, meta } = listAlerts(
@@ -120,45 +180,35 @@ export function openStock(
     http.post(
       "/api/outlets/:outletId/stock-adjustments",
       ({ request, params: { outletId } }) =>
-        create<StockAdjustmentCreate>(
-          request,
-          ({ id, itemId, quantityDelta, reason, note }) => {
-            const before = at(outletId).find(
-              (level) => level.itemId === itemId,
-            );
-            if (!before) throw new Error(`No stock of ${itemId} in the test.`);
-            change(before, {
-              onHand: String(Number(before.onHand) + Number(quantityDelta)),
-            });
-            return movement(before, { id, quantityDelta, reason, note });
-          },
+        create<StockAdjustmentCreate>(request, ({ itemId, ...entry }) =>
+          add(outletId, itemId, entry),
+        ),
+    ),
+    http.post(
+      "/api/outlets/:outletId/waste-entries",
+      ({ request, params: { outletId } }) =>
+        create<WasteEntryCreate>(request, ({ itemId, quantity, ...entry }) =>
+          add(outletId, itemId, {
+            ...entry,
+            type: "waste",
+            quantityDelta: `-${quantity}`,
+          }),
         ),
     ),
     http.post(
       "/api/outlets/:outletId/stock-receipts",
       ({ request, params: { outletId } }) =>
         create<StockReceiptCreate>(request, ({ id, lines, ...texts }) =>
-          lines.map(({ itemId, quantity, unitCostAmount }) => {
-            const outlet = outlets.find((each) => each.id === outletId);
-            const item = items.find((each) => each.id === itemId);
-            if (!item) throw new Error(`No item ${itemId} in the test.`);
-            let before = at(outletId).find((each) => each.itemId === itemId);
-            if (!before) {
-              before = level(item, "0", { outlet });
-              stored = [...stored, before];
-            }
-            change(before, {
-              onHand: String(Number(before.onHand) + Number(quantity)),
-            });
-            return movement(before, {
+          lines.map(({ itemId, quantity, unitCostAmount }) =>
+            add(outletId, itemId, {
               ...texts,
               type: "goods_in",
               reason: null,
               quantityDelta: quantity,
               unitCostAmount,
               documentId: id,
-            });
-          }),
+            }),
+          ),
         ),
     ),
   );

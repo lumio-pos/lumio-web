@@ -2,7 +2,6 @@ import { useStore } from "@tanstack/react-form";
 import { defineMessages, useIntl } from "react-intl";
 import { useDiscardQuestion } from "../../components/discard-guard.tsx";
 import { fieldProps } from "../../components/form/field-props.ts";
-import { SaveFailed } from "../../components/save-failed.tsx";
 import { TextField } from "../../components/ui/text-field/text-field.tsx";
 import { readOnlyReason } from "../../lib/access.ts";
 import type {
@@ -14,7 +13,8 @@ import { isBlank } from "./delivery.ts";
 import { GoodsInLines } from "./goods-in-lines.tsx";
 import styles from "./goods-in.module.css";
 import { OutletField } from "./outlet-field.tsx";
-import { keepFromSaving, stockFailures } from "./stock-write.ts";
+import { StockWriteFailed } from "./stock-write-failed.tsx";
+import { keepFromSaving } from "./stock-write.ts";
 import stockStyles from "./stock.module.css";
 import { useGoodsInForm } from "./use-goods-in-form.ts";
 
@@ -64,7 +64,7 @@ export function GoodsInForm({
   onSaved,
 }: GoodsInFormProps) {
   const intl = useIntl();
-  const { form, formRef, failure, submit } = useGoodsInForm({
+  const { form, formRef, failure, storedAt, submit } = useGoodsInForm({
     accountId: session.accountId,
     addressOutletId,
     outlets,
@@ -91,11 +91,11 @@ export function GoodsInForm({
           submit();
         }}
       >
-        <SaveFailed
+        <StockWriteFailed
           error={failure}
           session={session}
           title={intl.formatMessage(messages.notSaved)}
-          messages={stockFailures(intl)}
+          outletId={storedAt}
         />
         <div className={`${stockStyles.box} ${styles.details}`}>
           <form.Field name="outletId">

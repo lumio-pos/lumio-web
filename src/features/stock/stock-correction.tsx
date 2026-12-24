@@ -14,7 +14,6 @@ import {
   refusedTextMessage,
   showRefusal,
 } from "../../components/form/show-refusal.ts";
-import { SaveFailed } from "../../components/save-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { DecimalField } from "../../components/ui/decimal-field/decimal-field.tsx";
 import { CloseButton } from "../../components/ui/dialog/close-button.tsx";
@@ -37,9 +36,11 @@ import {
   quantityRefused,
   quantitySchema,
 } from "./quantity.ts";
+import { reasonMessages } from "./reasons.ts";
 import styles from "./stock.module.css";
 import { readStockAgain } from "./stock-queries.ts";
-import { stockFailures, stockWrite } from "./stock-write.ts";
+import { StockWriteFailed } from "./stock-write-failed.tsx";
+import { stockWrite } from "./stock-write.ts";
 import { noteSchema } from "./texts.ts";
 
 const messages = defineMessages({
@@ -61,15 +62,6 @@ const messages = defineMessages({
     defaultMessage:
       "Stok awal, Salah hitung, atau Lainnya (wajib isi catatan).",
   },
-  openingBalance: {
-    id: "stock.correction.openingBalance",
-    defaultMessage: "Stok awal",
-  },
-  miscount: {
-    id: "stock.correction.miscount",
-    defaultMessage: "Salah hitung",
-  },
-  other: { id: "stock.correction.other", defaultMessage: "Lainnya" },
   note: { id: "stock.correction.note", defaultMessage: "Catatan" },
   optionalNote: {
     id: "stock.correction.optionalNote",
@@ -115,6 +107,8 @@ const messagesWithValues = defineMessages<{
   },
 });
 
+const reasons = ["opening_balance", "correction", "other"] as const;
+
 const newCorrection = {
   change: null as string | null,
   quantity: "",
@@ -130,10 +124,7 @@ function correctionSchema(intl: IntlShape) {
         intl.formatMessage(messages.chooseChange),
       ),
       quantity: quantitySchema(intl),
-      reason: v.picklist(
-        ["opening_balance", "correction", "other"],
-        intl.formatMessage(messages.chooseReason),
-      ),
+      reason: v.picklist(reasons, intl.formatMessage(messages.chooseReason)),
       note: noteSchema(intl),
     }),
     v.forward(
@@ -241,11 +232,11 @@ export function StockCorrection({
       }}
       returnFocusTo={returnFocusTo}
       banner={
-        <SaveFailed
+        <StockWriteFailed
           error={failure}
           session={session}
           title={intl.formatMessage(messages.notSaved)}
-          messages={stockFailures(intl)}
+          outletId={outlet.id}
         />
       }
       onSubmit={() => {
@@ -311,17 +302,10 @@ export function StockCorrection({
           <SelectField
             label={intl.formatMessage(messages.reason)}
             description={intl.formatMessage(messages.reasonHelper)}
-            options={[
-              {
-                id: "opening_balance",
-                name: intl.formatMessage(messages.openingBalance),
-              },
-              {
-                id: "correction",
-                name: intl.formatMessage(messages.miscount),
-              },
-              { id: "other", name: intl.formatMessage(messages.other) },
-            ]}
+            options={reasons.map((reason) => ({
+              id: reason,
+              name: intl.formatMessage(reasonMessages[reason]),
+            }))}
             {...fieldProps(field)}
             isReadOnly={isSaving}
           />

@@ -2,6 +2,7 @@ import { defineMessages, type IntlShape } from "react-intl";
 import * as v from "valibot";
 import type { StockLevel } from "../../lib/api/generated/model/index.valibot.ts";
 import { dotMessage, formatDecimal, parseDecimal } from "../../lib/decimal.ts";
+import { formatRupiah } from "../../lib/format.ts";
 
 const messages = defineMessages({
   empty: { id: "stock.quantity.empty", defaultMessage: "Isi jumlahnya." },
@@ -71,8 +72,10 @@ export function addQuantities(quantity: string, change: string): string {
   return toDecimal(parts(quantity) + parts(change), quantityDecimals);
 }
 
-/** What the levels are worth at their average cost, in rupiah. */
-export function stockValue(levels: StockLevel[]): number {
+/** What quantities are worth at their average cost, in rupiah. */
+export function stockValue(
+  levels: Pick<StockLevel, "onHand" | "averageCostAmount">[],
+): number {
   const parts = levels.reduce(
     (sum, { onHand, averageCostAmount }) =>
       sum +
@@ -97,13 +100,27 @@ export function isUnitCostTooLarge(cost: string): boolean {
   return toParts(cost, costDecimals) > maxUnitCost;
 }
 
-/** "4.250 g" */
+/**
+ * "4.250 g", or "+4.250 g" with its sign. The number alone when nobody knows
+ * the unit.
+ */
 export function formatQuantity(
   intl: IntlShape,
   quantity: string,
-  unit: string,
+  unit: string | undefined,
+  { hasSign = false }: { hasSign?: boolean } = {},
 ): string {
-  return `${formatDecimal(intl, quantity)}\u00a0${unit}`;
+  const digits = formatDecimal(intl, quantity, { hasSign });
+  return unit === undefined ? digits : `${digits}\u00a0${unit}`;
+}
+
+/** "-Rp 9.000" for "-9000.25", which is a cost of the API. */
+export function formatCost(intl: IntlShape, cost: string): string {
+  const rupiah = divide(
+    toParts(cost, costDecimals),
+    10n ** BigInt(costDecimals),
+  );
+  return formatRupiah(intl, Number(rupiah));
 }
 
 /** "Rp 17,86 / ml": the cost of one unit, with two decimals at most. */

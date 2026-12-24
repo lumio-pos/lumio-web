@@ -50,8 +50,8 @@ type StockTableProps = {
   ingredients: Ingredients | undefined;
   canViewCosts: boolean;
   isBusy: boolean;
-  /** What the person can do with an item. Undefined without the right. */
-  toActions?: (level: StockLevel) => MenuAction[];
+  /** What the person can do with an item. */
+  toActions: (level: StockLevel) => MenuAction[];
   /** Takes the place of the rows when there is none. */
   children: ReactNode;
 };
@@ -65,7 +65,7 @@ export function StockTable({
   toActions,
   children,
 }: StockTableProps) {
-  const columns = 4 + (canViewCosts ? 1 : 0) + (toActions ? 1 : 0);
+  const columns = canViewCosts ? 6 : 5;
   return (
     <Table aria-labelledby={labelledBy} minWidth={900} isBusy={isBusy}>
       <thead>
@@ -87,11 +87,9 @@ export function StockTable({
           <TableHeaderCell width={130}>
             <FormattedMessage {...messages.status} />
           </TableHeaderCell>
-          {toActions && (
-            <TableHeaderCell width={72} isLabelHidden>
-              <FormattedMessage {...messages.actions} />
-            </TableHeaderCell>
-          )}
+          <TableHeaderCell width={72} isLabelHidden>
+            <FormattedMessage {...messages.actions} />
+          </TableHeaderCell>
         </tr>
       </thead>
       <tbody>
@@ -105,13 +103,8 @@ export function StockTable({
             level={level}
             ingredients={ingredients}
             canViewCosts={canViewCosts}
-          >
-            {toActions && (
-              <TableActionCell>
-                <RowMenu name={level.itemName} actions={toActions(level)} />
-              </TableActionCell>
-            )}
-          </LevelRow>
+            actions={toActions(level)}
+          />
         ))}
       </tbody>
     </Table>
@@ -122,15 +115,14 @@ type LevelRowProps = {
   level: StockLevel;
   ingredients: Ingredients | undefined;
   canViewCosts: boolean;
-  /** The last cell, when there is a column of actions. */
-  children: ReactNode;
+  actions: MenuAction[];
 };
 
 function LevelRow({
   level,
   ingredients,
   canViewCosts,
-  children,
+  actions,
 }: LevelRowProps) {
   const intl = useIntl();
   const { itemName, unit, onHand, lowStockThreshold, averageCostAmount } =
@@ -161,7 +153,9 @@ function LevelRow({
       <TableCell>
         <LevelStatus level={level} />
       </TableCell>
-      {children}
+      <TableActionCell>
+        <RowMenu name={itemName} actions={actions} />
+      </TableActionCell>
     </TableRow>
   );
 }

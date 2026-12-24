@@ -1,16 +1,24 @@
-.outletRow {
+.actions {
   display: flex;
-  justify-content: flex-end;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
+}
+
+.tabsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-16) var(--lumio-space-24);
+}
+
+.tabsRow > * {
+  max-width: 100%;
 }
 
 .outlet {
-  width: 100%;
-}
-
-@media (min-width: 600px) {
-  .outlet {
-    width: 260px;
-  }
+  width: 260px;
 }
 
 .search {
@@ -50,6 +58,11 @@
   min-height: var(--lumio-control-48);
 }
 
+/* Only for a handler around the fields. The drawer lays them out. */
+.fields {
+  display: contents;
+}
+
 .itemBox {
   display: flex;
   flex-direction: column;
@@ -69,4 +82,16 @@
 .itemDetail,
 .caption {
   color: var(--lumio-color-text-secondary);
+}
+
+.loss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-8);
+  margin: 0;
+  padding: var(--lumio-space-12);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
 }

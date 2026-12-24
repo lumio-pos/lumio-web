@@ -7,6 +7,7 @@ import type {
 } from "../lib/api/generated/model/index.valibot.ts";
 import { minutesAgo, now, sunday } from "./now.ts";
 import { bintaro, kemang, sudirman } from "./outlets.ts";
+import { budi, rina, sari } from "./people.ts";
 import { bottledTea, croissant, product, water } from "./products.ts";
 
 // The stock of Kemang as the design draws it, for a business with three outlets.
@@ -119,6 +120,68 @@ export function movement(
   };
 }
 
+const change = (
+  end: string,
+  item: Item,
+  minutes: number,
+  changes: Partial<StockMovement>,
+) =>
+  movement(level(item, "0"), {
+    id: `0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8b${end}`,
+    reason: null,
+    staffId: rina.id,
+    occurredAt: minutesAgo(minutes),
+    ...changes,
+  });
+
+/** What changed the stock of Kemang, the newest first. */
+export const movements = [
+  change("01", milk, 0, {
+    type: "waste",
+    reason: "expired",
+    quantityDelta: "-500",
+    totalCostAmount: "-9000",
+  }),
+  change("02", beans, 27, {
+    type: "sale",
+    quantityDelta: "-36",
+    totalCostAmount: "-9360",
+    staffId: budi.id,
+  }),
+  change("03", cup, 82, {
+    type: "sale",
+    isNegativeAfter: true,
+    quantityDelta: "-2",
+    totalCostAmount: "-1700",
+    staffId: sari.id,
+  }),
+  change("04", milk, 320, {
+    type: "goods_in",
+    reference: "INV/2026/12/0412",
+    quantityDelta: "12000",
+    totalCostAmount: "216000",
+  }),
+  change("05", beans, 1012, {
+    reason: "correction",
+    quantityDelta: "-250",
+    totalCostAmount: "-65000",
+    businessDate: "2026-12-19",
+  }),
+  change("06", pastry, 1350, {
+    type: "refund_return",
+    quantityDelta: "1",
+    totalCostAmount: "14000",
+    staffId: budi.id,
+    businessDate: "2026-12-19",
+  }),
+  change("07", water, 3272, {
+    reason: "opening_balance",
+    quantityDelta: "48",
+    totalCostAmount: "0",
+    businessDate: "2026-12-18",
+  }),
+];
+
 /** What the API answers at the address of the levels: one page of what fits. */
 export function listLevels(stored: StockLevel[], { searchParams }: URL) {
   const search = searchParams.get("search")?.toLowerCase() ?? "";
@@ -142,6 +205,31 @@ export function listAlerts(stored: StockLevel[], { searchParams }: URL) {
       ({ unit, averageCostAmount, updatedAt, ...alert }): StockAlert => alert,
     );
   return pageOf(rows, searchParams);
+}
+
+/** The same for the changes, in parts. A cursor is the place of its first row. */
+export function listMovements(
+  stored: StockMovement[],
+  { searchParams }: URL,
+  limit = Number(searchParams.get("limit") ?? 50),
+) {
+  const itemId = searchParams.get("itemId");
+  const type = searchParams.get("type");
+  const from = searchParams.get("businessDateFrom") ?? "";
+  const to = searchParams.get("businessDateTo") ?? "9999";
+  const rows = stored.filter(
+    (row) =>
+      (itemId === null || row.itemId === itemId) &&
+      (type === null || row.type === type) &&
+      from <= row.businessDate &&
+      row.businessDate <= to,
+  );
+  const end = Number(searchParams.get("cursor") ?? 0) + limit;
+  const hasMore = rows.length > end;
+  return {
+    result: rows.slice(end - limit, end),
+    meta: { hasMore, ...(hasMore && { nextCursor: String(end) }) },
+  };
 }
 
 function pageOf<Row>(rows: Row[], searchParams: URLSearchParams) {

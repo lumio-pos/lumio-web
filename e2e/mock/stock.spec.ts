@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { now } from "../../src/testing/now.ts";
 import { bintaro, kemang } from "../../src/testing/outlets.ts";
+import { everybody, listed } from "../../src/testing/people.ts";
 import { allPermissions } from "../../src/testing/permissions.ts";
 import { listProducts, product } from "../../src/testing/products.ts";
 import { session } from "../../src/testing/session.ts";
@@ -14,16 +15,21 @@ import {
   levels,
   listAlerts,
   listLevels,
+  listMovements,
   milk,
   movement,
+  movements,
   outlets,
   palmSugar,
 } from "../../src/testing/stock.ts";
-import { noConnection, ok } from "./answers.ts";
+import { fail, noConnection, ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
 
 const atKemang = `/stock?outletId=${kemang.id}`;
+const historyOfKemang = `/stock/history?outletId=${kemang.id}`;
 const goodsInAtKemang = `/stock/goods-in?outletId=${kemang.id}`;
+
+const milkLevel = level(milk, "1800", { averageCostAmount: "18" });
 
 /** The fields of a line of a delivery. */
 const lineOf = (page: Page, line: number) => ({
@@ -56,6 +62,11 @@ test.beforeEach(async ({ page, api }) => {
   api.answer("listStockAlerts", (url) => {
     const { result, meta } = listAlerts(levels, url);
     return ok(result, meta);
+  });
+  api.answer("getStockLevel", ok(milkLevel));
+  api.answer("listStaff", (url) => {
+    const { rows, total } = listed(everybody, url.searchParams);
+    return ok(rows, { total });
   });
 });
 
@@ -361,4 +372,181 @@ test("the keyboard and a scanner enter goods, once, although the first answer go
     { itemId: milk.id, quantity: "1500.5", unitCostAmount: "0" },
   ]);
   expect(more).toEqual([]);
+});
+
+test("shows every change of the stock as the design draws it", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const older = movement(milkLevel, {
+    id: `${kemang.id.slice(0, -2)}ff`,
+    reason: "other",
+    note: "Tumpah di gudang",
+    occurredAt: "2026-12-14T03:00:00.000Z",
+    businessDate: "2026-12-14",
+  });
+  api.answer("listStockMovements", (url) => {
+    const { result, meta } = listMovements([...movements, older], url, 7);
+    return ok(result, meta);
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(historyOfKemang);
+
+  const rows = page.getByRole("table", { name: "Stok" }).getByRole("row");
+  await expect(rows).toHaveText([
+    "WaktuItemJenisPerubahanNilaiOleh",
+    "20 Des, 14.32Susu UHT full creamTerbuangKedaluwarsa-500 ml-Rp 9.000Rina Wijaya",
+    "20 Des, 14.05Biji kopi house blendTerjual-36 g-Rp 9.360Budi Santoso",
+    "20 Des, 13.10Cup plastik 16 ozTerjualStok jadi minus-2 pcs-Rp 1.700Sari Dewi",
+    "20 Des, 09.12Susu UHT full creamBarang masukINV/2026/12/0412+12.000 mlRp 216.000Rina Wijaya",
+    "19 Des, 21.40Biji kopi house blendKoreksiSalah hitung-250 g-Rp 65.000Rina Wijaya",
+    "19 Des, 16.02Croissant Cokelat Almond dengan Taburan Gula HalusRefundKembali ke stok+1 pcsRp 14.000Budi Santoso",
+    "18 Des, 08.00Aqua 600 mlKoreksiStok awal+48 botolRp 0Rina Wijaya",
+  ]);
+  await expect(page.getByRole("button", { name: /Tanggal$/ })).toContainText(
+    "14–20 Des 2026",
+  );
+  await expect(page).toHaveTitle("Riwayat stok · Lumio");
+  await checkPage();
+
+  await page.getByRole("button", { name: "Muat lebih banyak" }).click();
+  await expect(rows).toHaveCount(9);
+  await expect(rows.last()).toHaveText(/^14 Des, 10\.00.*KoreksiTumpah/);
+  await expect(page.getByText("Semua sudah tampil")).toBeFocused();
+});
+
+test.describe("in a browser with another time than the outlet", () => {
+  test.use({ timezoneId: "Asia/Makassar" });
+
+  test("the history fits a phone, whatever stands in it and does not come", async ({
+    page,
+    api,
+    checkPage,
+  }) => {
+    const longest = level(
+      product("40", "Sirup".repeat(24), { unit: "botol besar 750 ml" }),
+      "1",
+    );
+    const change = movement(longest, {
+      quantityDelta: "-999999999.999",
+      totalCostAmount: "-999999999999999.9999",
+      reason: "damaged",
+      note: "Tumpah".repeat(80),
+      occurredAt: "2025-12-20T07:32:00.000Z",
+    });
+    api.answer("listStockLevels", ok([longest], { total: 1 }));
+    api.answer("listStockMovements", [
+      ok([change], { hasMore: true, nextCursor: "1" }),
+      fail(400, "E-100008"),
+    ]);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(historyOfKemang);
+
+    // The time names its zone, and nothing of it is cut.
+    const time = page.getByText("20 Des 2025, 14.32 WIB");
+    await expect(time).toBeVisible();
+    expect(
+      await time.evaluate((cell) => cell.scrollWidth <= cell.clientWidth),
+    ).toBe(true);
+    await page.getByRole("button", { name: "Muat lebih banyak" }).click();
+    await expect(page.getByText("Belum bisa dimuat.")).toBeVisible();
+    await expect(page.getByRole("rowheader")).toHaveCount(1);
+    await checkPage();
+
+    await page.getByRole("combobox", { name: "Item" }).click();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("option")).toHaveCount(2);
+    await checkPage();
+  });
+});
+
+test("the keyboard alone records waste, once, although the first answer got lost", async ({
+  page,
+  api,
+  checkPage,
+  tab,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(atKemang);
+  await page.getByRole("button", { name: `Aksi untuk ${milk.name}` }).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("menuitem", { name: "Ubah batas menipis" }),
+  ).toBeFocused();
+  await page.keyboard.type("cat");
+  await expect(
+    page.getByRole("menuitem", { name: "Catat terbuang" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  const drawer = page.getByRole("dialog", { name: "Catat terbuang" });
+  const quantity = drawer.getByRole("textbox", {
+    name: "Jumlah terbuang (ml)",
+  });
+  await expect(quantity).toBeFocused();
+  await expect(drawer.getByRole("combobox", { name: "Item" })).toHaveValue(
+    milk.name,
+  );
+  await page.keyboard.type("500");
+  await page.keyboard.press(tab);
+  await expect(
+    drawer.getByRole("radio", { name: "Kedaluwarsa" }),
+  ).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(
+    drawer.getByRole("radio", { name: "Kedaluwarsa" }),
+  ).toBeChecked();
+  await expect(drawer.getByText("Rp 9.000")).toBeVisible();
+  await page.keyboard.press(tab);
+  await expect(drawer.getByRole("textbox", { name: /^Catatan/ })).toBeFocused();
+  await checkPage();
+  // The key that many press after a text saves nothing.
+  await page.keyboard.press("Enter");
+  await page.keyboard.press(tab);
+  await page.keyboard.press(tab);
+  const save = drawer.getByRole("button", { name: "Catat terbuang" });
+  await expect(save).toBeFocused();
+
+  api.answer("createWasteEntry", [noConnection, ok(movement(milkLevel))]);
+  await page.keyboard.press("Enter");
+  await expect(drawer.getByRole("alert")).toContainText(
+    "Tidak bisa terhubung ke Lumio.",
+  );
+  await expect(save).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("Terbuang tercatat")).toBeVisible();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  const [first, second, ...more] = api.requests("createWasteEntry");
+  expect(second.body).toEqual(first.body);
+  expect(first).toMatchObject({
+    path: `/api/outlets/${kemang.id}/waste-entries`,
+    body: { itemId: milk.id, quantity: "500", reason: "expired", note: null },
+  });
+  expect(more).toEqual([]);
+});
+
+test("on a phone the waste drawer says at each field what is wrong", async ({
+  page,
+  checkPage,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(atKemang);
+  await page.getByRole("button", { name: "Catat terbuang" }).click();
+
+  const drawer = page.getByRole("dialog", { name: "Catat terbuang" });
+  const item = drawer.getByRole("combobox", { name: "Item" });
+  await expect(item).toBeFocused();
+  await drawer.getByText("Lainnya").click();
+  await drawer.getByRole("button", { name: "Catat terbuang" }).click();
+
+  await expect(item).toBeFocused();
+  await expect(drawer.getByText("Pilih item.")).toBeVisible();
+  await expect(drawer.getByText("Isi jumlahnya.")).toBeVisible();
+  await expect(
+    drawer.getByText("Tulis catatan untuk alasan Lainnya."),
+  ).toBeVisible();
+  await checkPage();
 });

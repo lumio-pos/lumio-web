@@ -12,6 +12,7 @@ import type {
   Outlet,
   StockReceiptCreate,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { ApiError } from "../../lib/api/request.ts";
 import { useDraft, useKeepDraft } from "../../lib/drafts.ts";
 import { type DeliveryValues, deliverySchema, newLine } from "./delivery.ts";
 import { takenItemMessage } from "./item-picker.tsx";
@@ -40,6 +41,13 @@ type GoodsInFormOptions = {
   onSaved: (outletId: string) => void;
 };
 
+type Draft = {
+  id: string;
+  values: DeliveryValues;
+  /** The outlet of a try that got no answer, which can be stored there. */
+  storedAt?: string;
+};
+
 /** The values, checks and answers of the form for goods that came in. */
 export function useGoodsInForm({
   accountId,
@@ -53,11 +61,8 @@ export function useGoodsInForm({
   const formRef = useRef<HTMLFormElement>(null);
   const [failure, setFailure] = useState<Error | null>(null);
   const draftName = `goods-in/${addressOutletId ?? ""}`;
-  const draft = useDraft<{ id: string; values: DeliveryValues }>(
-    accountId,
-    draftName,
-  );
-  const [{ id, values }] = useState(() =>
+  const draft = useDraft<Draft>(accountId, draftName);
+  const [start] = useState<Draft>(() =>
     // The account can have lost the outlet of its draft in the meantime.
     draft && outlets.some((each) => each.id === draft.values.outletId)
       ? draft
@@ -73,9 +78,11 @@ export function useGoodsInForm({
           },
         },
   );
+  const { id } = start;
+  const [storedAt, setStoredAt] = useState(start.storedAt);
   const schema = deliverySchema(intl);
   const form = useForm({
-    defaultValues: values,
+    defaultValues: start.values,
     validationLogic: revalidateLogic(),
     validators: { onDynamic: schema },
     onSubmitInvalid: ({ formApi }) =>
@@ -93,6 +100,9 @@ export function useGoodsInForm({
         // Gone when the session has ended in the meantime.
         if (formRef.current) onSaved(outletId);
       } catch (error) {
+        if (error instanceof ApiError && error.isWithoutClearAnswer) {
+          setStoredAt((first) => first ?? outletId);
+        }
         const isOnField = showRefusal(
           formRef.current,
           formApi,
@@ -108,7 +118,11 @@ export function useGoodsInForm({
       }
     },
   });
-  useKeepDraft(accountId, draftName, () => ({ id, values: form.state.values }));
+  useKeepDraft(accountId, draftName, (): Draft => ({
+    id,
+    values: form.state.values,
+    storedAt,
+  }));
 
   function submit() {
     if (form.state.isSubmitting) return;
@@ -116,7 +130,7 @@ export function useGoodsInForm({
     void form.handleSubmit();
   }
 
-  return { form, formRef, failure, submit };
+  return { form, formRef, failure, storedAt, submit };
 }
 
 export type GoodsInFormApi = ReturnType<typeof useGoodsInForm>["form"];

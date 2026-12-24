@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
@@ -166,13 +166,18 @@ test("what changed after a lost answer is not entered on top of it", async () =>
 
   expect(
     await screen.findByText(
-      "Catatan ini sudah tersimpan dengan isian sebelumnya. Cek stoknya di daftar sebelum mencatat lagi.",
+      "Catatan ini sudah tersimpan dengan isian sebelumnya. Periksa di Riwayat sebelum mencatat lagi.",
     ),
   ).toBeInTheDocument();
   // Nor with another try, as a new number would make it a second delivery.
   await user.click(save());
   await waitFor(() => expect(save()).toBeEnabled());
   expect(written.map(({ path }) => path)).toEqual([addressOf(kemang)]);
+  // It stands in the history of the outlet that the first try was for.
+  expect(screen.getByRole("link", { name: "Lihat riwayat" })).toHaveAttribute(
+    "href",
+    `/stock/history?outletId=${kemang.id}`,
+  );
 });
 
 test("1.5 is refused with a hint and never becomes 15", async () => {
@@ -448,6 +453,31 @@ test("the same account finds its delivery again after the session ended", async 
   await user.click(save());
   await screen.findByText("Barang masuk tercatat");
   expect(written).toHaveLength(1);
+});
+
+test("a new sign-in still knows for which outlet the first try can be stored", async () => {
+  const page = await openFilled();
+  const { user, asked, loseNextAnswer } = page;
+  loseNextAnswer();
+  await user.click(save());
+  await screen.findByRole("alert");
+  await user.click(screen.getByRole("button", { name: /Outlet$/ }));
+  await user.click(await screen.findByRole("option", { name: bintaro.name }));
+  // This one never arrives.
+  apiServer.use(
+    http.post(addressOf(bintaro), () => HttpResponse.error(), { once: true }),
+  );
+  await user.click(save());
+  await waitFor(() => expect(asked).toContain(addressOf(bintaro)));
+  await screen.findByRole("alert");
+  await endSession();
+  await signIn(page, siti);
+
+  await findSave();
+  await user.click(save());
+  expect(
+    await screen.findByRole("link", { name: "Lihat riwayat" }),
+  ).toHaveAttribute("href", `/stock/history?outletId=${kemang.id}`);
 });
 
 test("a delivery for an outlet that the account has lost does not go to another", async () => {
