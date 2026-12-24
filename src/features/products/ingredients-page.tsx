@@ -163,6 +163,10 @@ export function IngredientsPage({
         <IngredientDialog
           session={session}
           ingredient={form.ingredient}
+          onAdded={() => {
+            // It could hide the new ingredient.
+            if (status) onFilterChange({ status: undefined });
+          }}
           onClose={() => setForm(undefined)}
           returnFocusTo={titleRef}
         />

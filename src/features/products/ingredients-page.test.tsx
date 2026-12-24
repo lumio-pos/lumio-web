@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import type { ItemCreate } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail } from "../../testing/api-server.ts";
+import { hold } from "../../testing/hold.ts";
 import {
   beans,
   cup,
@@ -27,6 +28,7 @@ const uuid =
 const title = () => screen.getByRole("heading", { level: 1 });
 const button = (name: string) => screen.getByRole("button", { name });
 const field = (name: string) => screen.getByRole("textbox", { name });
+const addLabel = "Tambah bahan baku";
 const isStocked = () =>
   screen.getByRole("checkbox", { name: "Lacak stok bahan ini" });
 
@@ -178,6 +180,50 @@ test("adds an ingredient, whose stock counts from the start", async () => {
   expect(
     await screen.findByRole("rowheader", { name: "Sirup hazelnut" }),
   ).toBeInTheDocument();
+});
+
+/** Fills in the form of a new ingredient and sends it. */
+async function addSalt(user: UserEvent) {
+  await user.click(await screen.findByRole("button", { name: addLabel }));
+  await user.type(field("Nama bahan baku"), "Garam");
+  await user.type(field("Satuan"), "g{Enter}");
+}
+
+test("a new ingredient shows although a filter was set", async () => {
+  const { user, router } = openIngredients({}, "?status=archived");
+  await findRows();
+
+  await addSalt(user);
+
+  expect(
+    await screen.findByRole("rowheader", { name: "Garam" }),
+  ).toBeInTheDocument();
+  expect(router.state.location.search).toEqual({});
+});
+
+test("a late answer does not move a person who has left", async () => {
+  const answer = hold();
+  const { user, router, untilIdle } = openProducts("/products", {
+    products: [...products, ...ingredients],
+  });
+  apiServer.use(
+    http.post("/api/items", () => answer.released.then(() => undefined)),
+  );
+  await act(() =>
+    router.navigate({
+      to: "/products/ingredients",
+      search: { status: "archived" },
+    }),
+  );
+  await addSalt(user);
+
+  act(() => router.history.back());
+  await screen.findByRole("rowheader", { name: /^Americano/ });
+  answer.release();
+
+  await screen.findByText("Bahan baku disimpan");
+  await untilIdle();
+  expect(router.state.location.pathname).toBe("/products");
 });
 
 test("a lost answer never makes a second ingredient", async () => {

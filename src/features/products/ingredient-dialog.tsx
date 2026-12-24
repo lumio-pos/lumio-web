@@ -88,11 +88,13 @@ type IngredientDialogProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
   /** Undefined for a new one. */
   ingredient: Item | undefined;
+  onAdded: () => void;
 };
 
 export function IngredientDialog({
   session,
   ingredient,
+  onAdded,
   onClose,
   returnFocusTo,
 }: IngredientDialogProps) {
@@ -149,6 +151,9 @@ export function IngredientDialog({
         unavailableOutletIds: [],
       });
       showToast(intl.formatMessage(messages.added));
+      // Left with the Back button meanwhile. A late answer must not move the
+      // person.
+      if (formRef.current) onAdded();
       return;
     }
     const changes = changedFields(
