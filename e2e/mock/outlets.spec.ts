@@ -268,6 +268,9 @@ test("Back leaves an open form, and asks first when something is typed", async (
     .getByRole("button", { name: "Lanjut mengisi" })
     .click();
   await expect(archiveQuestion(page)).toBeVisible();
+  // The browser puts the address back a moment after the answer, and a Back
+  // before that is lost.
+  await expect(page).toHaveURL("/outlets");
   await page.goBack();
   await discardQuestion(page).getByRole("button", { name: "Buang" }).click();
 
