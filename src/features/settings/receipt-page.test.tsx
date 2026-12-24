@@ -568,3 +568,20 @@ test("says that there is no outlet yet", async () => {
   expect(screen.queryByRole("button", { name: "Simpan" })).toBeNull();
   expect(screen.queryByRole("region", { name: "Contoh struk" })).toBeNull();
 });
+
+test("a text that was put back leaves nothing behind", async () => {
+  const page = await openTwo();
+  const { user, meanwhile } = page;
+  await user.type(header(), "!{Backspace}");
+  await choose(page, sudirman);
+  expect(question()).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(header()).toHaveValue("Kopi Senja · Jl. Jend. Sudirman No. 12"),
+  );
+  meanwhile(kemang, { headerText: "Baru" });
+
+  await choose(page, kemang);
+
+  await waitFor(() => expect(header()).toHaveValue("Baru"));
+  expect(printed()[0]).toBe("Baru");
+});

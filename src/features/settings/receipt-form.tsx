@@ -145,7 +145,10 @@ export function ReceiptForm({
     defaultValues: toInput(saved),
     validationLogic: revalidateLogic(),
     validators: { onDynamic: schema },
-    listeners: { onChange: ({ formApi }) => onTyped(formApi.state.values) },
+    listeners: {
+      onChange: ({ formApi: { state } }) =>
+        onTyped(state.isDefaultValue ? undefined : state.values),
+    },
     onSubmitInvalid: ({ formApi }) =>
       focusFirstInvalidField(formRef.current, formApi),
     onSubmit: async ({ value, formApi }) => {
