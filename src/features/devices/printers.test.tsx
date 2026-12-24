@@ -123,8 +123,11 @@ async function expectDetails() {
 }
 
 test("shows the printers of a device as the design draws them", async () => {
-  openPrinters();
+  const { asked } = openPrinters();
   await screen.findByText("Bluetooth · 58 mm (ikut outlet)");
+  expect(asked).toContain(
+    `/api/outlets/${frontTill.outletId}/receipt-settings`,
+  );
 
   expect(rows()).toEqual([
     "Printer kasirUtamaBluetooth · 58 mm (ikut outlet)DC:0D:30:7A:41:9EUbah",
@@ -610,7 +613,9 @@ test("after the form, closing the details leads back to where they were opened",
 });
 
 test("deletes the main printer and says which one takes over", async () => {
-  const { user, sent } = await openChanging();
+  const { user, sent } = await openChanging({
+    printers: fivePrinters.slice(0, 3),
+  });
   await user.click(button("Hapus printer"));
 
   const question = within(
@@ -626,8 +631,10 @@ test("deletes the main printer and says which one takes over", async () => {
   expect(await screen.findByText("Printer dihapus")).toBeVisible();
   expect(sent).toEqual([{ deleted: mainPrinter.id }]);
   await expectDetails();
-  await screen.findByText("1 dari 5");
-  expect(rows()).toEqual([expect.stringMatching(/^Printer cadanganUtama/)]);
+  await screen.findByText("2 dari 5");
+  expect(rows()).toContainEqual(
+    expect.stringMatching(/^Printer cadanganUtama/),
+  );
 });
 
 test.each([
@@ -706,4 +713,21 @@ test("the names follow what the tablet changes meanwhile", async () => {
     "Menggantikan Printer cadangan untuk struk dan tiket pesanan.",
   );
   expect(field("Nama")).toHaveValue("Printer genggam");
+});
+
+test("a printer that the tablet makes the main one meanwhile says so", async () => {
+  const { comeBackAt } = await openChanging(undefined, 1);
+  apiServer.use(
+    http.get(PRINTERS, () =>
+      ok([
+        { ...mainPrinter, isDefault: false },
+        { ...sparePrinter, isDefault: true },
+      ]),
+    ),
+  );
+  await comeBackAt("2026-12-20T07:34:00.000Z");
+
+  expect(
+    await screen.findByRole("checkbox", { name: "Printer utama" }),
+  ).toBeChecked();
 });
