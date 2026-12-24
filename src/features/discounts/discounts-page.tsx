@@ -1,5 +1,5 @@
 import { PlusIcon } from "@phosphor-icons/react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import {
   defineMessage,
@@ -20,12 +20,10 @@ import type { MenuAction } from "../../components/ui/menu/row-menu.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
 import { useToast } from "../../components/ui/toast/toast.tsx";
 import { readOnlyReason, useWorksInAllOutlets } from "../../lib/access.ts";
-import { useUpdateDiscount } from "../../lib/api/generated/endpoints.ts";
 import type {
   Discount,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import emptyDiscounts from "./assets/empty-discounts.svg";
 import { CreateDiscount } from "./create-discount.tsx";
@@ -35,6 +33,7 @@ import { DiscountsTable } from "./discounts-table.tsx";
 import { EditDiscount } from "./edit-discount.tsx";
 import { everyOutletMessage } from "./every-outlet-message.ts";
 import { TurnOffDiscount } from "./turn-off-discount.tsx";
+import { useChangeDiscount } from "./use-change-discount.ts";
 
 const messages = defineMessages({
   documentTitle: {
@@ -148,13 +147,8 @@ export function DiscountsPage({
   const worksInSome = useWorksInAllOutlets(session) === false;
   const canManage = hasRight && !worksInSome;
   const locked = readOnlyReason(intl, session);
-  const queryClient = useQueryClient();
   const showToast = useToast();
-  const update = useUpdateDiscount({
-    mutation: {
-      onSettled: () => void invalidateReads(queryClient, "/api/discounts"),
-    },
-  });
+  const update = useChangeDiscount();
   const discounts = discountList.data;
   const isOnAfterAll = discounts?.some(
     ({ id, isActive }) => isActive && id === turnOnFailure?.id,

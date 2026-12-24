@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
 import {
   defineMessage,
   defineMessages,
@@ -9,13 +8,12 @@ import { SaveFailed } from "../../components/save-failed.tsx";
 import { ConfirmDialog } from "../../components/ui/dialog/confirm-dialog.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { useToast } from "../../components/ui/toast/toast.tsx";
-import { useUpdateDiscount } from "../../lib/api/generated/endpoints.ts";
 import type {
   Discount,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { everyOutletMessage } from "./every-outlet-message.ts";
+import { useChangeDiscount } from "./use-change-discount.ts";
 
 const messages = defineMessages<{
   title: { name: string };
@@ -57,16 +55,10 @@ export function TurnOffDiscount({
   ...layerProps
 }: TurnOffDiscountProps) {
   const intl = useIntl();
-  const queryClient = useQueryClient();
   const showToast = useToast();
-  const turnOff = useUpdateDiscount({
-    mutation: {
-      onSuccess: () => {
-        showToast(intl.formatMessage(messages.done, { name }));
-        onTurnedOff();
-      },
-      onSettled: () => void invalidateReads(queryClient, "/api/discounts"),
-    },
+  const turnOff = useChangeDiscount(() => {
+    showToast(intl.formatMessage(messages.done, { name }));
+    onTurnedOff();
   });
 
   return (

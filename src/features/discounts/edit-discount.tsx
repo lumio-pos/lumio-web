@@ -1,18 +1,16 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { Button } from "../../components/ui/button/button.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { useToast } from "../../components/ui/toast/toast.tsx";
-import { useUpdateDiscount } from "../../lib/api/generated/endpoints.ts";
 import type {
   Discount,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { DiscountDrawer } from "./discount-drawer.tsx";
 import { changesTo } from "./discount-input.ts";
 import { TurnOffDiscount } from "./turn-off-discount.tsx";
+import { useChangeDiscount } from "./use-change-discount.ts";
 
 const messages = defineMessages({
   save: { id: "discounts.edit.save", defaultMessage: "Simpan" },
@@ -47,14 +45,9 @@ export function EditDiscount({
   returnFocusTo,
 }: EditDiscountProps) {
   const intl = useIntl();
-  const queryClient = useQueryClient();
   const showToast = useToast();
   const [isTurningOff, setIsTurningOff] = useState(false);
-  const update = useUpdateDiscount({
-    mutation: {
-      onSettled: () => void invalidateReads(queryClient, "/api/discounts"),
-    },
-  });
+  const update = useChangeDiscount();
 
   return (
     <DiscountDrawer

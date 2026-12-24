@@ -14,6 +14,7 @@ import {
   memberDiscount,
   openingDiscount,
 } from "../../testing/discounts.ts";
+import { hold } from "../../testing/hold.ts";
 import { openDiscounts } from "../../testing/open-discounts.ts";
 
 const button = (name: string) => screen.getByRole("button", { name });
@@ -43,12 +44,19 @@ async function openForm(first: Discount, { lostAnswers = 0 } = {}) {
       },
     ),
   );
-  await page.user.click(
-    await screen.findByRole("button", { name: `Aksi untuk ${first.name}` }),
-  );
-  await page.user.click(screen.getByRole("menuitem", { name: "Ubah diskon" }));
-  await waitFor(() => expect(field("Nama diskon")).toHaveFocus());
+  await openFromRow(page.user, first.name);
   return { ...page, sent };
+}
+
+async function openFromRow(
+  user: ReturnType<typeof openDiscounts>["user"],
+  name: string,
+) {
+  await user.click(
+    await screen.findByRole("button", { name: `Aksi untuk ${name}` }),
+  );
+  await user.click(screen.getByRole("menuitem", { name: "Ubah diskon" }));
+  await waitFor(() => expect(field("Nama diskon")).toHaveFocus());
 }
 
 function refuse(status: number, code: ErrorCode, name?: string) {
@@ -78,6 +86,23 @@ test("sends only what differs, and the list shows it", async () => {
     await screen.findByRole("row", { name: /^Diskon karyawan toko.*7,5%/ }),
   ).toBeInTheDocument();
   await waitFor(() => expect(title()).toHaveFocus());
+});
+
+test("the list and the form have the new value before the list has answered", async () => {
+  const { user } = await openForm(happyHour);
+  const list = hold();
+  apiServer.use(
+    http.get("/api/discounts", () => list.released.then(() => undefined)),
+  );
+  await user.clear(field("Besar diskon (%)"));
+  await user.type(field("Besar diskon (%)"), "30{Enter}");
+
+  expect(
+    await screen.findByRole("row", { name: /^Happy hour.*30%/ }),
+  ).toBeInTheDocument();
+  await openFromRow(user, "Happy hour");
+  expect(field("Besar diskon (%)")).toHaveValue("30");
+  list.release();
 });
 
 test("changes the amount, what it applies to and who has to be chosen", async () => {
