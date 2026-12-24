@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -14,8 +15,10 @@ import { Page } from "../../../components/layout/page.tsx";
 import { StateCard } from "../../../components/layout/state-card.tsx";
 import { PendingStatus } from "../../../components/pending-status.tsx";
 import { ButtonLink } from "../../../components/ui/button/button-link.tsx";
+import { Button } from "../../../components/ui/button/button.tsx";
 import { SkeletonBar } from "../../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
+import { readOnlyReason } from "../../../lib/access.ts";
 import type {
   Outlet,
   Sale,
@@ -30,6 +33,8 @@ import { ReceiptItems } from "./receipt-items.tsx";
 import styles from "./receipt-page.module.css";
 import { ReceiptPayments } from "./receipt-payments.tsx";
 import { ReceiptRefunds } from "./receipt-refunds.tsx";
+import { RefundDrawer } from "./refund-drawer.tsx";
+import { quantityLeft } from "./refund-rules.ts";
 import { saleQuery } from "./sale-query.ts";
 import { type SellerNames, useSellerNames } from "./seller-names.ts";
 
@@ -43,6 +48,7 @@ const messages = defineMessages({
     id: "reports.receipt.failed",
     defaultMessage: "Struk belum bisa dibuka",
   },
+  refund: { id: "reports.receipt.refund", defaultMessage: "Refund" },
   notFoundTitle: {
     id: "reports.receipt.notFound.title",
     defaultMessage: "Struk ini tidak ditemukan",
@@ -79,6 +85,7 @@ export function ReceiptPage({ session, saleId }: ReceiptPageProps) {
   const outletList = useQuery(outletsQuery(session));
   const names = useSellerNames(session);
   const { titleRef, retry } = useRetry([receipt, outletList]);
+  const [isRefunding, setIsRefunding] = useState(false);
 
   const { data: sale } = receipt;
   if (sale === null) return <ReceiptNotFoundPage />;
@@ -92,6 +99,9 @@ export function ReceiptPage({ session, saleId }: ReceiptPageProps) {
   const title = sale
     ? intl.formatMessage(titleMessage, { number: sale.receiptNumber })
     : intl.formatMessage(messages.receipt);
+  const canRefund =
+    session.permissions.includes("sales.refund") &&
+    sale?.lines.some((line) => quantityLeft(line) > 0);
 
   return (
     <Page
@@ -111,6 +121,17 @@ export function ReceiptPage({ session, saleId }: ReceiptPageProps) {
           ) : (
             <SkeletonBar width={320} />
           ))
+        }
+        actions={
+          outlet &&
+          canRefund && (
+            <Button
+              unavailableReason={readOnlyReason(intl, session)}
+              onPress={() => setIsRefunding(true)}
+            >
+              <FormattedMessage {...messages.refund} />
+            </Button>
+          )
         }
       />
       {isFailed ? (
@@ -149,6 +170,15 @@ export function ReceiptPage({ session, saleId }: ReceiptPageProps) {
             />
           )}
         </>
+      )}
+      {isRefunding && sale && outlet && (
+        <RefundDrawer
+          session={session}
+          sale={sale}
+          outletName={outlet.name}
+          onClose={() => setIsRefunding(false)}
+          returnFocusTo={titleRef}
+        />
       )}
     </Page>
   );

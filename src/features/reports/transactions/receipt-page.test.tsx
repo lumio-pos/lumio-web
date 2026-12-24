@@ -7,6 +7,7 @@ import { textOf } from "../../../testing/open-home.tsx";
 import { openReceipt } from "../../../testing/open-receipt.ts";
 import { bintaro, denpasar, kemang } from "../../../testing/outlets.ts";
 import { without } from "../../../testing/permissions.ts";
+import { session } from "../../../testing/session.ts";
 import {
   cash,
   coffee,
@@ -428,6 +429,9 @@ test.each([
   expect(
     await screen.findByRole("heading", { name: "Struk belum bisa dibuka" }),
   ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Refund" }),
+  ).not.toBeInTheDocument();
   isBroken = false;
   await user.click(screen.getByRole("button", { name: "Coba lagi" }));
 
@@ -447,4 +451,69 @@ test("a receipt of an outlet that is new to the person needs the list once more"
   expect(
     await screen.findByText(/^Sab, 19 Des 2026, 19\.42 · Kopi Senja · Bintaro/),
   ).toBeInTheDocument();
+});
+
+const refundButton = () => screen.queryByRole("button", { name: "Refund" });
+
+test("a refund is offered as long as something is left", async () => {
+  const { user } = openReceipt(drawn);
+  await findTitle();
+
+  const button = refundButton();
+  expect(button).toBeInTheDocument();
+  await user.click(button as HTMLElement);
+
+  expect(
+    await screen.findByRole("dialog", { name: "Refund struk BTR-B-000470" }),
+  ).toBeInTheDocument();
+});
+
+test("nothing is left of a receipt that was paid back, also when it was free", async () => {
+  openReceipt({
+    sale: sale({
+      status: "refunded",
+      lines: [
+        saleLine(1, "Air putih", 1, 0, { refundedQuantity: 1 }),
+        { ...croissant, refundedQuantity: 1, refundedAmount: 28_000 },
+      ],
+    }),
+  });
+
+  await findTitle();
+
+  expect(
+    cardOf("Item").getByText("Direfund", { selector: "span" }),
+  ).toBeVisible();
+  expect(refundButton()).not.toBeInTheDocument();
+});
+
+test("a role without the right to refund only reads", async () => {
+  openReceipt({ user: { permissions: without("sales.refund") } });
+
+  await findTitle();
+
+  expect(rowsOf("Item")).toHaveLength(2);
+  expect(refundButton()).not.toBeInTheDocument();
+});
+
+test("while the subscription is over the button says why nothing happens", async () => {
+  const { subscriptionStatus } = session();
+  const { user } = openReceipt({
+    user: {
+      subscriptionStatus: {
+        ...subscriptionStatus,
+        state: "read_only",
+        sellingAllowed: false,
+      },
+    },
+  });
+  await findTitle();
+
+  const button = screen.getByRole("button", { name: "Refund" });
+  expect(button).toHaveAccessibleDescription(
+    "Langganan berhenti. Bayar tagihan untuk mengubah data.",
+  );
+  await user.click(button);
+
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
