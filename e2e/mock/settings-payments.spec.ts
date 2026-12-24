@@ -166,11 +166,15 @@ test("a business that no longer pays sees the order, and why it cannot change it
   await checkPage();
 
   await page.getByRole("checkbox", { name: "Transfer BCA" }).focus();
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(button(page, "Simpan")).not.toBeInViewport();
   await page.keyboard.press(tab);
   await expect(button(page, "Simpan")).toBeFocused();
-  await expect(page.getByRole("tooltip", { includeHidden: true })).toHaveText(
+  const reason = page.getByRole("tooltip", { includeHidden: true });
+  await expect(reason).toHaveText(
     "Langganan berhenti. Bayar tagihan untuk mengubah data.",
   );
+  await expect(reason).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Enter");
   await expect(button(page, "Naikkan QRIS BCA")).toBeDisabled();
   expect(api.requests("replaceOutletTenders")).toEqual([]);
