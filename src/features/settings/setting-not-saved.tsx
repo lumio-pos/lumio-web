@@ -1,6 +1,8 @@
 import type { ComponentProps } from "react";
-import { defineMessages, useIntl } from "react-intl";
+import { defineMessage, defineMessages, useIntl } from "react-intl";
 import { SaveFailed } from "../../components/save-failed.tsx";
+import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
+import type { Outlet } from "../../lib/api/generated/model/index.valibot.ts";
 
 const texts = defineMessages({
   lostRight: {
@@ -20,12 +22,30 @@ const texts = defineMessages({
   },
 });
 
+const lostOutletMessage = defineMessage<{ outlet: string }>({
+  id: "settings.notSaved.lostOutlet",
+  defaultMessage: "Kamu tidak lagi bekerja di {outlet}.",
+});
+
+type SettingNotSavedProps = ComponentProps<typeof SaveFailed> & {
+  /** Goes before any error, because the card shows another outlet by then. */
+  lostOutlet?: Outlet;
+};
+
 /** Why a setting was not saved. For a form, whose input stays. */
 export function SettingNotSaved({
+  lostOutlet,
   messages,
   ...props
-}: ComponentProps<typeof SaveFailed>) {
+}: SettingNotSavedProps) {
   const intl = useIntl();
+  if (lostOutlet) {
+    return (
+      <StatusBanner tone="error" title={props.title}>
+        {intl.formatMessage(lostOutletMessage, { outlet: lostOutlet.name })}
+      </StatusBanner>
+    );
+  }
   return (
     <SaveFailed
       {...props}
