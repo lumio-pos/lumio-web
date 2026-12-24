@@ -269,8 +269,13 @@ test("while it is sent a second press sends nothing, and nothing leads away", as
   await expect(
     screen.findByRole("alertdialog", {}, { timeout: 100 }),
   ).rejects.toThrow();
+  const unlock = vi.fn();
+  const observer = new MutationObserver(unlock);
+  observer.observe(field("Nama outlet"), { attributeFilter: ["readonly"] });
   answer.release();
   await findHome();
+  observer.disconnect();
+  expect(unlock).not.toHaveBeenCalled();
   expect(send).toHaveBeenCalledOnce();
 });
 
