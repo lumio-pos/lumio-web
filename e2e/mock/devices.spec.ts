@@ -110,6 +110,8 @@ test("the keyboard alone makes one code, which is nowhere afterwards", async ({
   tab,
 }) => {
   await page.goto("/devices");
+  // It is off until the outlets are there, and takes no focus before.
+  await expect(connectButton(page)).toBeEnabled();
   await connectButton(page).focus();
   await page.keyboard.press("Enter");
   await expect(outletField(page)).toBeFocused();
