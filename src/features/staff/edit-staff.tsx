@@ -14,9 +14,15 @@ import type {
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { isLoading } from "../../lib/query-state.ts";
 import { allStaffQuery } from "../../lib/staff.ts";
+import { invitationOf } from "./invitations.ts";
 import { StaffDrawer } from "./staff-drawer.tsx";
 import { changesTo, toStaffInput } from "./staff-input.ts";
-import { readStaffAgain, useStaffChoices } from "./staff-queries.ts";
+import { useShortName } from "./staff-names.ts";
+import {
+  readStaffAgain,
+  useStaffChoices,
+  useStaffLookups,
+} from "./staff-queries.ts";
 import { isLastOwner } from "./staff-rights.ts";
 
 const messages = defineMessages({
@@ -41,6 +47,20 @@ const messages = defineMessages({
   },
   done: { id: "staff.edit.done", defaultMessage: "Perubahan disimpan" },
 });
+const invitationMessages = defineMessages<{
+  title: { name: string };
+  text: { name: string; email: string };
+}>({
+  title: {
+    id: "staff.edit.invitationTitle",
+    defaultMessage: "Undangan {name} akan dibatalkan",
+  },
+  text: {
+    id: "staff.edit.invitation",
+    defaultMessage:
+      "Begitu peran baru disimpan, undangan ke {email} berhenti berlaku. Kirim undangan baru kalau {name} tetap perlu back office.",
+  },
+});
 
 type EditStaffProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
@@ -62,6 +82,9 @@ export function EditStaff({
   const queryClient = useQueryClient();
   const choices = useStaffChoices(session, profile);
   const everybody = useQuery(allStaffQuery(session));
+  const { invitations } = useStaffLookups(session);
+  const invitation = invitationOf(profile, invitations);
+  const name = useShortName()(profile.name);
   const update = useUpdateStaff({
     mutation: {
       onSuccess: (answer) => {
@@ -92,17 +115,7 @@ export function EditStaff({
       defaultValues={toStaffInput(profile)}
       choices={choices}
       isRoleFixed={isLast || (isOwner && isLoading(everybody))}
-      roleNotice={
-        isLast && (
-          <StatusBanner
-            tone="neutral"
-            title={intl.formatMessage(messages.lastOwnerTitle)}
-            isStatic
-          >
-            <FormattedMessage {...messages.lastOwner} />
-          </StatusBanner>
-        )
-      }
+      roleNotice={renderRoleNotice}
       note={intl.formatMessage(messages.note)}
       isSaving={update.isPending}
       onSave={async (values) => {
@@ -122,4 +135,30 @@ export function EditStaff({
       returnFocusTo={returnFocusTo}
     />
   );
+
+  function renderRoleNotice(roleId: string | null) {
+    if (isLast) {
+      return (
+        <StatusBanner
+          tone="neutral"
+          title={intl.formatMessage(messages.lastOwnerTitle)}
+          isStatic
+        >
+          <FormattedMessage {...messages.lastOwner} />
+        </StatusBanner>
+      );
+    }
+    if (!invitation || roleId === profile.roleId) return null;
+    return (
+      <StatusBanner
+        tone="warning"
+        title={intl.formatMessage(invitationMessages.title, { name })}
+      >
+        <FormattedMessage
+          {...invitationMessages.text}
+          values={{ name, email: invitation.email }}
+        />
+      </StatusBanner>
+    );
+  }
 }
