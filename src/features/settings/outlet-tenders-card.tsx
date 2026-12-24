@@ -21,6 +21,7 @@ import {
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError } from "../../lib/api/request.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
+import { readAgain } from "./keep-saved.ts";
 import { NoOutlet, outletsFailedMessage } from "./no-outlet.tsx";
 import { OutletField } from "./outlet-field.tsx";
 import styles from "./outlet-tenders-card.module.css";
@@ -143,8 +144,7 @@ export function OutletTendersCard({
     },
     onError: async (error, { outlet: { id } }) => {
       const { queryKey } = getListOutletTendersQueryOptions(id);
-      // It can be saved although no answer came.
-      void queryClient.invalidateQueries({ queryKey });
+      readAgain(queryClient, queryKey, error);
       if (!(error instanceof ApiError && error.hasCode("E-140005"))) return;
       // Somebody has turned one of them off. This list says which.
       await queryClient.invalidateQueries({ queryKey: tendersQuery.queryKey });

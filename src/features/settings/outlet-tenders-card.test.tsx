@@ -457,12 +457,15 @@ test("Batal takes the refusal away with the changes", async () => {
   expect(order()).toEqual(["QRIS BCA", "Tunai", "BCA EDC"]);
 });
 
-test("says that the outlet was archived meanwhile", async () => {
-  const { user } = openOne();
+test("an outlet that was archived meanwhile stays until its changes are dropped", async () => {
+  const { user, untilIdle } = openTwo();
   await findOrder();
-  await user.click(button("Naikkan Tunai"));
+  await user.click(checkbox("Transfer BCA"));
   apiServer.use(
-    http.put("/api/outlets/:outletId/tenders", () => fail(409, "E-180004")),
+    http.put(listPath, () => fail(409, "E-180004")),
+    http.get("/api/outlets", () =>
+      ok([{ ...kemang, isActive: false }, sudirman], { total: 2 }),
+    ),
   );
 
   await user.click(button("Simpan"));
@@ -472,6 +475,16 @@ test("says that the outlet was archived meanwhile", async () => {
   expect(alert).toHaveTextContent(
     "Outlet ini sudah diarsipkan, jadi pengaturannya tidak bisa diubah.",
   );
+  await untilIdle();
+  expect(outletField()).toHaveTextContent("Kopi Senja · Kemang");
+  expect(order()).toEqual(["Tunai", "Transfer BCA"]);
+
+  await user.click(button("Batal"));
+
+  await waitFor(() =>
+    expect(order()).toEqual(["QRIS BCA", "Tunai", "BCA EDC"]),
+  );
+  expect(outletField()).not.toBeInTheDocument();
 });
 
 test("starts with the first outlet by name, and keeps the chosen one in the address", async () => {

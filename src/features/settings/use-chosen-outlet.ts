@@ -7,7 +7,8 @@ import { outletsQuery } from "../../lib/outlets.ts";
 
 /**
  * The outlet that a card is about: the one of the address, or the first active
- * one by name. An archived one is no choice, because it takes no changes.
+ * one by name. An archived one is no choice, because it takes no changes. One
+ * that was archived with changes in its form stays until somebody drops them.
  */
 export function useChosenOutlet(
   session: Session,
@@ -16,7 +17,9 @@ export function useChosenOutlet(
   changed: Outlet | undefined,
 ) {
   const outletList = useQuery(outletsQuery(session));
-  const outlets = outletList.data?.filter(({ isActive }) => isActive);
+  const outlets = outletList.data?.filter(
+    ({ id, isActive }) => isActive || id === changed?.id,
+  );
   // Another one that comes first by name does not take the place of changes.
   const chosenId = outletId ?? changed?.id;
   const outlet = outlets?.find(({ id }) => id === chosenId) ?? outlets?.[0];
