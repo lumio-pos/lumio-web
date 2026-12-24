@@ -47,7 +47,7 @@ export function salesSummaryQuery(session: Session, now: Date) {
 /** The props of each part of the page that shows sales. */
 export type SalesProps = {
   sales: UseQueryResult<SalesSummaryReport>;
-  /** Those in view, at least one. Undefined while they load. */
+  /** Those in view. Only the tiles do without any. Undefined while they load. */
   outlets: HomeOutlet[] | undefined;
 };
 

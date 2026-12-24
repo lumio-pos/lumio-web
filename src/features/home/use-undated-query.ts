@@ -12,6 +12,7 @@ type UndatedQuery<Data> = {
   data: Data | undefined;
   /** By the clock of the browser. 0 before the first answer. */
   dataUpdatedAt: number;
+  error: Error | null;
   errorUpdateCount: number;
   isFetching: boolean;
   refetch: () => Promise<{ isSuccess: boolean }>;
@@ -33,6 +34,7 @@ export function useUndatedQuery<Answer, Data, Key extends QueryKey>(
     canView,
     data: canView && !error ? data : undefined,
     dataUpdatedAt,
+    error,
     errorUpdateCount,
     isFetching,
     refetch,

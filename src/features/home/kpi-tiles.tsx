@@ -38,7 +38,10 @@ const weekAgoMessage = defineMessage<{ weekday: string; figure: string }>({
 
 const tiles = ["netSales", "salesCount", "average", "refund"] as const;
 
-/** The sales of today in four figures, each with the one of a week ago. */
+/**
+ * The sales of today in four figures, each with the one of a week ago. Without
+ * an outlet they are zero.
+ */
 export function KpiTiles({ sales, outlets }: SalesProps) {
   const intl = useIntl();
   // The chart says so, with the only button for another try.
@@ -56,8 +59,9 @@ export function KpiTiles({ sales, outlets }: SalesProps) {
   const { rows } = sales.data;
   const today = figuresOf(intl, sumSales(rows, outlets, { daysAgo: 0 }));
   const weekAgo = figuresOf(intl, sumSales(rows, outlets, { daysAgo: 7 }));
-  const weekday = formatWeekday(intl, todayRange(outlets).from);
-  const isComparable = hasSales(rows, outlets);
+  const weekday = hasSales(rows, outlets)
+    ? formatWeekday(intl, todayRange(outlets).from)
+    : undefined;
   return (
     <MetricTiles>
       {tiles.map((tile) => (
@@ -66,7 +70,7 @@ export function KpiTiles({ sales, outlets }: SalesProps) {
           label={intl.formatMessage(messages[tile])}
           figure={today[tile]}
           caption={
-            isComparable
+            weekday
               ? intl.formatMessage(weekAgoMessage, {
                   weekday,
                   figure: weekAgo[tile],

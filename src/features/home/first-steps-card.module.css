@@ -1,0 +1,158 @@
+/* The sizes without a token are those of the drawing. */
+.card {
+  display: flex;
+  gap: var(--lumio-space-32);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-24) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.checklist,
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+}
+
+.checklist {
+  flex: 1;
+  min-width: 0;
+}
+
+.head,
+.text {
+  display: flex;
+  flex-direction: column;
+}
+
+.head {
+  gap: var(--lumio-space-8);
+}
+
+.title,
+.steps {
+  margin: 0;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-12);
+}
+
+.track {
+  flex: 0 1 400px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-subtle);
+  /* Windows takes every background away when it sets its own colours. */
+  forced-color-adjust: none;
+}
+
+.fill {
+  height: 100%;
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-action-primary);
+}
+
+.count,
+.detail,
+.done {
+  color: var(--lumio-color-text-secondary);
+}
+
+.count {
+  flex: none;
+}
+
+.steps {
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--lumio-space-16);
+  padding-top: calc(var(--lumio-space-16) - 1px);
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--lumio-space-32);
+  height: var(--lumio-space-32);
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-subtle);
+  color: var(--lumio-color-text-secondary);
+}
+
+.step[aria-current] > .marker {
+  background-color: var(--lumio-color-action-primary);
+  color: var(--lumio-color-text-primary);
+}
+
+.done > .marker {
+  color: var(--lumio-color-status-success-fg);
+}
+
+.marker > svg {
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.text {
+  gap: var(--lumio-space-4);
+  /* The name of an outlet can have no place to break. */
+  overflow-wrap: anywhere;
+}
+
+/* Under the text, where there is no room beside it. */
+.action {
+  grid-column: 2;
+}
+
+.panel {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .step {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .action {
+    grid-column: auto;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* The picture gives way first, and the texts keep two lines. */
+  .checklist {
+    flex: 1 0 520px;
+  }
+
+  .panel {
+    display: flex;
+    flex: 0 1 440px;
+    align-items: center;
+    justify-content: center;
+    min-width: 280px;
+    overflow: hidden;
+    border-radius: var(--lumio-radius-12);
+    /* A primitive, because the library has no semantic colour for a brand panel yet. */
+    background-color: var(--lumio-orange-50);
+  }
+
+  .panel > img {
+    width: 420px;
+    max-width: 100%;
+    height: auto;
+  }
+}
