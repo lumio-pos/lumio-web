@@ -14,7 +14,7 @@ import type {
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { isLoading } from "../../lib/query-state.ts";
 import { allStaffQuery } from "../../lib/staff.ts";
-import { invitationOf } from "./invitations.ts";
+import { invitationOf, keepInvitation } from "./invitations.ts";
 import { StaffDrawer } from "./staff-drawer.tsx";
 import { changesTo, toStaffInput } from "./staff-input.ts";
 import { useShortName } from "./staff-names.ts";
@@ -89,6 +89,13 @@ export function EditStaff({
     mutation: {
       onSuccess: (answer) => {
         queryClient.setQueryData(getGetStaffQueryKey(profile.id), answer);
+        if (invitation && answer.result.roleId !== profile.roleId) {
+          // It ended with the old role, and reading the list again can fail.
+          keepInvitation(queryClient, session, {
+            ...invitation,
+            status: "cancelled",
+          });
+        }
         if (profile.id === session.staffId) {
           // It holds the role and the outlets of the person.
           void invalidateReads(queryClient, "/api/auth/get-session");

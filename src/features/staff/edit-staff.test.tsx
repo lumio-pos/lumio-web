@@ -220,8 +220,7 @@ test("takes at most 50 single outlets", async () => {
 });
 
 test("warns that a new role ends the invitation", async () => {
-  const invitations = [budisInvitation];
-  const { user } = await openEdit(budi, { invitations });
+  const { user } = await openEdit(budi, { invitations: [budisInvitation] });
   const form = within(screen.getByRole("dialog"));
   const choose = async (role: string) => {
     await user.click(roleField());
@@ -237,7 +236,7 @@ test("warns that a new role ends the invitation", async () => {
   expect(form.queryByRole("alert")).not.toBeInTheDocument();
 
   await choose("Kasir");
-  invitations.length = 0;
+  apiServer.use(http.get("/api/invitations", () => fail(503, "E-110009")));
   await user.click(save());
   const details = within(
     await screen.findByRole("dialog", { name: "Budi Santoso" }),
