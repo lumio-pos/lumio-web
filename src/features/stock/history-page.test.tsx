@@ -490,9 +490,9 @@ test("the amounts show without their units when those do not come", async () => 
   ]);
 });
 
-test("waste that is entered here stands on top of the rest", async () => {
-  const { user, loseNextAnswer } = openHistory();
-  await findRows();
+test("waste that is entered here stands on top of the rest, whatever the filter hid", async () => {
+  const { user, router, loseNextAnswer } = openHistory(`${atKemang}&type=sale`);
+  expect(await findRows()).toHaveLength(2);
   await user.click(screen.getByRole("button", { name: "Catat terbuang" }));
   const drawer = await screen.findByRole("dialog", { name: "Catat terbuang" });
   await user.click(within(drawer).getByRole("combobox", { name: "Item" }));
@@ -509,16 +509,18 @@ test("waste that is entered here stands on top of the rest", async () => {
   await user.type(quantity, "0");
   await user.click(save);
 
-  // The rows stand behind the drawer, so there is no link to them.
   await waitFor(() =>
     expect(within(drawer).getByRole("alert")).toHaveTextContent(
       "Catatan ini sudah tersimpan dengan isian sebelumnya. Periksa di Riwayat sebelum mencatat lagi.",
     ),
   );
-  expect(within(drawer).queryByRole("link")).toBeNull();
-  await user.click(within(drawer).getByRole("button", { name: "Batal" }));
+  await user.click(
+    within(drawer).getByRole("button", { name: "Lihat riwayat" }),
+  );
   await user.click(await screen.findByRole("button", { name: "Buang" }));
 
+  await waitFor(() => expect(drawer).not.toBeInTheDocument());
+  expect(router.state.location.search).toEqual({ outletId: kemang.id });
   await waitFor(() =>
     expect(readRows()[0]).toEqual([
       "20 Des, 14.32",

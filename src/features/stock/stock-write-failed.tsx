@@ -1,7 +1,9 @@
-import { useLocation } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { SaveFailed } from "../../components/save-failed.tsx";
 import { ButtonLink } from "../../components/ui/button/button-link.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
+import { useLayer } from "../../components/ui/dialog/layer.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError } from "../../lib/api/request.ts";
@@ -37,14 +39,19 @@ export function StockWriteFailed({
 }: StockWriteFailedProps) {
   const intl = useIntl();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { close } = useLayer();
   // An earlier try is stored, and what was typed since then is not.
   if (error instanceof ApiError && error.hasCode("E-100009")) {
     return (
       <StatusBanner
         tone="error"
         action={
-          // There it stands behind the drawer.
-          pathname !== "/stock/history" && (
+          pathname === "/stock/history" ? (
+            <Button variant="secondary" onPress={showBehind}>
+              <FormattedMessage {...messages.toHistory} />
+            </Button>
+          ) : (
             <ButtonLink
               to="/stock/history"
               search={{ outletId }}
@@ -67,4 +74,15 @@ export function StockWriteFailed({
       messages={stockFailures(intl)}
     />
   );
+
+  /** The history is behind the drawer, and a filter can hide the entry there. */
+  function showBehind() {
+    void navigate({
+      to: "/stock/history",
+      search: { outletId },
+      replace: true,
+      ignoreBlocker: true,
+    });
+    close();
+  }
 }
