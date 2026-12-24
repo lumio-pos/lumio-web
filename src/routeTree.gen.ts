@@ -19,6 +19,7 @@ import { Route as SignedInIndexRouteImport } from './routes/_signed-in/index'
 import { Route as SignedInSplatRouteImport } from './routes/_signed-in/$'
 import { Route as SignedInDiscountsRouteImport } from './routes/_signed-in/discounts'
 import { Route as SignedInOutletsRouteImport } from './routes/_signed-in/outlets'
+import { Route as SignedInStaffRouteImport } from './routes/_signed-in/staff'
 import { Route as ForgotPasswordIndexRouteImport } from './routes/forgot-password.index'
 import { Route as ForgotPasswordSentRouteImport } from './routes/forgot-password.sent'
 import { Route as SignUpIndexRouteImport } from './routes/sign-up.index'
@@ -82,6 +83,11 @@ const SignedInDiscountsRoute = SignedInDiscountsRouteImport.update({
 const SignedInOutletsRoute = SignedInOutletsRouteImport.update({
   id: '/outlets',
   path: '/outlets',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInStaffRoute = SignedInStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
   getParentRoute: () => SignedInRoute,
 } as any)
 const ForgotPasswordIndexRoute = ForgotPasswordIndexRouteImport.update({
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/$': typeof SignedInSplatRoute
   '/discounts': typeof SignedInDiscountsRoute
   '/outlets': typeof SignedInOutletsRoute
+  '/staff': typeof SignedInStaffRoute
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
   '/sign-up/verify': typeof SignUpVerifyRoute
   '/forgot-password/': typeof ForgotPasswordIndexRoute
@@ -196,6 +203,7 @@ export interface FileRoutesByTo {
   '/$': typeof SignedInSplatRoute
   '/discounts': typeof SignedInDiscountsRoute
   '/outlets': typeof SignedInOutletsRoute
+  '/staff': typeof SignedInStaffRoute
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
   '/sign-up/verify': typeof SignUpVerifyRoute
   '/': typeof SignedInIndexRoute
@@ -224,6 +232,7 @@ export interface FileRoutesById {
   '/_signed-in/$': typeof SignedInSplatRoute
   '/_signed-in/discounts': typeof SignedInDiscountsRoute
   '/_signed-in/outlets': typeof SignedInOutletsRoute
+  '/_signed-in/staff': typeof SignedInStaffRoute
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
   '/sign-up/verify': typeof SignUpVerifyRoute
   '/_signed-in/': typeof SignedInIndexRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/discounts'
     | '/outlets'
+    | '/staff'
     | '/forgot-password/sent'
     | '/sign-up/verify'
     | '/forgot-password/'
@@ -276,6 +286,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/discounts'
     | '/outlets'
+    | '/staff'
     | '/forgot-password/sent'
     | '/sign-up/verify'
     | '/'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/_signed-in/$'
     | '/_signed-in/discounts'
     | '/_signed-in/outlets'
+    | '/_signed-in/staff'
     | '/forgot-password/sent'
     | '/sign-up/verify'
     | '/_signed-in/'
@@ -400,6 +412,13 @@ declare module '@tanstack/react-router' {
       path: '/outlets'
       fullPath: '/outlets'
       preLoaderRoute: typeof SignedInOutletsRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/staff': {
+      id: '/_signed-in/staff'
+      path: '/staff'
+      fullPath: '/staff'
+      preLoaderRoute: typeof SignedInStaffRouteImport
       parentRoute: typeof SignedInRoute
     }
     '/forgot-password/': {
@@ -514,6 +533,7 @@ interface SignedInRouteChildren {
   SignedInSplatRoute: typeof SignedInSplatRoute
   SignedInDiscountsRoute: typeof SignedInDiscountsRoute
   SignedInOutletsRoute: typeof SignedInOutletsRoute
+  SignedInStaffRoute: typeof SignedInStaffRoute
   SignedInIndexRoute: typeof SignedInIndexRoute
   SignedInProductsItemIdRoute: typeof SignedInProductsItemIdRoute
   SignedInProductsCategoriesRoute: typeof SignedInProductsCategoriesRoute
@@ -532,6 +552,7 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInSplatRoute: SignedInSplatRoute,
   SignedInDiscountsRoute: SignedInDiscountsRoute,
   SignedInOutletsRoute: SignedInOutletsRoute,
+  SignedInStaffRoute: SignedInStaffRoute,
   SignedInIndexRoute: SignedInIndexRoute,
   SignedInProductsItemIdRoute: SignedInProductsItemIdRoute,
   SignedInProductsCategoriesRoute: SignedInProductsCategoriesRoute,
