@@ -211,6 +211,8 @@ test("the outlet and the dates stay after a reload and in the other tab", async 
   page,
 }) => {
   await page.goto("/tidak-ada");
+  // Or WebKit lets the first page break off the next goto.
+  await expect(page.getByRole("link", { name: "Ke Beranda" })).toBeVisible();
   await page.goto("/reports");
   await outletField(page).click();
   await page.getByRole("option", { name: kemang.name }).click();
