@@ -180,6 +180,31 @@ test("until it knows the tablets the question stays and can not be pressed", asy
   ).toBeInTheDocument();
 });
 
+test("a tablet that was revoked since is gone at the next try", async () => {
+  const { user } = await openQuestion();
+  refuseForTablets();
+  const tablets = [
+    device(kemang, { name: "Kasir A" }),
+    device(kemang, { name: "Kasir B", deviceLetter: "B" }),
+  ];
+  apiServer.use(
+    http.get("/api/devices", () => ok(tablets, { total: tablets.length })),
+  );
+  await user.click(button("Arsipkan"));
+  await screen.findByRole("dialog", { name: /masih punya 2 tablet$/ });
+  await user.click(button("Tutup"));
+  await waitFor(() => expect(menu()).toHaveFocus());
+
+  tablets.pop();
+  await user.click(menu());
+  await user.click(screen.getByRole("menuitem", { name: "Arsipkan" }));
+  await user.click(button("Arsipkan"));
+
+  expect(
+    await screen.findByRole("dialog", { name: /masih punya 1 tablet$/ }),
+  ).toBeInTheDocument();
+});
+
 test("without devices.view it asks for no tablet", async () => {
   const { user, asked } = await openQuestion({
     user: { permissions: without("devices.view") },

@@ -334,6 +334,28 @@ test("while the list loads its head stands there and nothing can be chosen", asy
   expect(filter(/Status$/)).toBeEnabled();
 });
 
+test("an address with a legal entity shows no other outlet while that one loads", async () => {
+  const { released, release } = hold();
+  const { queryClient } = openOutlets({
+    url: `/outlets?legalEntityId=${nusantara.id}`,
+    outlets: [denpasar, kemang],
+  });
+  apiServer.use(
+    http.get(LEGAL_ENTITIES, async () => {
+      await released;
+      return ok([nusantara], { total: 1 });
+    }),
+  );
+  await findTable();
+  // The outlets are there, and the legal entities still to come.
+  await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+  expect(screen.queryByText(denpasar.name)).not.toBeInTheDocument();
+
+  release();
+
+  expect(await findNames()).toEqual([kemang.name]);
+});
+
 test("a list that failed can be asked for again, and its legal entities too", async () => {
   const { user } = openOutlets();
   const answerNothing = () => fail(403, "E-110011");

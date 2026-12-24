@@ -247,6 +247,25 @@ test.each<{ status: number; code: ErrorCode; text: string }>([
   },
 );
 
+test("an outlet that somebody else has archived shows so in the list", async () => {
+  const outlets = [denpasar, kemang];
+  const { user } = await openForm(denpasar, { outlets });
+  apiServer.use(
+    http.patch("/api/outlets/:outletId", () => {
+      outlets[0] = { ...denpasar, isActive: false };
+      return fail(409, "E-180004");
+    }),
+  );
+  await user.type(field("Nama outlet"), " 2{Enter}");
+  await screen.findByRole("alert");
+
+  await user.click(button("Batal"));
+  await user.click(button("Buang"));
+
+  const row = await screen.findByRole("row", { name: /Denpasar/ });
+  await waitFor(() => expect(row).toHaveTextContent("Diarsipkan"));
+});
+
 test("a zone and a cut-off that cannot go together are said on the cut-off", async () => {
   const { user } = await openForm(denpasar);
   refuse(400, "E-100005", "businessDayCutoff");
