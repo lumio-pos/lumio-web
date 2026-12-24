@@ -21,6 +21,7 @@ import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { Drawer } from "../../components/ui/drawer/drawer.tsx";
 import { MoneyField } from "../../components/ui/money-field/money-field.tsx";
 import { ReorderButtons } from "../../components/ui/reorder-buttons/reorder-buttons.tsx";
+import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import { TextField } from "../../components/ui/text-field/text-field.tsx";
 import { useToast } from "../../components/ui/toast/toast.tsx";
 import type {
@@ -39,6 +40,7 @@ import {
   toOptionGroupFields,
 } from "./option-group-fields.ts";
 import {
+  OptionsChangedError,
   useChangeOptionGroup,
   useCreateOptionGroup,
 } from "./option-group-writes.ts";
@@ -123,7 +125,7 @@ const messages = defineMessages({
   changedElsewhere: {
     id: "products.optionGroupForm.changedElsewhere",
     defaultMessage:
-      "Grup ini baru saja diubah orang lain. Tutup, lalu ubah lagi dari daftar.",
+      "Grup ini sudah berubah sejak kamu membukanya. Tutup, lalu ubah lagi dari daftar.",
   },
 });
 const optionNameMessage = defineMessage<{ position: number }>({
@@ -209,10 +211,21 @@ export function OptionGroupDrawer({
       showToast(intl.formatMessage(messages.added));
       return;
     }
-    const failedTry = change.isError ? change.variables.changes : undefined;
-    const changes = changedFields(stored, input, failedTry);
+    // A try that was refused here has sent nothing.
+    const failedTry =
+      change.isError && !(change.error instanceof OptionsChangedError)
+        ? change.variables
+        : undefined;
+    const changes = changedFields(stored, input, failedTry?.changes);
     if (Object.keys(changes).length === 0) return;
-    await change.mutateAsync({ id: group.id, changes });
+    await change.mutateAsync({
+      id: group.id,
+      changes,
+      knownOptions: [
+        input.options,
+        ...(failedTry?.knownOptions ?? [stored.options]),
+      ],
+    });
     showToast(intl.formatMessage(messages.changed));
   }
 
@@ -234,18 +247,27 @@ export function OptionGroupDrawer({
       onClose={onClose}
       returnFocusTo={returnFocusTo}
       banner={
-        <SaveFailed
-          error={failure}
-          session={session}
-          title={intl.formatMessage(messages.notSaved)}
-          messages={{
-            "E-180002": sharedReason(intl, "optionGroups"),
-            // The rule was right for what stands here, so what the API has by
-            // now is something else.
-            "E-210012": intl.formatMessage(messages.changedElsewhere),
-            "E-210013": intl.formatMessage(messages.changedElsewhere),
-          }}
-        />
+        failure instanceof OptionsChangedError ? (
+          <StatusBanner
+            tone="error"
+            title={intl.formatMessage(messages.notSaved)}
+          >
+            <FormattedMessage {...messages.changedElsewhere} />
+          </StatusBanner>
+        ) : (
+          <SaveFailed
+            error={failure}
+            session={session}
+            title={intl.formatMessage(messages.notSaved)}
+            messages={{
+              "E-180002": sharedReason(intl, "optionGroups"),
+              // The rule was right for what stands here, so what the API has by
+              // now is something else.
+              "E-210012": intl.formatMessage(messages.changedElsewhere),
+              "E-210013": intl.formatMessage(messages.changedElsewhere),
+            }}
+          />
+        )
       }
       onSubmit={() => {
         if (form.state.isSubmitting) return;

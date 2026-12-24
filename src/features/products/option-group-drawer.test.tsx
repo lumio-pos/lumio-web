@@ -2,27 +2,36 @@ import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
-import type { ModifierGroup } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  ModifierGroup,
+  ModifierGroupInput,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import {
   findRows,
   openProducts,
   pickAction,
 } from "../../testing/open-products.ts";
-import { extras, option, optionGroup, sizes } from "../../testing/products.ts";
+import {
+  extras,
+  option,
+  optionGroup,
+  replaceOptionGroup,
+  sizes,
+} from "../../testing/products.ts";
 
 const url = "/products/option-groups";
+const groupUrl = "/api/modifier-groups/:groupId";
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const milk = [
   { ingredientId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9033", quantity: "50" },
 ];
+const small = option("60", "Kecil");
+const big = option("61", "Besar", 5_000, { ingredientDeltas: milk });
+const huge = option("62", "Jumbo", 9_000, { isActive: false });
 /** With an option that uses more milk, and one that is not sold any more. */
-const cups = optionGroup("10", "Gelas", [
-  option("60", "Kecil"),
-  option("61", "Besar", 5_000, { ingredientDeltas: milk }),
-  option("62", "Jumbo", 9_000, { isActive: false }),
-]);
+const cups = optionGroup("10", "Gelas", [small, big, huge]);
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const field = (name: string) => screen.getByRole("textbox", { name });
@@ -44,6 +53,25 @@ async function openStored(group: ModifierGroup) {
   await pickAction(page.user, group.name, "Ubah grup pilihan");
   const drawer = screen.getByRole("dialog", { name: "Ubah grup pilihan" });
   return { ...page, drawer };
+}
+
+/** Somebody else changes the group while its drawer is open. */
+function changeElsewhere(group: ModifierGroup) {
+  apiServer.use(http.get(groupUrl, () => ok(group)));
+}
+
+/** The next write is stored, and its answer gets lost. */
+function loseAnswer(group: ModifierGroup) {
+  apiServer.use(
+    http.put<{ groupId: string }, ModifierGroupInput>(
+      groupUrl,
+      async ({ request }) => {
+        changeElsewhere(replaceOptionGroup(group, await request.json()));
+        return HttpResponse.error();
+      },
+      { once: true },
+    ),
+  );
 }
 
 async function fill(user: UserEvent, name: string, text: string) {
@@ -189,14 +217,13 @@ test("an option keeps what it does to the stock when its name changes", async ()
   await user.click(button("Simpan perubahan"));
 
   expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
-  const [small, large] = cups.options;
   expect(sent).toEqual([
     {
       name: "Gelas",
       minChoices: 1,
       maxChoices: 1,
       isActive: true,
-      options: [small, { ...large, name: "Large" }],
+      options: [small, { ...big, name: "Large" }],
     },
   ]);
 });
@@ -204,11 +231,7 @@ test("an option keeps what it does to the stock when its name changes", async ()
 test("what somebody else has changed meanwhile stays", async () => {
   const { user, sent } = await openStored(cups);
   const options = [...cups.options, option("63", "Gelas kaca", 15_000)];
-  apiServer.use(
-    http.get("/api/modifier-groups/:groupId", () =>
-      ok({ ...cups, maxChoices: 2, options }),
-    ),
-  );
+  changeElsewhere({ ...cups, maxChoices: 2, options });
 
   await fill(user, "Nama grup", "Ukuran gelas");
   await user.keyboard("{Enter}");
@@ -222,6 +245,59 @@ test("what somebody else has changed meanwhile stays", async () => {
       },
     ]),
   );
+});
+
+test.each([
+  ["added one", [...cups.options, option("63", "Gelas kaca", 15_000)]],
+  ["took one off", [small, { ...big, isActive: false }, huge]],
+  ["changed a price", [small, { ...big, priceDelta: 7_000 }, huge]],
+  ["changed the order", [big, small, huge]],
+])(
+  "options are not saved over those of somebody who %s",
+  async (_, options) => {
+    const { user, sent } = await openStored(cups);
+    changeElsewhere({ ...cups, options });
+    await user.type(field("Harga tambahan pilihan 1"), "1000");
+    await user.click(button("Simpan perubahan"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Grup pilihan belum tersimpanGrup ini sudah berubah sejak kamu membukanya. Tutup, lalu ubah lagi dari daftar.",
+    );
+    expect(sent).toEqual([]);
+
+    // The rest can still be saved, once the options are as they were.
+    await fill(user, "Harga tambahan pilihan 1", "");
+    await fill(user, "Nama grup", "Ukuran gelas");
+    await user.click(button("Simpan perubahan"));
+    expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+    expect(sent).toMatchObject([
+      {
+        name: "Ukuran gelas",
+        options: options.filter(({ isActive }) => isActive),
+      },
+    ]);
+  },
+);
+
+test("an option that was stored without an answer can be saved again", async () => {
+  const { user, sent } = await openStored(cups);
+  const noAnswer = /^Tidak bisa terhubung/;
+  loseAnswer(cups);
+  await user.click(button("Tambah pilihan"));
+  await user.keyboard("Gelas kaca{Enter}");
+  expect(await screen.findByRole("alert")).toHaveTextContent(noAnswer);
+
+  // This one does not even read the group.
+  apiServer.use(http.get(groupUrl, () => HttpResponse.error(), { once: true }));
+  await user.type(field("Harga tambahan pilihan 3"), "15000{Enter}");
+  expect(await screen.findByRole("alert")).toHaveTextContent(noAnswer);
+
+  await user.click(button("Simpan perubahan"));
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(sent).toMatchObject([
+    { options: [small, big, { name: "Gelas kaca", priceDelta: 15_000 }] },
+  ]);
 });
 
 test("the buttons of a row move it, and the order is saved", async () => {
@@ -379,7 +455,7 @@ test.each(["E-210012", "E-210013"] as const)(
 
     expect(
       await screen.findByText(
-        "Grup ini baru saja diubah orang lain. Tutup, lalu ubah lagi dari daftar.",
+        "Grup ini sudah berubah sejak kamu membukanya. Tutup, lalu ubah lagi dari daftar.",
       ),
     ).toBeInTheDocument();
     expect(drawer).toHaveTextContent("Grup pilihan belum tersimpan");

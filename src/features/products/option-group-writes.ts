@@ -6,7 +6,10 @@ import {
 } from "../../lib/api/generated/endpoints.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { type OptionGroupChanges, optionGroupInput } from "./inputs.ts";
-import type { OptionGroupFields } from "./option-group-fields.ts";
+import {
+  type OptionGroupFields,
+  toOptionGroupFields,
+} from "./option-group-fields.ts";
 
 export function useCreateOptionGroup() {
   const queryClient = useQueryClient();
@@ -26,17 +29,44 @@ export function useCreateOptionGroup() {
   });
 }
 
-type OptionGroupChange = { id: string; changes: OptionGroupChanges };
+type Options = OptionGroupFields["options"];
+type OptionGroupChange = {
+  id: string;
+  changes: OptionGroupChanges;
+  /**
+   * For a change of the options: every list of them that the form has read or
+   * sent. The API holds one of these, unless somebody else has changed it.
+   */
+  knownOptions?: Options[];
+};
+
+/** The options go out as one list, and it would undo what the form missed. */
+export class OptionsChangedError extends Error {}
 
 /** Changes an option group as it is stored by now, like `useChangeProduct`. */
 export function useChangeOptionGroup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, changes }: OptionGroupChange) => {
+    mutationFn: async ({
+      id,
+      changes,
+      knownOptions = [],
+    }: OptionGroupChange) => {
       const { result: stored } = await getModifierGroup(id);
+      const { options } = toOptionGroupFields(stored);
+      const isKnown = knownOptions.some((known) => isSame(known, options));
+      if (changes.options && !isKnown) throw new OptionsChangedError();
       return updateModifierGroup(id, optionGroupInput(stored, changes));
     },
     scope: { id: "option-groups" },
     onSettled: () => void invalidateReads(queryClient, "/api/modifier-groups"),
   });
+}
+
+/** The form does not know the id of an option that it has added itself. */
+function isSame(known: Options, stored: Options): boolean {
+  const options = stored.map((option, index) =>
+    known[index]?.id === null ? { ...option, id: null } : option,
+  );
+  return JSON.stringify(options) === JSON.stringify(known);
 }
