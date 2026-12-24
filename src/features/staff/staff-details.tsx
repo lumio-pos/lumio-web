@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
@@ -10,15 +10,11 @@ import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { Drawer } from "../../components/ui/drawer/drawer.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
-import {
-  getListStaffQueryKey,
-  useGetStaff,
-} from "../../lib/api/generated/endpoints.ts";
+import { getListStaffQueryKey } from "../../lib/api/generated/endpoints.ts";
 import type {
   Session,
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { ApiError } from "../../lib/api/request.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { AccessSection } from "./access-section.tsx";
 import { ActionLayer } from "./action-layer.tsx";
@@ -33,7 +29,7 @@ import {
   roleName,
   useShortName,
 } from "./staff-names.ts";
-import { useStaffNames } from "./staff-queries.ts";
+import { profileQuery, useStaffNames } from "./staff-queries.ts";
 import { StatusSection } from "./status-section.tsx";
 
 const messages = defineMessages({
@@ -104,11 +100,10 @@ export function StaffDetails({
   const statusTitleRef = useRef<HTMLHeadingElement>(null);
   // Here and not in its section, which can go back to loading below it.
   const [started, setStarted] = useState<StartedAction>();
-  const details = useGetStaff(staffId, { query: { staleTime: 60_000 } });
+  const details = useQuery(profileQuery(staffId));
   const { names, areLoading, failed: failedNames } = useStaffNames(session);
 
-  const isGone =
-    details.error instanceof ApiError && details.error.hasCode("E-160001");
+  const isGone = details.data === null;
   useEffect(() => {
     if (!isGone) return;
     // The list still shows whom the API no longer finds.

@@ -6,7 +6,9 @@ import {
 } from "@tanstack/react-query";
 import { pageSize } from "../../components/ui/pagination/pagination.tsx";
 import {
+  getGetStaffQueryKey,
   getListStaffQueryKey,
+  getStaff,
   listStaff,
 } from "../../lib/api/generated/endpoints.ts";
 import { useWorksInAllOutlets } from "../../lib/access.ts";
@@ -17,6 +19,7 @@ import type {
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
+import { ApiError } from "../../lib/api/request.ts";
 import { outletScope, outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading } from "../../lib/query-state.ts";
 import { allRolesQuery } from "../../lib/roles.ts";
@@ -44,6 +47,23 @@ export function staffPageQuery(
     queryFn: ({ signal }) => listStaff(params, { signal }),
     staleTime: 60_000,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** One person, or null when the API finds nobody with this id. */
+export function profileQuery(staffId: string) {
+  return queryOptions({
+    queryKey: getGetStaffQueryKey(staffId),
+    queryFn: async ({ signal }) => {
+      try {
+        return await getStaff(staffId, { signal });
+      } catch (error) {
+        // An error would be gone for as long as the page asks again.
+        if (error instanceof ApiError && error.hasCode("E-160001")) return null;
+        throw error;
+      }
+    },
+    staleTime: 60_000,
   });
 }
 

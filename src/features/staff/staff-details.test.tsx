@@ -1,8 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
+import { now } from "../../testing/now.ts";
 import { openStaff } from "../../testing/open-staff.tsx";
 import { bintaro, kemang, sudirman } from "../../testing/outlets.ts";
 import {
@@ -31,6 +32,10 @@ const facts = () => {
       list.getAllByRole("definition")[index]?.textContent,
     ]);
 };
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 test("opens a person beside the list and closes to the same row", async () => {
   const { user, router } = openStaff();
@@ -169,6 +174,33 @@ test("says that a person is gone and reads the list again", async () => {
   );
   // Once, although the profile stays unknown.
   expect(asked.filter((address) => address.endsWith(budi.id))).toHaveLength(1);
+});
+
+test("a person who is gone stays gone while the page asks again", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now });
+  const answer = hold();
+  const { user, asked } = openStaff({ url: addressOf(sari), people: [rina] });
+  const title = "Profil staf ini tidak ditemukan";
+  const drawer = await findDrawer(title);
+  const button = within(drawer).getByRole("button", { name: "Tutup" });
+  button.focus();
+  apiServer.use(
+    http.get(`/api/staff/${sari.id}`, async () => {
+      await answer.released;
+      return fail(404, "E-160001");
+    }),
+  );
+
+  asked.length = 0;
+  vi.setSystemTime(now.getTime() + 2 * 60_000);
+  window.dispatchEvent(new Event("visibilitychange"));
+  await waitFor(() => expect(asked).toContain(`/api/staff/${sari.id}`));
+
+  expect(screen.getByRole("dialog", { name: title })).toBe(drawer);
+  expect(button).toHaveFocus();
+  answer.release();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
 test("a profile that failed can be read again", async () => {
