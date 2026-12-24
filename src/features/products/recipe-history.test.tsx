@@ -134,6 +134,65 @@ test("a version that got no answer is not made twice", async () => {
   expect(sent).toEqual(tried);
 });
 
+/** From now on the versions are not read again before the test says so. */
+function holdVersions() {
+  const answer = hold();
+  apiServer.use(
+    http.get("/api/items/:itemId/recipe-versions", () =>
+      answer.released.then(() => undefined),
+    ),
+  );
+  return answer;
+}
+
+const titles = () => cards().map(([title]) => title);
+
+test("the new version stands on top before the list is read again", async () => {
+  const { user } = await openHistory();
+  const reuse = (await findCard(2)).getByRole("button");
+  const answer = holdVersions();
+
+  await user.click(reuse);
+
+  await screen.findByText(toast);
+  expect(titles()).toEqual(["Versi 4Dipakai", "Versi 3", "Versi 2", "Versi 1"]);
+  answer.release();
+});
+
+test("a version that was stored without an answer keeps its place", async () => {
+  const { user, saveVersion } = await openHistory();
+  const itemId = milkCoffee.id;
+  apiServer.use(
+    http.post<never, RecipeVersionCreate>(
+      "/api/items/:itemId/recipe-versions",
+      async ({ request }) => {
+        saveVersion({ ...(await request.json()), itemId });
+        // Somebody else follows at once.
+        const { id } = recipeVersion(5, "", []);
+        saveVersion({ id, itemId, lines: [quantity(beans, "20")] });
+        return HttpResponse.error();
+      },
+      { once: true },
+    ),
+  );
+  await user.click((await findCard(2)).getByRole("button"));
+  const inOrder = [
+    "Versi 5Dipakai",
+    "Versi 4",
+    "Versi 3",
+    "Versi 2",
+    "Versi 1",
+  ];
+  await waitFor(() => expect(titles()).toEqual(inOrder));
+  const answer = holdVersions();
+
+  await user.click((await findCard(2)).getByRole("button"));
+
+  await screen.findByText(toast);
+  expect(titles()).toEqual(inOrder);
+  answer.release();
+});
+
 test("another version waits until the first one has its answer", async () => {
   const { user, sent } = await openHistory();
   const answer = hold();

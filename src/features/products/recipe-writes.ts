@@ -9,7 +9,7 @@ import type {
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { ApiError } from "../../lib/api/request.ts";
 import { hasSameLines } from "./ingredient-lines.ts";
-import { currentRecipeQuery } from "./queries.ts";
+import { currentRecipeQuery, recipeVersionsQuery } from "./queries.ts";
 
 /** Stores the lines of a recipe. That is always a new version of it. */
 export function useCreateRecipeVersion(itemId: string) {
@@ -19,11 +19,21 @@ export function useCreateRecipeVersion(itemId: string) {
   const { mutateAsync, isPending } = useMutation({
     mutationFn: (version: RecipeVersionCreate) =>
       createRecipeVersion(itemId, version),
-    onSuccess: ({ result }) =>
+    onSuccess: ({ result }) => {
       queryClient.setQueryData(
         currentRecipeQuery(itemId).queryKey,
         (last) => last && { ...last, result: [result] },
-      ),
+      );
+      // The history says which version is used before it is read again.
+      queryClient.setQueryData(recipeVersionsQuery(itemId).queryKey, (last) => {
+        if (!last) return last;
+        const [newest, ...older] = last.pages;
+        // A repeat gives one that can be there already, below a newer one.
+        if (newest.result.some(({ id }) => id === result.id)) return last;
+        const page = { ...newest, result: [result, ...newest.result] };
+        return { ...last, pages: [page, ...older] };
+      });
+    },
     onSettled: () => void invalidateReads(queryClient, "/api/items"),
   });
 
