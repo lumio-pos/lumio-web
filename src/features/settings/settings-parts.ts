@@ -1,5 +1,6 @@
 import {
   BankIcon,
+  ClockCounterClockwiseIcon,
   MoneyIcon,
   PrinterIcon,
   ReceiptIcon,
@@ -51,6 +52,15 @@ export const settingsParts = {
     }),
     // All of it belongs to an outlet.
     permissions: ["selling-settings.view", "outlets.view"],
+  },
+  activity: {
+    to: "/settings/activity",
+    icon: ClockCounterClockwiseIcon,
+    name: defineMessage({
+      id: "settings.part.activity",
+      defaultMessage: "Riwayat aktivitas",
+    }),
+    permissions: ["audit.view"],
   },
 } satisfies Record<string, SettingsPart>;
 

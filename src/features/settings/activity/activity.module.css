@@ -1,0 +1,42 @@
+.dates {
+  width: 190px;
+  /* Until it is known which day the outlets call today. */
+  min-height: var(--lumio-control-40);
+}
+
+.actor {
+  width: 170px;
+}
+
+.data {
+  width: 150px;
+}
+
+.action {
+  width: 180px;
+}
+
+@media (pointer: coarse) {
+  .dates {
+    min-height: var(--lumio-control-48);
+  }
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+}
+
+.title,
+.description {
+  margin: 0;
+}
+
+.title {
+  outline: none;
+}
+
+.description {
+  color: var(--lumio-color-text-secondary);
+}
