@@ -14,6 +14,7 @@ import { Page } from "../../components/layout/page.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { OutletSelect } from "../../components/outlet-select.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
@@ -67,6 +68,10 @@ const messages = defineMessages({
   noOutlet: {
     id: "devices.page.noOutlet",
     defaultMessage: "Tiap perangkat kasir terhubung ke satu outlet.",
+  },
+  openOutlets: {
+    id: "devices.page.openOutlets",
+    defaultMessage: "Buka Outlet",
   },
   firstTitle: {
     id: "devices.page.firstTitle",
@@ -279,6 +284,13 @@ export function DevicesPage({
           title={intl.formatMessage(messages.noOutletTitle)}
           headingLevel={2}
           description={<FormattedMessage {...messages.noOutlet} />}
+          action={
+            session.permissions.includes("outlets.manage") && (
+              <ButtonLink to="/outlets" variant="secondary">
+                <FormattedMessage {...messages.openOutlets} />
+              </ButtonLink>
+            )
+          }
         />
       );
     }

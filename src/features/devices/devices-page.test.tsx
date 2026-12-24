@@ -302,6 +302,23 @@ test("a tenant without an outlet is told to make one first", async () => {
     screen.getByText("Tiap perangkat kasir terhubung ke satu outlet."),
   ).toBeVisible();
   expect(connect()).toHaveAccessibleDescription("Buat outlet dulu");
+  expect(screen.getByRole("link", { name: "Buka Outlet" })).toHaveAttribute(
+    "href",
+    "/outlets",
+  );
+});
+
+test("a role that cannot make an outlet is not sent to do so", async () => {
+  openDevices({
+    outlets: [],
+    devices: [],
+    user: { permissions: without("outlets.manage") },
+  });
+
+  await screen.findByRole("heading", { name: "Buat outlet dulu" });
+  expect(
+    screen.queryByRole("link", { name: "Buka Outlet" }),
+  ).not.toBeInTheDocument();
 });
 
 test("a role that cannot connect a device reads where they will be", async () => {
