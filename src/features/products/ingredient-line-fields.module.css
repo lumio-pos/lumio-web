@@ -1,0 +1,59 @@
+/* On a phone the amount and the cost stand under the ingredient. The cost has
+   the width of a large screen there too, so that all lines are even. */
+.line {
+  display: grid;
+  grid-template-areas:
+    "ingredient ingredient remove"
+    "quantity cost cost";
+  grid-template-columns: minmax(0, 1fr) 58px var(--lumio-control-40);
+  gap: var(--lumio-space-8) var(--lumio-space-12);
+  align-items: start;
+}
+
+.withoutCost {
+  grid-template-areas:
+    "ingredient ingredient remove"
+    "quantity quantity .";
+}
+
+.ingredient {
+  grid-area: ingredient;
+}
+
+.quantity {
+  grid-area: quantity;
+}
+
+.cost {
+  display: flex;
+  grid-area: cost;
+  align-items: center;
+  justify-content: end;
+  height: var(--lumio-control-40);
+  color: var(--lumio-color-text-secondary);
+}
+
+.remove {
+  grid-area: remove;
+}
+
+@media (min-width: 600px) {
+  .line {
+    display: flex;
+  }
+
+  .ingredient {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .quantity {
+    flex: none;
+    width: 150px;
+  }
+
+  .cost {
+    flex: none;
+    min-width: 110px;
+  }
+}

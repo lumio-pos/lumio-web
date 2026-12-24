@@ -263,10 +263,12 @@ test("quick presses store the last order only", async () => {
   await untilIdle();
   expect(names()).toEqual(newOrder);
   // Not the second place, which it passed.
-  expect(sent.filter((body) => body.name === "Kopi")).toEqual([
-    { name: "Kopi", sortOrder: 1, isActive: true },
-    { name: "Kopi", sortOrder: 3, isActive: true },
-  ]);
+  expect(sent.filter((body) => "name" in body && body.name === "Kopi")).toEqual(
+    [
+      { name: "Kopi", sortOrder: 1, isActive: true },
+      { name: "Kopi", sortOrder: 3, isActive: true },
+    ],
+  );
 });
 
 test("an order that was not stored goes back and says so", async () => {

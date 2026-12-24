@@ -3,6 +3,7 @@ import { pageSize } from "../../components/ui/pagination/pagination.tsx";
 import { type List, readAllPages } from "../../lib/api/all-pages.ts";
 import {
   getGetItemQueryKey,
+  getGetStockLevelQueryKey,
   getItem,
   getListCategoriesQueryKey,
   getListItemsQueryKey,
@@ -10,6 +11,7 @@ import {
   getListModifierGroupsQueryKey,
   getListModifierGroupsQueryOptions,
   getListRecipeVersionsQueryOptions,
+  getStockLevel,
   listCategories,
   listItems,
   listModifierGroups,
@@ -78,16 +80,53 @@ export function itemQuery(itemId: string) {
   });
 }
 
-/** The recipe that a sale uses now. Without lines the product has none any more. */
+/**
+ * The recipe that a sale uses now. Without lines the product has none any more,
+ * and null stands for one that never had any.
+ */
 export function currentRecipeQuery(itemId: string) {
   return getListRecipeVersionsQueryOptions(
     itemId,
     { pageSize: 1 },
     {
-      query: { staleTime: 60 * 1000, select: ({ result }) => result.at(0) },
+      query: {
+        staleTime: 60 * 1000,
+        select: ({ result }) => result.at(0) ?? null,
+      },
     },
   );
 }
+
+/** What an outlet has of an item, or null before its first goods came in. */
+export function stockLevelQuery(outletId: string, itemId: string) {
+  return queryOptions({
+    // Not the key of the generated query, which holds another answer.
+    queryKey: [...getGetStockLevelQueryKey(outletId, itemId), "or null"],
+    queryFn: async ({ signal }) => {
+      try {
+        return (await getStockLevel(outletId, itemId, { signal })).result;
+      } catch (error) {
+        // An error would be gone for as long as the page asks again.
+        if (error instanceof ApiError && error.hasCode("E-220001")) return null;
+        throw error;
+      }
+    },
+    staleTime: 60 * 1000,
+  });
+}
+
+const allIngredients = { isIngredient: true, sort: "name" } as const;
+
+/** Every ingredient by name, the archived ones included. */
+export const ingredientsQuery = queryOptions({
+  queryKey: [...getListItemsQueryKey(allIngredients), "all"],
+  queryFn: ({ signal }) =>
+    readAllPages((page) =>
+      listItems({ ...allIngredients, ...page }, { signal }),
+    ),
+  select: ({ rows }) => rows,
+  staleTime: 5 * 60 * 1000,
+});
 
 /** Every category in the order of the till, the archived ones included. */
 export const categoriesQuery = queryOptions({

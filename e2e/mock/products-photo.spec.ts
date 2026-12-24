@@ -90,6 +90,7 @@ test.beforeEach(async ({ page, api }) => {
     "listModifierGroups",
     ok(optionGroups, { total: optionGroups.length }),
   );
+  api.answer("listRecipeVersions", ok([], { total: 0 }));
 });
 
 test("a new product takes the chosen photo along", async ({

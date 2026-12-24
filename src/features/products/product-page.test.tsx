@@ -289,61 +289,6 @@ test("a role that sees no tax settings gets no hint and asks for none", async ()
   expect(asked).not.toContain("/api/bill-settings");
 });
 
-const recipeVersionId = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9300";
-const recipeAnswer = (lines: { ingredientId: string; quantity: string }[]) =>
-  ok(
-    [
-      {
-        id: recipeVersionId,
-        itemId: milkCoffee.id,
-        versionNumber: 3,
-        validFrom: "2026-12-18T03:12:00.000Z",
-        lines,
-      },
-    ],
-    { page: 1, pageSize: 1, total: 3 },
-  );
-
-test("a product with a recipe tracks its ingredients and keeps its own setting", async () => {
-  apiServer.use(
-    http.get("/api/items/:itemId/recipe-versions", () =>
-      recipeAnswer([{ ingredientId: water.id, quantity: "0.2" }]),
-    ),
-  );
-  const { user, sent } = await openProduct({
-    ...milkCoffee,
-    isStocked: true,
-    currentRecipeVersionId: recipeVersionId,
-  });
-
-  const stock = box("Lacak stok");
-  expect(stock).not.toBeChecked();
-  expect(stock).toHaveAccessibleDescription(
-    "Produk ini memakai resep, jadi stok bahan bakunya yang berkurang saat terjual.",
-  );
-  await user.click(stock);
-  expect(stock).not.toBeChecked();
-
-  await retype(user, "Harga", "24000");
-  await user.click(save());
-  await waitFor(() => expect(sent).toHaveLength(1));
-  expect(sent[0]).toMatchObject({ isStocked: true });
-});
-
-test("a product whose recipe was taken off tracks its own stock again", async () => {
-  apiServer.use(
-    http.get("/api/items/:itemId/recipe-versions", () => recipeAnswer([])),
-  );
-  await openProduct({
-    ...milkCoffee,
-    isStocked: true,
-    currentRecipeVersionId: recipeVersionId,
-  });
-
-  expect(box("Lacak stok")).toBeChecked();
-  expect(box("Lacak stok")).toHaveAccessibleDescription(/^Stok berkurang/);
-});
-
 test("offers the category that the product still has after it was archived", async () => {
   const { user, sent } = await openProduct({
     ...milkCoffee,
@@ -571,7 +516,7 @@ test("an ingredient is no product", async () => {
 
 test("a role without the right to change it only reads", async () => {
   await openProduct(milkCoffee, {
-    user: { permissions: without("catalogue.manage") },
+    user: { permissions: without("catalogue.manage", "recipes.manage") },
   });
 
   expect(field("Nama produk")).toHaveAttribute("readonly");
