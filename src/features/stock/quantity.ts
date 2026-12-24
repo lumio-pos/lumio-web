@@ -71,8 +71,10 @@ export function addQuantities(quantity: string, change: string): string {
   return toDecimal(parts(quantity) + parts(change), quantityDecimals);
 }
 
-/** What the levels are worth at their average cost, in rupiah. */
-export function stockValue(levels: StockLevel[]): number {
+/** What quantities are worth at their average cost, in rupiah. */
+export function stockValue(
+  levels: Pick<StockLevel, "onHand" | "averageCostAmount">[],
+): number {
   const parts = levels.reduce(
     (sum, { onHand, averageCostAmount }) =>
       sum +

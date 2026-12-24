@@ -1,3 +1,10 @@
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
+}
+
 .outletRow {
   display: flex;
   justify-content: flex-end;
@@ -69,4 +76,16 @@
 .itemDetail,
 .caption {
   color: var(--lumio-color-text-secondary);
+}
+
+.loss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-8);
+  margin: 0;
+  padding: var(--lumio-space-12);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
 }

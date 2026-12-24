@@ -1,5 +1,6 @@
 import { defineMessages, type IntlShape } from "react-intl";
 import * as v from "valibot";
+import { missingItemMessage } from "./item-picker.tsx";
 import {
   formatUnitCost,
   isUnitCostTooLarge,
@@ -18,7 +19,6 @@ const messages = defineMessages({
     id: "stock.delivery.noLine",
     defaultMessage: "Isi minimal satu barang.",
   },
-  noItem: { id: "stock.delivery.noItem", defaultMessage: "Pilih item." },
   noTotal: {
     id: "stock.delivery.noTotal",
     defaultMessage: "Isi total harga. Tulis 0 kalau gratis.",
@@ -70,7 +70,10 @@ export function isBlank({ reference, note, lines }: DeliveryValues): boolean {
 export function deliverySchema(intl: IntlShape) {
   const filledLine = v.pipe(
     v.object({
-      item: v.object({ id: v.string() }, intl.formatMessage(messages.noItem)),
+      item: v.object(
+        { id: v.string() },
+        intl.formatMessage(missingItemMessage),
+      ),
       quantity: quantitySchema(intl),
       total: v.number(intl.formatMessage(messages.noTotal)),
     }),

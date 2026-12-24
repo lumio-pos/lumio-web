@@ -1,10 +1,3 @@
-.actions {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  gap: var(--lumio-space-8);
-}
-
 /* The banner of a refused save stands above the cards. */
 .form {
   display: flex;

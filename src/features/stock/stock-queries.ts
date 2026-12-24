@@ -3,10 +3,12 @@ import type { ComboBoxOption } from "../../components/ui/combo-box/combo-box.tsx
 import { pageSize } from "../../components/ui/pagination/pagination.tsx";
 import { type List, readAllPages } from "../../lib/api/all-pages.ts";
 import {
+  getGetStockLevelQueryKey,
   getListItemsQueryKey,
   getListStockAlertsQueryKey,
   getListStockLevelsQueryKey,
   getListStockLevelsQueryOptions,
+  getStockLevel,
   listItems,
   listStockAlerts,
   listStockLevels,
@@ -14,8 +16,10 @@ import {
 import type {
   Item,
   Session,
+  StockLevel,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
+import { ApiError } from "../../lib/api/request.ts";
 
 /** Those of the address. What is left out does not filter. */
 export type LevelFilters = {
@@ -43,6 +47,24 @@ export function levelsQuery(
       },
     },
   );
+}
+
+/** The stock of one item. Null when the outlet never had any of it. */
+export function levelQuery(outletId: string, itemId: string) {
+  return queryOptions({
+    // Not the key of the plain answer, which is another one.
+    queryKey: [...getGetStockLevelQueryKey(outletId, itemId), "or null"],
+    queryFn: async ({ signal }): Promise<StockLevel | null> => {
+      try {
+        const { result } = await getStockLevel(outletId, itemId, { signal });
+        return result;
+      } catch (error) {
+        if (error instanceof ApiError && error.hasCode("E-220001")) return null;
+        throw error;
+      }
+    },
+    staleTime: 60 * 1000,
+  });
 }
 
 /** All of the stock of an outlet, up to 1,000 items. */

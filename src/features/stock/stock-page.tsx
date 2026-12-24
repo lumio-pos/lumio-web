@@ -1,7 +1,7 @@
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { defineMessages, useIntl } from "react-intl";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { NoOutletAccess } from "../../components/layout/no-outlet-access.tsx";
 import { Page } from "../../components/layout/page.tsx";
@@ -20,6 +20,7 @@ import type {
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import emptyProducts from "./assets/empty-products.svg";
 import { NoOutlet } from "./no-outlet.tsx";
+import { StockActions } from "./stock-actions.tsx";
 import { StockCorrection } from "./stock-correction.tsx";
 import { StockHeader } from "./stock-header.tsx";
 import {
@@ -31,6 +32,7 @@ import { StockTable } from "./stock-table.tsx";
 import { StockThreshold } from "./stock-threshold.tsx";
 import { StockTiles } from "./stock-tiles.tsx";
 import { StockToolbar } from "./stock-toolbar.tsx";
+import { StockWaste, wasteMessage } from "./stock-waste.tsx";
 import { useStockOutlet } from "./use-stock-outlet.ts";
 
 const messages = defineMessages({
@@ -38,7 +40,6 @@ const messages = defineMessages({
     id: "stock.page.documentTitle",
     defaultMessage: "Stok · Lumio",
   },
-  goodsIn: { id: "stock.page.goodsIn", defaultMessage: "Barang masuk" },
   firstGoodsIn: {
     id: "stock.page.firstGoodsIn",
     defaultMessage: "Catat barang masuk",
@@ -90,7 +91,7 @@ type StockPageProps = {
  * it opened, so that a change of the address never sends it somewhere else.
  */
 type Layer = {
-  part: typeof StockThreshold | typeof StockCorrection;
+  part: typeof StockThreshold | typeof StockCorrection | typeof StockWaste;
   level: StockLevel;
   outlet: Outlet;
 };
@@ -133,19 +134,6 @@ export function StockPage({
   const answered = levels.data?.result;
   const rows = answered?.length === 0 && isOutdated ? undefined : answered;
   const isEmpty = rows?.length === 0 && !search && !status;
-  // It stands there from the start, so that nothing moves when the rest comes.
-  const hasGoodsIn = !isForeign && outlets?.length !== 0 && !isEmpty;
-  const goodsInLink = (label: string) =>
-    canManage && (
-      <ButtonLink
-        to="/stock/goods-in"
-        search={{ outletId: outlet?.id ?? outletId }}
-        icon={<PlusIcon />}
-        unavailableReason={locked}
-      >
-        {label}
-      </ButtonLink>
-    );
 
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
@@ -157,7 +145,14 @@ export function StockPage({
         outlet={outlet}
         onOutletChange={onOutletChange}
         actions={
-          hasGoodsIn && goodsInLink(intl.formatMessage(messages.goodsIn))
+          <StockActions
+            session={session}
+            outletId={outletId}
+            outlet={outlet}
+            // From the start, so that nothing moves when the rest comes.
+            hasButtons={!isForeign && outlets?.length !== 0 && !isEmpty}
+            returnFocusTo={titleRef}
+          />
         }
       />
       {renderContent()}
@@ -215,7 +210,18 @@ export function StockPage({
               title={intl.formatMessage(messages.empty)}
               headingLevel={2}
               description={intl.formatMessage(messages.emptyDescription)}
-              action={goodsInLink(intl.formatMessage(messages.firstGoodsIn))}
+              action={
+                canManage && (
+                  <ButtonLink
+                    to="/stock/goods-in"
+                    search={{ outletId: outlet?.id }}
+                    icon={<PlusIcon />}
+                    unavailableReason={locked}
+                  >
+                    <FormattedMessage {...messages.firstGoodsIn} />
+                  </ButtonLink>
+                )
+              }
             />
           ) : (
             <NoResults
@@ -260,6 +266,11 @@ export function StockPage({
         id: "correction",
         label: intl.formatMessage(messages.correction),
         ...open(StockCorrection),
+      },
+      {
+        id: "waste",
+        label: intl.formatMessage(wasteMessage),
+        ...open(StockWaste),
       },
     ];
   }

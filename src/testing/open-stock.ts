@@ -7,6 +7,7 @@ import type {
   StockAdjustmentCreate,
   StockLevel,
   StockReceiptCreate,
+  WasteEntryCreate,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "./api-server.ts";
 import { openPage } from "./open-page.tsx";
@@ -59,6 +60,20 @@ export function openStock(
     stored = stored.map((level) => (level === before ? after : level));
     return after;
   };
+  /** The first change of an item makes its level. */
+  const add = (outletId: unknown, itemId: string, delta: string) => {
+    let before = at(outletId).find((level) => level.itemId === itemId);
+    if (!before) {
+      const outlet = outlets.find(({ id }) => id === outletId);
+      const item = items.find(({ id }) => id === itemId);
+      if (!item) throw new Error(`No item ${itemId} in the test.`);
+      before = level(item, "0", { outlet });
+      stored = [...stored, before];
+    }
+    return change(before, {
+      onHand: String(Number(before.onHand) + Number(delta)),
+    });
+  };
 
   /** The writes that were stored, oldest first. */
   const written: { path: string; body: unknown }[] = [];
@@ -99,6 +114,13 @@ export function openStock(
       );
       return ok(result, meta);
     }),
+    http.get(
+      "/api/outlets/:outletId/stock-levels/:itemId",
+      ({ params: { outletId, itemId } }) => {
+        const found = at(outletId).find((level) => level.itemId === itemId);
+        return found ? ok(found) : fail(404, "E-220001", { field: "itemId" });
+      },
+    ),
     http.get("/api/stock-alerts", ({ request }) => {
       const url = new URL(request.url);
       const { result, meta } = listAlerts(
@@ -122,43 +144,38 @@ export function openStock(
       ({ request, params: { outletId } }) =>
         create<StockAdjustmentCreate>(
           request,
-          ({ id, itemId, quantityDelta, reason, note }) => {
-            const before = at(outletId).find(
-              (level) => level.itemId === itemId,
-            );
-            if (!before) throw new Error(`No stock of ${itemId} in the test.`);
-            change(before, {
-              onHand: String(Number(before.onHand) + Number(quantityDelta)),
-            });
-            return movement(before, { id, quantityDelta, reason, note });
-          },
+          ({ itemId, quantityDelta, ...entry }) =>
+            movement(add(outletId, itemId, quantityDelta), {
+              ...entry,
+              quantityDelta,
+            }),
+        ),
+    ),
+    http.post(
+      "/api/outlets/:outletId/waste-entries",
+      ({ request, params: { outletId } }) =>
+        create<WasteEntryCreate>(request, ({ itemId, quantity, ...entry }) =>
+          movement(add(outletId, itemId, `-${quantity}`), {
+            ...entry,
+            type: "waste",
+            quantityDelta: `-${quantity}`,
+          }),
         ),
     ),
     http.post(
       "/api/outlets/:outletId/stock-receipts",
       ({ request, params: { outletId } }) =>
         create<StockReceiptCreate>(request, ({ id, lines, ...texts }) =>
-          lines.map(({ itemId, quantity, unitCostAmount }) => {
-            const outlet = outlets.find((each) => each.id === outletId);
-            const item = items.find((each) => each.id === itemId);
-            if (!item) throw new Error(`No item ${itemId} in the test.`);
-            let before = at(outletId).find((each) => each.itemId === itemId);
-            if (!before) {
-              before = level(item, "0", { outlet });
-              stored = [...stored, before];
-            }
-            change(before, {
-              onHand: String(Number(before.onHand) + Number(quantity)),
-            });
-            return movement(before, {
+          lines.map(({ itemId, quantity, unitCostAmount }) =>
+            movement(add(outletId, itemId, quantity), {
               ...texts,
               type: "goods_in",
               reason: null,
               quantityDelta: quantity,
               unitCostAmount,
               documentId: id,
-            });
-          }),
+            }),
+          ),
         ),
     ),
   );

@@ -26,6 +26,10 @@ const messages = defineMessages({
   },
 });
 
+export const missingItemMessage = defineMessage({
+  id: "stock.picker.missing",
+  defaultMessage: "Pilih item.",
+});
 export const takenItemMessage = defineMessage({
   id: "stock.picker.taken",
   defaultMessage: "Item ini sudah ada di baris lain.",
