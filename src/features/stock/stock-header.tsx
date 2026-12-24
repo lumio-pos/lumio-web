@@ -18,6 +18,7 @@ const messages = defineMessages({
   },
   tabs: { id: "stock.header.tabs", defaultMessage: "Bagian stok" },
   levels: { id: "stock.header.levels", defaultMessage: "Stok" },
+  counts: { id: "stock.header.counts", defaultMessage: "Opname" },
   history: { id: "stock.header.history", defaultMessage: "Riwayat" },
 });
 
@@ -64,6 +65,12 @@ export function StockHeader({
               id: "levels",
               name: intl.formatMessage(messages.levels),
               to: "/stock",
+              search: { outletId },
+            },
+            {
+              id: "counts",
+              name: intl.formatMessage(messages.counts),
+              to: "/stock/counts",
               search: { outletId },
             },
             {

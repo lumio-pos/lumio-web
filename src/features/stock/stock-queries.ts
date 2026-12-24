@@ -7,21 +7,27 @@ import type { ComboBoxOption } from "../../components/ui/combo-box/combo-box.tsx
 import { pageSize } from "../../components/ui/pagination/pagination.tsx";
 import { type List, readAllPages } from "../../lib/api/all-pages.ts";
 import {
+  getGetStockCountQueryKey,
   getGetStockLevelQueryKey,
   getListItemsQueryKey,
   getListStockAlertsQueryKey,
+  getListStockCountsQueryKey,
   getListStockLevelsQueryKey,
   getListStockLevelsQueryOptions,
   getListStockMovementsQueryKey,
+  getStockCount,
   getStockLevel,
   listItems,
   listStockAlerts,
+  listStockCounts,
   listStockLevels,
   listStockMovements,
 } from "../../lib/api/generated/endpoints.ts";
 import type {
   Item,
+  ListStockCountsParams,
   ListStockMovementsParams,
+  StockCount,
   StockLevel,
   StockMovement,
 } from "../../lib/api/generated/model/index.valibot.ts";
@@ -74,18 +80,23 @@ export function levelQuery(outletId: string, itemId: string) {
   });
 }
 
-/** All of the stock of an outlet, up to 1,000 items. */
-export function allLevelsQuery(outletId: string) {
+/** All of the stock of an outlet, up to 1,000 items or `maxPages` of 200. */
+export function allLevelsQuery(outletId: string, maxPages = 5) {
   return queryOptions({
     // Not the key of a single page, which holds another answer.
-    queryKey: [...getListStockLevelsQueryKey(outletId), "all"],
+    queryKey: [...getListStockLevelsQueryKey(outletId), "all", maxPages],
     queryFn: ({ signal }) =>
-      readAllPages((page) =>
-        listStockLevels(outletId, { ...page, sort: "itemName" }, { signal }),
+      readAllPages(
+        (page) =>
+          listStockLevels(outletId, { ...page, sort: "itemName" }, { signal }),
+        { maxPages },
       ),
     staleTime: 60 * 1000,
   });
 }
+
+export const toLevelsByItem = ({ rows }: List<StockLevel>) =>
+  new Map(rows.map((level) => [level.itemId, level]));
 
 /** Those of the address. What is left out does not filter. */
 export type HistoryFilters = {
@@ -117,6 +128,48 @@ export function movementsQuery(
     // Never the rows of another outlet under the name of this one.
     placeholderData: (last, lastQuery) =>
       lastQuery?.queryKey[0] === address ? last : undefined,
+  });
+}
+
+/** Those of the address. Without both of them there is no limit. */
+export type CountFilters = { from?: string; to?: string };
+
+/** Every stock count of an outlet, the newest first, in parts. */
+export function countsQuery(outletId: string, params: ListStockCountsParams) {
+  const [address, ...rest] = getListStockCountsQueryKey(outletId, params);
+  return infiniteQueryOptions({
+    // Not the key of a single part, which holds another answer.
+    queryKey: [address, ...rest, "in parts"],
+    queryFn: ({ pageParam: cursor, signal }) =>
+      listStockCounts(
+        outletId,
+        { ...params, limit: pageSize, cursor },
+        { signal },
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: ({ meta }) =>
+      meta.hasMore ? meta.nextCursor : undefined,
+    staleTime: 60 * 1000,
+    // Never the rows of another outlet under the name of this one.
+    placeholderData: (last, lastQuery) =>
+      lastQuery?.queryKey[0] === address ? last : undefined,
+  });
+}
+
+/** One stock count with its lines. Null when the outlet has no such count. */
+export function countQuery(outletId: string, id: string) {
+  return queryOptions({
+    // Not the key of the plain answer, which is another one.
+    queryKey: [...getGetStockCountQueryKey(outletId, id), "or null"],
+    queryFn: async ({ signal }): Promise<StockCount | null> => {
+      try {
+        return (await getStockCount(outletId, id, { signal })).result;
+      } catch (error) {
+        if (error instanceof ApiError && error.hasCode("E-220001")) return null;
+        throw error;
+      }
+    },
+    staleTime: 60 * 1000,
   });
 }
 
@@ -152,6 +205,19 @@ export const ingredientsQuery = queryOptions({
     byId: new Map(rows.map((item) => [item.id, item])),
   }),
   staleTime: 5 * 60 * 1000,
+});
+
+const byName = { sort: "name" } as const;
+
+/** The whole catalogue, the archived items included. */
+export const catalogueQuery = queryOptions({
+  // Not the key of a single page, which holds another answer.
+  queryKey: [...getListItemsQueryKey(byName), "all"],
+  queryFn: ({ signal }) =>
+    readAllPages((page) => listItems({ ...byName, ...page }, { signal }), {
+      maxPages: Infinity,
+    }),
+  staleTime: 60 * 1000,
 });
 
 /** An item to choose. `secondary` is its unit. */

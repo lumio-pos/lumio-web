@@ -4,9 +4,8 @@ import { http } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
-import { now } from "../../testing/now.ts";
 import { textOf } from "../../testing/open-home.tsx";
-import { openStock } from "../../testing/open-stock.ts";
+import { openStock, openStockOnSunday } from "../../testing/open-stock.ts";
 import { bintaro, denpasar, kemang } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
 import {
@@ -22,20 +21,8 @@ import {
 
 const atKemang = `/stock/history?outletId=${kemang.id}`;
 const address = "/api/outlets/:outletId/stock-movements";
-
-/** On the Sunday that the design draws, in a browser in Jakarta. */
-function openHistory(
-  url = atKemang,
-  options: Parameters<typeof openStock>[1] = {},
-) {
-  vi.stubEnv("TZ", "Asia/Jakarta");
-  vi.useFakeTimers({ toFake: ["Date"], now });
-  onTestFinished(() => {
-    vi.useRealTimers();
-    vi.unstubAllEnvs();
-  });
-  return openStock(url, options);
-}
+const openHistory = (url = atKemang, stock?: Parameters<typeof openStock>[1]) =>
+  openStockOnSunday(url, stock);
 
 const columns = () =>
   screen.getAllByRole("columnheader").map(({ textContent }) => textContent);

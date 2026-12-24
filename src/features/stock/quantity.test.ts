@@ -4,7 +4,9 @@ import { expect, test } from "vitest";
 import { level, milk } from "../../testing/stock.ts";
 import {
   addQuantities,
+  differenceOf,
   formatCost,
+  formatDifference,
   formatQuantity,
   formatUnitCost,
   isUnitCostTooLarge,
@@ -59,6 +61,21 @@ test("adds quantities without the rounding of floating point numbers", () => {
   expect(addQuantities("-24", "24")).toBe("0");
 });
 
+test.each([
+  ["4100", "4250", "-150\u00a0g"],
+  ["480", "-24", "+504\u00a0g"],
+  ["0.3", "0.1", "+0,2\u00a0g"],
+  ["0", "0.5", "-0,5\u00a0g"],
+  ["13800", "13800", "0"],
+])("%s counted where %s was on hand is %j", (counted, onHand, shown) => {
+  const difference = differenceOf(counted, onHand);
+  expect(formatDifference(intl, difference, "g")).toBe(shown);
+});
+
+test("writes a difference without a unit that nobody knows", () => {
+  expect(formatDifference(intl, "0.5", undefined)).toBe("+0,5");
+});
+
 test("works out the value of the stock, and minus stock takes away from it", () => {
   const stock = (onHand: string, averageCostAmount: string) =>
     level(milk, onHand, { averageCostAmount });
@@ -111,4 +128,5 @@ test("writes a change with its sign, and its cost in whole rupiah", () => {
   // Half a rupiah goes away from zero, as the API rounds.
   expect(formatCost(intl, "-9000.5")).toBe("-Rp\u00a09.001");
   expect(formatCost(intl, "-0.4999")).toBe("Rp\u00a00");
+  expect(formatCost(intl, "6500", { hasSign: true })).toBe("+Rp\u00a06.500");
 });

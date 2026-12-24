@@ -2,6 +2,8 @@ import type {
   Item,
   Outlet,
   StockAlert,
+  StockCount,
+  StockCountLine,
   StockLevel,
   StockMovement,
 } from "../lib/api/generated/model/index.valibot.ts";
@@ -27,6 +29,14 @@ export const milk = ingredient("33", "Susu UHT full cream", "ml");
 export const pastry: Item = { ...croissant, isStocked: true };
 export { bottledTea, water };
 export const items = [water, beans, pastry, cup, palmSugar, milk, bottledTea];
+
+/** Not among the items: it never came in. */
+export const caramel = ingredient("35", "Sirup karamel", "ml");
+/** Not among the items: nobody tracks its stock. */
+export const ice: Item = {
+  ...ingredient("34", "Es batu", "g"),
+  isStocked: false,
+};
 
 type Quantities = Pick<
   StockLevel,
@@ -182,6 +192,84 @@ export const movements = [
   }),
 ];
 
+/** What a count finds for one item, as the API works it out. */
+export function countLine(
+  { itemId, itemName, onHand, averageCostAmount }: StockLevel,
+  countedQuantity: string,
+): StockCountLine {
+  const difference = Number(countedQuantity) - Number(onHand);
+  return {
+    itemId,
+    itemName,
+    expectedQuantity: onHand,
+    countedQuantity,
+    difference: String(difference),
+    differenceCostAmount:
+      averageCostAmount && String(difference * Number(averageCostAmount)),
+    movementId: difference === 0 ? null : crypto.randomUUID(),
+  };
+}
+
+/** A stock count of Kemang, by default that of the Sunday. */
+export function stockCount(changes: Partial<StockCount> = {}): StockCount {
+  const costs = (changes.lines ?? []).map((line) => line.differenceCostAmount);
+  return {
+    id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d01",
+    outletId: kemang.id,
+    name: "Opname mingguan",
+    countedBy: rina.id,
+    countedAt: "2026-12-20T14:15:00.000Z",
+    businessDate: sunday,
+    totalDifferenceCostAmount: costs.includes(null)
+      ? null
+      : String(costs.reduce((sum, cost) => sum + Number(cost), 0)),
+    pendingDeviceCount: 0,
+    lines: [],
+    ...changes,
+  };
+}
+
+/** What Kemang has just before the count of the Sunday, and what that finds. */
+export const shelf = [
+  { ...level(water, "48", { averageCostAmount: "3500" }), counted: "47" },
+  { ...level(beans, "4250", { averageCostAmount: "260" }), counted: "4100" },
+  { ...level(cup, "476", { averageCostAmount: "850" }), counted: "480" },
+  { ...level(palmSugar, "2650", { averageCostAmount: "45" }), counted: "2600" },
+  { ...level(milk, "13800", { averageCostAmount: "18" }), counted: "13800" },
+  { ...level(bottledTea, "30", { averageCostAmount: "5200" }), counted: "30" },
+];
+
+export const weeklyCount = stockCount({
+  pendingDeviceCount: 1,
+  lines: shelf.map(({ counted, ...recorded }) => countLine(recorded, counted)),
+});
+
+/** The counts of Kemang, the newest first. */
+export const counts = [
+  weeklyCount,
+  stockCount({
+    id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d02",
+    countedBy: budi.id,
+    countedAt: "2026-12-13T14:40:00.000Z",
+    businessDate: "2026-12-13",
+    totalDifferenceCostAmount: "-18200",
+  }),
+  stockCount({
+    id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d03",
+    name: "Opname akhir bulan",
+    countedAt: "2026-11-30T15:05:00.000Z",
+    businessDate: "2026-11-30",
+    totalDifferenceCostAmount: "6500",
+  }),
+  stockCount({
+    id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d04",
+    name: "Cek cup dan sedotan",
+    countedBy: budi.id,
+    countedAt: "2026-11-27T08:10:00.000Z",
+    businessDate: "2026-11-27",
+  }),
+];
+
 /** What the API answers at the address of the levels: one page of what fits. */
 export function listLevels(stored: StockLevel[], { searchParams }: URL) {
   const search = searchParams.get("search")?.toLowerCase() ?? "";
@@ -207,22 +295,42 @@ export function listAlerts(stored: StockLevel[], { searchParams }: URL) {
   return pageOf(rows, searchParams);
 }
 
-/** The same for the changes, in parts. A cursor is the place of its first row. */
+/** The same for the changes, in parts of `limit`. */
 export function listMovements(
   stored: StockMovement[],
   { searchParams }: URL,
-  limit = Number(searchParams.get("limit") ?? 50),
+  limit?: number,
 ) {
   const itemId = searchParams.get("itemId");
   const type = searchParams.get("type");
-  const from = searchParams.get("businessDateFrom") ?? "";
-  const to = searchParams.get("businessDateTo") ?? "9999";
   const rows = stored.filter(
     (row) =>
       (itemId === null || row.itemId === itemId) &&
-      (type === null || row.type === type) &&
-      from <= row.businessDate &&
-      row.businessDate <= to,
+      (type === null || row.type === type),
+  );
+  return partOf(rows, searchParams, limit);
+}
+
+/** The same for the counts, which the list has without their lines. */
+export function listCounts(
+  stored: StockCount[],
+  { searchParams }: URL,
+  limit?: number,
+) {
+  const rows = stored.map((count) => ({ ...count, lines: [] }));
+  return partOf(rows, searchParams, limit);
+}
+
+/** The rows of the dates. A cursor is the place of the first row of a part. */
+function partOf<Row extends { businessDate: string }>(
+  stored: Row[],
+  searchParams: URLSearchParams,
+  limit = Number(searchParams.get("limit") ?? 50),
+) {
+  const from = searchParams.get("businessDateFrom") ?? "";
+  const to = searchParams.get("businessDateTo") ?? "9999";
+  const rows = stored.filter(
+    ({ businessDate }) => from <= businessDate && businessDate <= to,
   );
   const end = Number(searchParams.get("cursor") ?? 0) + limit;
   const hasMore = rows.length > end;

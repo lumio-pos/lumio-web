@@ -37,8 +37,16 @@ export function showRefusal(
     fields[refused.name] ??= [{ message: refused.message }];
   }
   if (Object.keys(fields).length === 0) return false;
-  // onDynamic, because the next check of the schema replaces it.
-  formApi.setErrorMap({ onDynamic: { fields } });
+  for (const [name, onDynamic] of Object.entries(fields)) {
+    // Not setErrorMap, which leaves out a field that nobody has touched and that
+    // has no form.Field. onDynamic, because the next check of the schema
+    // replaces it.
+    formApi.setFieldMeta(name, (meta) => ({
+      ...meta,
+      errorMap: { ...meta?.errorMap, onDynamic },
+      errorSourceMap: { ...meta?.errorSourceMap, onDynamic: "form" },
+    }));
+  }
   // TanStack Form sends nothing while a field has an error. The cause can be
   // gone without a change here, such as a barcode that another product had.
   form.addEventListener(

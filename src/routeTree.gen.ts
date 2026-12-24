@@ -49,6 +49,9 @@ import { Route as SignedInReportsDayCloseIndexRouteImport } from './routes/_sign
 import { Route as SignedInReportsShiftsShiftIdRouteImport } from './routes/_signed-in/reports.shifts.$shiftId'
 import { Route as SignedInReportsTransactionsIndexRouteImport } from './routes/_signed-in/reports.transactions.index'
 import { Route as SignedInReportsTransactionsSaleIdRouteImport } from './routes/_signed-in/reports.transactions.$saleId'
+import { Route as SignedInStockCountsIndexRouteImport } from './routes/_signed-in/stock.counts.index'
+import { Route as SignedInStockCountsStockCountIdRouteImport } from './routes/_signed-in/stock.counts.$stockCountId'
+import { Route as SignedInStockCountsNewRouteImport } from './routes/_signed-in/stock.counts.new'
 import { Route as SignedInReportsDayCloseOutletIdBusinessDateIndexRouteImport } from './routes/_signed-in/reports.day-close.$outletId.$businessDate.index'
 import { Route as SignedInReportsDayCloseOutletIdBusinessDateNonCashRouteImport } from './routes/_signed-in/reports.day-close.$outletId.$businessDate.non-cash'
 
@@ -259,6 +262,23 @@ const SignedInReportsTransactionsSaleIdRoute =
     path: '/reports/transactions/$saleId',
     getParentRoute: () => SignedInRoute,
   } as any)
+const SignedInStockCountsIndexRoute =
+  SignedInStockCountsIndexRouteImport.update({
+    id: '/stock/counts/',
+    path: '/stock/counts/',
+    getParentRoute: () => SignedInRoute,
+  } as any)
+const SignedInStockCountsStockCountIdRoute =
+  SignedInStockCountsStockCountIdRouteImport.update({
+    id: '/stock/counts/$stockCountId',
+    path: '/stock/counts/$stockCountId',
+    getParentRoute: () => SignedInRoute,
+  } as any)
+const SignedInStockCountsNewRoute = SignedInStockCountsNewRouteImport.update({
+  id: '/stock/counts/new',
+  path: '/stock/counts/new',
+  getParentRoute: () => SignedInRoute,
+} as any)
 const SignedInReportsDayCloseOutletIdBusinessDateIndexRoute =
   SignedInReportsDayCloseOutletIdBusinessDateIndexRouteImport.update({
     id: '/reports/day-close/$outletId/$businessDate/',
@@ -310,8 +330,11 @@ export interface FileRoutesByFullPath {
   '/stock/': typeof SignedInStockIndexRoute
   '/reports/shifts/$shiftId': typeof SignedInReportsShiftsShiftIdRoute
   '/reports/transactions/$saleId': typeof SignedInReportsTransactionsSaleIdRoute
+  '/stock/counts/$stockCountId': typeof SignedInStockCountsStockCountIdRoute
+  '/stock/counts/new': typeof SignedInStockCountsNewRoute
   '/reports/day-close/': typeof SignedInReportsDayCloseIndexRoute
   '/reports/transactions/': typeof SignedInReportsTransactionsIndexRoute
+  '/stock/counts/': typeof SignedInStockCountsIndexRoute
   '/reports/day-close/$outletId/$businessDate/non-cash': typeof SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute
   '/reports/day-close/$outletId/$businessDate/': typeof SignedInReportsDayCloseOutletIdBusinessDateIndexRoute
 }
@@ -351,8 +374,11 @@ export interface FileRoutesByTo {
   '/stock': typeof SignedInStockIndexRoute
   '/reports/shifts/$shiftId': typeof SignedInReportsShiftsShiftIdRoute
   '/reports/transactions/$saleId': typeof SignedInReportsTransactionsSaleIdRoute
+  '/stock/counts/$stockCountId': typeof SignedInStockCountsStockCountIdRoute
+  '/stock/counts/new': typeof SignedInStockCountsNewRoute
   '/reports/day-close': typeof SignedInReportsDayCloseIndexRoute
   '/reports/transactions': typeof SignedInReportsTransactionsIndexRoute
+  '/stock/counts': typeof SignedInStockCountsIndexRoute
   '/reports/day-close/$outletId/$businessDate/non-cash': typeof SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute
   '/reports/day-close/$outletId/$businessDate': typeof SignedInReportsDayCloseOutletIdBusinessDateIndexRoute
 }
@@ -396,8 +422,11 @@ export interface FileRoutesById {
   '/_signed-in/stock/': typeof SignedInStockIndexRoute
   '/_signed-in/reports/shifts/$shiftId': typeof SignedInReportsShiftsShiftIdRoute
   '/_signed-in/reports/transactions/$saleId': typeof SignedInReportsTransactionsSaleIdRoute
+  '/_signed-in/stock/counts/$stockCountId': typeof SignedInStockCountsStockCountIdRoute
+  '/_signed-in/stock/counts/new': typeof SignedInStockCountsNewRoute
   '/_signed-in/reports/day-close/': typeof SignedInReportsDayCloseIndexRoute
   '/_signed-in/reports/transactions/': typeof SignedInReportsTransactionsIndexRoute
+  '/_signed-in/stock/counts/': typeof SignedInStockCountsIndexRoute
   '/_signed-in/reports/day-close/$outletId/$businessDate/non-cash': typeof SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute
   '/_signed-in/reports/day-close/$outletId/$businessDate/': typeof SignedInReportsDayCloseOutletIdBusinessDateIndexRoute
 }
@@ -441,8 +470,11 @@ export interface FileRouteTypes {
     | '/stock/'
     | '/reports/shifts/$shiftId'
     | '/reports/transactions/$saleId'
+    | '/stock/counts/$stockCountId'
+    | '/stock/counts/new'
     | '/reports/day-close/'
     | '/reports/transactions/'
+    | '/stock/counts/'
     | '/reports/day-close/$outletId/$businessDate/non-cash'
     | '/reports/day-close/$outletId/$businessDate/'
   fileRoutesByTo: FileRoutesByTo
@@ -482,8 +514,11 @@ export interface FileRouteTypes {
     | '/stock'
     | '/reports/shifts/$shiftId'
     | '/reports/transactions/$saleId'
+    | '/stock/counts/$stockCountId'
+    | '/stock/counts/new'
     | '/reports/day-close'
     | '/reports/transactions'
+    | '/stock/counts'
     | '/reports/day-close/$outletId/$businessDate/non-cash'
     | '/reports/day-close/$outletId/$businessDate'
   id:
@@ -526,8 +561,11 @@ export interface FileRouteTypes {
     | '/_signed-in/stock/'
     | '/_signed-in/reports/shifts/$shiftId'
     | '/_signed-in/reports/transactions/$saleId'
+    | '/_signed-in/stock/counts/$stockCountId'
+    | '/_signed-in/stock/counts/new'
     | '/_signed-in/reports/day-close/'
     | '/_signed-in/reports/transactions/'
+    | '/_signed-in/stock/counts/'
     | '/_signed-in/reports/day-close/$outletId/$businessDate/non-cash'
     | '/_signed-in/reports/day-close/$outletId/$businessDate/'
   fileRoutesById: FileRoutesById
@@ -823,6 +861,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInReportsTransactionsSaleIdRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/stock/counts/': {
+      id: '/_signed-in/stock/counts/'
+      path: '/stock/counts'
+      fullPath: '/stock/counts/'
+      preLoaderRoute: typeof SignedInStockCountsIndexRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/stock/counts/$stockCountId': {
+      id: '/_signed-in/stock/counts/$stockCountId'
+      path: '/stock/counts/$stockCountId'
+      fullPath: '/stock/counts/$stockCountId'
+      preLoaderRoute: typeof SignedInStockCountsStockCountIdRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/stock/counts/new': {
+      id: '/_signed-in/stock/counts/new'
+      path: '/stock/counts/new'
+      fullPath: '/stock/counts/new'
+      preLoaderRoute: typeof SignedInStockCountsNewRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signed-in/reports/day-close/$outletId/$businessDate/': {
       id: '/_signed-in/reports/day-close/$outletId/$businessDate/'
       path: '/reports/day-close/$outletId/$businessDate'
@@ -869,8 +928,11 @@ interface SignedInRouteChildren {
   SignedInStockIndexRoute: typeof SignedInStockIndexRoute
   SignedInReportsShiftsShiftIdRoute: typeof SignedInReportsShiftsShiftIdRoute
   SignedInReportsTransactionsSaleIdRoute: typeof SignedInReportsTransactionsSaleIdRoute
+  SignedInStockCountsStockCountIdRoute: typeof SignedInStockCountsStockCountIdRoute
+  SignedInStockCountsNewRoute: typeof SignedInStockCountsNewRoute
   SignedInReportsDayCloseIndexRoute: typeof SignedInReportsDayCloseIndexRoute
   SignedInReportsTransactionsIndexRoute: typeof SignedInReportsTransactionsIndexRoute
+  SignedInStockCountsIndexRoute: typeof SignedInStockCountsIndexRoute
   SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute: typeof SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute
   SignedInReportsDayCloseOutletIdBusinessDateIndexRoute: typeof SignedInReportsDayCloseOutletIdBusinessDateIndexRoute
 }
@@ -905,8 +967,11 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInReportsShiftsShiftIdRoute: SignedInReportsShiftsShiftIdRoute,
   SignedInReportsTransactionsSaleIdRoute:
     SignedInReportsTransactionsSaleIdRoute,
+  SignedInStockCountsStockCountIdRoute: SignedInStockCountsStockCountIdRoute,
+  SignedInStockCountsNewRoute: SignedInStockCountsNewRoute,
   SignedInReportsDayCloseIndexRoute: SignedInReportsDayCloseIndexRoute,
   SignedInReportsTransactionsIndexRoute: SignedInReportsTransactionsIndexRoute,
+  SignedInStockCountsIndexRoute: SignedInStockCountsIndexRoute,
   SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute:
     SignedInReportsDayCloseOutletIdBusinessDateNonCashRoute,
   SignedInReportsDayCloseOutletIdBusinessDateIndexRoute:
