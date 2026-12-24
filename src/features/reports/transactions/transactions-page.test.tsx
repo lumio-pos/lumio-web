@@ -462,6 +462,16 @@ test("a shift that nobody knows has no name and no sale", async () => {
   await untilIdle();
 });
 
+test("the search works in a shift that nobody knows", async () => {
+  openTransactions(`${ofShift}&search=99`);
+  answerShift(() => fail(404, "E-150001"));
+
+  expect(
+    await screen.findByRole("heading", { name: "Transaksi tidak ditemukan" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("searchbox")).toHaveValue("99");
+});
+
 test("nothing is asked about a shift in an outlet of others", async () => {
   const { asked, untilIdle } = openTransactions(
     `${ofShift}&outletId=${denpasar.id}`,
