@@ -97,8 +97,8 @@ export function Layer({
   // half a second ago. The microtask comes when all effects are cleared.
   const giveFocusBack = useEffectEvent(() => {
     for (const target of findTargets()) {
-      // The entry of a menu. React Aria is still to find the button of the menu.
-      if (target.closest("[role=menu]")) return;
+      // The entry of a menu or a select. React Aria is still to find its button.
+      if (target.closest("[role=menu], [role=listbox]")) return;
       if (!target.isConnected || isInert(target)) continue;
       if (isFree(target)) target.focus({ preventScroll: true });
       return;
