@@ -6,19 +6,23 @@ import type { ErrorCode } from "../lib/api/request.ts";
 import { salesSummary } from "./sales.ts";
 import type { SuccessBody } from "./success-body.ts";
 import { tenant } from "./tenant.ts";
+import { earlierSale } from "./transactions.ts";
 
 /**
  * Importing this file starts the server for the tests of the importing file.
  * It answers what a page behind sign-in asks for by itself. The sidebar asks
  * for both names. By default the person has none, so that it shows the email of
  * the session. The home page, which opens after a sign-in, finds no outlet and
- * nothing in the other lists. The banner of the subscription finds no invoice.
+ * nothing in the other lists, but one sale of long ago: a business without any
+ * would get its first steps there. The banner of the subscription finds no
+ * invoice.
  */
 export const apiServer = setupServer(
   http.get("/api/tenant", () => ok(tenant())),
   http.get("/api/staff/:staffId", () => fail(404, "E-160001")),
   http.get("/api/outlets", () => ok([], { total: 0 })),
   http.get("/api/reports/sales-summary", () => ok(salesSummary())),
+  http.get("/api/sales", () => ok([earlierSale], { hasMore: false })),
   http.get("/api/shifts", () => ok([], { hasMore: false })),
   http.get("/api/devices", () => ok([], { total: 0 })),
   http.get("/api/stock-alerts", () => ok([], { total: 0 })),
