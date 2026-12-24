@@ -119,6 +119,7 @@ test("one press makes one code, and a double click no second one", async () => {
   expect(sent).toHaveLength(1);
 
   await user.dblClick(button("Buat kode lain"));
+  await user.keyboard("{Escape}");
   await screen.findByText("B8TN-3WZ5JC");
   expect(screen.queryByText("7KQ4-M2XHPD")).not.toBeInTheDocument();
   expect(sent).toHaveLength(2);
@@ -144,6 +145,8 @@ test("counts down by the time that has passed here, whatever the clock says", as
   await screen.findByText("Berlaku 10.00 lagi · hanya untuk satu perangkat");
   vi.setSystemTime("2026-12-20T04:09:01.000Z");
   await screen.findByText("Berlaku 0.59 lagi · hanya untuk satu perangkat");
+  await user.tab();
+  expect(button("Buat kode lain")).toHaveFocus();
 
   // The laptop slept.
   vi.setSystemTime("2026-12-20T07:00:00.000Z");

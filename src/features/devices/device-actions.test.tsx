@@ -5,6 +5,7 @@ import { expect, test } from "vitest";
 import type { Device } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { barTill, frontTill, tills } from "../../testing/devices.ts";
+import { hold } from "../../testing/hold.ts";
 import { now } from "../../testing/now.ts";
 import { openDevices, readOnly } from "../../testing/open-devices.ts";
 
@@ -155,6 +156,22 @@ test("a name that was stored without an answer can be taken back", async () => {
   expect(sent).toEqual([{ id: barTill.id, name: "Kasir bar" }]);
 });
 
+test("a name is saved once, and its dialog waits for the answer", async () => {
+  const { user, sent } = openChangeable();
+  const answer = hold();
+  // Without a response the next handler answers.
+  apiServer.use(http.patch(DEVICE, () => answer.released));
+  await choose(user, "Kasir bar", "Ubah nama");
+  await user.type(nameField(), " 2{Enter}{Enter}");
+  await waitFor(() => expect(nameField()).toHaveAttribute("readonly"));
+  await user.keyboard("{Escape}");
+  expect(nameField()).toHaveValue("Kasir bar 2");
+
+  answer.release();
+  await screen.findByText("Nama perangkat disimpan");
+  expect(sent).toHaveLength(1);
+});
+
 test("asks before it revokes, and then the row says so", async () => {
   const { user, sent } = openChangeable();
   await choose(user, "Kasir bar", "Cabut akses");
@@ -181,6 +198,20 @@ test("asks before it revokes, and then the row says so", async () => {
   expect(
     (await screen.findAllByRole("menuitem")).map((item) => item.textContent),
   ).toEqual(["Lihat detail"]);
+});
+
+test("a device is revoked once, and the question waits for the answer", async () => {
+  const { user, sent } = openChangeable();
+  const answer = hold();
+  apiServer.use(http.post(REVOKE, () => answer.released));
+  await choose(user, "Kasir bar", "Cabut akses");
+  await user.dblClick(await findButton("Cabut akses"));
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("alertdialog")).toBeVisible();
+
+  answer.release();
+  await screen.findByText("Akses Kasir bar dicabut");
+  expect(sent).toHaveLength(1);
 });
 
 test("the details say what a revoked device can still do", async () => {

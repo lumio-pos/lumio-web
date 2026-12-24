@@ -310,3 +310,17 @@ test("times stand in the zone of the outlet of the device", async () => {
   ]);
   expect(facts()).toContainEqual(["Kontak terakhir", "12 Des, 19.40 WITA"]);
 });
+
+test("the last day for sales is that of the outlet", async () => {
+  // The 19th in Denpasar, the 18th here.
+  const till = {
+    ...revokedTill,
+    outletId: denpasar.id,
+    revokedAt: "2026-12-18T16:30:00.000Z",
+  };
+  openDevices({ url: addressOf(till), devices: [till], outlets: [denpasar] });
+
+  await screen.findByText(
+    "Penjualan yang belum terkirim masih bisa masuk sampai 26 Des.",
+  );
+});
