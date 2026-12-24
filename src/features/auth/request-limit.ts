@@ -6,9 +6,9 @@ const requestsPerWindow = 3;
  * address. The server answers a request that comes too early like any other but
  * sends no mail.
  */
-export function createRequestLimit(
+export function createRequestLimit<Rest extends unknown[]>(
   windowMs: number,
-  send: (email: string) => Promise<unknown>,
+  send: (email: string, ...rest: Rest) => Promise<unknown>,
 ) {
   const requests = new Map<string, number[]>();
   const openRequests = new Map<string, Promise<void>>();
@@ -30,21 +30,21 @@ export function createRequestLimit(
     );
   }
 
-  async function sendAndRecord(email: string) {
+  async function sendAndRecord(email: string, ...rest: Rest) {
     if (opensAt(email) > Date.now()) return;
-    await send(email);
+    await send(email, ...rest);
     const times = [...pastRequests(email), Date.now()];
     requests.set(toKey(email), times.slice(-requestsPerWindow));
   }
 
   /** Sends nothing while the wait of the address runs. */
-  function ask(email: string): Promise<void> {
+  function ask(email: string, ...rest: Rest): Promise<void> {
     // The wait begins with the answer, so until then another press gets the
     // same request, also from a page that was opened again.
     const key = toKey(email);
     const request =
       openRequests.get(key) ??
-      sendAndRecord(email).finally(() => openRequests.delete(key));
+      sendAndRecord(email, ...rest).finally(() => openRequests.delete(key));
     openRequests.set(key, request);
     return request;
   }

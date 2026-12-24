@@ -6,6 +6,7 @@ import { hold } from "../../../testing/hold.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session } from "../../../testing/session.ts";
 import { findShell } from "../../../testing/signed-in.ts";
+import { fakeTurnstile } from "../../../testing/turnstile.ts";
 
 const start = Date.parse("2026-12-23T10:00:00+07:00");
 const minute = 60_000;
@@ -18,14 +19,18 @@ type Answer = () => Response | Promise<Response>;
 // this file share one page.
 let testNumber = 0;
 let email: string;
+let challenge: ReturnType<typeof fakeTurnstile>;
 
 beforeEach(() => {
   email = `rina${++testNumber}@contoh.id`;
+  challenge = fakeTurnstile();
+  window.turnstile = challenge.turnstile;
   // Only the clock stands still. Real timers let the requests go on.
   vi.useFakeTimers({ toFake: ["Date"], now: start });
   apiServer.use(http.get("/api/auth/get-session", () => fail(401, "E-110006")));
 });
 afterEach(() => {
+  delete window.turnstile;
   vi.useRealTimers();
 });
 
@@ -59,6 +64,9 @@ const wrongCode = () => fail(400, "E-110004", { field: "code" });
 const outage = () => fail(503, "E-100004");
 const noAnswer = () => HttpResponse.error();
 const unreadable = () => new HttpResponse("<html></html>", { status: 200 });
+const refusedToken = () =>
+  // @ts-expect-error The types get this code with the next API release.
+  fail(400, "E-110017", { field: "turnstileToken" });
 
 const businessNameField = () =>
   screen.getByRole("textbox", { name: "Nama usaha" });
@@ -122,12 +130,12 @@ function submitTwice(input: HTMLElement) {
   });
 }
 
-test("asks for a code with the email only and creates the account with the rest", async () => {
+test("asks for a code with the email and a token, and creates the account with the rest", async () => {
   const started = answerStart(accepted);
   const confirmed = answerConfirm(accepted);
   const signedIn = answerSignIn(() => ok(session({ email })));
   const { user, router } = await openVerify();
-  expect(started).toEqual([{ email }]);
+  expect(started).toEqual([{ email, turnstileToken: "token-1" }]);
 
   await fill(user, await codeField(), code);
   await user.keyboard("{Enter}{Enter}");
@@ -295,6 +303,66 @@ test("a submit that only checks the fields keeps a shown password and says nothi
   expect(passwordField()).toHaveAttribute("type", "text");
   expect(passwordField()).toHaveValue("rahasia-1");
   expect(started).toHaveLength(0);
+});
+
+test("a refused token gets a short message, and the next try a new one", async () => {
+  const started = answerStart(refusedToken, accepted);
+  const { user } = await openSignUp();
+  await fillDetails(user);
+  await user.keyboard("{Enter}");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Verifikasi keamanan gagal. Coba kirim lagi.",
+  );
+
+  await user.keyboard("{Enter}");
+  await codeField();
+  expect(started).toEqual([
+    { email, turnstileToken: "token-1" },
+    { email, turnstileToken: "token-2" },
+  ]);
+});
+
+test("says on both pages that a box has to be ticked first", async () => {
+  const started = answerStart(accepted);
+  challenge.takeOver();
+  const { user } = await openSignUp();
+  await fillDetails(user);
+  await user.click(sendCode());
+  act(() => challenge.askPerson());
+  const text = "Centang dulu kotak verifikasi di atas tombol, lalu kirim lagi.";
+  expect(await screen.findByText(text)).toBeInTheDocument();
+  expect(started).toHaveLength(0);
+  challenge.pass();
+  await user.click(sendCode());
+  await codeField();
+
+  at(2);
+  await waitFor(() => expect(resend()).toBeEnabled());
+  expect(challenge.hasWidget()).toBe(false);
+  await user.click(resend());
+  act(() => challenge.askPerson());
+  expect(await screen.findByText(text)).toBeInTheDocument();
+  expect(started).toHaveLength(1);
+  challenge.pass();
+  await user.click(resend());
+  await screen.findByText("Cek email kamu. Pakai kode dari email terbaru.");
+  expect(started).toHaveLength(2);
+});
+
+test("a person who left while the challenge ran can ask again", async () => {
+  const started = answerStart(accepted);
+  challenge.takeOver();
+  const { user, router } = await openSignUp();
+  await fillDetails(user);
+  await user.keyboard("{Enter}");
+  await act(() => router.navigate({ to: "/sign-in" }));
+  await act(() => router.navigate({ to: "/sign-up" }));
+  await fillDetails(user);
+  await user.keyboard("{Enter}");
+  challenge.pass();
+
+  await codeField();
+  expect(started).toHaveLength(1);
 });
 
 test("a refused email shows on the field", async () => {

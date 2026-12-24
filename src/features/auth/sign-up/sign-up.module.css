@@ -3,3 +3,10 @@
   color: var(--lumio-color-text-secondary);
   text-align: center;
 }
+
+/* As high as the widget of Cloudflare, so that nothing moves when it comes. Its
+   frame stands in a line of text, which would add the space below the letters. */
+.challenge {
+  min-height: 65px;
+  line-height: 0;
+}

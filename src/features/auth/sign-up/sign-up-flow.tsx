@@ -11,6 +11,7 @@ import {
 import { startRegistration } from "../../../lib/api/generated/endpoints.ts";
 import { createRequestLimit } from "../request-limit.ts";
 import type { refusedFieldMessages } from "../validation.ts";
+import type { Challenge } from "./turnstile.ts";
 
 export type SignUpDetails = {
   businessName: string;
@@ -41,8 +42,13 @@ type SignUpFlowState = [
 const SignUpFlowContext = createContext<SignUpFlowState | null>(null);
 
 /** Outlives the flow: the server counts on when a person leaves and comes back. */
-export const codeRequests = createRequestLimit(60 * 60 * 1000, (email) =>
-  startRegistration({ email }),
+export const codeRequests = createRequestLimit(
+  60 * 60 * 1000,
+  (email, { withToken }: Challenge) =>
+    withToken((turnstileToken) =>
+      // @ts-expect-error The types get the token with the next API release.
+      startRegistration({ email, turnstileToken }),
+    ),
 );
 
 /** Holds the password in React state only, so leaving the flow drops it. */

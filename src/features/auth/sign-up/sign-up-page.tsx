@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import * as v from "valibot";
 import { DocumentTitle } from "../../../components/document-title.tsx";
-import { FailureBanner } from "../../../components/failure-banner.tsx";
 import { fieldProps } from "../../../components/form/field-props.ts";
 import { focusFirstInvalidField } from "../../../components/form/focus-field.ts";
 import { ButtonLink } from "../../../components/ui/button/button-link.tsx";
@@ -23,7 +22,10 @@ import {
   emailField,
   newPasswordField,
 } from "../validation.ts";
+import { SignUpFailure } from "./sign-up-failure.tsx";
 import { codeRequests, useSignUpFlow } from "./sign-up-flow.tsx";
+import styles from "./sign-up.module.css";
+import { createChallenge } from "./turnstile.ts";
 
 const messages = defineMessages({
   documentTitle: {
@@ -79,8 +81,10 @@ export function SignUpPage() {
   const navigate = useNavigate();
   const [flow, setFlow] = useSignUpFlow();
   const { refusal } = flow;
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [failure, setFailure] = useState<Error | null>(null);
+  const [challenge] = useState(() => createChallenge("always", setFailure));
   // Not isSubmitting of the form: that is also true while the fields are only
   // checked, and would hide a shown password when the person has to correct it.
   const [isSending, setIsSending] = useState(false);
@@ -106,7 +110,7 @@ export function SignUpPage() {
       setIsSending(true);
       try {
         const details = v.parse(schema, value);
-        await codeRequests.ask(details.email);
+        await codeRequests.ask(details.email, challenge);
         // Left with the Back button while the request was open.
         if (formRef.current === null) return;
         setFlow({ details });
@@ -130,12 +134,20 @@ export function SignUpPage() {
     showRefusedField(formRef.current, form, intl, refusal);
   }, [form, intl, refusal]);
 
+  function reloadChallenge() {
+    setFailure(null);
+    void challenge.start();
+    // The button goes with its banner.
+    headingRef.current?.focus();
+  }
+
   return (
     <AuthLayout panel="sign-up">
       <DocumentTitle>
         {intl.formatMessage(messages.documentTitle)}
       </DocumentTitle>
       <AuthHeading
+        ref={headingRef}
         title={intl.formatMessage(messages.title)}
         banner={
           flow.isRestarted ? (
@@ -143,7 +155,7 @@ export function SignUpPage() {
               <FormattedMessage {...messages.restarted} />
             </StatusBanner>
           ) : (
-            <FailureBanner error={failure} />
+            <SignUpFailure error={failure} onReload={reloadChallenge} />
           )
         }
       >
@@ -201,6 +213,7 @@ export function SignUpPage() {
             )}
           </form.Field>
         </div>
+        <div ref={challenge.show} className={styles.challenge} />
         <Button type="submit" isFullWidth isPending={isSending}>
           <FormattedMessage {...messages.submit} />
         </Button>
