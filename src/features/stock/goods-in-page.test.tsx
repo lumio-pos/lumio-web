@@ -136,6 +136,24 @@ test("an answer that gets lost never enters the goods twice", async () => {
   expect(written).toHaveLength(1);
 });
 
+test("the list shows goods whose answer got lost, also after the form was left", async () => {
+  const { user, loseNextAnswer } = openStock(`/stock?outletId=${kemang.id}`);
+  const findRow = () =>
+    screen.findByRole("row", { name: new RegExp(milk.name) });
+  expect(textOf(await findRow())).toContain("1.800 ml");
+  await user.click(screen.getByRole("link", { name: "Barang masuk" }));
+  await findSave();
+  await fillLine(user, 1, milk, "12000", "216000");
+  loseNextAnswer();
+  await user.click(save());
+  await screen.findByRole("alert");
+
+  await user.click(screen.getByRole("link", { name: "Batal" }));
+  await user.click(await screen.findByRole("button", { name: "Buang" }));
+  const row = await findRow();
+  await waitFor(() => expect(textOf(row)).toContain("13.800 ml"));
+});
+
 test("what changed after a lost answer is not entered on top of it", async () => {
   const { user, written, loseNextAnswer } = await openFilled();
   loseNextAnswer();
@@ -455,6 +473,20 @@ test("another account finds an empty form", async () => {
   await findSave();
   expect(itemField(1)).toHaveValue("");
   expect(quantityField(1)).toHaveValue("");
+});
+
+test("the outlets are read again after one turned out to be archived", async () => {
+  const { user, asked } = await openFilled();
+  const countReads = () =>
+    asked.filter((address) => address.startsWith("/api/outlets?")).length;
+  const before = countReads();
+  apiServer.use(http.post(addressOf(kemang), () => fail(409, "E-180004")));
+  await user.click(save());
+
+  await screen.findByText(
+    "Outlet ini sudah diarsipkan, jadi stoknya tidak bisa diubah.",
+  );
+  await waitFor(() => expect(countReads()).toBeGreaterThan(before));
 });
 
 test("a role that lost the right keeps its input", async () => {
