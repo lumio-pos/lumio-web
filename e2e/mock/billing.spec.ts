@@ -60,6 +60,8 @@ const drawer = (page: Page, { number }: Invoice = paid) =>
   page.getByRole("dialog", { name: number });
 const banner = (page: Page) =>
   page.getByRole("region", { name: "Status langganan" });
+const question = (page: Page) =>
+  page.getByRole("alertdialog", { name: "Ganti ke bayar tahunan?" });
 
 async function boxOf(part: Locator) {
   await expect(part).toBeVisible();
@@ -157,6 +159,136 @@ test("the invoice to pay opens from its card, and Back closes it", async ({
   await page.goBack();
   await expect(drawer(page, openInvoice)).toHaveCount(0);
   await expect(page).toHaveURL("/billing");
+});
+
+test("the keyboard changes the interval while the business may only read", async ({
+  page,
+  api,
+  checkPage,
+  tab,
+}) => {
+  let list = invoices;
+  api.answer("getSession", sessionIn(subscriptions.readOnly));
+  api.answer("getSubscription", ok(subscriptions.readOnly));
+  api.answer("listInvoices", (url) => listOf(list)(url));
+  api.answer("updateSubscriptionInterval", () => {
+    list = [{ ...openInvoice, total: 8_037_032 }, paid];
+    return ok({ ...subscriptions.readOnly, billingInterval: "yearly" });
+  });
+  await page.goto("/billing");
+  const monthly = page.getByRole("radio", { name: "Bulanan" });
+  const yearly = page.getByRole("radio", { name: "Tahunan" });
+  await monthly.focus();
+  await page.keyboard.press("ArrowRight");
+
+  await expect(
+    question(page).getByRole("button", { name: "Batal" }),
+  ).toBeFocused();
+  await checkPage();
+  await page.keyboard.press("Escape");
+  await expect(question(page)).toHaveCount(0);
+  await expect(yearly).toBeFocused();
+  await expect(monthly).toBeChecked();
+
+  await page.keyboard.press("Space");
+  await expect(question(page)).toBeVisible();
+  await page.keyboard.press(tab);
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("Cara bayar diganti ke tahunan")).toBeVisible();
+  await expect(yearly).toBeFocused();
+  await expect(yearly).toBeChecked();
+  await expect(invoiceCard(page)).toContainText("8.037.032");
+  expect(api.requests("updateSubscriptionInterval")).toMatchObject([
+    { body: { billingInterval: "yearly" } },
+  ]);
+  await checkPage();
+});
+
+test("an invoice is printed from its row, which has the focus again after it", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.print = () => {
+      document.documentElement.dataset.printed = document.title;
+    };
+  });
+  await page.goto("/billing");
+  await rowMenu(page).click();
+  await page.getByRole("menuitem", { name: "Cetak" }).click();
+
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-printed",
+    "Tagihan LUM-2026-00118 · Lumio",
+  );
+  await expect(drawer(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(rowMenu(page)).toBeFocused();
+  await expect(page).toHaveTitle("Langganan · Lumio");
+
+  await page.emulateMedia({ media: "print" });
+  await expect(title(page)).toBeVisible();
+  await expect(history(page)).toBeVisible();
+});
+
+test.describe("on paper", () => {
+  const lines = Array.from({ length: 50 }, (_, index) => ({
+    ...openInvoice.lines[1],
+    // Three digits after the point, so that none needs a zero in front.
+    amount: 77_100 + index,
+  }));
+
+  test.beforeEach(async ({ page, api }) => {
+    api.answer("listInvoices", listOf([{ ...openInvoice, lines }, paid]));
+    await page.goto(`/billing?invoiceId=${openInvoice.id}`);
+    await expect(drawer(page, openInvoice)).toBeVisible();
+  });
+
+  test("the invoice stands alone on white, with every line", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ media: "print" });
+
+    await expect(page.locator("body")).toHaveCSS(
+      "background-color",
+      "rgba(0, 0, 0, 0)",
+    );
+
+    const text = await page.evaluate(() => document.body.innerText);
+    // Intl puts a no-break space into an amount.
+    const texts = text.replaceAll("\u00a0", " ").split(/\s*[\n\t]\s*/);
+    expect(texts.filter(Boolean)).toEqual([
+      ...["Lumio", "Tagihan LUM-2026-00142"],
+      ...["Belum dibayar", "Rp 873.032", "Bayar sebelum 31 Des 2026"],
+      ...["Untuk", "Kopi Senja"],
+      ...["Periode", "1–31 Jan 2027 · bulanan"],
+      ...["Terbit", "17 Des 2026"],
+      ...lines.flatMap(({ amount }) => [
+        "1 outlet, 12 hari",
+        "Outlet baru, 20–31 Des 2026",
+        `Rp 77.${amount - 77_000}`,
+      ]),
+      ...["PPN", "Lumio belum memungut PPN", "Rp 0"],
+      ...["Total", "Rp 873.032"],
+      ...["Transfer ke", "Bank", "BCA"],
+      ...["No. rekening", "0123 456 789"],
+      ...["Atas nama", "PT Lumio Kasir Indonesia"],
+      ...["Berita", "LUM-2026-00142"],
+      ...["Jumlah", "Rp 873.032"],
+    ]);
+  });
+
+  test("the lines go on over more than one sheet", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "Only Chromium prints in a test.");
+
+    const file = await page.pdf({ format: "A4" });
+
+    const sheets = file.toString("latin1").match(/\/Type \/Page\b/g);
+    expect(sheets?.length).toBeGreaterThan(2);
+  });
 });
 
 test.describe("in California", () => {
@@ -290,7 +422,7 @@ test.describe("on a phone", () => {
     lines: Array.from({ length: 50 }, () => openInvoice.lines[1]),
   };
 
-  test("the longest invoice fits, and its number can be copied", async ({
+  test("the longest invoice fits, also in the question about the interval, and its number can be copied", async ({
     page,
     api,
     checkPage,
@@ -332,5 +464,11 @@ test.describe("on a phone", () => {
     ).toBe(0);
     await open.getByRole("button", { name: "Selesai" }).tap();
     await expect(open).toHaveCount(0);
+
+    await page.getByText("per outlet per tahun").tap();
+    await expect(question(page)).toBeVisible();
+    await checkPage();
+    await question(page).getByRole("button", { name: "Batal" }).tap();
+    await expect(question(page)).toHaveCount(0);
   });
 });

@@ -1,0 +1,28 @@
+/* Only paper shows the sheet, and nothing beside it. */
+@media print {
+  .hasSheet {
+    background: none;
+  }
+
+  .hasSheet > * {
+    display: none;
+  }
+
+  .hasSheet > .sheet {
+    display: block;
+  }
+
+  .sheet > * {
+    margin: 0;
+  }
+
+  .sheet > :not(:first-child) {
+    margin-top: var(--lumio-space-16);
+  }
+
+  /* The lines go on over many sheets, each of them whole. */
+  .sheet > :not(table),
+  .sheet tr {
+    break-inside: avoid;
+  }
+}

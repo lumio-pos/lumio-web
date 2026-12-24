@@ -217,7 +217,9 @@ test.each<Case>([
     openBilling({ subscription, invoices, time });
 
     expect(await findCard(title)).toEqual(texts);
-    expect(screen.queryByText(/belum dibayar/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/tagihan(nya)? belum dibayar/i),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("Transfer ke")).not.toBeInTheDocument();
   },
 );

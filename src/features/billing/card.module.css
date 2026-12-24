@@ -42,5 +42,5 @@
 
 /* As high as the card of a running period. An open invoice needs more room. */
 .skeleton {
-  min-height: 301px;
+  min-height: 329px;
 }
