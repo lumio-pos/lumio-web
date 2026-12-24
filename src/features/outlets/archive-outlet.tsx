@@ -22,6 +22,7 @@ import type {
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { ApiError } from "../../lib/api/request.ts";
 import { isLoading } from "../../lib/query-state.ts";
+import styles from "./archive-outlet.module.css";
 import { tabletsInUseQuery } from "./outlet-queries.ts";
 
 const messages = defineMessages<{
@@ -149,7 +150,11 @@ function describeTablets(
   return {
     title,
     subtitle: <FormattedMessage {...plainMessages.revokeFirst} />,
-    children: count > 0 && <TabletTable aria-label={title} tablets={tablets} />,
+    children: count > 0 && (
+      <div className={styles.tablets}>
+        <TabletTable aria-label={title} tablets={tablets} />
+      </div>
+    ),
     footer: (
       <CloseButton>
         <FormattedMessage {...plainMessages.close} />
@@ -163,7 +168,8 @@ type TabletTableProps = { "aria-label": string; tablets: Device[] };
 function TabletTable({ tablets, ...name }: TabletTableProps) {
   const intl = useIntl();
   return (
-    <Table {...name}>
+    // With a width its frame can be reached by the keyboard.
+    <Table {...name} minWidth={0}>
       <colgroup>
         <col />
         <col width={130} />

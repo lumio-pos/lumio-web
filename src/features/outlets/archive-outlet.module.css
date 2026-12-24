@@ -1,0 +1,7 @@
+/* The rows scroll in the frame of the table, and the dialog stays as it is. The
+   last one is cut, which shows that there are more. */
+.tablets {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  max-height: calc(3.5 * var(--lumio-space-64));
+}

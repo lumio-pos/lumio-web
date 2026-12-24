@@ -366,6 +366,41 @@ test("the question from a row leads the focus back to the row, and to the title 
   await expect(title(page)).toBeFocused();
 });
 
+for (const viewport of [
+  { width: 1440, height: 800 },
+  { width: 320, height: 640 },
+]) {
+  test(`at ${viewport.width} wide many tablets scroll in their frame, and the way out stays in view`, async ({
+    page,
+    api,
+    checkPage,
+    tab,
+  }) => {
+    const tablets = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((deviceLetter) =>
+      device(sudirman, { name: `Kasir ${deviceLetter}`, deviceLetter }),
+    );
+    api.answer("archiveOutlet", fail(409, "E-180003"));
+    api.answer("listDevices", ok(tablets, { total: 26 }));
+    await page.setViewportSize(viewport);
+    await page.goto("/outlets");
+    await openFromRow(page, "Arsipkan");
+    await page.getByRole("button", { name: "Arsipkan" }).click();
+    const name = `${sudirman.name} masih punya 26 tablet`;
+    const refusal = drawer(page, name);
+    const close = refusal.getByRole("button", { name: "Tutup" });
+    const last = refusal.getByRole("row").last();
+
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await expect(last).not.toBeInViewport();
+    await checkPage();
+    await page.keyboard.press(tab);
+    await expect(refusal.getByRole("region", { name })).toBeFocused();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(close).toBeInViewport({ ratio: 1 });
+  });
+}
+
 test("the question above a form leaves the form as it is", async ({
   page,
   api,
