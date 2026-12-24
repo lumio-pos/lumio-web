@@ -72,6 +72,14 @@ export function addQuantities(quantity: string, change: string): string {
   return toDecimal(parts(quantity) + parts(change), quantityDecimals);
 }
 
+/** By how much a counted quantity differs from what is on hand. */
+export function differenceOf(counted: string, onHand: string): string {
+  return toDecimal(
+    toParts(counted, quantityDecimals) - toParts(onHand, quantityDecimals),
+    quantityDecimals,
+  );
+}
+
 /** What quantities are worth at their average cost, in rupiah. */
 export function stockValue(
   levels: Pick<StockLevel, "onHand" | "averageCostAmount">[],
@@ -164,6 +172,12 @@ function readQuantity(text: string): { value: string } | { problem: Problem } {
   const isTooLarge =
     "value" in parsed && parsed.value.split(".")[0].length > maxQuantityDigits;
   return isTooLarge ? { problem: "tooLarge" } : parsed;
+}
+
+/** What a field holds, or nothing while it is empty or wrong. */
+export function parseQuantity(text: string): string | undefined {
+  const read = readQuantity(text);
+  return "value" in read ? read.value : undefined;
 }
 
 function problemText(intl: IntlShape, problem: Problem): string {

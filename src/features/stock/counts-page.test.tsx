@@ -10,6 +10,7 @@ import { without } from "../../testing/permissions.ts";
 import { counts, listCounts, stockCount } from "../../testing/stock.ts";
 
 const atKemang = `/stock/counts?outletId=${kemang.id}`;
+const newAtKemang = `/stock/counts/new?outletId=${kemang.id}`;
 const address = "/api/outlets/:outletId/stock-counts";
 const openCounts = (url = atKemang, stock?: Parameters<typeof openStock>[1]) =>
   openStockOnSunday(url, stock);
@@ -25,6 +26,7 @@ async function findRows() {
 }
 const names = () =>
   screen.queryAllByRole("rowheader").map(({ textContent }) => textContent);
+const startLink = () => screen.queryByRole("link", { name: "Mulai opname" });
 const lists = (asked: string[]) =>
   asked.filter((each) => each.includes("/stock-counts?"));
 
@@ -141,13 +143,39 @@ test.each([
   ]);
 });
 
-test("an outlet that was never counted says so", async () => {
+test("an outlet that was never counted says so, and where to begin", async () => {
   openCounts(atKemang, { counts: [] });
 
   expect(
     await screen.findByRole("heading", { name: "Belum ada opname" }),
   ).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Hapus filter" })).toBeNull();
+  // Once, and not in the header too.
+  expect(startLink()).toHaveAttribute("href", newAtKemang);
+});
+
+test("a count begins for the outlet of the list", async () => {
+  openCounts();
+  await findRows();
+  expect(startLink()).toHaveAttribute("href", newAtKemang);
+});
+
+test("a role that may not change the stock sees no way to a new count", async () => {
+  openCounts(atKemang, {
+    counts: [],
+    user: { permissions: without("stock.manage") },
+  });
+  await screen.findByRole("heading", { name: "Belum ada opname" });
+  expect(startLink()).toBeNull();
+});
+
+test("a business that has not paid learns why it cannot count", async () => {
+  openCounts(atKemang, { isReadOnly: true });
+  await findRows();
+  expect(
+    screen.getByRole("button", { name: "Mulai opname" }),
+  ).toHaveAccessibleDescription(/Bayar tagihan untuk mengubah data/);
+  expect(startLink()).toBeNull();
 });
 
 test("more counts come in parts, and those that are there stay", async () => {

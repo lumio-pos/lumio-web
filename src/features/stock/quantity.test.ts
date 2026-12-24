@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { level, milk } from "../../testing/stock.ts";
 import {
   addQuantities,
+  differenceOf,
   formatCost,
   formatDifference,
   formatQuantity,
@@ -60,11 +61,19 @@ test("adds quantities without the rounding of floating point numbers", () => {
   expect(addQuantities("-24", "24")).toBe("0");
 });
 
-test("writes what a count found with its sign, and nothing for no difference", () => {
-  expect(formatDifference(intl, "-150", "g")).toBe("-150\u00a0g");
-  expect(formatDifference(intl, "4", "pcs")).toBe("+4\u00a0pcs");
+test.each([
+  ["4100", "4250", "-150\u00a0g"],
+  ["480", "-24", "+504\u00a0g"],
+  ["0.3", "0.1", "+0,2\u00a0g"],
+  ["0", "0.5", "-0,5\u00a0g"],
+  ["13800", "13800", "0"],
+])("%s counted where %s was on hand is %j", (counted, onHand, shown) => {
+  const difference = differenceOf(counted, onHand);
+  expect(formatDifference(intl, difference, "g")).toBe(shown);
+});
+
+test("writes a difference without a unit that nobody knows", () => {
   expect(formatDifference(intl, "0.5", undefined)).toBe("+0,5");
-  expect(formatDifference(intl, "0", "ml")).toBe("0");
 });
 
 test("works out the value of the stock, and minus stock takes away from it", () => {

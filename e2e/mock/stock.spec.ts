@@ -9,6 +9,7 @@ import { staff } from "../../src/testing/staff.ts";
 import {
   beans,
   bottledTea,
+  caramel,
   countLine,
   counts,
   cup,
@@ -24,7 +25,9 @@ import {
   movements,
   outlets,
   palmSugar,
+  shelf,
   stockCount,
+  water,
   weeklyCount,
 } from "../../src/testing/stock.ts";
 import { fail, noConnection, ok } from "./answers.ts";
@@ -34,6 +37,7 @@ const atKemang = `/stock?outletId=${kemang.id}`;
 const historyOfKemang = `/stock/history?outletId=${kemang.id}`;
 const goodsInAtKemang = `/stock/goods-in?outletId=${kemang.id}`;
 const countsOfKemang = `/stock/counts?outletId=${kemang.id}`;
+const newCountAtKemang = `/stock/counts/new?outletId=${kemang.id}`;
 
 const milkLevel = level(milk, "1800", { averageCostAmount: "18" });
 
@@ -43,6 +47,10 @@ const lineOf = (page: Page, line: number) => ({
   quantity: page.getByRole("textbox", { name: `Jumlah, baris ${line}` }),
   total: page.getByRole("textbox", { name: `Total harga, baris ${line}` }),
 });
+
+/** The field of an item in a count. */
+const countOf = (page: Page, { name, unit }: { name: string; unit: string }) =>
+  page.getByRole("textbox", { name: `Jumlah ${name} (${unit})` });
 
 test.beforeEach(async ({ page, api }) => {
   await page.clock.setFixedTime(now);
@@ -629,4 +637,200 @@ test("on a phone the counts and a result fit, whatever stands in them", async ({
   await page.getByRole("rowheader").getByRole("link").click();
   await expect(page.getByRole("rowheader")).toContainText("Sirup");
   await checkPage();
+});
+
+test("counts the shelf as the design draws it, asks, and shows what it found", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  api.answer("listStockLevels", (url) => {
+    const { result, meta } = listLevels(shelf, url);
+    return ok(result, meta);
+  });
+  api.answer("listItems", ok([...items, caramel], { total: 8 }));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(newCountAtKemang);
+  await page
+    .getByRole("textbox", { name: "Nama opname (opsional)" })
+    .fill("Opname mingguan");
+  for (const { itemName: name, unit, counted } of shelf) {
+    await countOf(page, { name, unit }).fill(counted);
+  }
+
+  const lines = page.getByRole("listitem").filter({
+    has: page.getByRole("textbox"),
+  });
+  await expect(lines).toHaveText([
+    "Biji kopi house blendBahan baku · gTercatat sekarang 4.250 gJumlah dihitungSelisih -150 g",
+    "Cup plastik 16 ozBahan baku · pcsTercatat sekarang 476 pcsJumlah dihitungSelisih +4 pcs",
+    "Gula aren cairBahan baku · mlTercatat sekarang 2.650 mlJumlah dihitungSelisih -50 ml",
+    // This one never came in, and nobody has counted it.
+    "Sirup karamelBahan baku · mlTercatat sekarang 0 mlJumlah dihitungSelisih —",
+    "Susu UHT full creamBahan baku · mlTercatat sekarang 13.800 mlJumlah dihitungSelisih 0",
+    "Aqua 600 mlProduk · botolTercatat sekarang 48 botolJumlah dihitungSelisih -1 botol",
+    "Croissant Cokelat Almond dengan Taburan Gula HalusProduk · pcsTercatat sekarang 0 pcsJumlah dihitungSelisih —",
+    "Teh Botol Sosro 450 mlProduk · botolTercatat sekarang 30 botolJumlah dihitungSelisih 0",
+  ]);
+  await expect(page.getByText("6 dari 8 item diisi")).toBeVisible();
+  await expect(
+    page.getByText("6 item dihitung · 2 item tidak diubah"),
+  ).toBeVisible();
+  await expect(page.getByText("-Rp 41.350")).toBeVisible();
+  await expect(page).toHaveTitle("Stock opname · Lumio");
+  await checkPage();
+
+  await page.getByRole("button", { name: "Terapkan opname" }).click();
+  const question = page.getByRole("alertdialog", {
+    name: "Terapkan opname ke 6 item?",
+  });
+  await expect(question).toContainText("Selisih -Rp 41.350 dicatat di riwayat");
+  await checkPage();
+  api.answer("createStockCount", ok(weeklyCount));
+  api.answer("getStockCount", ok(weeklyCount));
+  await question.getByRole("button", { name: "Terapkan" }).click();
+
+  await expect(page).toHaveURL(
+    `/stock/counts/${weeklyCount.id}?outletId=${kemang.id}`,
+  );
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Opname mingguan" }),
+  ).toBeFocused();
+  expect(api.requests("createStockCount")).toMatchObject([
+    {
+      path: `/api/outlets/${kemang.id}/stock-counts`,
+      body: {
+        name: "Opname mingguan",
+        lines: [
+          { itemId: beans.id, countedQuantity: "4100" },
+          { itemId: cup.id, countedQuantity: "480" },
+          { itemId: palmSugar.id, countedQuantity: "2600" },
+          { itemId: milk.id, countedQuantity: "13800" },
+          { itemId: water.id, countedQuantity: "47" },
+          { itemId: bottledTea.id, countedQuantity: "30" },
+        ],
+      },
+    },
+  ]);
+});
+
+test("on a phone a count fits, and shows the line that was refused", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const long = product("40", "Sirup".repeat(24), {
+    unit: "botol besar 750 ml",
+    isStocked: true,
+  });
+  const longest = level(long, "-999999999999.999", {
+    averageCostAmount: "999999999.9999",
+  });
+  api.answer("listItems", ok([long, milk], { total: 2 }));
+  api.answer("listStockLevels", ok([longest, milkLevel], { total: 2 }));
+  api.answer(
+    "listOutlets",
+    ok([{ ...kemang, name: "Kedai".repeat(20) }, bintaro], { total: 2 }),
+  );
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(newCountAtKemang);
+  await countOf(page, milk).fill("1750");
+  await countOf(page, long).fill("999999999,999");
+  await checkPage();
+  const search = page.getByRole("searchbox", { name: "Cari item" });
+  await search.fill("susu");
+  await expect(countOf(page, long)).toBeHidden();
+
+  api.answer(
+    "createStockCount",
+    fail(400, "E-220003", { field: "lines.1.countedQuantity" }),
+  );
+  await page.getByRole("button", { name: "Terapkan opname" }).click();
+  const question = page.getByRole("alertdialog");
+  await expect(question).toBeVisible();
+  await checkPage();
+  await question.getByRole("button", { name: "Terapkan" }).click();
+
+  await expect(question).toBeHidden();
+  await expect(search).toHaveValue("");
+  await expect(countOf(page, long)).toBeFocused();
+  await expect(
+    page.getByText("Jumlah ini tidak bisa dicatat. Periksa lagi angkanya."),
+  ).toBeInViewport();
+  await checkPage();
+});
+
+test("the keyboard alone counts the shelf, once, although the first answer got lost", async ({
+  page,
+  api,
+  checkPage,
+  tab,
+}) => {
+  api.answer("listStockCounts", ok([], { hasMore: false }));
+  await page.goto(countsOfKemang);
+  // The way to a new count moves from the header into the empty list.
+  await expect(page.getByText("Belum ada opname")).toBeVisible();
+  await page.getByRole("link", { name: "Mulai opname" }).focus();
+  await page.keyboard.press("Enter");
+  const title = page.getByRole("heading", { level: 1, name: "Stock opname" });
+  await expect(title).toBeFocused();
+  await expect(countOf(page, beans)).toBeVisible();
+  const apply = page.getByRole("button", { name: "Terapkan opname" });
+  for (const next of [
+    page.getByRole("link", { name: "Batal" }),
+    apply,
+    page.getByRole("button", { name: /Outlet$/ }),
+    page.getByRole("textbox", { name: "Nama opname (opsional)" }),
+    page.getByRole("searchbox", { name: "Cari item" }),
+    countOf(page, beans),
+  ]) {
+    await page.keyboard.press(tab);
+    await expect(next).toBeFocused();
+  }
+
+  // As in a sheet of numbers. An empty line is passed by.
+  await page.keyboard.type("4100");
+  await page.keyboard.press("Enter");
+  await expect(countOf(page, cup)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(countOf(page, palmSugar)).toBeFocused();
+  await page.keyboard.type("620,5");
+  await page.keyboard.press("Enter");
+  await expect(countOf(page, milk)).toBeFocused();
+
+  api.answer("createStockCount", [noConnection, ok(weeklyCount)]);
+  api.answer("getStockCount", ok(weeklyCount));
+  const question = page.getByRole("alertdialog", {
+    name: "Terapkan opname ke 2 item?",
+  });
+  const answerYes = async () => {
+    await expect(apply).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(question.getByRole("button", { name: "Batal" })).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(
+      question.getByRole("button", { name: "Terapkan" }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+  };
+  await apply.focus();
+  await answerYes();
+  await expect(page.getByRole("alert")).toContainText(
+    "Tidak bisa terhubung ke Lumio.",
+  );
+  await expect(question).toBeHidden();
+  await expect(countOf(page, palmSugar)).toHaveValue("620,5");
+  await checkPage();
+  await answerYes();
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Opname mingguan" }),
+  ).toBeFocused();
+  const [lost, repeated, ...more] = api.requests("createStockCount");
+  expect(repeated.body).toEqual(lost.body);
+  expect(lost.body.lines).toEqual([
+    { itemId: beans.id, countedQuantity: "4100" },
+    { itemId: palmSugar.id, countedQuantity: "620.5" },
+  ]);
+  expect(more).toEqual([]);
 });

@@ -1,16 +1,18 @@
-import { PackageIcon } from "@phosphor-icons/react";
+import { PackageIcon, PlusIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useId } from "react";
-import { defineMessages, useIntl } from "react-intl";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { DateRangeFilter } from "../../components/date-range-filter.tsx";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { NoOutletAccess } from "../../components/layout/no-outlet-access.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import { LoadMore } from "../../components/ui/load-more/load-more.tsx";
+import { readOnlyReason } from "../../lib/access.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { businessDateAt } from "../../lib/business-date.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
@@ -27,6 +29,7 @@ const messages = defineMessages({
     id: "stock.counts.documentTitle",
     defaultMessage: "Opname · Lumio",
   },
+  start: { id: "stock.counts.start", defaultMessage: "Mulai opname" },
   dates: { id: "stock.counts.dates", defaultMessage: "Hari bisnis" },
   allDates: {
     id: "stock.counts.allDates",
@@ -65,7 +68,7 @@ type CountsPageProps = {
   onFilterChange: (changes: CountFilters) => void;
 };
 
-/** Every stock count of an outlet. */
+/** Every stock count of an outlet, and the way to a new one. */
 export function CountsPage({
   session,
   outletId,
@@ -96,6 +99,16 @@ export function CountsPage({
   // No count with the dates of before says nothing about those of now.
   const isWaiting = !rows || (rows.length === 0 && counts.isPlaceholderData);
   const isEmpty = !isWaiting && rows.length === 0 && !range;
+  const start = session.permissions.includes("stock.manage") && (
+    <ButtonLink
+      to="/stock/counts/new"
+      search={{ outletId: outlet?.id ?? outletId }}
+      icon={<PlusIcon />}
+      unavailableReason={readOnlyReason(intl, session)}
+    >
+      <FormattedMessage {...messages.start} />
+    </ButtonLink>
+  );
 
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
@@ -107,6 +120,8 @@ export function CountsPage({
         outlets={outlets}
         outlet={outlet}
         onOutletChange={onOutletChange}
+        // From the start, so that nothing moves when the rest comes.
+        actions={!isForeign && outlets?.length !== 0 && !isEmpty && start}
       />
       {renderContent()}
     </Page>
@@ -159,6 +174,7 @@ export function CountsPage({
               title={intl.formatMessage(messages.empty)}
               headingLevel={2}
               description={intl.formatMessage(messages.emptyDescription)}
+              action={start}
             />
           ) : (
             <NoResults

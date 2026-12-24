@@ -7,6 +7,7 @@ import type {
   Session,
   StockAdjustmentCreate,
   StockCount,
+  StockCountCreate,
   StockLevel,
   StockMovement,
   StockReceiptCreate,
@@ -23,6 +24,7 @@ import {
   items as allItems,
   levels as allLevels,
   changeLevel,
+  countLine,
   counts as allCounts,
   listAlerts,
   level,
@@ -32,6 +34,7 @@ import {
   movement,
   movements as allMovements,
   outlets as allOutlets,
+  stockCount,
 } from "./stock.ts";
 import type { SuccessBody } from "./success-body.ts";
 
@@ -77,20 +80,23 @@ export function openStock(
   let history = movements.map((entry) =>
     canViewCosts ? entry : { ...entry, totalCostAmount: null },
   );
+  /** What is on hand. An item that never came in has none. */
+  const levelOf = (outletId: unknown, itemId: string) => {
+    const known = at(outletId).find((level) => level.itemId === itemId);
+    if (known) return known;
+    const outlet = outlets.find(({ id }) => id === outletId);
+    const item = items.find(({ id }) => id === itemId);
+    if (!item) throw new Error(`No item ${itemId} in the test.`);
+    return level(item, "0", { outlet });
+  };
   /** Stores a change. The first one of an item makes its level. */
   const add = (
     outletId: unknown,
     itemId: string,
     { quantityDelta, ...entry }: Partial<StockMovement>,
   ) => {
-    let before = at(outletId).find((level) => level.itemId === itemId);
-    if (!before) {
-      const outlet = outlets.find(({ id }) => id === outletId);
-      const item = items.find(({ id }) => id === itemId);
-      if (!item) throw new Error(`No item ${itemId} in the test.`);
-      before = level(item, "0", { outlet });
-      stored = [...stored, before];
-    }
+    const before = levelOf(outletId, itemId);
+    if (!stored.includes(before)) stored = [...stored, before];
     const after = change(before, {
       onHand: String(Number(before.onHand) + Number(quantityDelta)),
     });
@@ -105,7 +111,7 @@ export function openStock(
     return added;
   };
 
-  const counted = counts.map((count) =>
+  let counted = counts.map((count) =>
     canViewCosts
       ? count
       : {
@@ -194,6 +200,27 @@ export function openStock(
           ? ok(found)
           : fail(404, "E-220001", { field: "stockCountId" });
       },
+    ),
+    http.post<{ outletId: string }>(
+      "/api/outlets/:outletId/stock-counts",
+      ({ request, params: { outletId } }) =>
+        create<StockCountCreate>(request, ({ id, name = null, lines }) => {
+          const found = lines.map(({ itemId, countedQuantity }) =>
+            countLine(levelOf(outletId, itemId), countedQuantity),
+          );
+          for (const { itemId, movementId, difference } of found) {
+            if (movementId === null) continue;
+            add(outletId, itemId, {
+              id: movementId,
+              type: "count",
+              reason: null,
+              quantityDelta: difference,
+            });
+          }
+          const added = stockCount({ id, outletId, name, lines: found });
+          counted = [added, ...counted];
+          return added;
+        }),
     ),
     http.get("/api/staff", ({ request }) => {
       const { searchParams } = new URL(request.url);

@@ -95,3 +95,8 @@
   border-radius: var(--lumio-radius-12);
   background-color: var(--lumio-color-bg-subtle);
 }
+
+/* For an amount in a sentence. */
+.unbroken {
+  white-space: nowrap;
+}

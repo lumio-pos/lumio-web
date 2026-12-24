@@ -6,7 +6,7 @@ import { Button } from "../../components/ui/button/button.tsx";
 import { useLayer } from "../../components/ui/dialog/layer.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
-import { ApiError } from "../../lib/api/request.ts";
+import { ApiError, type ErrorCode } from "../../lib/api/request.ts";
 import { stockFailures } from "./stock-write.ts";
 
 const messages = defineMessages({
@@ -28,6 +28,8 @@ type StockWriteFailedProps = {
   title: string;
   /** Where an earlier try can be stored. */
   outletId: string | undefined;
+  /** What only this form knows about a code. */
+  messages?: Partial<Record<ErrorCode, string>>;
 };
 
 /** Why an entry for the stock was refused. First in its form. */
@@ -36,6 +38,7 @@ export function StockWriteFailed({
   session,
   title,
   outletId,
+  messages: ownMessages,
 }: StockWriteFailedProps) {
   const intl = useIntl();
   const { pathname } = useLocation();
@@ -71,7 +74,7 @@ export function StockWriteFailed({
       error={error}
       session={session}
       title={title}
-      messages={stockFailures(intl)}
+      messages={{ ...stockFailures(intl), ...ownMessages }}
     />
   );
 

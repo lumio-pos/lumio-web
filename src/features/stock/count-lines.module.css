@@ -1,0 +1,137 @@
+/* As high as the small fields are. */
+.lines {
+  --control: var(--lumio-control-40);
+}
+
+@media (pointer: coarse) {
+  .lines {
+    --control: var(--lumio-control-48);
+  }
+}
+
+.table {
+  container-type: inline-size;
+}
+
+.head,
+.recorded,
+.kind,
+.caption {
+  color: var(--lumio-color-text-secondary);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  /* Figma draws the border inside the padding. */
+  padding-top: calc(var(--lumio-space-12) - 1px);
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.line[hidden] {
+  display: none;
+}
+
+.item,
+.recorded,
+.counted,
+.difference {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+}
+
+.item > p,
+.recorded,
+.difference {
+  margin: 0;
+}
+
+.difference .figure {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+}
+
+.pending {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+}
+
+/* What is recorded below the item, and each number below what it is. */
+@container (max-width: 639px) {
+  .head {
+    display: none;
+  }
+
+  .line {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--lumio-space-8) var(--lumio-space-12);
+  }
+
+  .item,
+  .recorded {
+    grid-column: 1 / -1;
+  }
+
+  :is(.counted, .difference) .caption {
+    display: block;
+    padding-bottom: var(--lumio-space-4);
+  }
+}
+
+@container (min-width: 640px) {
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 160px 180px 140px;
+    gap: var(--lumio-space-12);
+    align-items: start;
+  }
+
+  .head {
+    margin-bottom: var(--lumio-space-16);
+  }
+
+  .head > :is(:nth-child(2), :last-child),
+  .recorded,
+  .difference {
+    text-align: end;
+  }
+
+  .figure {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: var(--control);
+  }
+
+  /* The head has said it. */
+  .recorded,
+  .counted,
+  .difference {
+    position: relative;
+  }
+
+  .caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -30,6 +30,14 @@ export const pastry: Item = { ...croissant, isStocked: true };
 export { bottledTea, water };
 export const items = [water, beans, pastry, cup, palmSugar, milk, bottledTea];
 
+/** Not among the items: it never came in. */
+export const caramel = ingredient("35", "Sirup karamel", "ml");
+/** Not among the items: nobody tracks its stock. */
+export const ice: Item = {
+  ...ingredient("34", "Es batu", "g"),
+  isStocked: false,
+};
+
 type Quantities = Pick<
   StockLevel,
   "onHand" | "lowStockThreshold" | "averageCostAmount"
@@ -221,16 +229,19 @@ export function stockCount(changes: Partial<StockCount> = {}): StockCount {
   };
 }
 
+/** What Kemang has just before the count of the Sunday, and what that finds. */
+export const shelf = [
+  { ...level(water, "48", { averageCostAmount: "3500" }), counted: "47" },
+  { ...level(beans, "4250", { averageCostAmount: "260" }), counted: "4100" },
+  { ...level(cup, "476", { averageCostAmount: "850" }), counted: "480" },
+  { ...level(palmSugar, "2650", { averageCostAmount: "45" }), counted: "2600" },
+  { ...level(milk, "13800", { averageCostAmount: "18" }), counted: "13800" },
+  { ...level(bottledTea, "30", { averageCostAmount: "5200" }), counted: "30" },
+];
+
 export const weeklyCount = stockCount({
   pendingDeviceCount: 1,
-  lines: [
-    countLine(level(water, "48", { averageCostAmount: "3500" }), "47"),
-    countLine(level(beans, "4250", { averageCostAmount: "260" }), "4100"),
-    countLine(level(cup, "476", { averageCostAmount: "850" }), "480"),
-    countLine(level(palmSugar, "2650", { averageCostAmount: "45" }), "2600"),
-    countLine(level(milk, "13800", { averageCostAmount: "18" }), "13800"),
-    countLine(level(bottledTea, "30", { averageCostAmount: "5200" }), "30"),
-  ],
+  lines: shelf.map(({ counted, ...recorded }) => countLine(recorded, counted)),
 });
 
 /** The counts of Kemang, the newest first. */

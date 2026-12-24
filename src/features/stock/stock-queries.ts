@@ -80,14 +80,16 @@ export function levelQuery(outletId: string, itemId: string) {
   });
 }
 
-/** All of the stock of an outlet, up to 1,000 items. */
-export function allLevelsQuery(outletId: string) {
+/** All of the stock of an outlet, up to 1,000 items or `maxPages` of 200. */
+export function allLevelsQuery(outletId: string, maxPages = 5) {
   return queryOptions({
     // Not the key of a single page, which holds another answer.
-    queryKey: [...getListStockLevelsQueryKey(outletId), "all"],
+    queryKey: [...getListStockLevelsQueryKey(outletId), "all", maxPages],
     queryFn: ({ signal }) =>
-      readAllPages((page) =>
-        listStockLevels(outletId, { ...page, sort: "itemName" }, { signal }),
+      readAllPages(
+        (page) =>
+          listStockLevels(outletId, { ...page, sort: "itemName" }, { signal }),
+        { maxPages },
       ),
     staleTime: 60 * 1000,
   });
@@ -203,6 +205,19 @@ export const ingredientsQuery = queryOptions({
     byId: new Map(rows.map((item) => [item.id, item])),
   }),
   staleTime: 5 * 60 * 1000,
+});
+
+const byName = { sort: "name" } as const;
+
+/** The whole catalogue, the archived items included. */
+export const catalogueQuery = queryOptions({
+  // Not the key of a single page, which holds another answer.
+  queryKey: [...getListItemsQueryKey(byName), "all"],
+  queryFn: ({ signal }) =>
+    readAllPages((page) => listItems({ ...byName, ...page }, { signal }), {
+      maxPages: Infinity,
+    }),
+  staleTime: 60 * 1000,
 });
 
 /** An item to choose. `secondary` is its unit. */
