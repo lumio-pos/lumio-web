@@ -27,12 +27,11 @@ import type {
   Item,
   ListStockCountsParams,
   ListStockMovementsParams,
-  StockCount,
   StockLevel,
   StockMovement,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
-import { ApiError } from "../../lib/api/request.ts";
+import { nullOn } from "../../lib/api/null-on.ts";
 
 /** Those of the address. What is left out does not filter. */
 export type LevelFilters = {
@@ -67,15 +66,13 @@ export function levelQuery(outletId: string, itemId: string) {
   return queryOptions({
     // Not the key of the plain answer, which is another one.
     queryKey: [...getGetStockLevelQueryKey(outletId, itemId), "or null"],
-    queryFn: async ({ signal }): Promise<StockLevel | null> => {
-      try {
-        const { result } = await getStockLevel(outletId, itemId, { signal });
-        return result;
-      } catch (error) {
-        if (error instanceof ApiError && error.hasCode("E-220001")) return null;
-        throw error;
-      }
-    },
+    queryFn: ({ signal }) =>
+      nullOn(
+        "E-220001",
+        getStockLevel(outletId, itemId, { signal }).then(
+          ({ result }) => result,
+        ),
+      ),
     staleTime: 60 * 1000,
   });
 }
@@ -161,14 +158,11 @@ export function countQuery(outletId: string, id: string) {
   return queryOptions({
     // Not the key of the plain answer, which is another one.
     queryKey: [...getGetStockCountQueryKey(outletId, id), "or null"],
-    queryFn: async ({ signal }): Promise<StockCount | null> => {
-      try {
-        return (await getStockCount(outletId, id, { signal })).result;
-      } catch (error) {
-        if (error instanceof ApiError && error.hasCode("E-220001")) return null;
-        throw error;
-      }
-    },
+    queryFn: ({ signal }) =>
+      nullOn(
+        "E-220001",
+        getStockCount(outletId, id, { signal }).then(({ result }) => result),
+      ),
     staleTime: 60 * 1000,
   });
 }

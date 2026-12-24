@@ -11,7 +11,7 @@ import type {
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
-import { nullOn } from "./device-queries.ts";
+import { nullOn } from "../../lib/api/null-on.ts";
 
 const messages = defineMessages({
   confirm: {

@@ -14,24 +14,19 @@ import type {
   ShiftForceCloseRequest,
 } from "../../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../../lib/api/invalidate.ts";
+import { nullOn } from "../../../lib/api/null-on.ts";
 import { ApiError } from "../../../lib/api/request.ts";
 
-/**
- * Null for a shift that the API does not find, because an error goes away as
- * soon as the query asks again.
- */
+/** Null for a shift that the API does not find. */
 export function shiftQuery(shiftId: string) {
   return queryOptions({
     // Not the key of the generated query, which holds another answer.
     queryKey: [...getGetShiftReportQueryKey(shiftId), "or null"],
-    queryFn: async ({ signal }) => {
-      try {
-        return (await getShiftReport(shiftId, { signal })).result;
-      } catch (error) {
-        if (error instanceof ApiError && error.hasCode("E-150001")) return null;
-        throw error;
-      }
-    },
+    queryFn: ({ signal }) =>
+      nullOn(
+        "E-150001",
+        getShiftReport(shiftId, { signal }).then(({ result }) => result),
+      ),
     staleTime: 60 * 1000,
   });
 }
