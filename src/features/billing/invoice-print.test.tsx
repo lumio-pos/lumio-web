@@ -3,7 +3,7 @@ import { http } from "msw";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Invoice } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer } from "../../testing/api-server.ts";
-import { invoice, openInvoice } from "../../testing/billing.ts";
+import { invoice, openInvoice, subscriptions } from "../../testing/billing.ts";
 import { hold } from "../../testing/hold.ts";
 import { answerInvoices, openBilling } from "../../testing/open-billing.ts";
 
@@ -149,4 +149,14 @@ test("keeps nothing for paper once the invoice is closed", async () => {
   await waitFor(() => expect(rowMenu(paid)).toHaveFocus());
   expect(document.title).toBe("Langganan · Lumio");
   expect(sheetTexts()).toEqual([]);
+});
+
+test("paper says too that an invoice is late", async () => {
+  openBilling({
+    url: addressOf(openInvoice),
+    subscription: subscriptions.grace,
+  });
+  await findDrawer(openInvoice);
+
+  expect(sheetTexts()).toContain("Lewat jatuh tempo 31 Des 2026");
 });
