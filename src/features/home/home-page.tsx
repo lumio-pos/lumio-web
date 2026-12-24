@@ -140,7 +140,10 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
   ];
   const failed = needed.filter(hasFailed);
   const { titleRef, retry } = useRetry(failed);
-  const outlets = needed.some(isLoading) ? undefined : inView;
+  // Outlets that show before the report would go away again when it has no row
+  // and the page asks for the steps.
+  const isWaiting = needed.some(isLoading) || (mayGetSteps && isLoading(sales));
+  const outlets = isWaiting ? undefined : inView;
   // The clock of a laptop can be wrong, and the sales tell by how many
   // milliseconds.
   const serverLead = sales.data

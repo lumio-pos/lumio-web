@@ -361,6 +361,24 @@ test.each([
   },
 );
 
+test("names no outlet that would go away again for the steps", async () => {
+  const { released, release } = hold();
+  const { queryClient } = openNewHome({ sales: [earlierSale] });
+  apiServer.use(
+    http.get(REPORT, async () => {
+      await released;
+    }),
+  );
+  await screen.findByText("Memuat");
+  await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+
+  expect(screen.queryByText(kemang.name)).not.toBeInTheDocument();
+
+  release();
+
+  await findSalesOfToday();
+});
+
 const needed: Permission[] = [
   "sales.view",
   "outlets.view",
