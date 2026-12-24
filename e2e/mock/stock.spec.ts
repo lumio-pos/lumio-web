@@ -9,11 +9,14 @@ import { staff } from "../../src/testing/staff.ts";
 import {
   beans,
   bottledTea,
+  countLine,
+  counts,
   cup,
   items,
   level,
   levels,
   listAlerts,
+  listCounts,
   listLevels,
   listMovements,
   milk,
@@ -21,6 +24,8 @@ import {
   movements,
   outlets,
   palmSugar,
+  stockCount,
+  weeklyCount,
 } from "../../src/testing/stock.ts";
 import { fail, noConnection, ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
@@ -28,6 +33,7 @@ import { expect, test } from "./test.ts";
 const atKemang = `/stock?outletId=${kemang.id}`;
 const historyOfKemang = `/stock/history?outletId=${kemang.id}`;
 const goodsInAtKemang = `/stock/goods-in?outletId=${kemang.id}`;
+const countsOfKemang = `/stock/counts?outletId=${kemang.id}`;
 
 const milkLevel = level(milk, "1800", { averageCostAmount: "18" });
 
@@ -548,5 +554,79 @@ test("on a phone the waste drawer says at each field what is wrong", async ({
   await expect(
     drawer.getByText("Tulis catatan untuk alasan Lainnya."),
   ).toBeVisible();
+  await checkPage();
+});
+
+test("shows the counts of an outlet and what one has found as the design draws them", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  api.answer("listStockCounts", (url) => {
+    const { result, meta } = listCounts(counts, url, 3);
+    return ok(result, meta);
+  });
+  api.answer("getStockCount", ok(weeklyCount));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(countsOfKemang);
+
+  const rows = page.getByRole("table").getByRole("row");
+  await expect(rows).toHaveText([
+    "OpnameHari bisnisDihitung olehSelisih nilai",
+    "Opname mingguanDiterapkan 21.1520 Des 2026Rina Wijaya-Rp 41.350",
+    "Opname mingguanDiterapkan 21.4013 Des 2026Budi Santoso-Rp 18.200",
+    "Opname akhir bulanDiterapkan 22.0530 Nov 2026Rina Wijaya+Rp 6.500",
+  ]);
+  await expect(page).toHaveTitle("Opname · Lumio");
+  await checkPage();
+  await page.getByRole("button", { name: "Muat lebih banyak" }).click();
+  await expect(rows).toHaveCount(5);
+
+  await page.getByRole("link", { name: "Opname mingguan" }).first().click();
+  await expect(rows).toHaveText([
+    "ItemTercatatDihitungSelisihNilai selisih",
+    "Biji kopi house blendBahan baku · g4.250 g4.100 g-150 g-Rp 39.000",
+    "Aqua 600 mlProduk · botol48 botol47 botol-1 botol-Rp 3.500",
+    "Gula aren cairBahan baku · ml2.650 ml2.600 ml-50 ml-Rp 2.250",
+    "Cup plastik 16 ozBahan baku · pcs476 pcs480 pcs+4 pcs+Rp 3.400",
+    "Susu UHT full creamBahan baku · ml13.800 ml13.800 ml0Rp 0",
+    "Teh Botol Sosro 450 mlProduk · botol30 botol30 botol0Rp 0",
+  ]);
+  await expect(page).toHaveTitle("Opname mingguan · Lumio");
+  await checkPage();
+});
+
+test("on a phone the counts and a result fit, whatever stands in them", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const longest = level(
+    product("40", "Sirup".repeat(24), { unit: "botol besar 750 ml" }),
+    "-999999999999.999",
+    { averageCostAmount: "999999999.9999" },
+  );
+  const count = stockCount({
+    name: "Opname".repeat(16),
+    pendingDeviceCount: 1200,
+    totalDifferenceCostAmount: "-999999999999999.9999",
+    lines: [
+      {
+        ...countLine(longest, "999999999.999"),
+        difference: "-999999999.999",
+        differenceCostAmount: "-999999999999999.9999",
+      },
+    ],
+  });
+  api.answer("listStockLevels", ok([longest], { total: 1 }));
+  api.answer("listStockCounts", ok([count], { hasMore: false }));
+  api.answer("getStockCount", ok(count));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(countsOfKemang);
+
+  await expect(page.getByRole("rowheader")).toHaveCount(1);
+  await checkPage();
+  await page.getByRole("rowheader").getByRole("link").click();
+  await expect(page.getByRole("rowheader")).toContainText("Sirup");
   await checkPage();
 });

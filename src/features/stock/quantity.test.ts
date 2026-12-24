@@ -5,6 +5,7 @@ import { level, milk } from "../../testing/stock.ts";
 import {
   addQuantities,
   formatCost,
+  formatDifference,
   formatQuantity,
   formatUnitCost,
   isUnitCostTooLarge,
@@ -59,6 +60,13 @@ test("adds quantities without the rounding of floating point numbers", () => {
   expect(addQuantities("-24", "24")).toBe("0");
 });
 
+test("writes what a count found with its sign, and nothing for no difference", () => {
+  expect(formatDifference(intl, "-150", "g")).toBe("-150\u00a0g");
+  expect(formatDifference(intl, "4", "pcs")).toBe("+4\u00a0pcs");
+  expect(formatDifference(intl, "0.5", undefined)).toBe("+0,5");
+  expect(formatDifference(intl, "0", "ml")).toBe("0");
+});
+
 test("works out the value of the stock, and minus stock takes away from it", () => {
   const stock = (onHand: string, averageCostAmount: string) =>
     level(milk, onHand, { averageCostAmount });
@@ -111,4 +119,5 @@ test("writes a change with its sign, and its cost in whole rupiah", () => {
   // Half a rupiah goes away from zero, as the API rounds.
   expect(formatCost(intl, "-9000.5")).toBe("-Rp\u00a09.001");
   expect(formatCost(intl, "-0.4999")).toBe("Rp\u00a00");
+  expect(formatCost(intl, "6500", { hasSign: true })).toBe("+Rp\u00a06.500");
 });

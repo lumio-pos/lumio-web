@@ -7,21 +7,27 @@ import type { ComboBoxOption } from "../../components/ui/combo-box/combo-box.tsx
 import { pageSize } from "../../components/ui/pagination/pagination.tsx";
 import { type List, readAllPages } from "../../lib/api/all-pages.ts";
 import {
+  getGetStockCountQueryKey,
   getGetStockLevelQueryKey,
   getListItemsQueryKey,
   getListStockAlertsQueryKey,
+  getListStockCountsQueryKey,
   getListStockLevelsQueryKey,
   getListStockLevelsQueryOptions,
   getListStockMovementsQueryKey,
+  getStockCount,
   getStockLevel,
   listItems,
   listStockAlerts,
+  listStockCounts,
   listStockLevels,
   listStockMovements,
 } from "../../lib/api/generated/endpoints.ts";
 import type {
   Item,
+  ListStockCountsParams,
   ListStockMovementsParams,
+  StockCount,
   StockLevel,
   StockMovement,
 } from "../../lib/api/generated/model/index.valibot.ts";
@@ -87,6 +93,9 @@ export function allLevelsQuery(outletId: string) {
   });
 }
 
+export const toLevelsByItem = ({ rows }: List<StockLevel>) =>
+  new Map(rows.map((level) => [level.itemId, level]));
+
 /** Those of the address. What is left out does not filter. */
 export type HistoryFilters = {
   itemId?: string;
@@ -117,6 +126,48 @@ export function movementsQuery(
     // Never the rows of another outlet under the name of this one.
     placeholderData: (last, lastQuery) =>
       lastQuery?.queryKey[0] === address ? last : undefined,
+  });
+}
+
+/** Those of the address. Without both of them there is no limit. */
+export type CountFilters = { from?: string; to?: string };
+
+/** Every stock count of an outlet, the newest first, in parts. */
+export function countsQuery(outletId: string, params: ListStockCountsParams) {
+  const [address, ...rest] = getListStockCountsQueryKey(outletId, params);
+  return infiniteQueryOptions({
+    // Not the key of a single part, which holds another answer.
+    queryKey: [address, ...rest, "in parts"],
+    queryFn: ({ pageParam: cursor, signal }) =>
+      listStockCounts(
+        outletId,
+        { ...params, limit: pageSize, cursor },
+        { signal },
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: ({ meta }) =>
+      meta.hasMore ? meta.nextCursor : undefined,
+    staleTime: 60 * 1000,
+    // Never the rows of another outlet under the name of this one.
+    placeholderData: (last, lastQuery) =>
+      lastQuery?.queryKey[0] === address ? last : undefined,
+  });
+}
+
+/** One stock count with its lines. Null when the outlet has no such count. */
+export function countQuery(outletId: string, id: string) {
+  return queryOptions({
+    // Not the key of the plain answer, which is another one.
+    queryKey: [...getGetStockCountQueryKey(outletId, id), "or null"],
+    queryFn: async ({ signal }): Promise<StockCount | null> => {
+      try {
+        return (await getStockCount(outletId, id, { signal })).result;
+      } catch (error) {
+        if (error instanceof ApiError && error.hasCode("E-220001")) return null;
+        throw error;
+      }
+    },
+    staleTime: 60 * 1000,
   });
 }
 

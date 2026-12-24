@@ -1,16 +1,19 @@
 import { http, HttpResponse } from "msw";
+import { onTestFinished, vi } from "vitest";
 import type {
   Item,
   LowStockThresholdUpdate,
   Outlet,
   Session,
   StockAdjustmentCreate,
+  StockCount,
   StockLevel,
   StockMovement,
   StockReceiptCreate,
   WasteEntryCreate,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "./api-server.ts";
+import { now } from "./now.ts";
 import { openPage } from "./open-page.tsx";
 import { everybody, listed, rina } from "./people.ts";
 import { allPermissions } from "./permissions.ts";
@@ -20,8 +23,10 @@ import {
   items as allItems,
   levels as allLevels,
   changeLevel,
+  counts as allCounts,
   listAlerts,
   level,
+  listCounts,
   listLevels,
   listMovements,
   movement,
@@ -33,8 +38,9 @@ import type { SuccessBody } from "./success-body.ts";
 type Stock = {
   outlets?: Outlet[];
   levels?: StockLevel[];
-  /** The newest first. */
+  /** The newest first, as the counts. */
   movements?: StockMovement[];
+  counts?: StockCount[];
   items?: Item[];
   user?: Partial<Session>;
   /** Whether the business has not paid, so that nobody can change anything. */
@@ -51,6 +57,7 @@ export function openStock(
     outlets = allOutlets,
     levels = allLevels,
     movements = allMovements,
+    counts = allCounts,
     items = allItems,
     user: { permissions = allPermissions, ...user } = {},
     isReadOnly = false,
@@ -97,6 +104,19 @@ export function openStock(
     history = [added, ...history];
     return added;
   };
+
+  const counted = counts.map((count) =>
+    canViewCosts
+      ? count
+      : {
+          ...count,
+          totalDifferenceCostAmount: null,
+          lines: count.lines.map((line) => ({
+            ...line,
+            differenceCostAmount: null,
+          })),
+        },
+  );
 
   /** The writes that were stored, oldest first. */
   const written: { path: string; body: unknown }[] = [];
@@ -152,6 +172,27 @@ export function openStock(
           new URL(request.url),
         );
         return ok(result, meta);
+      },
+    ),
+    http.get(
+      "/api/outlets/:outletId/stock-counts",
+      ({ request, params: { outletId } }) => {
+        const { result, meta } = listCounts(
+          counted.filter((count) => count.outletId === outletId),
+          new URL(request.url),
+        );
+        return ok(result, meta);
+      },
+    ),
+    http.get(
+      "/api/outlets/:outletId/stock-counts/:stockCountId",
+      ({ params: { outletId, stockCountId } }) => {
+        const found = counted.find(
+          (count) => count.outletId === outletId && count.id === stockCountId,
+        );
+        return found
+          ? ok(found)
+          : fail(404, "E-220001", { field: "stockCountId" });
       },
     ),
     http.get("/api/staff", ({ request }) => {
@@ -229,6 +270,17 @@ export function openStock(
       isAnswerLost = true;
     },
   };
+}
+
+/** The same on the Sunday that the design draws, in a browser in Jakarta. */
+export function openStockOnSunday(url: string, stock?: Stock) {
+  vi.stubEnv("TZ", "Asia/Jakarta");
+  vi.useFakeTimers({ toFake: ["Date"], now });
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+  return openStock(url, stock);
 }
 
 type Result = SuccessBody["result"];

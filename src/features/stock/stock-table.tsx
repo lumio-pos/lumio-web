@@ -1,11 +1,6 @@
 import { PackageIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import {
-  defineMessages,
-  FormattedMessage,
-  type IntlShape,
-  useIntl,
-} from "react-intl";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { Badge } from "../../components/ui/badge/badge.tsx";
 import {
   type MenuAction,
@@ -21,6 +16,7 @@ import {
   TableSkeleton,
 } from "../../components/ui/table/table.tsx";
 import type { StockLevel } from "../../lib/api/generated/model/index.valibot.ts";
+import { describeItem } from "./describe-item.ts";
 import { formatQuantity, formatUnitCost } from "./quantity.ts";
 import type { Ingredients } from "./stock-queries.ts";
 
@@ -37,9 +33,6 @@ const messages = defineMessages({
   safe: { id: "stock.table.safe", defaultMessage: "Aman" },
   low: { id: "stock.table.low", defaultMessage: "Menipis" },
   negative: { id: "stock.table.negative", defaultMessage: "Minus" },
-  ingredient: { id: "stock.table.ingredient", defaultMessage: "Bahan baku" },
-  product: { id: "stock.table.product", defaultMessage: "Produk" },
-  untracked: { id: "stock.table.untracked", defaultMessage: "tidak dilacak" },
 });
 
 type StockTableProps = {
@@ -158,25 +151,6 @@ function LevelRow({
       </TableActionCell>
     </TableRow>
   );
-}
-
-/** "Bahan baku · ml", or the unit alone while nobody can tell the kind. */
-function describeItem(
-  intl: IntlShape,
-  { itemId, unit }: StockLevel,
-  ingredients: Ingredients | undefined,
-): string {
-  const ingredient = ingredients?.byId.get(itemId);
-  if (ingredient) {
-    const kind = [intl.formatMessage(messages.ingredient), unit];
-    // Every write on it is refused.
-    if (!ingredient.isStocked)
-      kind.push(intl.formatMessage(messages.untracked));
-    return kind.join(" · ");
-  }
-  return ingredients?.isComplete
-    ? `${intl.formatMessage(messages.product)} · ${unit}`
-    : unit;
 }
 
 function LevelStatus({ level }: { level: StockLevel }) {

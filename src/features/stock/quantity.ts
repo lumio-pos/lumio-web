@@ -114,13 +114,31 @@ export function formatQuantity(
   return unit === undefined ? digits : `${digits}\u00a0${unit}`;
 }
 
-/** "-Rp 9.000" for "-9000.25", which is a cost of the API. */
-export function formatCost(intl: IntlShape, cost: string): string {
+/** "-150 g" and "+4 pcs", but "0" when a count found what was on hand. */
+export function formatDifference(
+  intl: IntlShape,
+  difference: string,
+  unit: string | undefined,
+): string {
+  return Number(difference) === 0
+    ? "0"
+    : formatQuantity(intl, difference, unit, { hasSign: true });
+}
+
+/**
+ * "-Rp 9.000" for "-9000.25", which is a cost of the API. With `hasSign` it is
+ * "+Rp 6.500" above zero.
+ */
+export function formatCost(
+  intl: IntlShape,
+  cost: string,
+  options?: { hasSign?: boolean },
+): string {
   const rupiah = divide(
     toParts(cost, costDecimals),
     10n ** BigInt(costDecimals),
   );
-  return formatRupiah(intl, Number(rupiah));
+  return formatRupiah(intl, Number(rupiah), options);
 }
 
 /** "Rp 17,86 / ml": the cost of one unit, with two decimals at most. */
