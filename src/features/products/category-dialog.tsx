@@ -148,7 +148,8 @@ export function CategoryDialog({
       const place = { sortOrder: sortOrder.current, isActive: true };
       await create.mutateAsync({ id, name, ...place });
       showToast(intl.formatMessage(messages.added));
-      onAdded();
+      // Not after Back: it would take the person to this page again.
+      if (formRef.current) onAdded();
       // What failed can be stored although no answer came.
     } else if (name !== category.name || change.isError) {
       await change.mutateAsync({ id: category.id, changes: { name } });
