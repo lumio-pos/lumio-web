@@ -1,5 +1,5 @@
 import type { IntlShape } from "react-intl";
-import { formatTime } from "../../../lib/format.ts";
+import { zoneOfOutlets } from "../../../lib/format.ts";
 
 /**
  * For a time in an outlet, by the clock there. It names its zone when one of the
@@ -11,11 +11,7 @@ export function zoneOf(
   timeZone: string,
   zonesInView = [timeZone],
 ) {
-  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const timeIn = (zone: string) =>
-    formatTime(intl, instant, { timeZone: zone });
-  const hasZoneLabel = zonesInView.some(
-    (zone) => timeIn(zone) !== timeIn(here),
-  );
+  const inView = zonesInView.map((zone) => ({ timeZone: zone }));
+  const { hasZoneLabel } = zoneOfOutlets(intl, instant, inView);
   return { timeZone, hasZoneLabel };
 }

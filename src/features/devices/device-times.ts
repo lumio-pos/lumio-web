@@ -3,7 +3,7 @@ import type {
   Device,
   Outlet,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { formatShortDateTime, formatTime } from "../../lib/format.ts";
+import { formatShortDateTime, zoneOfOutlets } from "../../lib/format.ts";
 import { useCountdown } from "../../lib/use-countdown.ts";
 
 const messages = defineMessages({
@@ -39,11 +39,7 @@ export function zoneAt(
   instant: string,
   outlet: Outlet | undefined,
 ) {
-  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const timeZone = outlet?.timeZone ?? here;
-  const timeIn = (zone: string) =>
-    formatTime(intl, instant, { timeZone: zone });
-  return { timeZone, hasZoneLabel: timeIn(timeZone) !== timeIn(here) };
+  return zoneOfOutlets(intl, instant, outlet ? [outlet] : []);
 }
 
 /** "2 menit lalu" for a day, then "12 Des, 18.40". */
