@@ -3,6 +3,7 @@ import { http } from "msw";
 import { expect, test } from "vitest";
 import type {
   Role,
+  Session,
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
@@ -256,9 +257,14 @@ test("shows the roles before the holders, and keeps its place until then", async
 });
 
 test("asks again for roles that could not be read", async () => {
+  const answer = hold();
   answerLists();
   apiServer.use(
     http.get("/api/roles", () => fail(400, "E-100008"), { once: true }),
+    http.get("/api/roles", async () => {
+      await answer.released;
+      return ok(roles, { total: roles.length });
+    }),
   );
   const { user } = openPage("/roles", asOwner);
 
@@ -267,8 +273,11 @@ test("asks again for roles that could not be read", async () => {
       name: "Daftar peran belum bisa dibuka",
     }),
   ).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+  const retry = screen.getByRole("button", { name: "Coba lagi" });
+  await user.click(retry);
+  expect(retry).toHaveAttribute("aria-disabled", "true");
 
+  answer.release();
   expect(await findRows()).toHaveLength(4);
   expect(screen.getByRole("heading", { name: "Peran" })).toHaveFocus();
 });
@@ -287,17 +296,18 @@ test("the menu of a row opens its role", async () => {
   expect(router.state.location.pathname).toBe(`/roles/${cashierRole.id}`);
 });
 
+const withoutPaying: Partial<Session> = {
+  subscriptionStatus: {
+    state: "read_only",
+    sellingAllowed: false,
+    stateEndsAt: null,
+    changedAt: "2026-12-19T09:00:00.000Z",
+  },
+};
+
 test("without a paid subscription the menu says why a role stays as it is", async () => {
   answerLists();
-  const { user } = openPage("/roles", {
-    ...asOwner,
-    subscriptionStatus: {
-      state: "read_only",
-      sellingAllowed: false,
-      stateEndsAt: null,
-      changedAt: "2026-12-19T09:00:00.000Z",
-    },
-  });
+  const { user } = openPage("/roles", { ...asOwner, ...withoutPaying });
 
   expect(await openMenu(user, ownerRole)).toEqual(["Lihat izin"]);
   await user.keyboard("{Escape}");
@@ -307,4 +317,11 @@ test("without a paid subscription the menu says why a role stays as it is", asyn
   expect(edit).toHaveAccessibleDescription(
     "Langganan berhenti. Bayar tagihan untuk mengubah data.",
   );
+});
+
+test("without a paid subscription a manager still only looks at a role", async () => {
+  answerLists();
+  const { user } = openPage("/roles", { ...asManager, ...withoutPaying });
+
+  expect(await openMenu(user, cashierRole)).toEqual(["Lihat izin"]);
 });

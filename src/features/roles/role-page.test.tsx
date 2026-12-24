@@ -6,6 +6,7 @@ import type {
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
+import { allRolesQuery } from "../../lib/roles.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { openPage } from "../../testing/open-page.tsx";
@@ -26,6 +27,7 @@ import {
   seniorCashierRole,
   yoga,
 } from "../../testing/roles.ts";
+import { session } from "../../testing/session.ts";
 
 function openRole(
   shown: Role,
@@ -268,18 +270,71 @@ test("a role from the list opens without waiting for its answer", async () => {
   expect(asked).not.toContain(`/api/roles/${seniorCashierRole.id}`);
 });
 
+test("a role from an old list is read again", async () => {
+  apiServer.use(
+    http.get("/api/roles", () => ok(roles, { total: roles.length })),
+    http.get("/api/staff", () => ok(holders, { total: holders.length })),
+    http.get(`/api/roles/${seniorCashierRole.id}`, () =>
+      ok({ ...seniorCashierRole, name: "Kepala kasir" }),
+    ),
+  );
+  const { user, queryClient } = openPage("/roles");
+  const link = await screen.findByRole("link", { name: /^Kasir senior/ });
+  queryClient.setQueryData(allRolesQuery.queryKey, (list) => list, {
+    updatedAt: Date.now() - 61_000,
+  });
+  await user.click(link);
+
+  await findTitle("Kepala kasir");
+});
+
+test("another role starts with a search of its own", async () => {
+  const { user, router } = openRole(cashierRole);
+  apiServer.use(http.get(`/api/roles/${ownerRole.id}`, () => ok(ownerRole)));
+  await findTitle("Kasir");
+  await user.type(screen.getByRole("searchbox"), "shift");
+
+  await router.navigate({ to: `/roles/${ownerRole.id}` });
+  await findTitle("Pemilik");
+  expect(screen.getByRole("searchbox")).toHaveValue("");
+});
+
+test("who holds the role goes with the right to see staff", async () => {
+  const { queryClient } = openRole(cashierRole);
+  await screen.findByRole("region", { name: /^Dipegang/ });
+
+  apiServer.use(
+    http.get("/api/auth/get-session", () =>
+      ok(session({ staffId: rina.id, permissions: without("staff.view") })),
+    ),
+  );
+  await invalidateReads(queryClient, "/api/auth");
+  await waitFor(() =>
+    expect(screen.queryByRole("region", { name: /^Dipegang/ })).toBeNull(),
+  );
+  expect(screen.queryByText(/^Dipakai/)).toBeNull();
+});
+
 test("asks again for a role that could not be read", async () => {
+  const answer = hold();
   const { user } = openRole(cashierRole);
   apiServer.use(
     http.get(`/api/roles/${cashierRole.id}`, () => fail(400, "E-100005"), {
       once: true,
     }),
+    http.get(`/api/roles/${cashierRole.id}`, async () => {
+      await answer.released;
+      return ok(cashierRole);
+    }),
   );
   expect(
     await screen.findByRole("heading", { name: "Peran ini belum bisa dibuka" }),
   ).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+  const retry = screen.getByRole("button", { name: "Coba lagi" });
+  await user.click(retry);
+  expect(retry).toHaveAttribute("aria-disabled", "true");
 
+  answer.release();
   expect(await findTitle("Kasir")).toHaveFocus();
 });
 
