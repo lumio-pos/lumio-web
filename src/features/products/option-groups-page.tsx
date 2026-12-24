@@ -187,6 +187,10 @@ export function OptionGroupsPage({
         <OptionGroupDrawer
           session={session}
           group={form.group}
+          onAdded={() => {
+            // It could hide the new group.
+            if (status) onFilterChange({ status: undefined });
+          }}
           onClose={() => setForm(undefined)}
           returnFocusTo={titleRef}
         />

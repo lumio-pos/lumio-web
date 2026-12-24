@@ -27,6 +27,9 @@ function OptionGroupsRoute() {
             search: (last) => ({ ...last, page: undefined, ...changes }),
             replace: true,
             resetScroll: false,
+            // A form that has just been saved is still there when this takes off
+            // the filter, and would ask whether to lose its input.
+            ignoreBlocker: true,
           })
         }
       />

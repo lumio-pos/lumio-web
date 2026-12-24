@@ -127,6 +127,24 @@ test("makes a group with its options in their order", async () => {
   );
 });
 
+test("a new group takes off the filter that could hide it", async () => {
+  const { user, router } = openProducts(`${url}?status=archived`);
+  await screen.findByRole("rowheader", { name: /^Topping/ });
+
+  await user.click(button("Buat grup pilihan"));
+  await user.type(field("Nama grup"), "Gelas");
+  await user.type(field("Nama pilihan 1"), "Kaca{Enter}");
+
+  expect(
+    await screen.findByRole("rowheader", { name: /^Gelas/ }),
+  ).toBeInTheDocument();
+  expect(router.state.location.search).toEqual({});
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus(),
+  );
+});
+
 test("a rule that cannot work is refused at its field", async () => {
   const { user, sent } = await openNew();
   await user.type(field("Nama grup"), "Tambahan");

@@ -148,11 +148,13 @@ type OptionGroupDrawerProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
   /** Undefined for a new one. */
   group: ModifierGroup | undefined;
+  onAdded: () => void;
 };
 
 export function OptionGroupDrawer({
   session,
   group,
+  onAdded,
   onClose,
   returnFocusTo,
 }: OptionGroupDrawerProps) {
@@ -209,6 +211,7 @@ export function OptionGroupDrawer({
     if (!group || !stored) {
       await create.mutateAsync({ id, ...input });
       showToast(intl.formatMessage(messages.added));
+      onAdded();
       return;
     }
     // A try that was refused here has sent nothing.

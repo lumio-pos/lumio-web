@@ -333,6 +333,21 @@ test("adds a category as the last tab of the till", async () => {
   await waitFor(() => expect(title()).toHaveFocus());
 });
 
+test("a new category takes off the filter that could hide it", async () => {
+  const { user, router } = openProducts(`${url}?status=archived`);
+  await screen.findByRole("rowheader", { name: seasonal.name });
+
+  await user.click(button("Tambah kategori"));
+  await user.type(nameField(), "Menu Natal{Enter}");
+
+  expect(
+    await screen.findByRole("rowheader", { name: "Menu Natal" }),
+  ).toBeInTheDocument();
+  expect(names()).toHaveLength(categories.length + 1);
+  expect(router.state.location.search).toEqual({});
+  await waitFor(() => expect(title()).toHaveFocus());
+});
+
 test("the first category takes the first place", async () => {
   const { user, sent } = openProducts(url, { categories: [], products: [] });
 

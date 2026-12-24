@@ -240,6 +240,10 @@ export function CategoriesPage({
         <CategoryDialog
           session={session}
           category={form.category}
+          onAdded={() => {
+            // It could hide the new category.
+            if (status) onStatusChange(undefined);
+          }}
           onClose={() => setForm(undefined)}
           returnFocusTo={titleRef}
         />
