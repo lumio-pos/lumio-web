@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Permission } from "../../lib/api/generated/model/index.valibot.ts";
-import { allPermissions, without } from "../../testing/permissions.ts";
+import type { Permission } from "./api/generated/model/index.valibot.ts";
+import { allPermissions, without } from "../testing/permissions.ts";
 import { areasOf, permissionTexts } from "./permissions.ts";
 
 // The names that were agreed. A wrong one would give somebody another right than

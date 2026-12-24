@@ -21,8 +21,12 @@ import type {
   RoleUpdate,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import {
+  areasOf,
+  permissionTexts,
+  type RoleArea,
+} from "../../lib/permissions.ts";
 import { canGive, clear, tick, whatNeeds } from "./permission-pairs.ts";
-import { areasOf, permissionTexts, type RoleArea } from "./permissions.ts";
 import { RoleAreas, TextCard } from "./role-areas.tsx";
 import styles from "./role-form.module.css";
 import {
