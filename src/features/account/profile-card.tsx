@@ -7,6 +7,7 @@ import {
   useIntl,
 } from "react-intl";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { Card } from "../../components/ui/card/card.tsx";
 import { DetailList } from "../../components/ui/detail-list/detail-list.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
@@ -28,6 +29,10 @@ const messages = defineMessages({
   askOwner: {
     id: "account.profile.askOwner",
     defaultMessage: "Hubungi pemilik untuk mengubahnya.",
+  },
+  openStaff: {
+    id: "account.profile.openStaff",
+    defaultMessage: "Buka di Staf",
   },
   name: { id: "account.profile.name", defaultMessage: "Nama" },
   email: { id: "account.profile.email", defaultMessage: "Email" },
@@ -59,6 +64,7 @@ export function ProfileCard({ session }: { session: Session }) {
   const { permissions } = session;
   const canViewStaff = permissions.includes("staff.view");
   const canViewOutlets = permissions.includes("outlets.view");
+  const canChange = canViewStaff && permissions.includes("staff.manage");
   const staff = useGetStaff(session.staffId, {
     query: { staleTime: 5 * 60_000, enabled: canViewStaff },
   });
@@ -79,9 +85,7 @@ export function ProfileCard({ session }: { session: Session }) {
       title={intl.formatMessage(messages.title)}
       description={
         <FormattedMessage
-          {...(permissions.includes("staff.manage")
-            ? messages.changedInStaff
-            : messages.askOwner)}
+          {...(canChange ? messages.changedInStaff : messages.askOwner)}
         />
       }
     >
@@ -109,6 +113,16 @@ export function ProfileCard({ session }: { session: Session }) {
           },
         ].filter((item) => !!item)}
       />
+      {canChange && (
+        <ButtonLink
+          variant="secondary"
+          size="small"
+          to="/staff"
+          search={{ staffId: session.staffId }}
+        >
+          <FormattedMessage {...messages.openStaff} />
+        </ButtonLink>
+      )}
     </Card>
   );
 

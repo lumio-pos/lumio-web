@@ -172,6 +172,25 @@ test("a wrong current password is told at its field and leaves the person signed
   await expectSignedIn(page);
 });
 
+test("the own profile in Staf is one press away, and Back returns", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  api.answer("listStaff", ok([staff()], { total: 1 }));
+  api.answer("listRoles", ok([], { total: 0 }));
+  await page.goto("/account");
+  await expect(page.getByText("Semua outlet")).toBeVisible();
+  await checkPage();
+
+  await page.getByRole("link", { name: "Buka di Staf" }).press("Enter");
+
+  await expect(page.getByRole("dialog", { name: "Rina Wijaya" })).toBeVisible();
+  await expect(page).toHaveURL(`/staff?staffId=${session().staffId}`);
+  await page.goBack();
+  await expect(title(page)).toBeFocused();
+});
+
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
 

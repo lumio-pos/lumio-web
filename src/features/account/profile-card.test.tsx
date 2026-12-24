@@ -67,6 +67,10 @@ test("shows who signed in", async () => {
       "Nama, peran, outlet, dan PIN kasir diatur di halaman Staf.",
     ),
   ).toBeVisible();
+  expect(screen.getByRole("link", { name: "Buka di Staf" })).toHaveAttribute(
+    "href",
+    `/staff?staffId=${session().staffId}`,
+  );
   expect(document.title).toBe("Akun saya · Lumio");
   await untilIdle();
   expect(asked.filter((url) => url.startsWith("/api/outlets"))).toEqual([]);
@@ -161,6 +165,24 @@ test("without a look at the staff there is no name, and the outlets have theirs"
   await untilIdle();
   expect(asked.filter((url) => url.startsWith("/api/staff"))).toEqual([]);
 });
+
+test.each(["staff.manage", "staff.view"] as const)(
+  "without %s nothing leads to the page of the staff",
+  async (missing) => {
+    answerStaff();
+    answerOutlets(kemang);
+    openPage("/account", { permissions: without(missing) });
+
+    await findPage();
+
+    expect(
+      screen.getByText("Hubungi pemilik untuk mengubahnya."),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Buka di Staf" }),
+    ).not.toBeInTheDocument();
+  },
+);
 
 test.each([
   { hasAllOutlets: true, expected: "Semua outlet" },
