@@ -7,8 +7,7 @@ import type {
 import { apiServer, fail, ok } from "./api-server.ts";
 import { openPage } from "./open-page.tsx";
 import { kemang, sudirman } from "./outlets.ts";
-import { listed } from "./people.ts";
-import { everybody } from "./people.ts";
+import { everybody, listed } from "./people.ts";
 import { ownerRole, roles } from "./roles.ts";
 import { session } from "./session.ts";
 

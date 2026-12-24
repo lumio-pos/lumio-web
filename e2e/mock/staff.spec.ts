@@ -4,8 +4,13 @@ import type {
   Staff,
 } from "../../src/lib/api/generated/model/index.valibot.ts";
 import { kemang, sudirman } from "../../src/testing/outlets.ts";
-import { listed } from "../../src/testing/people.ts";
-import { andi, everybody, sari, yoga } from "../../src/testing/people.ts";
+import {
+  andi,
+  everybody,
+  listed,
+  sari,
+  yoga,
+} from "../../src/testing/people.ts";
 import { allPermissions } from "../../src/testing/permissions.ts";
 import { cashierRole, ownerRole, roles } from "../../src/testing/roles.ts";
 import { session } from "../../src/testing/session.ts";
