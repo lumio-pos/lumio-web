@@ -1,7 +1,7 @@
 import { http } from "msw";
 import type { DayCloseReport } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, ok } from "./api-server.ts";
-import { dayClose, summariesFor } from "./day-close.ts";
+import { dayClose, nonCashPaymentsFor, summariesFor } from "./day-close.ts";
 import { openReport } from "./open-report.ts";
 
 type Answers = Parameters<typeof openReport>[1] & {
@@ -24,6 +24,10 @@ export function openDayClose(
       return ok(days, { total: days.length });
     }),
     http.get(`${dayReports}/:businessDate`, () => ok(day)),
+    http.get(`${dayReports}/:businessDate/non-cash-payments`, ({ request }) => {
+      const payments = nonCashPaymentsFor(new URL(request.url));
+      return ok(payments, { total: payments.length });
+    }),
   );
   return openReport(url, answers);
 }

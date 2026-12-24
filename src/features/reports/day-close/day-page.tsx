@@ -6,6 +6,7 @@ import {
 } from "react-intl";
 import { BackLink } from "../../../components/layout/back-link.tsx";
 import { PendingStatus } from "../../../components/pending-status.tsx";
+import { ButtonLink } from "../../../components/ui/button/button-link.tsx";
 import { SkeletonBar } from "../../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import type {
   DayCloseReport,
@@ -45,6 +46,10 @@ const subtitleMessage = defineMessage<{
   id: "reports.day.subtitle",
   defaultMessage: "{outlet} · hari bisnis {start} sampai {end}",
 });
+const nonCashMessage = defineMessage<{ count: number }>({
+  id: "reports.day.nonCash",
+  defaultMessage: "Lihat {count, number} pembayaran non-tunai",
+});
 
 type DayPageProps = { session: Session; address: DayAddress };
 
@@ -74,6 +79,20 @@ export function DayPage({ session, address }: DayPageProps) {
           })
         ) : (
           <SkeletonBar width={320} />
+        )
+      }
+      actions={
+        day &&
+        day.nonCashPaymentCount > 0 && (
+          <ButtonLink
+            variant="secondary"
+            to="/reports/day-close/$outletId/$businessDate/non-cash"
+            params={address}
+          >
+            {intl.formatMessage(nonCashMessage, {
+              count: day.nonCashPaymentCount,
+            })}
+          </ButtonLink>
         )
       }
       onRetry={() => void retry()}

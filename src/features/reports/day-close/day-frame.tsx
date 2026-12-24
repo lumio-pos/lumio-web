@@ -41,21 +41,25 @@ type DayFrameProps = {
   view: DayView;
   backLink: ReactNode;
   title: string;
+  titleId?: string;
   titleRef: Ref<HTMLHeadingElement>;
   /** Left out when there is no day to say something about. */
   subtitle: ReactNode;
+  actions?: ReactNode;
   onRetry: () => void;
   /** What the page shows of the day. */
   children: ReactNode;
 };
 
-/** Stands around the page of a day: its header, and why there is no day. */
+/** Stands around the pages of a day: their header, and why there is no day. */
 export function DayFrame({
   view: { isForeign, isUnknown, failed },
   backLink,
   title,
+  titleId,
   titleRef,
   subtitle,
+  actions,
   onRetry,
   children,
 }: DayFrameProps) {
@@ -68,7 +72,13 @@ export function DayFrame({
       documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
     >
       {backLink}
-      <PageHeader ref={titleRef} title={title} subtitle={hasDay && subtitle} />
+      <PageHeader
+        ref={titleRef}
+        titleId={titleId}
+        title={title}
+        subtitle={hasDay && subtitle}
+        actions={hasDay && actions}
+      />
       {renderContent()}
     </Page>
   );

@@ -98,10 +98,13 @@ test("shows the day as the tills have sent it so far", async () => {
   expect(requestsIn(asked)).toEqual([report]);
 });
 
-test("leads back to the list of its outlet", async () => {
+test("leads to its payments, and back to the list", async () => {
   openDayClose(address);
   await findCard("Shift");
 
+  expect(
+    screen.getByRole("link", { name: "Lihat 45 pembayaran non-tunai" }),
+  ).toHaveAttribute("href", `${address}/non-cash`);
   expect(screen.getByRole("link", { name: "Tutup hari" })).toHaveAttribute(
     "href",
     `/reports/day-close?outletId=${bintaro.id}`,
@@ -275,6 +278,9 @@ test("a day without anything says so in its cards", async () => {
   expect(cash.queryByText(/ditutup/)).not.toBeInTheDocument();
   expect(screen.getByText("Tidak ada shift di hari ini.")).toBeInTheDocument();
   expect(screen.getByText("Tidak ada tablet di hari ini.")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("link", { name: /non-tunai/ }),
+  ).not.toBeInTheDocument();
 });
 
 test("a shift that went on after the day says when it ended", async () => {

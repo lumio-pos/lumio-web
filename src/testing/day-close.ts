@@ -1,6 +1,7 @@
 import type {
   DayCloseReport,
   DayCloseSummary,
+  DayCloseTenderPayment,
   Shift,
   TenderTotal,
 } from "../lib/api/generated/model/index.valibot.ts";
@@ -179,5 +180,56 @@ export function summariesFor({ searchParams }: URL): DayCloseSummary[] {
   const to = searchParams.get("businessDateTo") ?? "";
   return weekSummaries.filter(
     ({ businessDate }) => from <= businessDate && businessDate <= to,
+  );
+}
+
+function payment(
+  time: string,
+  receiptNumber: string,
+  kind: TenderTotal["kind"],
+  referenceNumber: string | null,
+  amount: number,
+  changes: Partial<DayCloseTenderPayment> = {},
+): DayCloseTenderPayment {
+  const { deviceId } = kasirB;
+  return {
+    ...tenders[kind],
+    kind: "sale_payment",
+    paymentId: id(receiptNumber.slice(-4)),
+    saleId: id(receiptNumber.slice(-4)),
+    receiptNumber,
+    shiftId: sarisShift.id,
+    deviceId,
+    amount,
+    referenceNumber,
+    paidAt: `${saturday}T${time}:00.000+07:00`,
+    ...changes,
+  };
+}
+
+/** The first non-cash payments of the day, the latest first. */
+export const nonCashPayments: DayCloseTenderPayment[] = [
+  payment("21:32", "BTR-B-000486", "edc_qris", "204918", 44_000),
+  payment("21:05", "BTR-B-000481", "edc_card", "771203", 68_000),
+  payment("20:47", "BTR-B-000477", "static_qris", null, 26_000),
+  payment("19:58", "BTR-B-000470", "edc_card", "771188", 28_000, {
+    kind: "refund",
+  }),
+  payment("18:12", "BTR-B-000455", "bank_transfer", "BCA 1912-883", 96_000),
+  payment("17:40", "BTR-B-000449", "edc_qris", "204771", 22_000),
+  payment("16:21", "BTR-B-000438", "static_qris", "551902", 30_000),
+];
+
+/** What the API answers to an address of the list. */
+export function nonCashPaymentsFor({
+  searchParams,
+}: URL): DayCloseTenderPayment[] {
+  const matches = (name: string, value: string) =>
+    (searchParams.get(name) ?? value) === value;
+  return nonCashPayments.filter(
+    ({ tenderId, referenceNumber }) =>
+      matches("tenderId", tenderId) &&
+      matches("referenceNumber", referenceNumber ?? "") &&
+      matches("hasReference", String(referenceNumber !== null)),
   );
 }
