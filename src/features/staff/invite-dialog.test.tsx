@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import type {
@@ -169,6 +169,31 @@ test.each<[number, ErrorCode, string]>([
 
   await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(text));
   expect(emailField()).toHaveValue(email);
+});
+
+test("neither Escape nor Back hides what became of it", async () => {
+  const { user, router, answerSend } = await openInvite();
+  const answer = hold();
+  apiServer.use(
+    http.post(INVITATIONS, async () => {
+      await answer.released;
+      return fail(429, "E-100007", { retryAfterSeconds: 1800 });
+    }),
+  );
+  await user.type(emailField(), `${email}{Enter}`);
+  await waitFor(() => expect(emailField()).toHaveAttribute("readonly"));
+
+  await user.keyboard("{Escape}");
+  act(() => router.history.back());
+  answer.release();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Terlalu sering. Coba lagi dalam 30 menit.",
+  );
+  expect(emailField()).toHaveValue(email);
+  answerSend();
+  await user.click(send());
+  await findDetails();
 });
 
 test("whom somebody else has invited shows as invited after the refusal", async () => {

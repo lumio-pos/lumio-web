@@ -8,6 +8,7 @@ import {
   useIntl,
 } from "react-intl";
 import * as v from "valibot";
+import { DiscardGuard } from "../../components/discard-guard.tsx";
 import { fieldProps } from "../../components/form/field-props.ts";
 import { focusFirstInvalidField } from "../../components/form/focus-field.ts";
 import { showRefusal } from "../../components/form/show-refusal.ts";
@@ -180,6 +181,8 @@ export function InviteDialog({
       onClose={onClose}
       returnFocusTo={returnFocusTo}
     >
+      {/* Back would hide a refusal, and the email with it. */}
+      <DiscardGuard isDirty={isSending} isBusy={isSending} />
       <form.Field name="email">
         {(field) => (
           <TextField
