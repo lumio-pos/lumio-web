@@ -59,5 +59,9 @@ export function describeOutlets(
  */
 export function useShortName(): (name: string) => string {
   const businessName = useBusinessName();
-  return (name) => (name === businessName ? name : shortName(name));
+  return (name) =>
+    // Nobody can tell before the business has answered.
+    businessName === undefined || name === businessName
+      ? name
+      : shortName(name);
 }

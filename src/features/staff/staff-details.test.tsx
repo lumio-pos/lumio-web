@@ -116,15 +116,22 @@ test("names every outlet, the archived ones too", async () => {
   ]);
 });
 
-test("calls an owner without a name of their own by the whole name", async () => {
-  const { name } = tenant();
-  openStaff({ url: addressOf(rina), people: [{ ...rina, name }] });
+test.each([
+  ["", () => ok(tenant())],
+  [", also when the business cannot be read", () => fail(403, "E-110011")],
+])(
+  "calls an owner without a name of their own by the whole name%s",
+  async (_, answer) => {
+    const { name } = tenant();
+    openStaff({ url: addressOf(rina), people: [{ ...rina, name }] });
+    apiServer.use(http.get("/api/tenant", answer));
 
-  await findDrawer(name);
-  await screen.findByText(
-    `${name} bisa masuk ke back office dengan email dan kata sandinya.`,
-  );
-});
+    await findDrawer(name);
+    await screen.findByText(
+      `${name} bisa masuk ke back office dengan email dan kata sandinya.`,
+    );
+  },
+);
 
 test("opens by its address and closes to the list", async () => {
   const answer = hold();
