@@ -87,15 +87,58 @@ test.each(["{Escape}", "{Tab}"])(
 test("an empty field is no choice", async () => {
   const onChange = vi.fn();
   const { user } = renderPart(
-    <Item value={milk} onChange={onChange} placeholder="Semua item" />,
+    <Item value={milk} onChange={onChange} placeholder="Cari item" />,
   );
 
   await user.clear(field());
 
   expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
-  expect(field()).toHaveAttribute("placeholder", "Semua item");
+  expect(field()).toHaveAttribute("placeholder", "Cari item");
   await user.tab();
   expect(field()).toHaveValue("");
+});
+
+test("the first choice of a filter takes the chosen option back", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(
+    <Item value={milk} onChange={onChange} allLabel="Semua item" />,
+  );
+  const open = () =>
+    user.click(screen.getByRole("button", { name: /^Tampilkan pilihan/ }));
+
+  await open();
+  expect(options()).toEqual([
+    "Semua item",
+    "Susu UHT · ml",
+    "Sirup karamel · ml",
+    "Sirup vanila · ml",
+  ]);
+  await user.click(screen.getByRole("option", { name: "Semua item" }));
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  expect(field()).toHaveValue("");
+  expect(field()).toHaveAttribute("placeholder", "Semua item");
+
+  // It is the choice of now, and choosing it once more changes nothing.
+  await open();
+  await user.click(screen.getByRole("option", { selected: true }));
+  expect(onChange).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  expect(field()).toHaveValue("");
+
+  await user.type(field(), "sirup");
+  expect(options()).toEqual(["Sirup karamel · ml", "Sirup vanila · ml"]);
+  await user.clear(field());
+  expect(options()[0]).toBe("Semua item");
+  await user.keyboard("{ArrowDown}{Enter}");
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  expect(field()).toHaveValue("");
+});
+
+test("a filter does not say all while the name of its option is still to come", () => {
+  renderPart(<Item value={{ id: "milk", name: "" }} allLabel="Semua item" />);
+
+  expect(field()).not.toHaveAttribute("placeholder");
 });
 
 test("the server searches when the person stops typing", async () => {
