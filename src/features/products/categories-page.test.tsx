@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
@@ -348,6 +348,27 @@ test("a new category takes off the filter that could hide it", async () => {
   expect(names()).toHaveLength(categories.length + 1);
   expect(router.state.location.search).toEqual({});
   await waitFor(() => expect(title()).toHaveFocus());
+});
+
+test("a late answer does not move a person who has left", async () => {
+  const answer = hold();
+  const { user, router, untilIdle } = openProducts("/products");
+  apiServer.use(
+    http.post("/api/categories", () => answer.released.then(() => undefined)),
+  );
+  await act(() => router.navigate({ to: url, search: { status: "archived" } }));
+  await user.click(
+    await screen.findByRole("button", { name: "Tambah kategori" }),
+  );
+  await user.type(nameField(), "Menu Natal{Enter}");
+
+  act(() => router.history.back());
+  await screen.findByRole("rowheader", { name: /^Americano/ });
+  answer.release();
+
+  await screen.findByText("Kategori disimpan");
+  await untilIdle();
+  expect(router.state.location.pathname).toBe("/products");
 });
 
 test("the first category takes the first place", async () => {
