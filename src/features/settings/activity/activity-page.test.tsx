@@ -461,6 +461,27 @@ test("an address of an entry says nothing before the log is there", async () => 
   ).toBeVisible();
 });
 
+test("an entry of the address stays away once somebody filters", async () => {
+  const { released, release } = hold();
+  const photo = auditEvent("item_photo.upload", { entityId: milkCoffee.id });
+  const { user, router, untilIdle } = openLog(`?eventId=${photo.id}`, {
+    events: [photo],
+  });
+  apiServer.use(
+    http.get("/api/items/:itemId", async () => {
+      await released;
+      return ok(milkCoffee);
+    }),
+  );
+  await screen.findByRole("rowheader");
+
+  await choose(user, "Data", "Staf");
+  release();
+  await untilIdle();
+  expect(router.state.location.search).toEqual({ entityType: "staff" });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
 test("a role without the right gets neither the part nor its data", async () => {
   const { asked, untilIdle } = openLog("", {
     permissions: without("audit.view"),

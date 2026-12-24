@@ -45,7 +45,8 @@ function ActivityRoute() {
     <ActivityPage
       session={session}
       filters={filters}
-      onFilterChange={change}
+      // Otherwise the entry of the address could still open, above another list.
+      onFilterChange={(next) => change({ ...next, eventId: undefined })}
       onFilterReplace={(next) => void navigate({ search: next, replace: true })}
       eventId={eventId}
       onDetailsClose={closeDetails}
