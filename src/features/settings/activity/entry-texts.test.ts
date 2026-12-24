@@ -172,6 +172,22 @@ test("a sentence without a name says what kind of record it is", () => {
   ]);
 });
 
+test("a sentence calls an ingredient by its own word", () => {
+  const added = auditEvent("item.create", {
+    entityId: beans.id,
+    after: { name: beans.name, isIngredient: true },
+  });
+  const photo = auditEvent("item_photo.upload", { entityId: beans.id });
+
+  expect(tell(added)[0]).toBe(
+    "Rina Wijaya menambah bahan baku Biji kopi house blend",
+  );
+  // Here only the item says what it is.
+  expect(tell(photo)[0]).toBe(
+    "Rina Wijaya mengunggah foto bahan baku Biji kopi house blend",
+  );
+});
+
 test("an entry keeps the name that its record had then", () => {
   const renamed = auditEvent("item.update", {
     entityId: milkCoffee.id,

@@ -12,8 +12,8 @@ import { isFields } from "./entry-values.ts";
 export type EntrySubject = {
   kind: RecordKind;
   ids: string[];
-  /** The one that the entry holds itself, as it was then. */
-  ownName?: string;
+  /** What the entry itself holds of it. Left out without a name. */
+  own?: KnownRecord;
   /** Whether nothing but the `entityId` says which record it is. */
   isGuess: boolean;
 };
@@ -39,8 +39,11 @@ export function subjectOf(entry: AuditEvent): EntrySubject | undefined {
   const values = valuesOf(entry);
   if (!idField) {
     const name = values[kind === "sale" ? "receiptNumber" : "name"];
-    const ownName = typeof name === "string" ? name : undefined;
-    return { kind, ids: [entityId], ownName, isGuess: false };
+    const own: KnownRecord | undefined =
+      typeof name === "string"
+        ? { state: "inEntry", name, isIngredient: values.isIngredient === true }
+        : undefined;
+    return { kind, ids: [entityId], own, isGuess: false };
   }
   const found =
     idField === "lines"
@@ -52,15 +55,18 @@ export function subjectOf(entry: AuditEvent): EntrySubject | undefined {
     : { kind, ids, isGuess: false };
 }
 
-/** Looks up the record, or the first of several. */
+/**
+ * Looks up the record, or the first of several. What the entry holds of it
+ * stands in for one that is not there, or not yet.
+ */
 export function findSubject(
-  { kind, ids, isGuess }: EntrySubject,
+  { kind, ids, own, isGuess }: EntrySubject,
   lookUp: LookUp,
 ): KnownRecord {
   const record = findRecord(lookUp, kind, ids[0]);
-  return isGuess && record.state !== "found" && record.state !== "loading"
-    ? { state: "unknown" }
-    : record;
+  if (record.state === "found") return record;
+  if (own) return own;
+  return isGuess && record.state !== "loading" ? { state: "unknown" } : record;
 }
 
 /** The fields as they are now, or as they were when nothing is left of them. */

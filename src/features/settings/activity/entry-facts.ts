@@ -48,10 +48,11 @@ export function describeFacts(
   return [
     ...(subject ? [subject.fact] : []),
     ...factsOf(entry, valueContext(entry, context)).filter(
-      ({ field, value }) =>
+      ({ field, label, value }) =>
         // The line of the record says it already.
         !subject ||
         (values[field] !== subject.id &&
+          label !== subject.fact.label &&
           !(field === "name" && value[0] === subject.fact.value[0])),
     ),
     {
@@ -93,15 +94,17 @@ function describeSubject(entry: AuditEvent, context: EntryContext) {
   if (!subject || subject.kind === "sale" || subject.ids.length !== 1) {
     return undefined;
   }
-  const { kind, ownName } = subject;
+  const { kind } = subject;
   const { value: record, isLoading } = watched(context, ({ lookUp }) =>
     findSubject(subject, lookUp),
   );
-  if (record.state === "unknown" && !ownName) return undefined;
-  const isNamed = record.state === "found" || isLoading;
-  const name = !isNamed && ownName ? ownName : recordTitle(intl, kind, record);
+  if (record.state === "unknown") return undefined;
   return {
     id: subject.ids[0],
-    fact: { label: startUpper(nounOf(intl, kind)), value: [name], isLoading },
+    fact: {
+      label: startUpper(nounOf(intl, kind, record)),
+      value: [recordTitle(intl, kind, record)],
+      isLoading,
+    },
   };
 }

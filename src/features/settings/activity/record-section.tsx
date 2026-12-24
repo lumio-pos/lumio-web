@@ -106,14 +106,14 @@ export function RecordSection({
   // Nobody knows which record it is.
   if (subject.isGuess && record.state === "unknown") return null;
 
-  const { kind, ownName } = subject;
+  const { kind } = subject;
   const [entityId] = subject.ids;
   const found = record.state === "found" ? record : undefined;
   const isProduct = entityType === "item" && found && !found.isIngredient;
   const thisRecord = intl.formatMessage(templates.thisRecord, {
-    noun: nounOf(intl, kind),
+    noun: nounOf(intl, kind, record),
   });
-  const name = found?.name ?? ownName ?? thisRecord;
+  const name = "name" in record ? record.name : thisRecord;
   return (
     <DetailsSection
       title={startUpper(thisRecord)}

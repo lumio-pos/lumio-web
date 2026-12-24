@@ -28,6 +28,10 @@ const nouns = defineMessages({
     defaultMessage: "metode bayar",
   },
 });
+const ingredientMessage = defineMessage({
+  id: "settings.activity.noun.ingredient",
+  defaultMessage: "bahan baku",
+});
 const outletElsewhereMessage = defineMessage({
   id: "settings.activity.record.outletElsewhere",
   defaultMessage: "outlet lain",
@@ -57,15 +61,17 @@ export type NamedRecord = {
   name: string;
   /** Of an item. */
   unit?: string;
-  /** An item that is not sold itself. It has no page. */
+  /** An item that is not sold itself. It has a word of its own and no page. */
   isIngredient?: boolean;
   /** Of a profile. "hard" until somebody sets a new PIN. */
   lockState?: string;
 };
 
-/** What the lookup of an id gives. */
+/** What is known of a record, from the lookup of its id or from the entry. */
 export type KnownRecord =
   | ({ state: "found" } & NamedRecord)
+  /** As it was when the entry was written. */
+  | ({ state: "inEntry" } & NamedRecord)
   | { state: "deleted" }
   /** It belongs to outlets in which the person does not work. */
   | { state: "elsewhere" }
@@ -101,8 +107,14 @@ export function findRecord(
   return typeof id === "string" ? lookUp(kind, id) : { state: "unknown" };
 }
 
-export function nounOf(intl: IntlShape, kind: RecordKind): string {
-  return intl.formatMessage(nouns[kind]);
+/** The word for a record, or for all of its kind. */
+export function nounOf(
+  intl: IntlShape,
+  kind: RecordKind,
+  record?: KnownRecord,
+): string {
+  const isIngredient = record && "name" in record && record.isIngredient;
+  return intl.formatMessage(isIngredient ? ingredientMessage : nouns[kind]);
 }
 
 /** Says which record it is, for the inside of a sentence. Never by its id. */
@@ -111,10 +123,11 @@ export function describeRecord(
   kind: RecordKind,
   record: KnownRecord,
 ): { name: string; withNoun: string } {
-  const noun = nounOf(intl, kind);
+  const noun = nounOf(intl, kind, record);
   const say = (text: string) => ({ name: text, withNoun: text });
   switch (record.state) {
     case "found":
+    case "inEntry":
       return {
         name: record.name,
         withNoun: intl.formatMessage(messages.named, {
@@ -141,8 +154,9 @@ export function recordTitle(
   kind: RecordKind,
   record: KnownRecord,
 ): string {
-  const { name } = describeRecord(intl, kind, record);
-  return record.state === "found" ? name : startUpper(name);
+  return "name" in record
+    ? record.name
+    : startUpper(describeRecord(intl, kind, record).name);
 }
 
 export function startUpper(text: string): string {

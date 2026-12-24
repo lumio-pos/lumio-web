@@ -1,7 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { http } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import type { AuditEvent } from "../../../lib/api/generated/model/index.valibot.ts";
 import { auditEvent, pinLock, priceChange } from "../../../testing/activity.ts";
+import { apiServer, ok } from "../../../testing/api-server.ts";
+import { hold } from "../../../testing/hold.ts";
 import { now } from "../../../testing/now.ts";
 import { openActivity } from "../../../testing/open-activity.ts";
 import { textOf } from "../../../testing/open-home.tsx";
@@ -11,6 +14,7 @@ import { without } from "../../../testing/permissions.ts";
 import { milkCoffee, product } from "../../../testing/products.ts";
 import { cashierRole } from "../../../testing/roles.ts";
 import { session } from "../../../testing/session.ts";
+import { beans, milk } from "../../../testing/stock.ts";
 
 /** Opens the details of the first entry, in a browser in Jakarta. */
 async function openEntry(
@@ -277,6 +281,90 @@ test("a record that is gone has no page to open, but still a history", async () 
   expect(
     drawer.getByRole("button", { name: "Lihat semua riwayatnya" }),
   ).toBeVisible();
+});
+
+const newBeans = auditEvent("item.create", {
+  entityId: beans.id,
+  after: { name: beans.name, unit: "g", isIngredient: true },
+});
+const beansPhoto = auditEvent("item_photo.upload", { entityId: beans.id });
+
+test.each([
+  ["Menambah bahan baku", newBeans],
+  [
+    "Mengubah bahan baku",
+    auditEvent("item.update", {
+      entityId: beans.id,
+      before: { isStocked: false, isActive: false },
+      after: { isStocked: true, isActive: true },
+    }),
+  ],
+  ["Mengunggah foto bahan baku", beansPhoto],
+  [
+    "Menghapus foto bahan baku",
+    auditEvent("item_photo.delete", { entityId: beans.id }),
+  ],
+  [
+    "Mencatat bahan baku terbuang",
+    auditEvent("waste_entry.create", {
+      after: { itemId: beans.id, quantity: "5" },
+    }),
+  ],
+  // Several items share the word for all of them.
+  [
+    "Menghitung stok item",
+    auditEvent("stock_count.create", {
+      after: {
+        lines: [beans, milk].map(({ id }) => ({
+          itemId: id,
+          countedQuantity: "5",
+        })),
+      },
+    }),
+  ],
+])("the title of an entry about ingredients is %s", async (title, entry) => {
+  const { drawer } = await openEntry(entry);
+
+  expect(drawer.getByRole("heading", { name: title })).toBeVisible();
+});
+
+test("a new ingredient has its word before its item has come", async () => {
+  const { released, release } = hold();
+  const { untilIdle } = openActivity(`?eventId=${newBeans.id}`, {
+    events: [newBeans],
+  });
+  apiServer.use(
+    http.get("/api/items/:itemId", async () => {
+      await released;
+      return ok(beans);
+    }),
+  );
+
+  expect(
+    await screen.findByRole("dialog", { name: "Menambah bahan baku" }),
+  ).toBeVisible();
+  release();
+  await untilIdle();
+});
+
+test("the line of an ingredient has its own word, whoever reads it", async () => {
+  const { readFacts } = await openEntry(newBeans, {
+    permissions: without("catalogue.view"),
+  });
+
+  expect(readFacts()).toEqual([
+    ["Bahan baku", "Biji kopi house blend"],
+    ["Satuan", "g"],
+    ["Dicatat oleh", "Rina Wijaya"],
+    ["Lewat", "Back office"],
+    ["Waktu", "20 Des 2026, 14.32.00"],
+  ]);
+});
+
+test("the section of an ingredient has its own word", async () => {
+  const { drawer } = await openEntry(beansPhoto);
+
+  expect(drawer.getByRole("heading", { name: "Bahan baku ini" })).toBeVisible();
 });
 
 test("the history of a record takes the place of the other filters", async () => {

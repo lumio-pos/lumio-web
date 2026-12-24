@@ -175,13 +175,17 @@ const figures: Record<string, string[]> = {
 const labelledFigures = ["openingFloat", "countedCash", "deviceLetter"];
 
 /** What an action does, for the filter and for the details of an entry. */
-export function actionTitle(intl: IntlShape, action: string): string {
+export function actionTitle(
+  intl: IntlShape,
+  action: string,
+  record?: KnownRecord,
+): string {
   const title = readOwn(titles, action);
   if (title) return intl.formatMessage(title);
   const data = dataOf(action);
   if (!data) return startUpper(intl.formatMessage(messages.unknownAction));
   const { subject, actions } = dataGroups[data];
-  const noun = subject ? nounOf(intl, subject.kind) : "";
+  const noun = subject ? nounOf(intl, subject.kind, record) : "";
   const outlet = nounOf(intl, "outlet");
   return startUpper(
     intl.formatMessage(actions[action], { subject: noun, name: noun, outlet }),
@@ -190,16 +194,21 @@ export function actionTitle(intl: IntlShape, action: string): string {
 
 /** What happened in an entry, without a name. */
 export function entryTitle(
-  intl: IntlShape,
   entry: AuditEvent,
   changes: Change[],
+  { intl, lookUp }: EntryContext,
 ): string {
   if (lockOf(entry)) return intl.formatMessage(messages.lockTitle);
+  const subject = subjectOf(entry);
   const [field, ...others] = new Set(changes.map((change) => change.field));
   const isOneField = field && others.length === 0 && isKnownField(field);
-  return isUpdate(entry) && isOneField && subjectOf(entry)
-    ? intl.formatMessage(templates.changed, { label: fieldLabel(intl, field) })
-    : actionTitle(intl, entry.action);
+  if (isUpdate(entry) && isOneField && subject) {
+    const label = fieldLabel(intl, field);
+    return intl.formatMessage(templates.changed, { label });
+  }
+  const isOneRecord = subject?.ids.length === 1;
+  const record = isOneRecord ? findSubject(subject, lookUp) : undefined;
+  return actionTitle(intl, entry.action, record);
 }
 
 export type Actor = {
@@ -315,11 +324,9 @@ function nameSubject(entry: AuditEvent, intl: IntlShape, lookUp: LookUp) {
   return { name: items, withNoun: items };
 }
 
-/** With the name that it had then. That takes no request for each row. */
+/** As it was then, if the entry says it. That takes no request for each row. */
 function recordInTable(subject: EntrySubject, lookUp: LookUp): KnownRecord {
-  return subject.ownName
-    ? { state: "found", name: subject.ownName }
-    : findSubject(subject, lookUp);
+  return subject.own ?? findSubject(subject, lookUp);
 }
 
 /** What changed, for "mengubah harga Es Kopi Susu". */

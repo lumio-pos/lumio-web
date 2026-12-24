@@ -100,20 +100,25 @@ export function EntryDetails({
   ...layerProps
 }: EntryDetailsProps) {
   const intl = useIntl();
-  const { actor, changes, facts, story } = useNames(session, (lookUp) => {
-    const context = { intl, lookUp, zone };
-    return {
-      actor: watched(context, (watching) => describeActor(entry, watching)),
-      changes: changesOf(entry, valueContext(entry, context)),
-      facts: describeFacts(entry, context),
-      story: watched(context, (watching) => tellStory(entry, watching)),
-    };
-  });
+  const { title, actor, changes, facts, story } = useNames(
+    session,
+    (lookUp) => {
+      const context = { intl, lookUp, zone };
+      const changed = changesOf(entry, valueContext(entry, context));
+      return {
+        title: entryTitle(entry, changed, context),
+        actor: watched(context, (watching) => describeActor(entry, watching)),
+        changes: changed,
+        facts: describeFacts(entry, context),
+        story: watched(context, (watching) => tellStory(entry, watching)),
+      };
+    },
+  );
   const time = formatDateTime(intl, entry.at, zone);
   return (
     <Drawer
       {...layerProps}
-      title={entryTitle(intl, entry, changes)}
+      title={title}
       subtitle={
         actor.isLoading ? (
           <SkeletonBar width={200} />
