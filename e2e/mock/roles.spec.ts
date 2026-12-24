@@ -435,6 +435,8 @@ test("a role goes only when nobody holds it", async ({
   api,
   checkPage,
 }) => {
+  // For the page of the person.
+  api.answer("listInvitations", ok([], { total: 0 }));
   await page.goto("/roles");
   await expect(page.getByText(yoga.name)).toBeAttached();
   await askToDelete(page, "Kasir senior");

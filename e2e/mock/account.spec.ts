@@ -178,6 +178,7 @@ test("the own profile in Staf is one press away, and Back returns", async ({
   checkPage,
 }) => {
   api.answer("listStaff", ok([staff()], { total: 1 }));
+  api.answer("listInvitations", ok([], { total: 0 }));
   api.answer("listRoles", ok([], { total: 0 }));
   await page.goto("/account");
   await expect(page.getByText("Semua outlet")).toBeVisible();
