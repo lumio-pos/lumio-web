@@ -1,6 +1,6 @@
 import { CreditCardIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { defineMessage, defineMessages, useIntl } from "react-intl";
 import { BackLink } from "../../../components/layout/back-link.tsx";
 import { LoadFailedPage } from "../../../components/layout/load-failed-page.tsx";
@@ -95,6 +95,7 @@ export function NonCashPage({
 }: NonCashPageProps) {
   const intl = useIntl();
   const titleId = useId();
+  const [tickCount, setTickCount] = useState(0);
   const view = useDay(session, address);
   const { day, outlet } = view;
   const payments = useQuery({
@@ -150,6 +151,9 @@ export function NonCashPage({
       >
         <div className={styles.search}>
           <SearchField
+            // A text typed just before a tick is still to be sent, and would
+            // take the tick off again.
+            key={tickCount}
             label={intl.formatMessage(messages.search)}
             value={search}
             onChange={(text) =>
@@ -179,13 +183,14 @@ export function NonCashPage({
         <Checkbox
           label={intl.formatMessage(messages.noReference)}
           value={noReference}
-          onChange={(isOn) =>
+          onChange={(isOn) => {
+            if (isOn) setTickCount((count) => count + 1);
             onFilterChange(
               isOn
                 ? { noReference: true, search: undefined }
                 : { noReference: undefined },
-            )
-          }
+            );
+          }}
         />
       </Toolbar>
       {haveFailed ? (

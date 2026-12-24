@@ -170,6 +170,20 @@ test("a search and the payments without a number take each other off", async () 
   expect(router.state.location.search).toEqual({ search: "771203" });
 });
 
+test("a tick right after a typed number stays", async () => {
+  const { user, router } = openDayClose(url);
+  await findRows();
+
+  await user.type(searchField(), "204918");
+  await user.click(checkbox());
+  // The field sends what was typed after a pause of 300.
+  await new Promise((resolve) => setTimeout(resolve, 400));
+
+  expect(checkbox()).toBeChecked();
+  expect(searchField()).toHaveValue("");
+  expect(router.state.location.search).toEqual({ noReference: true });
+});
+
 test("offers the tenders of the day, without cash", async () => {
   const { user, router, asked } = openDayClose(url);
   await findRows();
