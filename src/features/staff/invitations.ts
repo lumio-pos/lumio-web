@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import { readAllPages } from "../../lib/api/all-pages.ts";
 import {
   getListInvitationsQueryKey,
@@ -27,6 +27,25 @@ export function openInvitationsQuery(session: Session) {
       ),
     staleTime: 60_000,
   });
+}
+
+/** Puts what the API has answered into the list, before that is read again. */
+export function keepInvitation(
+  queryClient: QueryClient,
+  session: Session,
+  answer: Invitation,
+): void {
+  queryClient.setQueryData(
+    openInvitationsQuery(session).queryKey,
+    (list) =>
+      list && {
+        ...list,
+        rows: [
+          ...list.rows.filter(({ staffId }) => staffId !== answer.staffId),
+          ...(answer.status === "pending" ? [answer] : []),
+        ],
+      },
+  );
 }
 
 /** Undefined for a person without one, and while nobody can tell. */

@@ -10,6 +10,7 @@ import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { Drawer } from "../../components/ui/drawer/drawer.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
+import { readOnlyReason } from "../../lib/access.ts";
 import { getListStaffQueryKey } from "../../lib/api/generated/endpoints.ts";
 import type {
   Session,
@@ -19,6 +20,7 @@ import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { AccessSection } from "./access-section.tsx";
 import { ActionLayer } from "./action-layer.tsx";
 import { DetailsSection, DetailsText } from "./details-section.tsx";
+import { InviteDialog } from "./invite-dialog.tsx";
 import { PartlyFailed } from "./partly-failed.tsx";
 import { PinSection } from "./pin-section.tsx";
 import { profileActions, type StartedAction } from "./profile-actions.ts";
@@ -86,6 +88,9 @@ type StaffDetailsProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
 };
 
+/** What stands above the details. The row offers less. */
+type Started = StartedAction | { id: "invite"; profile: Staff };
+
 /** One person, beside the list. */
 export function StaffDetails({
   staffId,
@@ -97,9 +102,10 @@ export function StaffDetails({
   const queryClient = useQueryClient();
   const toShortName = useShortName();
   const pinTitleRef = useRef<HTMLHeadingElement>(null);
+  const accessTitleRef = useRef<HTMLHeadingElement>(null);
   const statusTitleRef = useRef<HTMLHeadingElement>(null);
   // Here and not in its section, which can go back to loading below it.
-  const [started, setStarted] = useState<StartedAction>();
+  const [started, setStarted] = useState<Started>();
   const details = useQuery(profileQuery(staffId));
   const {
     names,
@@ -123,24 +129,8 @@ export function StaffDetails({
   const { titleRef, retry } = useRetry(failed);
   const onRetry = () => void retry();
 
-  const layer = started && (
-    <ActionLayer
-      started={started}
-      outlets={names.outlets}
-      session={session}
-      onClose={() => setStarted(undefined)}
-      returnFocusTo={
-        {
-          edit: titleRef,
-          pin: pinTitleRef,
-          deactivate: statusTitleRef,
-          reactivate: statusTitleRef,
-        }[started.id]
-      }
-    />
-  );
   // A drawer never stands over a drawer. It comes back after the form.
-  if (started?.id === "edit") return layer;
+  if (started?.id === "edit") return renderLayer();
   if (isGone) {
     return (
       <Drawer {...layerProps} title={intl.formatMessage(messages.goneTitle)}>
@@ -209,6 +199,10 @@ export function StaffDetails({
               profile={profile}
               name={name}
               invitations={invitations}
+              isEditable={actions.length > 0}
+              unavailableReason={readOnlyReason(intl, session)}
+              onInvite={() => setStarted({ id: "invite", profile })}
+              titleRef={accessTitleRef}
             />
             {actions.length > 0 && (
               <StatusSection
@@ -223,9 +217,41 @@ export function StaffDetails({
           </>
         )}
       </div>
-      {layer}
+      {renderLayer()}
     </Drawer>
   );
+
+  function renderLayer() {
+    if (!started) return null;
+    const onClose = () => setStarted(undefined);
+    if (started.id === "invite") {
+      return (
+        <InviteDialog
+          profile={started.profile}
+          role={roleName(started.profile, names.roles, session)}
+          session={session}
+          onClose={onClose}
+          returnFocusTo={accessTitleRef}
+        />
+      );
+    }
+    return (
+      <ActionLayer
+        started={started}
+        outlets={names.outlets}
+        session={session}
+        onClose={onClose}
+        returnFocusTo={
+          {
+            edit: titleRef,
+            pin: pinTitleRef,
+            deactivate: statusTitleRef,
+            reactivate: statusTitleRef,
+          }[started.id]
+        }
+      />
+    );
+  }
 
   function renderProfile() {
     if (isUnknown) {
