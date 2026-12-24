@@ -59,11 +59,14 @@ export function StockTiles({ outletId, canViewCosts }: StockTilesProps) {
   // The list stands below, and says by itself what runs low.
   if (hasFailed(alerts)) return null;
 
-  const count = (matches: (alert: StockAlert) => boolean) =>
-    alerts.data &&
-    intl.formatMessage(itemsMessage, {
+  const count = (matches: (alert: StockAlert) => boolean) => {
+    if (!alerts.data) return undefined;
+    // There are more items than are read.
+    if (!alerts.data.isComplete) return "–";
+    return intl.formatMessage(itemsMessage, {
       count: alerts.data.rows.filter(matches).length,
     });
+  };
   return (
     <MetricTiles isBusy={!alerts.data || (canViewCosts && !levels.data)}>
       <MetricTile

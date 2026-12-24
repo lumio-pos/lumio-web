@@ -317,10 +317,10 @@ test("an item that was never bought has no cost", async () => {
   ]);
 });
 
-test("a value that is not the whole of the stock is not shown", async () => {
+test("figures of more items than are read are not shown", async () => {
   openStock(atKemang, {
     levels: Array.from({ length: 1_001 }, (_, index) =>
-      level(product(`x${index}`, `Sirup ${index + 1}`), "10", {
+      level(product(`x${index}`, `Sirup ${index + 1}`), "-10", {
         averageCostAmount: "100",
       }),
     ),
@@ -328,7 +328,11 @@ test("a value that is not the whole of the stock is not shown", async () => {
   await findRows();
 
   await waitFor(() =>
-    expect(readTiles()).toContain("Nilai stok | – | Dari biaya rata-rata"),
+    expect(readTiles()).toEqual([
+      "Menipis | – | Di bawah batas menipis",
+      "Minus | – | Terjual melebihi stok tercatat",
+      "Nilai stok | – | Dari biaya rata-rata",
+    ]),
   );
 });
 
