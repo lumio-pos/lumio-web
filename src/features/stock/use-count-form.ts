@@ -65,6 +65,7 @@ export function useCountForm({
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
   const [search, setSearch] = useState("");
+  const [searchRound, setSearchRound] = useState(0);
   const [failure, setFailure] = useState<Error | null>(null);
   /** What is sent when the person says yes to the question. */
   const [question, setQuestion] = useState<{
@@ -121,7 +122,11 @@ export function useCountForm({
 
   /** At once, because a line that the search leaves out takes no focus. */
   function showAllLines() {
-    flushSync(() => setSearch(""));
+    flushSync(() => {
+      setSearch("");
+      // A new field, because the old one still sends what was just typed.
+      setSearchRound((round) => round + 1);
+    });
   }
 
   function submit() {
@@ -159,6 +164,7 @@ export function useCountForm({
     formRef,
     stock,
     search,
+    searchRound,
     setSearch,
     submit,
     failure,

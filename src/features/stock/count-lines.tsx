@@ -98,6 +98,8 @@ type CountLinesProps = {
   form: CountFormApi;
   stock: CountStock;
   search: string;
+  /** Another one each time that the form empties the search by itself. */
+  searchRound: number;
   onSearch: (text: string) => void;
   canViewCosts: boolean;
   isReadOnly: boolean;
@@ -147,6 +149,7 @@ function LoadedLines({
   stock: { ingredients, findByBarcode, titleRef },
   lines,
   search,
+  searchRound,
   onSearch,
   canViewCosts,
   isReadOnly,
@@ -173,6 +176,7 @@ function LoadedLines({
       >
         <div className={stockStyles.search}>
           <SearchField
+            key={searchRound}
             label={intl.formatMessage(messages.search)}
             value={search}
             onChange={onSearch}

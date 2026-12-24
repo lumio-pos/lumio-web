@@ -248,6 +248,20 @@ test.each([
   },
 );
 
+test("a search that was just typed does not hide the line that is wrong", async () => {
+  const { user } = await openFilled();
+  await fill(user, beans, "1.5");
+  await user.click(search());
+  await user.paste("susu");
+  await user.click(apply());
+  await waitFor(() => expect(field(beans)).toHaveFocus());
+
+  // Longer than the search waits for the next key.
+  await act(() => new Promise((done) => setTimeout(done, 400)));
+  expect(field(beans)).toHaveFocus();
+  expect(search()).toHaveValue("");
+});
+
 test("a count without a number and a name that is too long are not sent", async () => {
   const { user, asked } = openStock(url);
   await findField(beans);

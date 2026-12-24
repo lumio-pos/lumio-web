@@ -65,6 +65,7 @@ export function CountForm({ id, ...options }: CountFormProps) {
     formRef,
     stock,
     search,
+    searchRound,
     setSearch,
     submit,
     failure,
@@ -150,6 +151,7 @@ export function CountForm({ id, ...options }: CountFormProps) {
           form={form}
           stock={stock}
           search={search}
+          searchRound={searchRound}
           onSearch={setSearch}
           canViewCosts={canViewCosts}
           isReadOnly={isReadOnly}
