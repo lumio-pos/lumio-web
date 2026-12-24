@@ -15,7 +15,6 @@ import { PendingStatus } from "../../components/pending-status.tsx";
 import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
-import { ApiError } from "../../lib/api/request.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { describeHolders, useHolders } from "./holders.ts";
 import { RoleDetails } from "./role-details.tsx";
@@ -50,10 +49,7 @@ export function RolePage({ session, roleId }: RolePageProps) {
   const holders = useHolders(session);
   const { titleRef, retry } = useRetry([role]);
 
-  // Somebody can delete the role while its page is open.
-  if (role.error instanceof ApiError && role.error.hasCode("E-130003")) {
-    return <RoleNotFoundPage />;
-  }
+  if (role.data === null) return <RoleNotFoundPage />;
   const title = role.data?.name ?? intl.formatMessage(messages.roles);
   return (
     <Page

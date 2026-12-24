@@ -295,6 +295,29 @@ test("an address without a role leads back to the list", async () => {
   );
 });
 
+test("a missing role stays missing while the page asks for it again", async () => {
+  const again = hold();
+  apiServer.use(
+    http.get("/api/roles/:roleId", () => fail(404, "E-130003"), { once: true }),
+    http.get("/api/roles/:roleId", async () => {
+      await again.released;
+      return fail(404, "E-130003");
+    }),
+    http.get("/api/staff", () => ok(holders, { total: holders.length })),
+  );
+  const { asked, queryClient } = openPage(`/roles/${cashierRole.id}`);
+  const title = await findTitle("Peran tidak ditemukan");
+
+  asked.length = 0;
+  const answered = invalidateReads(queryClient, "/api/roles");
+  await waitFor(() => expect(asked).toContain(`/api/roles/${cashierRole.id}`));
+  expect(title).toBeInTheDocument();
+
+  again.release();
+  await answered;
+  expect(title).toBeInTheDocument();
+});
+
 test("an address that no role can have asks for nothing", async () => {
   const { asked, untilIdle } = openPage("/roles/kasir");
 

@@ -3,13 +3,24 @@ import {
   getGetRoleQueryKey,
   getRole,
 } from "../../lib/api/generated/endpoints.ts";
+import { ApiError } from "../../lib/api/request.ts";
 import { allRolesQuery } from "../../lib/roles.ts";
 
-/** One role. The list has it already when the person comes from there. */
+/**
+ * One role, or null when there is none: an error would be gone while the query
+ * asks again. The list has the role already when the person comes from there.
+ */
 export function roleQuery(queryClient: QueryClient, roleId: string) {
   return queryOptions({
     queryKey: getGetRoleQueryKey(roleId),
-    queryFn: async ({ signal }) => (await getRole(roleId, { signal })).result,
+    queryFn: async ({ signal }) => {
+      try {
+        return (await getRole(roleId, { signal })).result;
+      } catch (error) {
+        if (error instanceof ApiError && error.hasCode("E-130003")) return null;
+        throw error;
+      }
+    },
     staleTime: 60 * 1000,
     initialData: () =>
       queryClient
