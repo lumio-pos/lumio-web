@@ -135,7 +135,7 @@ function explainCount(
   { shifts, cash }: DayCloseReport,
 ): string | undefined {
   if (cash.countedCash !== null) return undefined;
-  // Then none will come, also after the last shift is closed.
+  // Closing the last shift does not bring it either.
   const isMissing = shifts.some(
     ({ status, countedCash }) => status === "closed" && countedCash === null,
   );
