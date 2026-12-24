@@ -50,6 +50,30 @@ function aheadOfUtc({ timeZone, businessDayCutoff }: BusinessDay): number {
 }
 
 /**
+ * The calendar date at an instant, for what has no outlet and so no cut-off. The
+ * zone is one of the outlets or the one of the browser, as `zoneOfOutlets` gives
+ * it.
+ */
+export function dateAt(now: Date, timeZone: string): string {
+  const minutesAhead = isOutletZone(timeZone)
+    ? utcOffsetHours[timeZone] * 60
+    : -now.getTimezoneOffset();
+  return toUtcDate(now.getTime() + minutesAhead * minuteMs);
+}
+
+/** The instant at which such a date starts. */
+export function startOfDate(date: string, timeZone: string): Date {
+  return isOutletZone(timeZone)
+    ? new Date(Date.parse(date) - utcOffsetHours[timeZone] * 60 * minuteMs)
+    : // With a time and no zone it is read in the one of the browser.
+      new Date(`${date}T00:00`);
+}
+
+function isOutletZone(timeZone: string): timeZone is Outlet["timeZone"] {
+  return Object.hasOwn(utcOffsetHours, timeZone);
+}
+
+/**
  * The first and the last date that the outlets call today. They differ while a
  * new day has started in some of them only. Needs at least one outlet.
  */
