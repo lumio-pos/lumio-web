@@ -135,6 +135,20 @@ test("a filter goes to the address and starts at the first page", async () => {
   );
 });
 
+test("a filter with many pages also starts at the first", async () => {
+  const { user, router } = openProducts("/products?page=3", {
+    products: hundreds,
+  });
+  await findRows();
+
+  await user.click(screen.getByRole("button", { name: /Semua status/ }));
+  await user.click(await screen.findByRole("option", { name: "Aktif" }));
+
+  await waitFor(() =>
+    expect(router.state.location.search).toEqual({ status: "active" }),
+  );
+});
+
 test("archived categories can be picked and say so", async () => {
   const { user, router } = openProducts("/products", {
     products: [product("20", "Kue Nastar", { categoryId: seasonal.id })],

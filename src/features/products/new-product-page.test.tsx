@@ -8,7 +8,7 @@ import { hold } from "../../testing/hold.ts";
 import { openProducts } from "../../testing/open-products.ts";
 import { kemang, sudirman } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
-import { bottled, seasonal, water } from "../../testing/products.ts";
+import { bottled, matcha, seasonal, water } from "../../testing/products.ts";
 import { session } from "../../testing/session.ts";
 
 const uuid =
@@ -190,6 +190,16 @@ test("nothing leads away while the product is sent", async () => {
   expect(router.state.location.href).toBe("/products");
 });
 
+test("a barcode keeps the zeros in front", async () => {
+  const { user, sent } = await openForm();
+
+  await fill(user, " 0012345 ");
+  await user.click(save());
+
+  expect(await screen.findByText("Produk disimpan")).toBeInTheDocument();
+  expect(sent).toMatchObject([{ barcode: "0012345" }]);
+});
+
 test("a taken barcode names the product that has it", async () => {
   const { user } = await openForm();
   refuse(409, "E-210006", "barcode");
@@ -204,6 +214,22 @@ test("a taken barcode names the product that has it", async () => {
   );
   await waitFor(() => expect(field("Barcode (opsional)")).toHaveFocus());
   expect(field("Nama produk")).toHaveValue("Teh Kotak");
+});
+
+test("an archived product with the barcode is not the one in the way", async () => {
+  const { user } = await openForm({
+    products: [{ ...matcha, barcode: water.barcode }, water],
+  });
+  refuse(409, "E-210006", "barcode");
+
+  await fill(user, water.barcode ?? "");
+  await user.click(save());
+
+  await waitFor(() =>
+    expect(field("Barcode (opsional)")).toHaveAccessibleDescription(
+      "Sudah dipakai Aqua 600 ml. Pakai barcode lain.",
+    ),
+  );
 });
 
 test.each([

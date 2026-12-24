@@ -4,6 +4,7 @@ import { delay, http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import type { ErrorCode } from "../../lib/api/request.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { hold } from "../../testing/hold.ts";
 import { openProducts, pickAction } from "../../testing/open-products.ts";
 import { bintaro, kemang, outlet, sudirman } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
@@ -433,6 +434,35 @@ test("archiving asks first, and sends and loses no unsaved input", async () => {
   await user.click(save());
   await waitFor(() => expect(sent).toHaveLength(2));
   expect(sent[1]).toEqual({ ...coffeeBody, isActive: false, price: 24_000 });
+});
+
+test("an archive during a save waits for it and undoes nothing", async () => {
+  const { user, sent, changeElsewhere } = await openProduct();
+  const saved = { ...milkCoffee, price: 24_000 };
+  const { released, release } = hold();
+  apiServer.use(
+    http.put(
+      "/api/items/:itemId",
+      async () => {
+        await released;
+        changeElsewhere(saved);
+        return ok(saved);
+      },
+      { once: true },
+    ),
+  );
+  await retype(user, "Harga", "24000");
+  await user.click(save());
+
+  await user.click(button("Arsipkan"));
+  const question = screen.getByRole("alertdialog");
+  await user.click(within(question).getByRole("button", { name: "Arsipkan" }));
+  release();
+
+  expect(
+    await screen.findByText(`${milkCoffee.name} diarsipkan`),
+  ).toBeInTheDocument();
+  expect(sent).toEqual([{ ...coffeeBody, price: 24_000, isActive: false }]);
 });
 
 test("an archive that fails says so in the question", async () => {
