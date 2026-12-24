@@ -74,10 +74,19 @@
   }
 }
 
+/* In one row, and each tile is at least as wide as its figure. A tile without
+   room goes to the next row. */
 @media (min-width: 1280px) {
   .tiles {
-    grid-template-columns: none;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .tile {
+    flex: 1 1 0;
+  }
+
+  .figure {
+    white-space: nowrap;
   }
 }

@@ -8,7 +8,11 @@ import {
   kemang,
   sudirman,
 } from "../../src/testing/outlets.ts";
-import { itemSalesFor, salesReportFor } from "../../src/testing/reports.ts";
+import {
+  itemSalesFor,
+  salesReportFor,
+  weekRows,
+} from "../../src/testing/reports.ts";
 import { salesRow, salesSummary } from "../../src/testing/sales.ts";
 import { session } from "../../src/testing/session.ts";
 import { fail, ok } from "./answers.ts";
@@ -145,6 +149,41 @@ for (const { path, last } of [
     });
   }
 }
+
+test("the figures above the days stay in one line from 1280 on", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const amount = 987_654_321_000;
+  const longDay = salesRow(kemang, "2026-12-20", {
+    salesCount: 1,
+    totalAmount: amount,
+    discountAmount: amount,
+    taxAmount: amount,
+  });
+  for (const rows of [weekRows, [longDay]]) {
+    api.answer("getSalesSummaryReport", (url) => ok(salesReportFor(url, rows)));
+    for (const width of [1280, 1366, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/reports");
+      // Each label has its figure and a caption below it.
+      const figures = page.getByRole("term").locator("+ dd");
+      await expect(figures.first()).toHaveText(/^Rp/);
+      await page.evaluate(() => document.fonts.ready);
+      const lines = await figures.evaluateAll((all) =>
+        all.map((figure) =>
+          Math.round(
+            figure.clientHeight /
+              parseFloat(getComputedStyle(figure).lineHeight),
+          ),
+        ),
+      );
+      expect(lines).toEqual([1, 1, 1, 1]);
+      await checkPage();
+    }
+  }
+});
 
 test("amounts of eleven digits stay whole on a phone", async ({
   page,
