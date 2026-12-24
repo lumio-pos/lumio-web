@@ -118,6 +118,17 @@ export function StaffDetails({
   const statusTitleRef = useRef<HTMLHeadingElement>(null);
   // Here and not in its section, which can go back to loading below it.
   const [started, setStarted] = useState<Started>();
+  // What opened the details. After the form they come back as a new drawer, which
+  // takes the form for its opener.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  const [wasInForm, setWasInForm] = useState(false);
+  const openerOrTitle = {
+    get current() {
+      // Opened by their address they have none, and a row can be gone by now.
+      const isThere = opener?.isConnected && opener !== document.body;
+      return isThere ? opener : (layerProps.returnFocusTo?.current ?? null);
+    },
+  };
   const { running, failure, forgetFailure, sendAgain, cancel } =
     useInvitationActions({
       session,
@@ -175,6 +186,7 @@ export function StaffDetails({
   return (
     <Drawer
       {...layerProps}
+      returnFocusTo={wasInForm ? openerOrTitle : layerProps.returnFocusTo}
       title={profile?.name ?? intl.formatMessage(messages.title)}
       subtitle={
         profile &&
@@ -260,7 +272,10 @@ export function StaffDetails({
 
   function renderLayer() {
     if (!started) return null;
-    const onClose = () => setStarted(undefined);
+    const onClose = () => {
+      setStarted(undefined);
+      if (started.id === "edit") setWasInForm(true);
+    };
     if (started.id === "invite") {
       return (
         <InviteDialog
@@ -278,7 +293,11 @@ export function StaffDetails({
         <DeleteQuestion
           profile={started.profile}
           session={session}
-          onDeleted={layerProps.onClose}
+          onDeleted={() => {
+            // The row is still there now, and goes a moment later.
+            setWasInForm(false);
+            layerProps.onClose();
+          }}
           onClose={onClose}
           returnFocusTo={statusTitleRef}
         />

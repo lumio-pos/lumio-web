@@ -251,6 +251,23 @@ test("Back leaves the details, and asks first when something is typed", async ({
   await expect(row(page, sari.name)).toBeVisible();
 });
 
+test("after the profile form the way out of the details leads back to the row", async ({
+  page,
+}) => {
+  await page.goto("/staff");
+  const link = page.getByRole("link", { name: sari.name });
+  // In WebKit a click does not focus a link.
+  await link.press("Enter");
+  await page.getByRole("button", { name: "Ubah profil" }).click();
+  await expect(nameField(page)).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  const details = layer(page, sari.name);
+  await expect(details.getByRole("heading", { name: "Profil" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(link).toBeFocused();
+});
+
 test("outlets that the API refuses are marked, in focus and in view", async ({
   page,
   api,
@@ -460,6 +477,27 @@ test("a refused delete offers something else, and one that works takes the perso
   await expect(title(page)).toBeFocused();
   // Otherwise the details would say for a moment that they found nobody.
   expect(profileReads()).toHaveLength(readsBefore);
+});
+
+test("after the profile form a delete leads to the title, not to the row that goes", async ({
+  page,
+  api,
+}) => {
+  api.answer("deleteStaff", ok(null));
+  await page.goto("/staff");
+  await page.getByRole("link", { name: dewi.name }).press("Enter");
+  await page.getByRole("button", { name: "Ubah profil" }).click();
+  await expect(nameField(page)).toBeFocused();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Hapus staf" }).click();
+  people = people.filter((each) => each !== dewi);
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Hapus" })
+    .click();
+  await expect(row(page, dewi.name)).toBeHidden();
+  await expect(title(page)).toBeFocused();
 });
 
 test("a person who is gone is not found, and what says so takes the focus", async ({

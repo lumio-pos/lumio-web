@@ -33,7 +33,7 @@ export type LayerProps = {
   onClose: () => void;
   /**
    * Takes the focus when the parent removes the layer after a save. When the
-   * person closes it, the opener does.
+   * person closes it, the opener does, for as long as it is there.
    */
   returnFocusTo?: RefObject<HTMLElement | null>;
 };
@@ -97,9 +97,9 @@ export function Layer({
   // half a second ago. The microtask comes when all effects are cleared.
   const giveFocusBack = useEffectEvent(() => {
     for (const target of findTargets()) {
-      // The entry of a menu. React Aria is still to find the button of the menu.
-      if (!target.isConnected) return;
-      if (isInert(target)) continue;
+      // The entry of a menu or a select. React Aria is still to find its button.
+      if (target.closest("[role=menu], [role=listbox]")) return;
+      if (!target.isConnected || isInert(target)) continue;
       if (isFree(target)) target.focus({ preventScroll: true });
       return;
     }

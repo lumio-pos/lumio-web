@@ -61,6 +61,39 @@ test("opens a person beside the list and closes to the same row", async () => {
   expect(router.state.location.search).toEqual({});
 });
 
+test("after the form, closing the details leads back to where they were opened", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now });
+  const { user, comeBackAt } = openStaff({ url: addressOf(andi) });
+  const title = () => screen.getByRole("heading", { name: "Staf" });
+  const visitForm = async () => {
+    await user.click(
+      await screen.findByRole("button", { name: "Ubah profil" }),
+    );
+    await findDrawer("Ubah profil");
+    await user.keyboard("{Escape}");
+    await findDrawer("Andi Pratama");
+  };
+
+  // Opened by their address, they have no row to go back to.
+  await visitForm();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(title()).toHaveFocus());
+
+  const link = screen.getByRole("link", { name: "Andi Pratama" });
+  await user.click(link);
+  await visitForm();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(link).toHaveFocus());
+
+  await user.click(link);
+  await visitForm();
+  apiServer.use(http.get("/api/staff", () => ok([rina], { total: 1 })));
+  await comeBackAt("2026-12-20T07:34:00.000Z");
+  await waitFor(() => expect(link).not.toBeInTheDocument());
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(title()).toHaveFocus());
+});
+
 test("a press on the row opens the person too", async () => {
   const { user } = openStaff();
 

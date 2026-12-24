@@ -177,7 +177,8 @@ test("only the dialog above it answers to Escape", async () => {
 });
 
 test("a drawer that takes the focus itself gives it on when the question above it is answered", async () => {
-  const answer = hold();
+  let answer = hold();
+  const refusal = hold();
   // React Aria focuses a drawer again half a second after it opened. Here that
   // happens while the question goes.
   function Question(page: PageProps) {
@@ -186,20 +187,24 @@ test("a drawer that takes the focus itself gives it on when the question above i
   }
   function Details(page: PageProps) {
     const [isAsked, setIsAsked] = useState(false);
+    const [isAllowed, setIsAllowed] = useState(true);
     const statusRef = useRef<HTMLHeadingElement>(null);
     return (
       <Drawer {...page} title="Tambah outlet">
         <h3 ref={statusRef} tabIndex={-1}>
           Status
         </h3>
-        <Button
-          onPress={() => {
-            setIsAsked(true);
-            void answer.released.then(() => setIsAsked(false));
-          }}
-        >
-          Nonaktifkan
-        </Button>
+        {isAllowed && (
+          <Button
+            onPress={() => {
+              setIsAsked(true);
+              void answer.released.then(() => setIsAsked(false));
+              void refusal.released.then(() => setIsAllowed(false));
+            }}
+          >
+            Nonaktifkan
+          </Button>
+        )}
         {isAsked && (
           <Question
             onClose={() => setIsAsked(false)}
@@ -211,13 +216,24 @@ test("a drawer that takes the focus itself gives it on when the question above i
   }
   const { user } = await openLayer((page) => <Details {...page} />);
 
+  const status = screen.getByRole("heading", { name: "Status" });
+
   await user.click(button("Nonaktifkan"));
   await user.keyboard("{Escape}");
   await waitFor(() => expect(button("Nonaktifkan")).toHaveFocus());
 
   await user.click(button("Nonaktifkan"));
   answer.release();
+  await waitFor(() => expect(status).toHaveFocus());
+
+  answer = hold();
+  await user.click(button("Nonaktifkan"));
+  refusal.release();
   await waitFor(() =>
-    expect(screen.getByRole("heading", { name: "Status" })).toHaveFocus(),
+    expect(
+      screen.queryByRole("button", { name: "Nonaktifkan", hidden: true }),
+    ).not.toBeInTheDocument(),
   );
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(status).toHaveFocus());
 });

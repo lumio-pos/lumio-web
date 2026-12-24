@@ -132,6 +132,7 @@ test("another outlet asks about unsaved text, and keeps the focus", async ({
   await button(page, "Lanjut mengisi").click();
   await expect(header(page)).toHaveValue("Belum disimpan");
   await expect(outlet).toContainText("Kopi Senja · Kemang");
+  await expect(outlet).toBeFocused();
 
   await chooseSudirman();
   await button(page, "Buang").click();
