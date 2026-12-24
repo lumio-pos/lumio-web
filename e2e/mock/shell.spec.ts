@@ -119,6 +119,12 @@ test("every page in the menu of a narrow window can be reached with the keyboard
   await expect(menu(page)).toBeVisible();
   await fillMenu(page);
   const links = menu(page).getByRole("link");
+  await expect(links.first()).toBeFocused();
+  await page.keyboard.press(`Shift+${tab}`);
+  await expect(
+    menu(page).getByRole("button", { name: "Tutup menu" }),
+  ).toBeFocused();
+  await page.keyboard.press(tab);
   for (const link of await links.all()) {
     await expect(link).toBeFocused();
     await expect(link).toBeInViewport({ ratio: 1 });
@@ -129,11 +135,14 @@ test("every page in the menu of a narrow window can be reached with the keyboard
   ).toBeFocused();
   await checkPage();
   await page.keyboard.press(tab);
-  await page.keyboard.press(tab);
   await expect(
-    menu(page).getByRole("button", { name: "Tutup menu" }),
+    menu(page).getByRole("button", { name: "Keluar" }),
   ).toBeFocused();
-  await page.keyboard.press(tab);
+
+  // Safari on a Mac does not go round to the first one.
+  await page.keyboard.press("Escape");
+  await expect(menuButton(page)).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(links.first()).toBeFocused();
   await page.keyboard.press("Enter");
 
