@@ -4,6 +4,7 @@ import type {
   Outlet,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatShortDateTime, formatTime } from "../../lib/format.ts";
+import { useCountdown } from "../../lib/use-countdown.ts";
 
 const messages = defineMessages({
   now: { id: "devices.times.now", defaultMessage: "Baru saja" },
@@ -99,22 +100,22 @@ export function isConnectedToday(
 
 /**
  * Whether the sales are all in, as far as the API can know it. A till that is
- * offline goes on selling, so an old contact says nothing about them.
+ * offline goes on selling, so a contact says nothing about them for longer than
+ * five minutes.
  */
-export function hasSentAll({
-  state,
-  enrolledAt,
-  lastContactAt,
-  lastSyncAt,
-}: Device): boolean {
-  if (state !== "active" || lastSyncAt === null) return false;
-  const contact = Date.parse(lastContactAt);
-  const sync = Date.parse(lastSyncAt);
+export function useHasSentAll(device: Device | undefined): boolean {
+  const contact = device ? Date.parse(device.lastContactAt) : 0;
+  const secondsLeft = useCountdown(contact + 5 * minute);
+  if (device?.state !== "active" || device.lastSyncAt === null) return false;
+  const sync = Date.parse(device.lastSyncAt);
   return (
-    Date.now() - contact <= 5 * minute &&
+    secondsLeft > 0 &&
+    // With more left the clock here is slow, and nobody can tell how old the
+    // contact is.
+    secondsLeft <= 6 * 60 &&
     // The API notes a contact at most once a minute.
     contact - sync <= 2 * minute &&
-    sync >= Date.parse(enrolledAt)
+    sync >= Date.parse(device.enrolledAt)
   );
 }
 

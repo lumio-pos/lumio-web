@@ -29,7 +29,7 @@ import {
   formatLastDayForSales,
   formatLastSync,
   formatSilence,
-  hasSentAll,
+  useHasSentAll,
   zoneAt,
 } from "./device-times.ts";
 import { OutletsFailed } from "./outlets-failed.tsx";
@@ -162,6 +162,7 @@ export function DeviceDetails({
     returnFocusTo: titleRef,
   });
   const actions = device && toActions(device);
+  const hasSentAll = useHasSentAll(device);
 
   if (isGone) {
     return (
@@ -330,7 +331,7 @@ export function DeviceDetails({
 
   /** Only what the page can know about sales that are not in yet. */
   function renderSales(shown: Device) {
-    if (hasSentAll(shown)) {
+    if (hasSentAll) {
       return (
         <DetailsText>
           <FormattedMessage {...messages.allSalesIn} />

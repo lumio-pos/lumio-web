@@ -99,6 +99,10 @@ test.each([
     changes: { lastContactAt: minutesAgo(6), lastSyncAt: minutesAgo(6) },
   },
   {
+    why: "was heard of later than the clock here says",
+    changes: { lastContactAt: minutesAgo(-2), lastSyncAt: minutesAgo(-2) },
+  },
+  {
     why: "was connected again since",
     changes: { enrolledAt: minutesAgo(1), lastSyncAt: minutesAgo(2) },
   },
@@ -112,6 +116,29 @@ test.each([
     expect(drawer.queryByText(allIn)).not.toBeInTheDocument();
   },
 );
+
+test("says that all sales are in for five minutes after a contact", async () => {
+  openDevices({ url: addressOf(frontTill) });
+  await screen.findByText(allIn);
+
+  // Nobody touches the page, and it asks for nothing.
+  vi.setSystemTime(minutesAgo(-2.9));
+  await screen.findAllByText("4 menit lalu");
+  expect(screen.getByText(allIn)).toBeVisible();
+
+  vi.setSystemTime(minutesAgo(-3));
+  await waitFor(() =>
+    expect(screen.queryByText(allIn)).not.toBeInTheDocument(),
+  );
+});
+
+test("says that all sales are in although the clock here is a little slow", async () => {
+  const time = minutesAgo(-0.9);
+  const till = { ...frontTill, lastContactAt: time, lastSyncAt: time };
+  openDevices({ url: addressOf(till), devices: [till] });
+
+  await screen.findByText(allIn);
+});
 
 test("a revoked device can send its sales for seven days", async () => {
   const till = { ...revokedTill, revokedAt: "2026-12-13T07:33:00.000Z" };
