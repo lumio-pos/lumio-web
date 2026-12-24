@@ -72,7 +72,7 @@ test("shows who is signed in beside the page", async () => {
   expect(sidebar.getByText(email)).toBeInTheDocument();
   expect(sidebar.getByText("Owner")).toBeInTheDocument();
   expect(screen.getAllByRole("main")).toHaveLength(1);
-  expect(document.title).toBe("Beranda · Lumio");
+  await waitFor(() => expect(document.title).toBe("Beranda · Lumio"));
 });
 
 test("shows the names of the business and the person", async () => {
