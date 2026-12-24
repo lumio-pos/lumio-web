@@ -111,7 +111,7 @@ export function useStaffChoices(
     // The boxes stay while those of other outlets are on their way.
     placeholderData: keepPreviousData,
   });
-  const worksInAllOutlets = useWorksInAllOutlets(session);
+  const canGiveAll = useWorksInAllOutlets(session) !== false;
   const given = rolesToGive(roles, session);
   return {
     roles: roles.filter(
@@ -119,8 +119,11 @@ export function useStaffChoices(
       (role) => role.id === profile?.roleId || given.includes(role),
     ),
     outlets: outlets.data?.filter(({ isActive }) => isActive) ?? [],
-    canGiveAll: worksInAllOutlets !== false,
-    heldOutletIds: profile?.outletIds ?? [],
+    canGiveAll,
+    // The API refuses one that a person of some outlets has lost since.
+    heldOutletIds: (profile?.outletIds ?? []).filter(
+      (id) => canGiveAll || session.outletIds.includes(id),
+    ),
   };
 }
 

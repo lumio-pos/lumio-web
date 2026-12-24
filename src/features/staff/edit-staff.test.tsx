@@ -461,6 +461,17 @@ test("a manager of some outlets gives no more than they have", async () => {
   ]);
 });
 
+/** The manager works in Kemang no longer, and the save is refused for it. */
+function loseKemang() {
+  apiServer.use(
+    http.get("/api/auth/get-session", () =>
+      ok(session({ ...manager, outletIds: [sudirman.id] })),
+    ),
+    http.get("/api/outlets", () => ok([sudirman], { total: 1 })),
+  );
+  return fail(403, "E-180002");
+}
+
 test("an outlet that the manager lost goes, and the rest can be saved", async () => {
   const { user, sent, answerSave } = await openEdit(sari, {
     people: [
@@ -470,15 +481,7 @@ test("an outlet that the manager lost goes, and the rest can be saved", async ()
     user: manager,
   });
   await user.click(box(kemang.name));
-  answerSave(() => {
-    apiServer.use(
-      http.get("/api/auth/get-session", () =>
-        ok(session({ ...manager, outletIds: [sudirman.id] })),
-      ),
-      http.get("/api/outlets", () => ok([sudirman], { total: 1 })),
-    );
-    return fail(403, "E-180002");
-  });
+  answerSave(loseKemang);
   await user.type(nameField(), " S.");
   await user.click(save());
 
@@ -502,6 +505,31 @@ test("an outlet that the manager lost goes, and the rest can be saved", async ()
     hasAllOutlets: false,
     outletIds: [sudirman.id],
   });
+});
+
+test("an outlet that the manager lost goes although the person holds it", async () => {
+  const { user, sent, answerSave } = await openEdit(sari, {
+    people: [
+      { ...budi, outletIds: [kemang.id, sudirman.id] },
+      { ...sari, outletIds: [kemang.id] },
+    ],
+    user: manager,
+  });
+  answerSave(loseKemang);
+  await user.click(box(sudirman.name));
+  await user.click(save());
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("checkbox", { name: kemang.name }),
+    ).not.toBeInTheDocument(),
+  );
+  await user.click(save());
+
+  await screen.findByText("Perubahan disimpan");
+  expect(sent).toEqual([
+    { hasAllOutlets: false, outletIds: [kemang.id, sudirman.id] },
+    { hasAllOutlets: false, outletIds: [sudirman.id] },
+  ]);
 });
 
 test("nobody changes a profile while the business may only read", async () => {
