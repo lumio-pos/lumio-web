@@ -19,6 +19,7 @@ import { Route as SignedInIndexRouteImport } from './routes/_signed-in/index'
 import { Route as SignedInSplatRouteImport } from './routes/_signed-in/$'
 import { Route as SignedInAccountRouteImport } from './routes/_signed-in/account'
 import { Route as SignedInBillingRouteImport } from './routes/_signed-in/billing'
+import { Route as SignedInDevicesRouteImport } from './routes/_signed-in/devices'
 import { Route as SignedInDiscountsRouteImport } from './routes/_signed-in/discounts'
 import { Route as SignedInOutletsRouteImport } from './routes/_signed-in/outlets'
 import { Route as SignedInStaffRouteImport } from './routes/_signed-in/staff'
@@ -85,6 +86,11 @@ const SignedInAccountRoute = SignedInAccountRouteImport.update({
 const SignedInBillingRoute = SignedInBillingRouteImport.update({
   id: '/billing',
   path: '/billing',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInDevicesRoute = SignedInDevicesRouteImport.update({
+  id: '/devices',
+  path: '/devices',
   getParentRoute: () => SignedInRoute,
 } as any)
 const SignedInDiscountsRoute = SignedInDiscountsRouteImport.update({
@@ -191,6 +197,7 @@ export interface FileRoutesByFullPath {
   '/$': typeof SignedInSplatRoute
   '/account': typeof SignedInAccountRoute
   '/billing': typeof SignedInBillingRoute
+  '/devices': typeof SignedInDevicesRoute
   '/discounts': typeof SignedInDiscountsRoute
   '/outlets': typeof SignedInOutletsRoute
   '/staff': typeof SignedInStaffRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/$': typeof SignedInSplatRoute
   '/account': typeof SignedInAccountRoute
   '/billing': typeof SignedInBillingRoute
+  '/devices': typeof SignedInDevicesRoute
   '/discounts': typeof SignedInDiscountsRoute
   '/outlets': typeof SignedInOutletsRoute
   '/staff': typeof SignedInStaffRoute
@@ -248,6 +256,7 @@ export interface FileRoutesById {
   '/_signed-in/$': typeof SignedInSplatRoute
   '/_signed-in/account': typeof SignedInAccountRoute
   '/_signed-in/billing': typeof SignedInBillingRoute
+  '/_signed-in/devices': typeof SignedInDevicesRoute
   '/_signed-in/discounts': typeof SignedInDiscountsRoute
   '/_signed-in/outlets': typeof SignedInOutletsRoute
   '/_signed-in/staff': typeof SignedInStaffRoute
@@ -280,6 +289,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/account'
     | '/billing'
+    | '/devices'
     | '/discounts'
     | '/outlets'
     | '/staff'
@@ -306,6 +316,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/account'
     | '/billing'
+    | '/devices'
     | '/discounts'
     | '/outlets'
     | '/staff'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/_signed-in/$'
     | '/_signed-in/account'
     | '/_signed-in/billing'
+    | '/_signed-in/devices'
     | '/_signed-in/discounts'
     | '/_signed-in/outlets'
     | '/_signed-in/staff'
@@ -436,6 +448,13 @@ declare module '@tanstack/react-router' {
       path: '/billing'
       fullPath: '/billing'
       preLoaderRoute: typeof SignedInBillingRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/devices': {
+      id: '/_signed-in/devices'
+      path: '/devices'
+      fullPath: '/devices'
+      preLoaderRoute: typeof SignedInDevicesRouteImport
       parentRoute: typeof SignedInRoute
     }
     '/_signed-in/discounts': {
@@ -571,6 +590,7 @@ interface SignedInRouteChildren {
   SignedInSplatRoute: typeof SignedInSplatRoute
   SignedInAccountRoute: typeof SignedInAccountRoute
   SignedInBillingRoute: typeof SignedInBillingRoute
+  SignedInDevicesRoute: typeof SignedInDevicesRoute
   SignedInDiscountsRoute: typeof SignedInDiscountsRoute
   SignedInOutletsRoute: typeof SignedInOutletsRoute
   SignedInStaffRoute: typeof SignedInStaffRoute
@@ -592,6 +612,7 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInSplatRoute: SignedInSplatRoute,
   SignedInAccountRoute: SignedInAccountRoute,
   SignedInBillingRoute: SignedInBillingRoute,
+  SignedInDevicesRoute: SignedInDevicesRoute,
   SignedInDiscountsRoute: SignedInDiscountsRoute,
   SignedInOutletsRoute: SignedInOutletsRoute,
   SignedInStaffRoute: SignedInStaffRoute,

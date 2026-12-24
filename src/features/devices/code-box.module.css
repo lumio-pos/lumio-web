@@ -1,0 +1,24 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lumio-space-4);
+  padding: var(--lumio-space-16) var(--lumio-space-24);
+  border-radius: var(--lumio-radius-12);
+  outline: none;
+  background-color: var(--lumio-color-bg-subtle);
+  text-align: center;
+}
+
+.code,
+.validity {
+  margin: 0;
+}
+
+.expired {
+  color: var(--lumio-color-text-disabled);
+}
+
+.validity {
+  color: var(--lumio-color-text-secondary);
+}
