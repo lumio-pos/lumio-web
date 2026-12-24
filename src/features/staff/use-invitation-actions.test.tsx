@@ -149,6 +149,25 @@ test("a new one that fails goes on in the dialog", async () => {
   await waitFor(() => expect(accessTitle()).toHaveFocus());
 });
 
+test("a lost answer to the cancel does not stop the new one", async () => {
+  const { user, details, api, writes } = await openInvited();
+  const { cancel } = api;
+  api.cancel = () => {
+    api.cancel = cancel;
+    void cancel();
+    return HttpResponse.error();
+  };
+
+  await user.click(details.getByRole("button", { name: "Kirim ulang" }));
+
+  await screen.findByText(
+    "Undangan untuk Budi Santoso dikirim",
+    {},
+    { timeout: 3000 },
+  );
+  expect(writes).toEqual(["cancel", "cancel", "create"]);
+});
+
 test("who leaves that dialog finds the person without an invitation", async () => {
   const { user, details, api, writes } = await openInvited();
   api.create = () => fail(429, "E-100007", { retryAfterSeconds: 1800 });
@@ -209,9 +228,10 @@ test.each<[string, () => Response, string]>([
   api.cancel = refuse;
   await user.click(details.getByRole("button", { name }));
 
-  expect((await details.findByRole("alert")).textContent).toBe(text);
+  const alert = await details.findByRole("alert", {}, { timeout: 3000 });
+  expect(alert.textContent).toBe(text);
   expect(details.getByText("Diundang")).toBeVisible();
-  expect(writes).toEqual(["cancel"]);
+  expect(writes).not.toContain("create");
 
   api.cancel = cancel;
   await user.click(details.getByRole("button", { name }));

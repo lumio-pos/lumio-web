@@ -59,7 +59,13 @@ export function useInvitationActions({
   // A second press can come before `running` is rendered.
   const isRunning = useRef(false);
   const [failure, setFailure] = useState<{ title: string; error: Error }>();
-  const { mutateAsync } = useCancelInvitation();
+  const { mutateAsync } = useCancelInvitation({
+    mutation: {
+      // After a lost answer the invitation may have ended, and nobody would send
+      // the new one. The API takes a repeat and says what became of it.
+      retry: (count, error) => count === 0 && error.isWithoutClearAnswer,
+    },
+  });
   const { send } = useSendInvitation(session);
 
   /** Ends the invitation and goes on, unless the person was faster. */
