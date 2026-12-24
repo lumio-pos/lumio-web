@@ -51,7 +51,8 @@ const { compare } = new Intl.Collator("id");
  * All that can be counted in an outlet, the ingredients first and each kind by
  * name: what it has a stock of, and what never came in. An item whose stock is
  * not tracked is left out, because the API refuses the whole count for it. One
- * that somebody has typed in stays, or its number would go without a word.
+ * that somebody has typed in stays for as long as the catalogue has it. A role
+ * that may not see the catalogue has only the lines of the outlet.
  */
 export function toCountLines(
   levels: StockLevel[],
