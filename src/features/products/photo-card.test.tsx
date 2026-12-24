@@ -84,6 +84,23 @@ test("the wait for a photo ends after five minutes", async () => {
   expect(reads).toHaveLength(15);
 });
 
+test("a tab that nobody sees does not ask for the photo", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: Date.now() });
+  const visibility = vi.spyOn(document, "visibilityState", "get");
+  onTestFinished(() => {
+    visibility.mockRestore();
+    vi.useRealTimers();
+  });
+  const { asked, untilIdle } = await openPhoto(newPhoto);
+  await untilIdle();
+  asked.length = 0;
+
+  visibility.mockReturnValue("hidden");
+  await vi.advanceTimersByTimeAsync(60_000);
+
+  expect(asked).toEqual([]);
+});
+
 test("a photo that cannot be used says so and can be replaced", async () => {
   const { user, sentPhotos } = await openPhoto({
     ...readyPhoto,
@@ -140,6 +157,21 @@ test("a new photo waits until the old one is gone", async () => {
 
   await waitFor(() => expect(sentPhotos).toEqual([null, "image/jpeg"]));
   expect(await screen.findByText("Foto sedang diproses")).toBeInTheDocument();
+});
+
+test("a second photo cannot be dropped while one is being sent", async () => {
+  const { sentPhotos } = await openPhoto(null);
+  const { released, release } = hold();
+  // After that the API of the test answers.
+  apiServer.use(http.put(photoUrl, () => released, { once: true }));
+  dropPhoto(photoFile());
+  await screen.findByText("Foto sedang dikirim");
+
+  dropPhoto(photoFile({ type: "image/png" }));
+  release();
+
+  expect(await screen.findByText("Foto disimpan")).toBeInTheDocument();
+  expect(sentPhotos).toEqual(["image/jpeg"]);
 });
 
 test("a photo is still stored when the person goes on meanwhile", async () => {
