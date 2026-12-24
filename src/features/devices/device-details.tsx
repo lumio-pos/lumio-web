@@ -39,6 +39,7 @@ import { PrinterForm } from "./printer-form.tsx";
 import { PrintersSection } from "./printers-section.tsx";
 import { type DeviceAction, useDeviceDialogs } from "./use-device-dialogs.tsx";
 import { usePrinters } from "./use-printers.ts";
+import { useRevokerName } from "./use-revoker-name.ts";
 
 const messages = defineMessages({
   title: { id: "devices.details.title", defaultMessage: "Perangkat" },
@@ -107,6 +108,7 @@ const messagesWithValues = defineMessages<{
   letterValue: { letter: string };
   salesUntil: { date: string };
   revoked: { time: string };
+  revokedBy: { time: string; name: string };
 }>({
   letterValue: {
     id: "devices.details.letterValue",
@@ -121,6 +123,11 @@ const messagesWithValues = defineMessages<{
     id: "devices.details.revoked",
     defaultMessage:
       "Dicabut {time}. Perangkat ini tidak bisa dihubungkan ulang; hubungkan sebagai perangkat baru.",
+  },
+  revokedBy: {
+    id: "devices.details.revokedBy",
+    defaultMessage:
+      "Dicabut {time} oleh {name}. Perangkat ini tidak bisa dihubungkan ulang; hubungkan sebagai perangkat baru.",
   },
 });
 
@@ -168,6 +175,7 @@ export function DeviceDetails({
   });
   const actions = device && toActions(device);
   const hasSentAll = useHasSentAll(device);
+  const revokerName = useRevokerName(device, session);
   const printers = usePrinters(deviceId, device, session);
   const [printerForm, setPrinterForm] = useState<{
     device: Device;
@@ -292,10 +300,7 @@ export function DeviceDetails({
         {device?.revokedAt != null && (
           <DetailsSection title={intl.formatMessage(messages.revokedTitle)}>
             <DetailsText>
-              <FormattedMessage
-                {...messagesWithValues.revoked}
-                values={{ time: formatFullTime(device.revokedAt) }}
-              />
+              {formatRevocation(formatFullTime(device.revokedAt))}
             </DetailsText>
           </DetailsSection>
         )}
@@ -322,6 +327,15 @@ export function DeviceDetails({
 
   function formatFullTime(instant: string) {
     return formatDateTime(intl, instant, zoneAt(intl, instant, outlet));
+  }
+
+  function formatRevocation(time: string) {
+    return revokerName
+      ? intl.formatMessage(messagesWithValues.revokedBy, {
+          time,
+          name: revokerName,
+        })
+      : intl.formatMessage(messagesWithValues.revoked, { time });
   }
 
   function renderFacts() {

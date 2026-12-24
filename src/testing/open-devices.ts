@@ -70,6 +70,7 @@ export function openDevices({
     ),
     http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
     http.get("/api/outlets/:id/receipt-settings", () => ok(receiptSettings)),
+    http.get("/api/audit-events", () => ok([], { hasMore: false })),
   );
   return openPage(url, { outletIds: outlets.map(({ id }) => id), ...user });
 }

@@ -65,6 +65,7 @@ test.beforeEach(async ({ page, api }) => {
     ok([mainPrinter, sparePrinter], { total: 2 }),
   );
   api.answer("getOutletReceiptSettings", ok(receiptSettings));
+  api.answer("listAuditEvents", ok([], { hasMore: false }));
   api.answer("createEnrolmentCode", codeAnswer());
 });
 
