@@ -303,6 +303,9 @@ test("the keyboard and a scanner enter goods, once, although the first answer go
   await page.keyboard.type("124800");
   // The key that many press after a number saves nothing.
   await page.keyboard.press("Enter");
+  // Nor does it in the number of the invoice, which a scanner can read too.
+  await page.getByRole("textbox", { name: /^No\. faktur/ }).press("Enter");
+  await first.total.focus();
   await page.keyboard.press(tab);
   await expect(
     page.getByRole("button", { name: `Hapus ${bottledTea.name}` }),

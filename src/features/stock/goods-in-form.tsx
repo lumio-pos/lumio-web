@@ -14,7 +14,7 @@ import { isBlank } from "./delivery.ts";
 import { GoodsInLines } from "./goods-in-lines.tsx";
 import styles from "./goods-in.module.css";
 import { OutletField } from "./outlet-field.tsx";
-import { stockFailures } from "./stock-write.ts";
+import { keepFromSaving, stockFailures } from "./stock-write.ts";
 import stockStyles from "./stock.module.css";
 import { useGoodsInForm } from "./use-goods-in-form.ts";
 
@@ -85,6 +85,7 @@ export function GoodsInForm({
         ref={formRef}
         noValidate
         className={styles.form}
+        onKeyDown={keepFromSaving}
         onSubmit={(event) => {
           event.preventDefault();
           submit();

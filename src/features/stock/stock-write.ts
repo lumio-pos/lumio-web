@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import type { KeyboardEvent } from "react";
 import { defineMessages, type IntlShape } from "react-intl";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { ApiError, type ErrorCode } from "../../lib/api/request.ts";
@@ -64,4 +65,14 @@ export function stockWrite(queryClient: QueryClient) {
       }
     },
   };
+}
+
+/**
+ * For a form whose entry nobody can take back. Enter is also what a scanner
+ * types and what many press after a number.
+ */
+export function keepFromSaving(event: KeyboardEvent) {
+  if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+    event.preventDefault();
+  }
 }

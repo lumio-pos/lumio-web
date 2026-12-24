@@ -1,6 +1,6 @@
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useStore } from "@tanstack/react-form";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -134,11 +134,7 @@ export function GoodsInLines({
         </div>
         <form.Field name="lines" mode="array">
           {(field) => (
-            <ol
-              ref={listRef}
-              className={styles.lines}
-              onKeyDown={keepFromSaving}
-            >
+            <ol ref={listRef} className={styles.lines}>
               {field.state.value.map(({ key }, index) => (
                 <Line
                   key={key}
@@ -297,14 +293,4 @@ function Caption({ children }: { children: string }) {
       {children}
     </span>
   );
-}
-
-/**
- * Goods that came in cannot be taken back, and Enter is also what a scanner
- * types and what many press after a number.
- */
-function keepFromSaving(event: KeyboardEvent) {
-  if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
-    event.preventDefault();
-  }
 }

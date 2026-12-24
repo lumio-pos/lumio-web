@@ -316,16 +316,6 @@ test("a line goes away with what is typed in it, and the last one gets empty", a
   expect(screen.getByText("0 item")).toBeInTheDocument();
 });
 
-test("Enter in a line saves nothing", async () => {
-  const { user, untilIdle, written } = await openFilled();
-  await user.type(totalField(1), "{Enter}");
-  await user.type(quantityField(1), "{Enter}");
-  await untilIdle();
-
-  expect(written).toEqual([]);
-  expect(totalField(1)).toBeInTheDocument();
-});
-
 test("the goods go to the outlet that the form shows", async () => {
   const { user, router, written } = await openFilled();
   await user.click(screen.getByRole("button", { name: /Outlet$/ }));
