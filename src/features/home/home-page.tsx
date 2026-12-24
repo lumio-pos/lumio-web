@@ -28,6 +28,7 @@ import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { AttentionCard } from "./attention-card.tsx";
 import { FirstStepsCard } from "./first-steps-card.tsx";
 import { firstStepsQuery, mayDoFirstSteps } from "./first-steps.ts";
+import { FocusHandover } from "./focus-handover.tsx";
 import styles from "./home-page.module.css";
 import { KpiTiles } from "./kpi-tiles.tsx";
 import { OutletTable } from "./outlet-table.tsx";
@@ -248,14 +249,16 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
       <>
         <PendingStatus isPending={loadingCount > 0} />
         <KpiTiles sales={sales} outlets={outlets} />
-        <div className={styles.columns}>
+        {/* The chart goes away with its button for another try when that brings
+            the first steps. */}
+        <FocusHandover titleRef={titleRef} className={styles.columns}>
           <SalesChartCard sales={sales} outlets={outlets} />
           <AttentionCard
             outlets={datedOutlets}
             serverLead={serverLead}
             session={session}
           />
-        </div>
+        </FocusHandover>
         <div className={styles.columns}>
           <OutletTable
             sales={sales}

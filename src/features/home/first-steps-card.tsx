@@ -1,11 +1,5 @@
 import { CheckIcon, PlusIcon } from "@phosphor-icons/react";
-import {
-  type ReactNode,
-  type RefObject,
-  useId,
-  useLayoutEffect,
-  useRef,
-} from "react";
+import { type RefObject, useId } from "react";
 import { VisuallyHidden } from "react-aria-components";
 import {
   defineMessage,
@@ -19,6 +13,7 @@ import { readOnlyReason } from "../../lib/access.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import styles from "./first-steps-card.module.css";
 import type { FirstSteps } from "./first-steps.ts";
+import { FocusHandover } from "./focus-handover.tsx";
 
 const messages = defineMessages({
   title: { id: "home.firstSteps.title", defaultMessage: "Siapkan tokomu" },
@@ -223,7 +218,8 @@ export function FirstStepsCard({
                   </span>
                 </div>
                 {!isDone && (
-                  <StepAction titleRef={titleRef}>
+                  // Somebody can do the step in another tab.
+                  <FocusHandover titleRef={titleRef} className={styles.action}>
                     <ButtonLink
                       to={step.to}
                       variant={isNext ? "primary" : "secondary"}
@@ -233,7 +229,7 @@ export function FirstStepsCard({
                     >
                       <FormattedMessage {...step.button} />
                     </ButtonLink>
-                  </StepAction>
+                  </FocusHandover>
                 )}
               </li>
             );
@@ -251,33 +247,5 @@ export function FirstStepsCard({
         />
       </div>
     </section>
-  );
-}
-
-type StepActionProps = {
-  titleRef: RefObject<HTMLHeadingElement | null>;
-  children: ReactNode;
-};
-
-/**
- * Holds the button of a step. When somebody does the step in another tab, the
- * button goes away here and the title takes over its focus.
- */
-function StepAction({ titleRef, children }: StepActionProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const action = ref.current;
-    const title = titleRef.current;
-    return () => {
-      if (!action?.contains(document.activeElement)) return;
-      // By then a title that went away with the whole page takes no focus from
-      // the next one.
-      queueMicrotask(() => title?.focus({ preventScroll: true }));
-    };
-  }, [titleRef]);
-  return (
-    <div ref={ref} className={styles.action}>
-      {children}
-    </div>
   );
 }

@@ -694,6 +694,7 @@ test("a new report that fails puts its button in place of the steps, and it brin
   await user.click(retry);
 
   expect(await findSteps()).toHaveLength(5);
+  expect(title()).toHaveFocus();
 });
 
 test.each<{ name: string; business: Business }>([
