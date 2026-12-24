@@ -1,5 +1,11 @@
+import {
+  createRootRoute,
+  createRouter,
+  RouterContextProvider,
+} from "@tanstack/react-router";
 import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
+import type { ReactNode } from "react";
 import { expect, test } from "vitest";
 import type {
   Device,
@@ -31,6 +37,7 @@ import type { HomeOutlet } from "./outlets.ts";
 const serverLead = now.getTime() - Date.now();
 
 const silentTill = device(sudirman, {
+  id: "silent",
   name: "Kasir B",
   lastSyncAt: minutesAgo(26 * 60),
 });
@@ -78,16 +85,23 @@ function answerLists({
 
 const allThree: Permission[] = ["stock.view", "devices.view", "shifts.view"];
 
+const router = createRouter({ routeTree: createRootRoute() });
+const inRouter = (card: ReactNode) => (
+  <RouterContextProvider router={router}>{card}</RouterContextProvider>
+);
+
 function renderCard({
   permissions = allThree,
   inView = outlets,
 }: { permissions?: Permission[]; inView?: HomeOutlet[] } = {}) {
   return renderPart(
-    <AttentionCard
-      outlets={inView}
-      serverLead={serverLead}
-      session={session({ permissions })}
-    />,
+    inRouter(
+      <AttentionCard
+        outlets={inView}
+        serverLead={serverLead}
+        session={session({ permissions })}
+      />,
+    ),
   );
 }
 
@@ -95,10 +109,8 @@ function renderCard({
 async function findRows() {
   const items = await screen.findAllByRole("listitem");
   return items.map((item) => {
-    const [title, detail] = item.querySelectorAll("div > div");
-    return [title, detail].map((line) =>
-      line.textContent.replaceAll("\u00a0", " "),
-    );
+    const lines = [...item.querySelectorAll("div > div")].slice(-2);
+    return lines.map((line) => line.textContent.replaceAll("\u00a0", " "));
   });
 }
 
@@ -154,6 +166,43 @@ test("counts the records of a kind and their outlets", async () => {
     ["2 perangkat belum sinkron", "Kopi Senja · Sudirman"],
     ["Selisih kas di 2 shift", "2 outlet"],
   ]);
+});
+
+/** The addresses that the rows lead to. */
+const targets = () =>
+  screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+
+test("a row leads to its records", async () => {
+  answerLists({
+    alerts: [
+      stockAlert(bintaro, "Gula aren", low),
+      stockAlert(kemang, "Teh", low),
+      stockAlert(kemang, "Susu", negative),
+    ],
+    devices: [silentTill],
+  });
+  renderCard();
+  await findRows();
+
+  expect(targets()).toEqual([
+    // One outlet at a time is all that Stok can show.
+    `/stock?outletId=${bintaro.id}&status=low`,
+    `/stock?outletId=${kemang.id}&status=negative`,
+    `/devices?outletId=${sudirman.id}&deviceId=silent`,
+  ]);
+});
+
+test.each([
+  { where: "one outlet", other: sudirman, to: `?outletId=${sudirman.id}` },
+  { where: "two outlets", other: kemang, to: "" },
+])("several tills of $where lead to their list", async ({ other, to }) => {
+  answerLists({
+    devices: [silentTill, device(other, { lastSyncAt: minutesAgo(3000) })],
+  });
+  renderCard();
+  await findRows();
+
+  expect(targets()).toEqual([`/devices${to}`]);
 });
 
 test("a till is silent from 24 hours on, unless it is revoked or new", async () => {
@@ -332,13 +381,14 @@ test("forgets what it has read when the role loses the permission", async () => 
     devices: [silentTill],
     shifts: [closedShift(bintaro, -20_000)],
   });
-  const card = (permissions: Permission[]) => (
-    <AttentionCard
-      outlets={outlets}
-      serverLead={serverLead}
-      session={session({ permissions })}
-    />
-  );
+  const card = (permissions: Permission[]) =>
+    inRouter(
+      <AttentionCard
+        outlets={outlets}
+        serverLead={serverLead}
+        session={session({ permissions })}
+      />,
+    );
   const { container, rerender } = renderPart(card(allThree));
   expect(await findRows()).toHaveLength(3);
 

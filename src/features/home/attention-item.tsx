@@ -1,10 +1,12 @@
 import {
+  ArrowRightIcon,
   DeviceTabletIcon,
   type Icon,
   MoneyIcon,
   WarningCircleIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
+import { Link, linkOptions, type LinkProps } from "@tanstack/react-router";
 import { defineMessages, type IntlShape, useIntl } from "react-intl";
 import { formatRupiah } from "../../lib/format.ts";
 import styles from "./attention-item.module.css";
@@ -93,34 +95,57 @@ type AttentionItemProps = {
   now: Date;
 };
 
-export function AttentionItem({ finding, outlets, now }: AttentionItemProps) {
+export function AttentionItem(props: AttentionItemProps) {
   const intl = useIntl();
-  const { icon: KindIcon, tone } = looks[finding.kind];
-  const { title, detail } = describe(intl, finding, outlets, now);
-  return (
-    <li className={styles.item}>
+  const { icon: KindIcon, tone } = looks[props.finding.kind];
+  const { title, detail, target } = describe(intl, props);
+  const content = (
+    <>
       <KindIcon aria-hidden className={`${styles.icon} ${styles[tone]}`} />
       <div className={styles.text}>
         <div className="lumio-text-label">{title}</div>
         <div className={`lumio-text-caption ${styles.detail}`}>{detail}</div>
       </div>
+    </>
+  );
+  return (
+    <li className={styles.item}>
+      {target ? (
+        <Link
+          {...target}
+          // Firefox keeps :active, and so the pressed look, after a link is
+          // dragged.
+          draggable={false}
+          className={`${styles.row} ${styles.link}`}
+        >
+          {content}
+          <ArrowRightIcon aria-hidden className={styles.arrow} />
+        </Link>
+      ) : (
+        <div className={styles.row}>{content}</div>
+      )}
     </li>
   );
 }
 
+type Description = {
+  title: string;
+  detail: string;
+  /** The page with the records of the row. */
+  target?: LinkProps;
+};
+
 function describe(
   intl: IntlShape,
-  finding: AttentionFinding,
-  outlets: HomeOutlet[],
-  now: Date,
-) {
-  const names = new Map(outlets.map(({ id, name }) => [id, name]));
+  { finding, outlets, now }: AttentionItemProps,
+): Description {
   const { rows, isComplete } = finding;
   const atLeast = (count: number) =>
     `${intl.formatNumber(count)}${isComplete ? "" : "+"}`;
   const count = atLeast(rows.length);
   const outletIds = new Set(rows.map(({ outletId }) => outletId));
-  const outlet = names.get(rows[0].outletId) ?? "";
+  const { outletId } = rows[0];
+  const outlet = outlets.find(({ id }) => id === outletId)?.name ?? "";
   // The rows that were not read can be from other outlets.
   const isOneOutlet =
     outletIds.size === 1 && (isComplete || outlets.length === 1);
@@ -138,12 +163,26 @@ function describe(
         detail: isOne
           ? intl.formatMessage(messages.stockDetail, { item, outlet })
           : where,
+        // Stok shows one outlet at a time.
+        target: linkOptions({
+          to: "/stock",
+          search: {
+            outletId,
+            status: finding.kind === "lowStock" ? "low" : "negative",
+          },
+        }),
       };
     }
     case "silentDevice": {
       if (!isOne) {
-        const title = intl.formatMessage(messages.silentDevices, { count });
-        return { title, detail: where };
+        return {
+          title: intl.formatMessage(messages.silentDevices, { count }),
+          detail: where,
+          target: linkOptions({
+            to: "/devices",
+            search: { outletId: isOneOutlet ? outletId : undefined },
+          }),
+        };
       }
       const [device] = finding.rows;
       const wait = ageOf(waitsSince(device), now);
@@ -155,6 +194,10 @@ function describe(
           count: wait.count,
         }),
         detail: outlet,
+        target: linkOptions({
+          to: "/devices",
+          search: { outletId, deviceId: device.id },
+        }),
       };
     }
     case "cashDifference": {

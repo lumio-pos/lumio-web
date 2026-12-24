@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import type { Permission } from "../../src/lib/api/generated/model/index.valibot.ts";
+import { barTill } from "../../src/testing/devices.ts";
 import {
   closedShifts,
   devices,
@@ -7,6 +8,7 @@ import {
   itemsOfToday,
   stockAlerts,
 } from "../../src/testing/home.ts";
+import { minutesAgo } from "../../src/testing/now.ts";
 import {
   bintaro,
   denpasar,
@@ -16,6 +18,7 @@ import {
 import { salesRows, salesSummary } from "../../src/testing/sales.ts";
 import { session } from "../../src/testing/session.ts";
 import { openShift } from "../../src/testing/shifts.ts";
+import { levels, listAlerts, listLevels } from "../../src/testing/stock.ts";
 import { fail, held, ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
 
@@ -78,10 +81,8 @@ test("shows the figures of the design beside the sales", async ({ page }) => {
   await page.goto("/");
 
   await expect(checksOf(page).getByRole("listitem")).toHaveText(checks);
-  // Nothing leads on yet, because the pages behind the rows do not exist.
-  await expect(
-    checksOf(page).getByRole("link").or(checksOf(page).getByRole("button")),
-  ).toHaveCount(0);
+  // Nothing leads to the shifts yet, because their page does not exist.
+  await expect(checksOf(page).getByRole("link")).toHaveText(checks.slice(0, 3));
 
   await expect(
     outletsOf(page).getByRole("columnheader", { name: "Sinkron terakhir" }),
@@ -168,6 +169,63 @@ test("shows an amount of nine digits in full beside a product", async ({
     ({ scrollWidth, clientWidth }) => scrollWidth > clientWidth,
   );
   expect(isCut).toBe(false);
+});
+
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+const field = (page: Page, label: string) =>
+  page.getByRole("button", { name: new RegExp(`${label}$`) });
+
+test("the stock to check is one press away, in its outlet", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  api.answer("listStockAlerts", (url) => {
+    const { result, meta } = listAlerts(levels, url);
+    return ok(result, meta);
+  });
+  api.answer("listStockLevels", (url) => {
+    const { result, meta } = listLevels(levels, url);
+    return ok(result, meta);
+  });
+  await page.goto("/");
+
+  await page.getByRole("link", { name: "2 stok menipis" }).press("Enter");
+
+  await expect(title(page)).toHaveText("Stok");
+  await expect(title(page)).toBeFocused();
+  await expect(field(page, "Outlet")).toContainText(kemang.name);
+  await expect(field(page, "Status")).toContainText("Menipis atau minus");
+  await expect(page.getByRole("rowheader")).toHaveText([
+    /^Cup plastik 16 oz/,
+    /^Gula aren cair/,
+    /^Susu UHT full cream/,
+  ]);
+  await checkPage();
+
+  await page.goBack();
+  await expect(checksOf(page).getByRole("listitem")).toHaveCount(4);
+});
+
+test("a till to check is one press away, and closing it leaves its outlet", async ({
+  page,
+  api,
+}) => {
+  const till = { ...barTill, lastSyncAt: minutesAgo(26 * 60) };
+  api.answer("listDevices", ok([till], { total: 1 }));
+  api.answer("getDevice", ok(till));
+  await page.goto("/");
+
+  await page
+    .getByRole("link", { name: `${till.name} belum sinkron 26 jam` })
+    .press("Enter");
+
+  const details = page.getByRole("dialog", { name: till.name });
+  await expect(details).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(details).toBeHidden();
+  await expect(page).toHaveURL(`/devices?outletId=${sudirman.id}`);
+  await expect(field(page, "Outlet")).toContainText(sudirman.name);
 });
 
 for (const { missing, operation, left } of [
