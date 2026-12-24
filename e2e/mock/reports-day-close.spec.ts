@@ -15,6 +15,7 @@ import { device } from "../../src/testing/devices.ts";
 import { now } from "../../src/testing/now.ts";
 import { bintaro, denpasar } from "../../src/testing/outlets.ts";
 import { session } from "../../src/testing/session.ts";
+import { saleSummary, saturdaySales } from "../../src/testing/transactions.ts";
 import { fail, ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
 
@@ -33,6 +34,7 @@ test.beforeEach(async ({ page, api }) => {
           "day-close-reports.view",
           "shifts.view",
           "shifts.force-close",
+          "sales.view",
           "devices.view",
           "outlets.view",
         ],
@@ -114,6 +116,35 @@ test("leads from the days to a payment and to a shift, and back", async ({
   ).toBeFocused();
   await page.goBack();
   await expect(day).toBeVisible();
+});
+
+test("a shift leads to its own sales, and back", async ({ page, api }) => {
+  const { id: shiftId } = budisShift;
+  const itsSale = saleSummary("0402", "07:51", { shiftId });
+  api.answer("listSales", ({ searchParams }) =>
+    ok(searchParams.get("shiftId") === shiftId ? [itsSale] : saturdaySales, {
+      hasMore: false,
+    }),
+  );
+  api.answer("listDevices", ok([], { total: 0 }));
+  const { cashBreakdown, tenderTotals } = shiftReport();
+  api.answer(
+    "getShift",
+    ok({ shift: budisShift, cashBreakdown, tenderTotals }),
+  );
+  await page.goto(`/reports/shifts/${shiftId}`);
+
+  await page.getByRole("link", { name: "Lihat 41 transaksi" }).click();
+
+  await expect(page).toHaveURL(`/reports/transactions?shiftId=${shiftId}`);
+  await expect(
+    page.getByRole("button", { name: "Shift Budi Santoso" }),
+  ).toBeVisible();
+  await expect(page.getByRole("rowheader")).toHaveCount(1);
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "Shift Budi Santoso" }),
+  ).toBeVisible();
 });
 
 const pages = [

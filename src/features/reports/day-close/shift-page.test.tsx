@@ -84,6 +84,9 @@ test("shows a closed shift with what it took and what is missing", async () => {
       "Kasir A · Kopi Senja · Bintaro · 19 Des 07.02 sampai 15.10 · ditutup di tablet",
     ),
   ).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "Lihat 41 transaksi" }),
+  ).toHaveAttribute("href", `/reports/transactions?shiftId=${budisShift.id}`);
   expect(document.title).toBe("Shift Budi Santoso · Lumio");
   expect(screen.queryByText("Shift masih buka")).not.toBeInTheDocument();
   expect(
@@ -289,6 +292,25 @@ test.each([
   expect(
     screen.getByText("Kasir B · Kopi Senja · Bintaro · dibuka 19 Des 15.05"),
   ).toBeInTheDocument();
+});
+
+test.each([
+  {
+    who: "a role that sees no sale",
+    answers: { user: { permissions: without("sales.view") } },
+  },
+  {
+    who: "a shift without a sale",
+    answers: { shift: shiftReport({ salesCount: 0 }) },
+  },
+])("$who has no link to the sales", async ({ answers }) => {
+  openDayClose(url, answers);
+
+  await findCard("Ringkasan");
+
+  expect(
+    screen.queryByRole("link", { name: /transaksi$/ }),
+  ).not.toBeInTheDocument();
 });
 
 test("a role that sees no till does not ask for one", async () => {

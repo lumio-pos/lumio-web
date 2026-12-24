@@ -1,0 +1,11 @@
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
+}
+
+/* Or the header leaves a gap for it. */
+.actions:empty {
+  display: none;
+}

@@ -32,6 +32,7 @@ import { CloseShiftDialog } from "./close-shift-dialog.tsx";
 import { formatShortDate } from "./moments.ts";
 import { ShiftBanners } from "./shift-banners.tsx";
 import { ShiftCashCard } from "./shift-cash-card.tsx";
+import pageStyles from "./shift-page.module.css";
 import { shiftQuery } from "./shift-query.ts";
 import { ShiftSummaryCard } from "./shift-summary-card.tsx";
 import { TenderTotalsCard } from "./tender-totals-card.tsx";
@@ -79,6 +80,10 @@ const atTillMessage = defineMessage<{ till: string }>({
   id: "reports.shift.atTill",
   defaultMessage: "Shift di {till}",
 });
+const salesMessage = defineMessage<{ count: number }>({
+  id: "reports.shift.sales",
+  defaultMessage: "Lihat {count, number} transaksi",
+});
 const hoursMessage = defineMessage<{ from: string; to: string }>({
   id: "reports.shift.hours",
   defaultMessage: "{from} sampai {to}",
@@ -112,6 +117,7 @@ export function ShiftPage({ session, shiftId }: ShiftPageProps) {
   if (query.data === null) return <ShiftNotFoundPage session={session} />;
 
   const canClose = session.permissions.includes("shifts.force-close");
+  const canSeeSales = session.permissions.includes("sales.view");
   const title = shift
     ? nameShift(intl, shift)
     : intl.formatMessage(messages.shift);
@@ -129,16 +135,26 @@ export function ShiftPage({ session, shiftId }: ShiftPageProps) {
             : !hasFailed(query) && <SkeletonBar width={320} />
         }
         actions={
-          isOpen &&
-          canClose && (
-            <Button
-              variant="danger"
-              unavailableReason={readOnlyReason(intl, session)}
-              onPress={() => setIsClosing(true)}
-            >
-              <FormattedMessage {...messages.close} />
-            </Button>
-          )
+          <div className={pageStyles.actions}>
+            {isOpen && canClose && (
+              <Button
+                variant="danger"
+                unavailableReason={readOnlyReason(intl, session)}
+                onPress={() => setIsClosing(true)}
+              >
+                <FormattedMessage {...messages.close} />
+              </Button>
+            )}
+            {canSeeSales && report && report.salesCount > 0 && (
+              <ButtonLink
+                variant="secondary"
+                to="/reports/transactions"
+                search={{ shiftId }}
+              >
+                {intl.formatMessage(salesMessage, { count: report.salesCount })}
+              </ButtonLink>
+            )}
+          </div>
         }
       />
       {hasFailed(query) ? (
