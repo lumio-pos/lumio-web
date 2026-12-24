@@ -22,6 +22,9 @@
 
 .header {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-12);
 }
 
 /* Out of the flow, so that the brand and the form stand where they stand on the

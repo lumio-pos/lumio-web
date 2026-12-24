@@ -56,6 +56,13 @@ for (const { width, height } of [
     // Fails when there is a second one.
     const main = await page.getByRole("main").boundingBox();
     expect(sidebar).toEqual({ x: 0, y: 0, width: 248, height });
+    const mark = page.getByRole("banner").locator("svg").first();
+    expect(await mark.boundingBox()).toEqual({
+      x: 28,
+      y: 32,
+      width: 40,
+      height: 40,
+    });
     expect(main).toMatchObject({ x: 248, y: 0, width: width - 248 });
   });
 }

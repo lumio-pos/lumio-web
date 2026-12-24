@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { defineMessage, defineMessages, FormattedMessage } from "react-intl";
 import ownerWithSetupChecklist from "../../../assets/owner-with-setup-checklist.svg";
+import { Logo } from "../../../components/ui/logo/logo.tsx";
 import ownerAtLaptop from "../assets/owner-at-laptop.svg";
 import ownerWavingAtOutlet from "../assets/owner-waving-at-outlet.svg";
 import styles from "./auth-layout.module.css";
@@ -85,6 +86,7 @@ export function AuthLayout({ panel, headerEnd, children }: AuthLayoutProps) {
     <div className={styles.page}>
       <div className={styles.formSide}>
         <header className={`lumio-text-title-l ${styles.header}`}>
+          <Logo size={32} />
           <FormattedMessage {...messages.brand} />
           {headerEnd && <div className={styles.headerEnd}>{headerEnd}</div>}
         </header>

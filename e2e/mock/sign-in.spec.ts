@@ -89,6 +89,13 @@ test.describe("Sign in page", () => {
       ]) {
         await expect(part).toBeInViewport({ ratio: 1 });
       }
+      const mark = page.getByRole("banner").locator("svg");
+      expect(await mark.boundingBox()).toEqual({
+        x: 64,
+        y: 40,
+        width: 32,
+        height: 32,
+      });
       await checkPage();
     });
   }

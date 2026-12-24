@@ -72,12 +72,19 @@
 
 .brand {
   display: flex;
-  flex-direction: column;
   grid-area: brand;
+  align-items: center;
   align-self: center;
-  gap: var(--lumio-space-4);
+  gap: var(--lumio-space-12);
   min-width: 0;
   padding: var(--lumio-space-4) var(--lumio-space-12);
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
 }
 
 /* Keeps its line while the name loads, so that the items do not move. */
