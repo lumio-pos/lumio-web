@@ -21,12 +21,33 @@
   width: 180px;
 }
 
-.noOutlet {
-  /* Figma draws the border inside the padding. */
-  padding: calc(var(--lumio-space-48) - 1px) calc(var(--lumio-space-24) - 1px);
+.box {
   border: 1px solid var(--lumio-color-border-default);
   border-radius: var(--lumio-radius-12);
   background-color: var(--lumio-color-bg-surface);
+}
+
+.noOutlet {
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-48) - 1px) calc(var(--lumio-space-24) - 1px);
+}
+
+/* As the select field that it stands for. */
+.onlyOutlet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  overflow-wrap: anywhere;
+}
+
+.onlyOutlet > p {
+  margin: 0;
+}
+
+.onlyOutlet > :last-child {
+  display: flex;
+  align-items: center;
+  min-height: var(--lumio-control-48);
 }
 
 .itemBox {

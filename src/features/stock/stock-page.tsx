@@ -1,4 +1,4 @@
-import { StorefrontIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { defineMessages, useIntl } from "react-intl";
@@ -6,6 +6,7 @@ import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { NoOutletAccess } from "../../components/layout/no-outlet-access.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import type { MenuAction } from "../../components/ui/menu/row-menu.tsx";
@@ -18,6 +19,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import emptyProducts from "./assets/empty-products.svg";
+import { NoOutlet } from "./no-outlet.tsx";
 import { StockCorrection } from "./stock-correction.tsx";
 import { StockHeader } from "./stock-header.tsx";
 import {
@@ -29,13 +31,17 @@ import { StockTable } from "./stock-table.tsx";
 import { StockThreshold } from "./stock-threshold.tsx";
 import { StockTiles } from "./stock-tiles.tsx";
 import { StockToolbar } from "./stock-toolbar.tsx";
-import styles from "./stock.module.css";
 import { useStockOutlet } from "./use-stock-outlet.ts";
 
 const messages = defineMessages({
   documentTitle: {
     id: "stock.page.documentTitle",
     defaultMessage: "Stok · Lumio",
+  },
+  goodsIn: { id: "stock.page.goodsIn", defaultMessage: "Barang masuk" },
+  firstGoodsIn: {
+    id: "stock.page.firstGoodsIn",
+    defaultMessage: "Catat barang masuk",
   },
   threshold: {
     id: "stock.page.threshold",
@@ -49,12 +55,6 @@ const messages = defineMessages({
   failed: {
     id: "stock.page.failed",
     defaultMessage: "Daftar stok belum bisa dibuka",
-  },
-  noOutlet: { id: "stock.page.noOutlet", defaultMessage: "Belum ada outlet" },
-  noOutletDescription: {
-    id: "stock.page.noOutletDescription",
-    defaultMessage:
-      "Stok dicatat per outlet, jadi baru ada setelah ada outlet.",
   },
   empty: {
     id: "stock.page.empty",
@@ -107,6 +107,8 @@ export function StockPage({
   const can = (permission: Session["permissions"][number]) =>
     session.permissions.includes(permission);
   const canViewCosts = can("costs.view");
+  const canManage = can("stock.manage");
+  const locked = readOnlyReason(intl, session);
   const { outletList, outlets, outlet, isForeign } = useStockOutlet(
     session,
     outletId,
@@ -131,6 +133,19 @@ export function StockPage({
   const answered = levels.data?.result;
   const rows = answered?.length === 0 && isOutdated ? undefined : answered;
   const isEmpty = rows?.length === 0 && !search && !status;
+  // It stands there from the start, so that nothing moves when the rest comes.
+  const hasGoodsIn = !isForeign && outlets?.length !== 0 && !isEmpty;
+  const goodsInLink = (label: string) =>
+    canManage && (
+      <ButtonLink
+        to="/stock/goods-in"
+        search={{ outletId: outlet?.id ?? outletId }}
+        icon={<PlusIcon />}
+        unavailableReason={locked}
+      >
+        {label}
+      </ButtonLink>
+    );
 
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
@@ -141,6 +156,9 @@ export function StockPage({
         outlets={outlets}
         outlet={outlet}
         onOutletChange={onOutletChange}
+        actions={
+          hasGoodsIn && goodsInLink(intl.formatMessage(messages.goodsIn))
+        }
       />
       {renderContent()}
       {layer && (
@@ -169,18 +187,7 @@ export function StockPage({
         />
       );
     }
-    if (outlets?.length === 0) {
-      return (
-        <div className={styles.noOutlet}>
-          <EmptyState
-            icon={StorefrontIcon}
-            title={intl.formatMessage(messages.noOutlet)}
-            headingLevel={2}
-            description={intl.formatMessage(messages.noOutletDescription)}
-          />
-        </div>
-      );
-    }
+    if (outlets?.length === 0) return <NoOutlet />;
     return (
       <>
         <PendingStatus isPending={!rows} />
@@ -200,7 +207,7 @@ export function StockPage({
           ingredients={ingredients.data}
           canViewCosts={canViewCosts}
           isBusy={!rows || levels.isPlaceholderData}
-          toActions={can("stock.manage") ? toActions : undefined}
+          toActions={canManage ? toActions : undefined}
         >
           {isEmpty ? (
             <EmptyState
@@ -208,6 +215,7 @@ export function StockPage({
               title={intl.formatMessage(messages.empty)}
               headingLevel={2}
               description={intl.formatMessage(messages.emptyDescription)}
+              action={goodsInLink(intl.formatMessage(messages.firstGoodsIn))}
             />
           ) : (
             <NoResults
@@ -239,7 +247,7 @@ export function StockPage({
       ingredients.data?.byId.get(level.itemId)?.isStocked === false;
     if (!outlet || isUntracked) return [];
     const open = (part: Layer["part"]) => ({
-      unavailableReason: readOnlyReason(intl, session),
+      unavailableReason: locked,
       onAction: () => setLayer({ part, level, outlet }),
     });
     return [

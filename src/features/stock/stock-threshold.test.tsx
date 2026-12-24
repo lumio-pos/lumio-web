@@ -215,12 +215,13 @@ test("a limit whose answer got lost shows once the dialog is closed", async () =
   await waitFor(async () => expect(await thresholdOf(milk.name)).toBe("7 ml"));
 });
 
-test("a role that only reads has nothing to do in a row", async () => {
+test("a role that only reads has nothing to do on the page", async () => {
   openStock(atKemang, { user: { permissions: without("stock.manage") } });
   await screen.findAllByRole("rowheader");
 
   expect(screen.queryByRole("button", { name: /^Aksi untuk/ })).toBeNull();
   expect(screen.queryByRole("columnheader", { name: "Aksi" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Barang masuk" })).toBeNull();
 });
 
 test("an untracked ingredient has no actions", async () => {
@@ -240,7 +241,7 @@ test("an untracked ingredient has no actions", async () => {
   ).toBeNull();
 });
 
-test("in a business that does not pay the menu says why", async () => {
+test("in a business that does not pay every action says why", async () => {
   const { user, written } = openStock(atKemang, { isReadOnly: true });
 
   await user.click(
@@ -249,13 +250,16 @@ test("in a business that does not pay the menu says why", async () => {
   const action = await screen.findByRole("menuitem", {
     name: "Ubah batas menipis",
   });
-  expect(action).toHaveAccessibleDescription(
-    "Langganan berhenti. Bayar tagihan untuk mengubah data.",
-  );
+  const reason = "Langganan berhenti. Bayar tagihan untuk mengubah data.";
+  expect(action).toHaveAccessibleDescription(reason);
   await user.click(action);
 
   expect(
     screen.queryByRole("dialog", { name: /^Batas menipis/ }),
   ).not.toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  expect(
+    screen.getByRole("button", { name: "Barang masuk" }),
+  ).toHaveAccessibleDescription(reason);
   expect(written).toEqual([]);
 });

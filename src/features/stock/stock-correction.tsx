@@ -170,7 +170,7 @@ export function StockCorrection({
   // lost never changes the stock twice.
   const [id] = useState(() => crypto.randomUUID());
   const create = useCreateStockAdjustment({
-    mutation: stockWrite(queryClient, outlet.id),
+    mutation: stockWrite(queryClient),
   });
   const { itemId, itemName, unit, onHand } = level;
   const schema = correctionSchema(intl);

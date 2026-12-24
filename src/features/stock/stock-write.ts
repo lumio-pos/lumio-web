@@ -45,11 +45,15 @@ export function stockFailures(
 }
 
 /** What every write to the stock of an outlet does with its answer. */
-export function stockWrite(queryClient: QueryClient, outletId: string) {
+export function stockWrite(queryClient: QueryClient) {
   return {
     // After a failure too: the API can have stored what it gave no answer to.
     // Not awaited, or the form would stay open until the lists have answered.
-    onSettled: () => void readStockAgain(queryClient, outletId),
+    onSettled: (
+      _answer: unknown,
+      _error: Error | null,
+      { outletId }: { outletId: string },
+    ) => void readStockAgain(queryClient, outletId),
     onError: (error: Error) => {
       if (!(error instanceof ApiError)) return;
       if (error.hasCode("E-180004")) {

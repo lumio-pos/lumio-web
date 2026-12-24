@@ -1,4 +1,5 @@
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import type { ComboBoxOption } from "../../components/ui/combo-box/combo-box.tsx";
 import { pageSize } from "../../components/ui/pagination/pagination.tsx";
 import { type List, readAllPages } from "../../lib/api/all-pages.ts";
 import {
@@ -10,7 +11,10 @@ import {
   listStockAlerts,
   listStockLevels,
 } from "../../lib/api/generated/endpoints.ts";
-import type { Item } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  Item,
+  Session,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 
 /** Those of the address. What is left out does not filter. */
@@ -87,6 +91,64 @@ export const ingredientsQuery = queryOptions({
   }),
   staleTime: 5 * 60 * 1000,
 });
+
+/** An item to choose. `secondary` is its unit. */
+export type StockItem = Required<ComboBoxOption>;
+
+const searchSize = 50;
+
+/**
+ * The first items that fit a part of a name or a whole barcode. Who may not see
+ * the catalogue finds what the outlet has a stock of.
+ */
+export function itemSearchQuery(
+  { permissions }: Session,
+  outletId: string,
+  text: string,
+) {
+  const search = { search: text || undefined, pageSize: searchSize };
+  const hasCatalogue = permissions.includes("catalogue.view");
+  return queryOptions({
+    // Not the key of a list, which holds another answer.
+    queryKey: [
+      ...(hasCatalogue
+        ? getListItemsQueryKey(search)
+        : getListStockLevelsQueryKey(outletId, search)),
+      "choices",
+    ],
+    queryFn: async ({
+      signal,
+    }): Promise<{ items: StockItem[]; isCut: boolean }> => {
+      if (!hasCatalogue) {
+        const { result } = await listStockLevels(
+          outletId,
+          { ...search, sort: "itemName" },
+          { signal },
+        );
+        return {
+          items: result.map(({ itemId, itemName, unit }) => ({
+            id: itemId,
+            name: itemName,
+            secondary: unit,
+          })),
+          isCut: false,
+        };
+      }
+      const { result } = await listItems(
+        { ...search, isActive: true, sort: "name" },
+        { signal },
+      );
+      return {
+        // The API has no filter for it.
+        items: result
+          .filter(({ isStocked }) => isStocked)
+          .map(({ id, name, unit }) => ({ id, name, secondary: unit })),
+        isCut: result.length === searchSize,
+      };
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
 
 /** After a write that changed the stock of an outlet. */
 export function readStockAgain(

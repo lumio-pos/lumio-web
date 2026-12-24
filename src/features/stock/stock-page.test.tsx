@@ -343,10 +343,26 @@ test("an outlet without any stock learns how to start", async () => {
       "Produk dan bahan dengan Lacak stok muncul di sini setelah barang masuk pertama atau stok awal dicatat.",
     ),
   ).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "Catat barang masuk" }),
+  ).toHaveAttribute("href", `/stock/goods-in?outletId=${sudirman.id}`);
   // Nothing to count and nothing to filter, but what the list will show.
   expect(screen.getAllByRole("columnheader")).not.toHaveLength(0);
   expect(readTiles()).toEqual([]);
   expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Barang masuk" })).toBeNull();
+});
+
+test("leads to goods in for the outlet of the address before the outlets are there", async () => {
+  const { released, release } = hold();
+  openStock(atKemang);
+  apiServer.use(http.get("/api/outlets", () => released));
+
+  expect(
+    await screen.findByRole("link", { name: "Barang masuk" }),
+  ).toHaveAttribute("href", `/stock/goods-in?outletId=${kemang.id}`);
+  release();
+  expect(await findRows()).toHaveLength(levels.length);
 });
 
 test("a filter without a result can be taken off", async () => {

@@ -85,7 +85,7 @@ export function StockThreshold({
   const formRef = useRef<HTMLFormElement>(null);
   const [failure, setFailure] = useState<Error | null>(null);
   const save = useSetLowStockThreshold({
-    mutation: stockWrite(queryClient, outlet.id),
+    mutation: stockWrite(queryClient),
   });
   const { itemId, itemName, unit, onHand, lowStockThreshold: saved } = level;
   const schema = v.object({ lowStockThreshold: optionalQuantitySchema(intl) });

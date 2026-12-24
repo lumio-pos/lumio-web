@@ -6,6 +6,7 @@ import type {
   Session,
   StockAdjustmentCreate,
   StockLevel,
+  StockReceiptCreate,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "./api-server.ts";
 import { openPage } from "./open-page.tsx";
@@ -17,6 +18,7 @@ import {
   levels as allLevels,
   changeLevel,
   listAlerts,
+  level,
   listLevels,
   movement,
   outlets as allOutlets,
@@ -62,18 +64,21 @@ export function openStock(
   const written: { path: string; body: unknown }[] = [];
   const answers = new Map<string, { sent: string; result: Result }>();
   let isAnswerLost = false;
-  /** Stores a body once, by the id that the page gave it. */
+  /** Stores a write once, by the id that the page gave it. */
   const create = async <Body extends { id: string }>(
     request: Request,
     store: (body: Body) => Result,
   ) => {
-    const sent = await request.text();
-    const body = JSON.parse(sent) as Body;
+    const { pathname: path } = new URL(request.url);
+    const text = await request.text();
+    const body = JSON.parse(text) as Body;
+    // Another outlet makes it another write too.
+    const sent = `${path} ${text}`;
     const known = answers.get(body.id);
     if (known && known.sent !== sent) return fail(409, "E-100009");
     const result = known?.result ?? store(body);
     if (!known) {
-      written.push({ path: new URL(request.url).pathname, body });
+      written.push({ path, body });
       answers.set(body.id, { sent, result });
     }
     if (!isAnswerLost) return ok(result);
@@ -127,6 +132,33 @@ export function openStock(
             });
             return movement(before, { id, quantityDelta, reason, note });
           },
+        ),
+    ),
+    http.post(
+      "/api/outlets/:outletId/stock-receipts",
+      ({ request, params: { outletId } }) =>
+        create<StockReceiptCreate>(request, ({ id, lines, ...texts }) =>
+          lines.map(({ itemId, quantity, unitCostAmount }) => {
+            const outlet = outlets.find((each) => each.id === outletId);
+            const item = items.find((each) => each.id === itemId);
+            if (!item) throw new Error(`No item ${itemId} in the test.`);
+            let before = at(outletId).find((each) => each.itemId === itemId);
+            if (!before) {
+              before = level(item, "0", { outlet });
+              stored = [...stored, before];
+            }
+            change(before, {
+              onHand: String(Number(before.onHand) + Number(quantity)),
+            });
+            return movement(before, {
+              ...texts,
+              type: "goods_in",
+              reason: null,
+              quantityDelta: quantity,
+              unitCostAmount,
+              documentId: id,
+            });
+          }),
         ),
     ),
   );

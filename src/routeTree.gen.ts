@@ -39,6 +39,7 @@ import { Route as SignedInSettingsIndexRouteImport } from './routes/_signed-in/s
 import { Route as SignedInSettingsBusinessRouteImport } from './routes/_signed-in/settings.business'
 import { Route as SignedInSettingsPaymentsRouteImport } from './routes/_signed-in/settings.payments'
 import { Route as SignedInStockIndexRouteImport } from './routes/_signed-in/stock.index'
+import { Route as SignedInStockGoodsInRouteImport } from './routes/_signed-in/stock.goods-in'
 
 const SignedInRoute = SignedInRouteImport.update({
   id: '/_signed-in',
@@ -192,6 +193,11 @@ const SignedInStockIndexRoute = SignedInStockIndexRouteImport.update({
   path: '/stock/',
   getParentRoute: () => SignedInRoute,
 } as any)
+const SignedInStockGoodsInRoute = SignedInStockGoodsInRouteImport.update({
+  id: '/stock/goods-in',
+  path: '/stock/goods-in',
+  getParentRoute: () => SignedInRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SignedInIndexRoute
@@ -218,6 +224,7 @@ export interface FileRoutesByFullPath {
   '/roles/$roleId': typeof SignedInRolesRoleIdRoute
   '/settings/business': typeof SignedInSettingsBusinessRoute
   '/settings/payments': typeof SignedInSettingsPaymentsRoute
+  '/stock/goods-in': typeof SignedInStockGoodsInRoute
   '/products/': typeof SignedInProductsIndexRoute
   '/reports/': typeof SignedInReportsIndexRoute
   '/roles/': typeof SignedInRolesIndexRoute
@@ -247,6 +254,7 @@ export interface FileRoutesByTo {
   '/roles/$roleId': typeof SignedInRolesRoleIdRoute
   '/settings/business': typeof SignedInSettingsBusinessRoute
   '/settings/payments': typeof SignedInSettingsPaymentsRoute
+  '/stock/goods-in': typeof SignedInStockGoodsInRoute
   '/products': typeof SignedInProductsIndexRoute
   '/reports': typeof SignedInReportsIndexRoute
   '/roles': typeof SignedInRolesIndexRoute
@@ -280,6 +288,7 @@ export interface FileRoutesById {
   '/_signed-in/roles/$roleId': typeof SignedInRolesRoleIdRoute
   '/_signed-in/settings/business': typeof SignedInSettingsBusinessRoute
   '/_signed-in/settings/payments': typeof SignedInSettingsPaymentsRoute
+  '/_signed-in/stock/goods-in': typeof SignedInStockGoodsInRoute
   '/_signed-in/products/': typeof SignedInProductsIndexRoute
   '/_signed-in/reports/': typeof SignedInReportsIndexRoute
   '/_signed-in/roles/': typeof SignedInRolesIndexRoute
@@ -313,6 +322,7 @@ export interface FileRouteTypes {
     | '/roles/$roleId'
     | '/settings/business'
     | '/settings/payments'
+    | '/stock/goods-in'
     | '/products/'
     | '/reports/'
     | '/roles/'
@@ -342,6 +352,7 @@ export interface FileRouteTypes {
     | '/roles/$roleId'
     | '/settings/business'
     | '/settings/payments'
+    | '/stock/goods-in'
     | '/products'
     | '/reports'
     | '/roles'
@@ -374,6 +385,7 @@ export interface FileRouteTypes {
     | '/_signed-in/roles/$roleId'
     | '/_signed-in/settings/business'
     | '/_signed-in/settings/payments'
+    | '/_signed-in/stock/goods-in'
     | '/_signed-in/products/'
     | '/_signed-in/reports/'
     | '/_signed-in/roles/'
@@ -602,6 +614,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInStockIndexRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/stock/goods-in': {
+      id: '/_signed-in/stock/goods-in'
+      path: '/stock/goods-in'
+      fullPath: '/stock/goods-in'
+      preLoaderRoute: typeof SignedInStockGoodsInRouteImport
+      parentRoute: typeof SignedInRoute
+    }
   }
 }
 
@@ -621,6 +640,7 @@ interface SignedInRouteChildren {
   SignedInRolesRoleIdRoute: typeof SignedInRolesRoleIdRoute
   SignedInSettingsBusinessRoute: typeof SignedInSettingsBusinessRoute
   SignedInSettingsPaymentsRoute: typeof SignedInSettingsPaymentsRoute
+  SignedInStockGoodsInRoute: typeof SignedInStockGoodsInRoute
   SignedInProductsIndexRoute: typeof SignedInProductsIndexRoute
   SignedInReportsIndexRoute: typeof SignedInReportsIndexRoute
   SignedInRolesIndexRoute: typeof SignedInRolesIndexRoute
@@ -644,6 +664,7 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInRolesRoleIdRoute: SignedInRolesRoleIdRoute,
   SignedInSettingsBusinessRoute: SignedInSettingsBusinessRoute,
   SignedInSettingsPaymentsRoute: SignedInSettingsPaymentsRoute,
+  SignedInStockGoodsInRoute: SignedInStockGoodsInRoute,
   SignedInProductsIndexRoute: SignedInProductsIndexRoute,
   SignedInReportsIndexRoute: SignedInReportsIndexRoute,
   SignedInRolesIndexRoute: SignedInRolesIndexRoute,
