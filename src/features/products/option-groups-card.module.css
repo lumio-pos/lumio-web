@@ -25,7 +25,13 @@
   gap: 0;
 }
 
+/* A group can have 50 options, which would fill more than the window. The first
+   ones tell two groups with one name apart. */
 .options {
+  display: -webkit-box;
+  overflow: hidden;
   color: var(--lumio-color-text-secondary);
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
