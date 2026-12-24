@@ -139,6 +139,7 @@ export function DiscountsPage({
   const [layer, setLayer] = useState<Layer>();
   const closeLayer = () => setLayer(undefined);
   const [turnOnFailure, setTurnOnFailure] = useState<{
+    id: string;
     name: string;
     error: Error;
   }>();
@@ -155,6 +156,11 @@ export function DiscountsPage({
     },
   });
   const discounts = discountList.data;
+  const isOnAfterAll = discounts?.some(
+    ({ id, isActive }) => isActive && id === turnOnFailure?.id,
+  );
+  // The change can be stored although no answer came, and the list knows.
+  if (isOnAfterAll) setTurnOnFailure(undefined);
   const rows = discounts?.filter(
     ({ kind, isActive }) =>
       (!filters.kind || kind === filters.kind) &&
@@ -230,7 +236,7 @@ export function DiscountsPage({
     try {
       await update.mutateAsync({ discountId: id, data: { isActive: true } });
     } catch (error) {
-      setTurnOnFailure({ name, error: error as Error });
+      setTurnOnFailure({ id, name, error: error as Error });
       return;
     }
     showToast(intl.formatMessage(turnOnMessages.done, { name }));

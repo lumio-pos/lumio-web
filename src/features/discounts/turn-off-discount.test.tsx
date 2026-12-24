@@ -1,5 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import type {
   Discount,
@@ -19,8 +19,14 @@ const row = (name: string) =>
 const question = () =>
   screen.queryByRole("alertdialog", { name: "Nonaktifkan Happy hour?" });
 
-/** Opens the list, and answers a change the way the API does. */
-async function openList({ url }: { url?: string } = {}) {
+/**
+ * Opens the list, and stores a change the way the API does. The first answers
+ * can get lost.
+ */
+async function openList({
+  url,
+  lostAnswers = 0,
+}: { url?: string; lostAnswers?: number } = {}) {
   const discounts = [happyHour, openingDiscount];
   const page = openDiscounts({ url, discounts });
   const sent: (DiscountUpdate & { id: string })[] = [];
@@ -32,7 +38,9 @@ async function openList({ url }: { url?: string } = {}) {
         sent.push({ id: params.discountId, ...changes });
         const index = discounts.findIndex(({ id }) => id === params.discountId);
         discounts[index] = { ...discounts[index], ...changes } as Discount;
-        return ok(discounts[index]);
+        return sent.length <= lostAnswers
+          ? HttpResponse.error()
+          : ok(discounts[index]);
       },
     ),
   );
@@ -175,5 +183,30 @@ test("says above the list which discount was not turned on, until the next try",
   expect(
     await screen.findByText("Promo pembukaan Kemang aktif lagi"),
   ).toBeVisible();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("the failure goes when the list shows that the discount is on after all", async () => {
+  const page = await openList({ lostAnswers: 1 });
+  const list = hold();
+  apiServer.use(
+    http.get("/api/discounts", () => list.released.then(() => undefined)),
+  );
+  await press(page, openingDiscount.name, "Aktifkan lagi");
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+  list.release();
+
+  await waitFor(() =>
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+  );
+  expect(row(openingDiscount.name)).not.toHaveTextContent("Nonaktif");
+
+  // Turned off on purpose, it is no failure either.
+  await press(page, openingDiscount.name, "Nonaktifkan");
+  await page.user.click(button("Nonaktifkan"));
+  await waitFor(() =>
+    expect(row(openingDiscount.name)).toHaveTextContent("Nonaktif"),
+  );
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
