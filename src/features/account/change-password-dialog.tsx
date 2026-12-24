@@ -161,6 +161,8 @@ export function ChangePasswordDialog({
     onSubmit: async ({ formApi }) => {
       try {
         await save.mutateAsync();
+        // The session has ended meanwhile, and the sign-in page is open.
+        if (!formRef.current) return;
         onSaved();
         onClose();
       } catch (error) {

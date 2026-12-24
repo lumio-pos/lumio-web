@@ -258,6 +258,29 @@ test("a lost answer still counts when the dialog opens again, until a save", asy
   await waitFor(() => expect(current()).toHaveAccessibleDescription(refused));
 });
 
+test("an answer after the end of the session leaves the person where they are", async () => {
+  const answer = hold();
+  apiServer.use(
+    http.post(CHANGE, async () => {
+      await answer.released;
+      return ok(null);
+    }),
+  );
+  const { user, router, queryClient, fill } = await openDialog();
+  await fill(currentPassword, password, password);
+  await user.click(button("Simpan kata sandi"));
+  apiServer.use(http.get("/api/auth/get-session", () => fail(401, "E-110006")));
+  window.dispatchEvent(new Event("visibilitychange"));
+  await screen.findByRole("heading", { name: "Masuk ke Lumio" });
+  const { location } = router.history;
+
+  answer.release();
+  await waitFor(() =>
+    expect(queryClient.getMutationCache().getAll()).toEqual([]),
+  );
+  expect(router.history.location).toBe(location);
+});
+
 test("a new password that the server refuses is marked", async () => {
   answerChange(() => fail(400, "E-110002", { field: "newPassword" }));
   const { user, fill } = await openDialog();
