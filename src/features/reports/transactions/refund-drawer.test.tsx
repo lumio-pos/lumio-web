@@ -654,7 +654,8 @@ test("without the right to see shifts no cash goes out", async () => {
 test("what belongs to the other method does not go along", async () => {
   const page = await openDrawer();
   await fillOneCoffee(page);
-  await page.user.type(reference(), "7".repeat(65));
+  await page.user.click(reference());
+  await page.user.paste("7".repeat(65));
   await page.user.click(submit());
   expect(reference()).toHaveAccessibleDescription(/Maksimal 64 karakter\./);
 
