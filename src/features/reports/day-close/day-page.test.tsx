@@ -72,8 +72,8 @@ test("shows the day as the tills have sent it so far", async () => {
     ["Selisih", "—"],
   ]);
   expect(cellsIn(await findCard("Shift"))).toEqual([
-    ["Budi SantosoKasir A", "07.02–15.10", "-Rp 20.000", "Ditutup"],
-    ["Sari LestariKasir B", "Sejak 15.05", "—", "Buka"],
+    ["Budi SantosoKasir A", "07.02–15.10", "-Rp 20.000", "Ditutup", ""],
+    ["Sari LestariKasir B", "Sejak 15.05", "—", "Buka", ""],
   ]);
   expect(cellsIn(await findCard("Tablet"))).toEqual([
     ["Kasir ASinkron 20 Des 00.15", "Lengkap"],
@@ -98,13 +98,17 @@ test("shows the day as the tills have sent it so far", async () => {
   expect(requestsIn(asked)).toEqual([report]);
 });
 
-test("leads to its payments, and back to the list", async () => {
+test("leads to the payments and to a shift", async () => {
   openDayClose(address);
   await findCard("Shift");
 
   expect(
     screen.getByRole("link", { name: "Lihat 45 pembayaran non-tunai" }),
   ).toHaveAttribute("href", `${address}/non-cash`);
+  expect(screen.getByRole("link", { name: "Budi Santoso" })).toHaveAttribute(
+    "href",
+    `/reports/shifts/${budisShift.id}`,
+  );
   expect(screen.getByRole("link", { name: "Tutup hari" })).toHaveAttribute(
     "href",
     `/reports/day-close?outletId=${bintaro.id}`,
@@ -323,6 +327,20 @@ test("the times are those of the outlet", async () => {
       "Kopi Senja · Denpasar · hari bisnis 19 Des 00.00 sampai 20 Des 00.00 WITA",
     ),
   ).toBeInTheDocument();
+});
+
+test("a role that sees no shift has no link to one", async () => {
+  openDayClose(address, { user: { permissions: without("shifts.view") } });
+
+  expect(cellsIn(await findCard("Shift"))[0]).toEqual([
+    "Budi SantosoKasir A",
+    "07.02–15.10",
+    "-Rp 20.000",
+    "Ditutup",
+  ]);
+  expect(
+    screen.queryByRole("link", { name: "Budi Santoso" }),
+  ).not.toBeInTheDocument();
 });
 
 test("a day that has not begun stays unknown while the page asks again", async () => {

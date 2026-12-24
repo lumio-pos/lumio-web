@@ -98,7 +98,7 @@ export function ReceiptItems({ sale }: { sale: Sale | undefined }) {
         </tbody>
       </Table>
       {sale && (
-        <AmountList isDense>
+        <AmountList spacing="dense">
           <Amount label={intl.formatMessage(messages.subtotal)}>
             {formatRupiah(intl, sale.itemsAmount)}
           </Amount>

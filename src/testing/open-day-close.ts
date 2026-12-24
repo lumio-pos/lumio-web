@@ -1,11 +1,22 @@
 import { http } from "msw";
-import type { DayCloseReport } from "../lib/api/generated/model/index.valibot.ts";
+import type {
+  DayCloseReport,
+  ShiftReport,
+} from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, ok } from "./api-server.ts";
-import { dayClose, nonCashPaymentsFor, summariesFor } from "./day-close.ts";
+import {
+  dayClose,
+  nonCashPaymentsFor,
+  shiftReport,
+  summariesFor,
+} from "./day-close.ts";
+import { device } from "./devices.ts";
 import { openReport } from "./open-report.ts";
+import { bintaro } from "./outlets.ts";
 
 type Answers = Parameters<typeof openReport>[1] & {
   day?: DayCloseReport;
+  shift?: ShiftReport;
 };
 
 const dayReports = "/api/outlets/:outletId/day-close-reports";
@@ -16,7 +27,7 @@ const dayReports = "/api/outlets/:outletId/day-close-reports";
  */
 export function openDayClose(
   url: string,
-  { day = dayClose(), ...answers }: Answers = {},
+  { day = dayClose(), shift = shiftReport(), ...answers }: Answers = {},
 ) {
   apiServer.use(
     http.get(dayReports, ({ request }) => {
@@ -28,6 +39,10 @@ export function openDayClose(
       const payments = nonCashPaymentsFor(new URL(request.url));
       return ok(payments, { total: payments.length });
     }),
+    http.get("/api/shifts/:shiftId/report", () => ok(shift)),
+    http.get("/api/devices/:deviceId", () =>
+      ok(device(bintaro, { lastSyncAt: "2026-12-19T14:40:00.000Z" })),
+    ),
   );
   return openReport(url, answers);
 }

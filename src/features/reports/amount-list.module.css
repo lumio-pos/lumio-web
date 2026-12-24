@@ -13,6 +13,10 @@
   max-width: none;
 }
 
+.loose {
+  gap: var(--lumio-space-16);
+}
+
 .amount {
   display: flex;
   flex-wrap: wrap;

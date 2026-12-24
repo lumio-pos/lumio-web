@@ -2,23 +2,19 @@ import type { ReactNode } from "react";
 import styles from "./amount-list.module.css";
 
 type AmountListProps = {
-  /** Closer to each other, under a table that adds up to them. */
-  isDense?: boolean;
+  /** Dense below a table that adds up to them, loose where no line is a total. */
+  spacing?: "dense" | "loose";
   isBusy?: boolean;
   /** One Amount for each line. */
   children: ReactNode;
 };
 
 /** Amounts below each other, with their names at the left. */
-export function AmountList({
-  isDense = false,
-  isBusy,
-  children,
-}: AmountListProps) {
+export function AmountList({ spacing, isBusy, children }: AmountListProps) {
   return (
     <dl
       aria-busy={isBusy}
-      className={`${styles.list} ${isDense ? styles.dense : ""}`}
+      className={`${styles.list} ${spacing ? styles[spacing] : ""}`}
     >
       {children}
     </dl>

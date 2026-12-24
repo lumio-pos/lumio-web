@@ -9,8 +9,11 @@ import { Badge } from "../../../components/ui/badge/badge.tsx";
 import { Card } from "../../../components/ui/card/card.tsx";
 import {
   Table,
+  TableArrowCell,
   TableCell,
   TableHeaderCell,
+  TableLinkCell,
+  TableRow,
   TableSkeleton,
 } from "../../../components/ui/table/table.tsx";
 import type {
@@ -34,6 +37,7 @@ const messages = defineMessages({
   status: { id: "reports.shifts.status", defaultMessage: "Status" },
   open: { id: "reports.shifts.open", defaultMessage: "Buka" },
   closed: { id: "reports.shifts.closed", defaultMessage: "Ditutup" },
+  toShift: { id: "reports.shifts.toShift", defaultMessage: "Buka" },
   none: {
     id: "reports.shifts.none",
     defaultMessage: "Tidak ada shift di hari ini.",
@@ -51,10 +55,12 @@ const closedOnMessage = defineMessage<{ date: string }>({
 type ShiftsCardProps = {
   /** Undefined while it loads. */
   day: DayCloseReport | undefined;
+  /** The role may open a shift. */
+  hasLinks: boolean;
 };
 
 /** The shifts that were opened on a day. */
-export function ShiftsCard({ day }: ShiftsCardProps) {
+export function ShiftsCard({ day, hasLinks }: ShiftsCardProps) {
   const intl = useIntl();
   const titleId = useId();
   const rows = day?.shifts.map((shift) => ({
@@ -77,7 +83,7 @@ export function ShiftsCard({ day }: ShiftsCardProps) {
       ) : (
         <Table
           aria-labelledby={titleId}
-          minWidth={150 + 150 + differenceWidth + 120}
+          minWidth={150 + 150 + differenceWidth + 120 + (hasLinks ? 72 : 0)}
           isBusy={!rows}
         >
           <thead>
@@ -94,6 +100,11 @@ export function ShiftsCard({ day }: ShiftsCardProps) {
               <TableHeaderCell width={120}>
                 <FormattedMessage {...messages.status} />
               </TableHeaderCell>
+              {hasLinks && (
+                <TableHeaderCell width={72} isLabelHidden>
+                  <FormattedMessage {...messages.toShift} />
+                </TableHeaderCell>
+              )}
             </tr>
           </thead>
           <tbody>{renderBody()}</tbody>
@@ -104,30 +115,50 @@ export function ShiftsCard({ day }: ShiftsCardProps) {
 
   function renderBody() {
     if (!day || !rows) {
-      return <TableSkeleton rows={2} columns={4} />;
+      return <TableSkeleton rows={2} columns={hasLinks ? 5 : 4} />;
     }
-    return rows.map(({ shift, difference }) => (
-      <tr key={shift.id}>
-        <TableCell isRowHeader secondary={shift.deviceName}>
-          {personName(intl, shift.openedBy)}
-        </TableCell>
-        <TableCell secondary={sayWhenClosedLate(shift, day)}>
-          {formatHours(shift, day)}
-        </TableCell>
-        <TableCell align="right">{difference}</TableCell>
-        <TableCell>
-          {shift.status === "open" ? (
-            <Badge tone="warning">
-              <FormattedMessage {...messages.open} />
-            </Badge>
-          ) : (
-            <Badge tone="neutral">
-              <FormattedMessage {...messages.closed} />
-            </Badge>
-          )}
-        </TableCell>
-      </tr>
-    ));
+    return rows.map(({ shift, difference }) => {
+      const name = personName(intl, shift.openedBy);
+      const cells = (
+        <>
+          <TableCell secondary={sayWhenClosedLate(shift, day)}>
+            {formatHours(shift, day)}
+          </TableCell>
+          <TableCell align="right">{difference}</TableCell>
+          <TableCell>
+            {shift.status === "open" ? (
+              <Badge tone="warning">
+                <FormattedMessage {...messages.open} />
+              </Badge>
+            ) : (
+              <Badge tone="neutral">
+                <FormattedMessage {...messages.closed} />
+              </Badge>
+            )}
+          </TableCell>
+        </>
+      );
+      return hasLinks ? (
+        <TableRow key={shift.id}>
+          <TableLinkCell
+            to="/reports/shifts/$shiftId"
+            params={{ shiftId: shift.id }}
+            secondary={shift.deviceName}
+          >
+            {name}
+          </TableLinkCell>
+          {cells}
+          <TableArrowCell />
+        </TableRow>
+      ) : (
+        <tr key={shift.id}>
+          <TableCell isRowHeader secondary={shift.deviceName}>
+            {name}
+          </TableCell>
+          {cells}
+        </tr>
+      );
+    });
   }
 
   /** Joined by hand: a range of Intl adds both dates past midnight. */

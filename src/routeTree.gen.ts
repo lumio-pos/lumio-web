@@ -45,6 +45,7 @@ import { Route as SignedInStockIndexRouteImport } from './routes/_signed-in/stoc
 import { Route as SignedInStockGoodsInRouteImport } from './routes/_signed-in/stock.goods-in'
 import { Route as SignedInStockHistoryRouteImport } from './routes/_signed-in/stock.history'
 import { Route as SignedInReportsDayCloseIndexRouteImport } from './routes/_signed-in/reports.day-close.index'
+import { Route as SignedInReportsShiftsShiftIdRouteImport } from './routes/_signed-in/reports.shifts.$shiftId'
 import { Route as SignedInReportsTransactionsIndexRouteImport } from './routes/_signed-in/reports.transactions.index'
 import { Route as SignedInReportsTransactionsSaleIdRouteImport } from './routes/_signed-in/reports.transactions.$saleId'
 import { Route as SignedInReportsDayCloseOutletIdBusinessDateIndexRouteImport } from './routes/_signed-in/reports.day-close.$outletId.$businessDate.index'
@@ -234,6 +235,12 @@ const SignedInReportsDayCloseIndexRoute =
     path: '/reports/day-close/',
     getParentRoute: () => SignedInRoute,
   } as any)
+const SignedInReportsShiftsShiftIdRoute =
+  SignedInReportsShiftsShiftIdRouteImport.update({
+    id: '/reports/shifts/$shiftId',
+    path: '/reports/shifts/$shiftId',
+    getParentRoute: () => SignedInRoute,
+  } as any)
 const SignedInReportsTransactionsIndexRoute =
   SignedInReportsTransactionsIndexRouteImport.update({
     id: '/reports/transactions/',
@@ -294,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/roles/': typeof SignedInRolesIndexRoute
   '/settings/': typeof SignedInSettingsIndexRoute
   '/stock/': typeof SignedInStockIndexRoute
+  '/reports/shifts/$shiftId': typeof SignedInReportsShiftsShiftIdRoute
   '/reports/transactions/$saleId': typeof SignedInReportsTransactionsSaleIdRoute
   '/reports/day-close/': typeof SignedInReportsDayCloseIndexRoute
   '/reports/transactions/': typeof SignedInReportsTransactionsIndexRoute
@@ -333,6 +341,7 @@ export interface FileRoutesByTo {
   '/roles': typeof SignedInRolesIndexRoute
   '/settings': typeof SignedInSettingsIndexRoute
   '/stock': typeof SignedInStockIndexRoute
+  '/reports/shifts/$shiftId': typeof SignedInReportsShiftsShiftIdRoute
   '/reports/transactions/$saleId': typeof SignedInReportsTransactionsSaleIdRoute
   '/reports/day-close': typeof SignedInReportsDayCloseIndexRoute
   '/reports/transactions': typeof SignedInReportsTransactionsIndexRoute
@@ -376,6 +385,7 @@ export interface FileRoutesById {
   '/_signed-in/roles/': typeof SignedInRolesIndexRoute
   '/_signed-in/settings/': typeof SignedInSettingsIndexRoute
   '/_signed-in/stock/': typeof SignedInStockIndexRoute
+  '/_signed-in/reports/shifts/$shiftId': typeof SignedInReportsShiftsShiftIdRoute
   '/_signed-in/reports/transactions/$saleId': typeof SignedInReportsTransactionsSaleIdRoute
   '/_signed-in/reports/day-close/': typeof SignedInReportsDayCloseIndexRoute
   '/_signed-in/reports/transactions/': typeof SignedInReportsTransactionsIndexRoute
@@ -419,6 +429,7 @@ export interface FileRouteTypes {
     | '/roles/'
     | '/settings/'
     | '/stock/'
+    | '/reports/shifts/$shiftId'
     | '/reports/transactions/$saleId'
     | '/reports/day-close/'
     | '/reports/transactions/'
@@ -458,6 +469,7 @@ export interface FileRouteTypes {
     | '/roles'
     | '/settings'
     | '/stock'
+    | '/reports/shifts/$shiftId'
     | '/reports/transactions/$saleId'
     | '/reports/day-close'
     | '/reports/transactions'
@@ -500,6 +512,7 @@ export interface FileRouteTypes {
     | '/_signed-in/roles/'
     | '/_signed-in/settings/'
     | '/_signed-in/stock/'
+    | '/_signed-in/reports/shifts/$shiftId'
     | '/_signed-in/reports/transactions/$saleId'
     | '/_signed-in/reports/day-close/'
     | '/_signed-in/reports/transactions/'
@@ -770,6 +783,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInReportsDayCloseIndexRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/reports/shifts/$shiftId': {
+      id: '/_signed-in/reports/shifts/$shiftId'
+      path: '/reports/shifts/$shiftId'
+      fullPath: '/reports/shifts/$shiftId'
+      preLoaderRoute: typeof SignedInReportsShiftsShiftIdRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signed-in/reports/transactions/': {
       id: '/_signed-in/reports/transactions/'
       path: '/reports/transactions'
@@ -827,6 +847,7 @@ interface SignedInRouteChildren {
   SignedInRolesIndexRoute: typeof SignedInRolesIndexRoute
   SignedInSettingsIndexRoute: typeof SignedInSettingsIndexRoute
   SignedInStockIndexRoute: typeof SignedInStockIndexRoute
+  SignedInReportsShiftsShiftIdRoute: typeof SignedInReportsShiftsShiftIdRoute
   SignedInReportsTransactionsSaleIdRoute: typeof SignedInReportsTransactionsSaleIdRoute
   SignedInReportsDayCloseIndexRoute: typeof SignedInReportsDayCloseIndexRoute
   SignedInReportsTransactionsIndexRoute: typeof SignedInReportsTransactionsIndexRoute
@@ -860,6 +881,7 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInRolesIndexRoute: SignedInRolesIndexRoute,
   SignedInSettingsIndexRoute: SignedInSettingsIndexRoute,
   SignedInStockIndexRoute: SignedInStockIndexRoute,
+  SignedInReportsShiftsShiftIdRoute: SignedInReportsShiftsShiftIdRoute,
   SignedInReportsTransactionsSaleIdRoute:
     SignedInReportsTransactionsSaleIdRoute,
   SignedInReportsDayCloseIndexRoute: SignedInReportsDayCloseIndexRoute,

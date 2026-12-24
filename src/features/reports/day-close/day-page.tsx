@@ -103,7 +103,10 @@ export function DayPage({ session, address }: DayPageProps) {
       <div className={styles.cards}>
         <TenderTotalsCard totals={day?.tenderTotals} />
         <CashCard cash={day?.cash} note={day && explainCount(intl, day)} />
-        <ShiftsCard day={day} />
+        <ShiftsCard
+          day={day}
+          hasLinks={session.permissions.includes("shifts.view")}
+        />
         <TabletsCard day={day} />
       </div>
     </DayFrame>

@@ -3,6 +3,7 @@ import type {
   DayCloseSummary,
   DayCloseTenderPayment,
   Shift,
+  ShiftReport,
   TenderTotal,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { bintaro } from "./outlets.ts";
@@ -232,4 +233,70 @@ export function nonCashPaymentsFor({
       matches("referenceNumber", referenceNumber ?? "") &&
       matches("hasReference", String(referenceNumber !== null)),
   );
+}
+
+/** The report of the shift of Budi. */
+export function shiftReport(changes: Partial<ShiftReport> = {}): ShiftReport {
+  return {
+    shift: budisShift,
+    cashBreakdown: {
+      cashSales: 655_000,
+      cashRefunds: 0,
+      payIns: 0,
+      payOuts: 35_000,
+    },
+    tenderTotals: [
+      tenderTotal("cash", 23, 655_000),
+      tenderTotal("edc_qris", 11, 318_000),
+      tenderTotal("edc_card", 4, 164_000),
+      tenderTotal("static_qris", 3, 70_000),
+    ],
+    outletName: bintaro.name,
+    timeZone: bintaro.timeZone,
+    salesCount: 41,
+    totalAmount: 1_207_000,
+    discountAmount: 22_000,
+    taxAmount: 109_700,
+    cashMovements: [
+      {
+        id: id("8c10"),
+        shiftId: budisShift.id,
+        kind: "pay_out",
+        amount: 35_000,
+        note: "Beli es batu 2 karung",
+        createdBy: budi,
+        createdAt: "2026-12-19T04:20:00.000Z",
+        receivedAt: "2026-12-19T04:20:00.000Z",
+      },
+    ],
+    generatedAt: "2026-12-20T07:32:00.000Z",
+    ...changes,
+  };
+}
+
+/** The report of the shift of Sari, which is still open. */
+export function openShiftReport(
+  changes: Partial<ShiftReport> = {},
+): ShiftReport {
+  return shiftReport({
+    shift: sarisShift,
+    cashBreakdown: {
+      cashSales: 585_000,
+      cashRefunds: 0,
+      payIns: 0,
+      payOuts: 0,
+    },
+    tenderTotals: [
+      tenderTotal("cash", 18, 585_000),
+      tenderTotal("edc_qris", 17, 494_000),
+      tenderTotal("edc_card", 5, 192_000, 28_000),
+      tenderTotal("static_qris", 3, 78_000),
+    ],
+    salesCount: 43,
+    totalAmount: 1_349_000,
+    discountAmount: 41_000,
+    taxAmount: 120_100,
+    cashMovements: [],
+    ...changes,
+  });
 }
