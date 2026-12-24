@@ -48,8 +48,8 @@ const dateWidth = 144;
 function columnsFor(total: FigureTexts | undefined) {
   return columns.map(({ id, width, padding }) => ({
     id,
-    // An amount takes less than 9 for each of its characters.
-    width: Math.max(width, padding + 9 * (total?.[id].length ?? 0)),
+    // Linux draws a digit 10 wide, other systems a little less.
+    width: Math.max(width, padding + 10 * (total?.[id].length ?? 0)),
   }));
 }
 
