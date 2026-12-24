@@ -19,7 +19,7 @@ import type {
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
-import { ApiError } from "../../lib/api/request.ts";
+import { nullOn } from "../../lib/api/null-on.ts";
 import { outletScope, outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading } from "../../lib/query-state.ts";
 import { allRolesQuery } from "../../lib/roles.ts";
@@ -55,15 +55,7 @@ export function staffPageQuery(
 export function profileQuery(staffId: string) {
   return queryOptions({
     queryKey: getGetStaffQueryKey(staffId),
-    queryFn: async ({ signal }) => {
-      try {
-        return await getStaff(staffId, { signal });
-      } catch (error) {
-        // An error would be gone for as long as the page asks again.
-        if (error instanceof ApiError && error.hasCode("E-160001")) return null;
-        throw error;
-      }
-    },
+    queryFn: ({ signal }) => nullOn("E-160001", getStaff(staffId, { signal })),
     staleTime: 60_000,
   });
 }

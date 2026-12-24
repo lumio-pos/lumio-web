@@ -8,7 +8,7 @@ import type {
   DayCloseReport,
   Session,
 } from "../../../lib/api/generated/model/index.valibot.ts";
-import { ApiError } from "../../../lib/api/request.ts";
+import { nullOn } from "../../../lib/api/null-on.ts";
 import { outletsQuery } from "../../../lib/outlets.ts";
 import { hasFailed } from "../../../lib/query-state.ts";
 import { dateParam, idParam } from "../../../lib/search-params.ts";
@@ -23,10 +23,7 @@ export function toDayAddress(params: DayAddress): DayAddress | undefined {
   return outletId && businessDate ? { outletId, businessDate } : undefined;
 }
 
-/**
- * Null for a day that has not begun in the outlet, because an error goes away
- * as soon as the query asks again.
- */
+/** Null for a day that has not begun in the outlet. */
 function dayQuery({ outletId, businessDate }: DayAddress) {
   return queryOptions({
     // Not the key of the generated query, which holds another answer.
@@ -34,17 +31,13 @@ function dayQuery({ outletId, businessDate }: DayAddress) {
       ...getGetDayCloseReportQueryKey(outletId, businessDate),
       "or null",
     ],
-    queryFn: async ({ signal }) => {
-      try {
-        const { result } = await getDayCloseReport(outletId, businessDate, {
-          signal,
-        });
-        return result;
-      } catch (error) {
-        if (error instanceof ApiError && error.hasCode("E-100008")) return null;
-        throw error;
-      }
-    },
+    queryFn: ({ signal }) =>
+      nullOn(
+        "E-100008",
+        getDayCloseReport(outletId, businessDate, { signal }).then(
+          ({ result }) => result,
+        ),
+      ),
     staleTime: 60 * 1000,
   });
 }

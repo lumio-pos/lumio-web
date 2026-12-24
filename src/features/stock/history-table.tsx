@@ -19,7 +19,7 @@ import type {
   StockLevel,
   StockMovement,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { formatShortDateTime, formatTime } from "../../lib/format.ts";
+import { formatShortDateTime, zoneOfOutlets } from "../../lib/format.ts";
 import { movementMessages } from "./movement-types.ts";
 import { formatCost, formatQuantity } from "./quantity.ts";
 import { reasonMessages } from "./reasons.ts";
@@ -75,7 +75,11 @@ export function HistoryTable({
 }: HistoryTableProps) {
   const intl = useIntl();
   const columns = 4 + (canViewCosts ? 1 : 0) + (names ? 1 : 0);
-  const zone = timeZone === undefined ? undefined : zoneOf(intl, timeZone);
+  // For all rows, so that the column has one width.
+  const zone =
+    timeZone === undefined
+      ? undefined
+      : zoneOfOutlets(intl, new Date().toISOString(), [{ timeZone }]);
   return (
     <Table aria-labelledby={labelledBy} minWidth={960} isBusy={isBusy}>
       <thead>
@@ -150,14 +154,6 @@ export function HistoryTable({
       );
     });
   }
-}
-
-/** The clock of an outlet. Its times name their zone when it is another here. */
-function zoneOf(intl: IntlShape, timeZone: string) {
-  const now = new Date().toISOString();
-  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const timeIn = (zone: string) => formatTime(intl, now, { timeZone: zone });
-  return { timeZone, hasZoneLabel: timeIn(timeZone) !== timeIn(here) };
 }
 
 /** Why it happened, and what the person wrote about it. */

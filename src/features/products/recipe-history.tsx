@@ -21,7 +21,7 @@ import type {
   RecipeVersion,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { formatDateTime } from "../../lib/format.ts";
+import { browserZone, formatDateTime } from "../../lib/format.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { sharedReason } from "./catalogue-access.ts";
 import { describeLine, sortLines } from "./ingredient-lines.ts";
@@ -250,7 +250,7 @@ function VersionCard({
       </div>
       <p className={`lumio-text-caption ${styles.time}`}>
         {formatDateTime(intl, validFrom, {
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          timeZone: browserZone(),
         })}
       </p>
       <p className={`lumio-text-body-m ${styles.lines}`}>
