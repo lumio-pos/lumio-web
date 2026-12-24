@@ -10,9 +10,11 @@ import {
 } from "../../lib/api/generated/endpoints.ts";
 import type {
   Device,
+  Outlet,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
+import { formatPlace } from "./device-place.ts";
 
 const messages = defineMessages({
   text: {
@@ -35,16 +37,19 @@ const messagesWithName = defineMessages<
 
 type RevokeDeviceProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   device: Device;
+  outlet: Outlet | undefined;
   session: Session;
 };
 
 /** Cuts off a till for good, such as a tablet that is lost. */
 export function RevokeDevice({
-  device: { id, name },
+  device,
+  outlet,
   session,
   onClose,
   returnFocusTo,
 }: RevokeDeviceProps) {
+  const { id, name } = device;
   const intl = useIntl();
   const showToast = useToast();
   const queryClient = useQueryClient();
@@ -76,6 +81,7 @@ export function RevokeDevice({
       onClose={onClose}
       returnFocusTo={returnFocusTo}
     >
+      <div>{formatPlace(intl, device, outlet)}</div>
       <FormattedMessage {...messages.text} />
     </ConfirmDialog>
   );

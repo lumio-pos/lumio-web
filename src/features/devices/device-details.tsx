@@ -26,6 +26,7 @@ import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { DetailsSection, DetailsText } from "./details-section.tsx";
 import { DeviceBadge } from "./device-badge.tsx";
 import styles from "./device-details.module.css";
+import { formatPlace } from "./device-place.ts";
 import {
   formatAge,
   formatLastDayForSales,
@@ -34,7 +35,6 @@ import {
   hasSentAll,
   zoneAt,
 } from "./device-times.ts";
-import { letterMessage } from "./devices-table.tsx";
 import { OutletsFailed } from "./outlets-failed.tsx";
 import { type DeviceAction, useDeviceDialogs } from "./use-device-dialogs.tsx";
 
@@ -189,15 +189,7 @@ export function DeviceDetails({
     <Drawer
       {...layerProps}
       title={device?.name ?? intl.formatMessage(messages.title)}
-      subtitle={
-        device &&
-        [
-          outlet?.name,
-          intl.formatMessage(letterMessage, { letter: device.deviceLetter }),
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      }
+      subtitle={device && formatPlace(intl, device, outlet)}
       icon={
         <span className={styles.tile}>
           <DeviceTabletIcon aria-hidden className={styles.tileIcon} />

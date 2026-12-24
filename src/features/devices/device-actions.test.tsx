@@ -149,7 +149,7 @@ test("asks before it revokes, and then the row says so", async () => {
     name: revokeQuestion,
   });
   expect(question).toHaveAccessibleDescription(
-    "Perangkat ini langsung tidak bisa dipakai jualan. Penjualan yang belum terkirim tetap masuk dulu, paling lama 7 hari, lalu data di perangkat dihapus.",
+    "Kopi Senja · Sudirman · Huruf nota B Perangkat ini langsung tidak bisa dipakai jualan. Penjualan yang belum terkirim tetap masuk dulu, paling lama 7 hari, lalu data di perangkat dihapus.",
   );
   await waitFor(() => expect(button("Batal")).toHaveFocus());
   await user.click(button("Batal"));

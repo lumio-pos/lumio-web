@@ -1,12 +1,7 @@
 import { DeviceTabletIcon } from "@phosphor-icons/react";
 import { linkOptions } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import {
-  defineMessage,
-  defineMessages,
-  FormattedMessage,
-  useIntl,
-} from "react-intl";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { RowMenu } from "../../components/ui/menu/row-menu.tsx";
 import {
   Table,
@@ -24,6 +19,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { opensRecord } from "../../lib/record-in-address.ts";
 import { DeviceBadge } from "./device-badge.tsx";
+import { formatLetter } from "./device-place.ts";
 import {
   formatLastSync,
   formatSilence,
@@ -45,10 +41,6 @@ const messages = defineMessages({
   },
   actions: { id: "devices.table.actions", defaultMessage: "Aksi" },
   details: { id: "devices.table.details", defaultMessage: "Lihat detail" },
-});
-export const letterMessage = defineMessage<{ letter: string }>({
-  id: "devices.table.letter",
-  defaultMessage: "Huruf nota {letter}",
 });
 
 const columns = 5;
@@ -134,9 +126,7 @@ function DeviceRow({ device, outlet, toActions }: DeviceRowProps) {
       <TableLinkCell
         {...details}
         icon={DeviceTabletIcon}
-        secondary={intl.formatMessage(letterMessage, {
-          letter: device.deviceLetter,
-        })}
+        secondary={formatLetter(intl, device)}
       >
         {device.name}
       </TableLinkCell>

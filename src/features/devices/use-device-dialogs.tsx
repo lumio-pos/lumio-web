@@ -134,7 +134,13 @@ export function useDeviceDialogs({
       return <RenameDevice {...layerProps} device={device} />;
     }
     if (id === "revoke") {
-      return <RevokeDevice {...layerProps} device={device} />;
+      return (
+        <RevokeDevice
+          {...layerProps}
+          device={device}
+          outlet={outlets?.find(({ id: each }) => each === device.outletId)}
+        />
+      );
     }
     return (
       <ConnectDevice
