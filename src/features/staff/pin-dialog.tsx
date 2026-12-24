@@ -75,6 +75,8 @@ export function PinDialog({
   const toShortName = useShortName();
   const refusalId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
+  // A second press can come before isPending is rendered.
+  const isSending = useRef(false);
   const [pin, setPin] = useState(randomPin);
   const [isTyped, setIsTyped] = useState(false);
   const [isTooShort, setIsTooShort] = useState(false);
@@ -89,7 +91,10 @@ export function PinDialog({
     onError: () => {
       if (isTyped) fieldRef.current?.focus();
     },
-    onSettled: (_, failure) => void readStaffAgain(queryClient, failure),
+    onSettled: (_, failure) => {
+      isSending.current = false;
+      void readStaffAgain(queryClient, failure);
+    },
   });
 
   const isRefusedWith = (code: "E-160002" | "E-160003") =>
@@ -111,7 +116,8 @@ export function PinDialog({
     if (pin.length < 6) {
       setIsTooShort(true);
       fieldRef.current?.focus();
-    } else {
+    } else if (!isSending.current) {
+      isSending.current = true;
       mutate();
     }
   }

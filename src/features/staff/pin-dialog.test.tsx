@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import type { Staff } from "../../lib/api/generated/model/index.valibot.ts";
@@ -98,6 +98,19 @@ test("shows a random PIN once, and nowhere afterwards", async () => {
     expect(text, place).not.toContain(pin);
     expect(text, place).not.toContain(pin.split("").join(" "));
   }
+});
+
+test("two presses at once send the PIN once", async () => {
+  await openPin(dewi, "Atur PIN");
+  const sent = answerPin(() => ok(null));
+
+  act(() => {
+    press("Simpan PIN").click();
+    press("Simpan PIN").click();
+  });
+
+  await screen.findByText("PIN untuk Dewi Lestari disimpan");
+  expect(sent).toHaveLength(1);
 });
 
 test("offers another PIN and reads it out", async () => {
