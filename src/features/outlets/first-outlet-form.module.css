@@ -1,0 +1,19 @@
+.form,
+.fields {
+  display: flex;
+  flex-direction: column;
+}
+
+.form {
+  gap: var(--lumio-space-24);
+}
+
+.fields {
+  gap: var(--lumio-space-16);
+}
+
+.trial {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+  text-align: center;
+}

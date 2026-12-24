@@ -57,7 +57,7 @@ test("an invitation works in a browser where the owner is still signed in", asyn
   const owner = await createOwner(request);
   await page.goto("/sign-in");
   await signIn(page, owner);
-  await expectSignedIn(page, owner.email);
+  await expectSignedIn(page);
   const first = uniqueEmail("sari");
   const second = uniqueEmail("dewi");
   await inviteManager(page.request, first);

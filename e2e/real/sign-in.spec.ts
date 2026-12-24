@@ -31,14 +31,14 @@ test("a person stays signed in over a reload, until they sign out", async ({
   const signInPage = page.getByRole("heading", { name: "Masuk ke Lumio" });
   await page.goto("/sign-in");
   await signIn(page, owner);
-  await expectSignedIn(page, owner.email);
+  await expectSignedIn(page);
 
   const writes: Request[] = [];
   page.on("request", (sent) => {
     if (sent.method() !== "GET") writes.push(sent);
   });
   await page.reload();
-  await expectSignedIn(page, owner.email);
+  await expectSignedIn(page);
   expect(await context.cookies()).toMatchObject([
     { name: "__Host-lumio_session" },
   ]);
