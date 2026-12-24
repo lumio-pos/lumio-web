@@ -131,6 +131,7 @@ export function BillingPage({
           <div className={styles.status}>
             {state && !isLoading(plan) ? (
               <StatusCard
+                session={session}
                 subscription={state}
                 openInvoice={openInvoice}
                 now={now}

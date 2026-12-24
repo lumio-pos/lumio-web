@@ -1,10 +1,9 @@
 import { useId } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { Badge } from "../../components/ui/badge/badge.tsx";
-import type { Subscription } from "../../lib/api/generated/model/index.valibot.ts";
 import cardStyles from "./card.module.css";
-import { IntervalCards, type PlanProps } from "./interval-cards.tsx";
-import { describeStatus, type OpenInvoice } from "./status-texts.ts";
+import { IntervalCards, type IntervalCardsProps } from "./interval-cards.tsx";
+import { describeStatus } from "./status-texts.ts";
 
 const states = defineMessages({
   trial: { id: "billing.status.trial", defaultMessage: "Masa coba" },
@@ -19,19 +18,11 @@ const tones = {
   read_only: "error",
 } as const;
 
-type StatusCardProps = PlanProps & {
-  subscription: Subscription;
-  openInvoice: OpenInvoice;
-  now: number;
-};
+type StatusCardProps = IntervalCardsProps & { now: number };
 
 /** Where the subscription stands, and how the business pays. */
-export function StatusCard({
-  subscription,
-  openInvoice,
-  now,
-  ...planProps
-}: StatusCardProps) {
+export function StatusCard({ now, ...cardsProps }: StatusCardProps) {
+  const { subscription, openInvoice } = cardsProps;
   const intl = useIntl();
   const titleId = useId();
   const { state } = subscription.status;
@@ -52,7 +43,7 @@ export function StatusCard({
         </h2>
         <p className={`lumio-text-body-m ${cardStyles.secondary}`}>{body}</p>
       </div>
-      <IntervalCards interval={subscription.billingInterval} {...planProps} />
+      <IntervalCards {...cardsProps} />
     </section>
   );
 }
