@@ -43,7 +43,7 @@ import { reasonMessages } from "./reasons.ts";
 import styles from "./stock.module.css";
 import { levelQuery, readStockAgain, type StockItem } from "./stock-queries.ts";
 import { StockWriteFailed } from "./stock-write-failed.tsx";
-import { stockFailures, stockWrite } from "./stock-write.ts";
+import { keepFromSaving, stockFailures, stockWrite } from "./stock-write.ts";
 import { noteSchema } from "./texts.ts";
 
 export const wasteMessage = defineMessage({
@@ -290,62 +290,64 @@ export function StockWaste({
         </>
       }
     >
-      <form.Field name="item">
-        {(field) => (
-          <ItemPicker
-            label={intl.formatMessage(messages.item)}
-            description={describeStock()}
-            session={session}
-            outletId={outlet.id}
-            autoFocus={level === undefined}
-            {...fieldProps(field)}
-            isReadOnly={isSaving}
-          />
-        )}
-      </form.Field>
-      <form.Field name="quantity">
-        {(field) => (
-          <DecimalField
-            label={
-              item
-                ? intl.formatMessage(messagesWithValues.quantity, {
-                    unit: item.secondary,
-                  })
-                : intl.formatMessage(messages.anyQuantity)
-            }
-            description={describeShortage()}
-            hasThousands
-            autoFocus={level !== undefined}
-            {...fieldProps(field)}
-            isReadOnly={isSaving}
-          />
-        )}
-      </form.Field>
-      <form.Field name="reason">
-        {(field) => (
-          <OptionCards
-            label={intl.formatMessage(messages.reason)}
-            options={reasons.map((each) => ({
-              id: each,
-              title: intl.formatMessage(reasonMessages[each]),
-            }))}
-            {...fieldProps(field)}
-            isReadOnly={isSaving}
-          />
-        )}
-      </form.Field>
-      <form.Field name="note">
-        {(field) => (
-          <TextField
-            label={intl.formatMessage(
-              reason === "other" ? messages.note : messages.optionalNote,
-            )}
-            placeholder={intl.formatMessage(messages.notePlaceholder)}
-            {...fieldProps(field)}
-            isReadOnly={isSaving}
-          />
-        )}
-      </form.Field>
+      <div className={styles.fields} onKeyDown={keepFromSaving}>
+        <form.Field name="item">
+          {(field) => (
+            <ItemPicker
+              label={intl.formatMessage(messages.item)}
+              description={describeStock()}
+              session={session}
+              outletId={outlet.id}
+              autoFocus={level === undefined}
+              {...fieldProps(field)}
+              isReadOnly={isSaving}
+            />
+          )}
+        </form.Field>
+        <form.Field name="quantity">
+          {(field) => (
+            <DecimalField
+              label={
+                item
+                  ? intl.formatMessage(messagesWithValues.quantity, {
+                      unit: item.secondary,
+                    })
+                  : intl.formatMessage(messages.anyQuantity)
+              }
+              description={describeShortage()}
+              hasThousands
+              autoFocus={level !== undefined}
+              {...fieldProps(field)}
+              isReadOnly={isSaving}
+            />
+          )}
+        </form.Field>
+        <form.Field name="reason">
+          {(field) => (
+            <OptionCards
+              label={intl.formatMessage(messages.reason)}
+              options={reasons.map((each) => ({
+                id: each,
+                title: intl.formatMessage(reasonMessages[each]),
+              }))}
+              {...fieldProps(field)}
+              isReadOnly={isSaving}
+            />
+          )}
+        </form.Field>
+        <form.Field name="note">
+          {(field) => (
+            <TextField
+              label={intl.formatMessage(
+                reason === "other" ? messages.note : messages.optionalNote,
+              )}
+              placeholder={intl.formatMessage(messages.notePlaceholder)}
+              {...fieldProps(field)}
+              isReadOnly={isSaving}
+            />
+          )}
+        </form.Field>
+      </div>
       {/* 0 means that nothing was bought yet, and a role without the right to
           costs gets none. */}
       {lost !== undefined && Number(averageCost) > 0 && (

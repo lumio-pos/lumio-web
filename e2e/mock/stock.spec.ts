@@ -501,12 +501,19 @@ test("the keyboard alone records waste, once, although the first answer got lost
   await page.keyboard.press(tab);
   await expect(drawer.getByRole("textbox", { name: /^Catatan/ })).toBeFocused();
   await checkPage();
+  // The key that many press after a text saves nothing.
+  await page.keyboard.press("Enter");
+  await page.keyboard.press(tab);
+  await page.keyboard.press(tab);
+  const save = drawer.getByRole("button", { name: "Catat terbuang" });
+  await expect(save).toBeFocused();
 
   api.answer("createWasteEntry", [noConnection, ok(movement(milkLevel))]);
   await page.keyboard.press("Enter");
   await expect(drawer.getByRole("alert")).toContainText(
     "Tidak bisa terhubung ke Lumio.",
   );
+  await expect(save).toBeFocused();
   await page.keyboard.press("Enter");
 
   await expect(page.getByText("Terbuang tercatat")).toBeVisible();

@@ -58,6 +58,11 @@
   min-height: var(--lumio-control-48);
 }
 
+/* Only for a handler around the fields. The drawer lays them out. */
+.fields {
+  display: contents;
+}
+
 .itemBox {
   display: flex;
   flex-direction: column;
