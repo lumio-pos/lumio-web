@@ -203,10 +203,11 @@ test("who was deleted although the answer got lost is not found any more", async
 
   await user.click(press("Hapus"));
 
-  await screen.findByRole("dialog", {
+  const gone = await screen.findByRole("dialog", {
     name: "Profil staf ini tidak ditemukan",
   });
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  await waitFor(() => expect(gone).toHaveFocus());
 });
 
 test("an answer that comes late moves nobody", async () => {

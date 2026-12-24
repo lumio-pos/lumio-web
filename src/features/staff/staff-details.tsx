@@ -151,7 +151,13 @@ export function StaffDetails({
   if (started?.id === "edit") return renderLayer();
   if (isGone) {
     return (
-      <Drawer {...layerProps} title={intl.formatMessage(messages.goneTitle)}>
+      <Drawer
+        // Another one than that of the person. It takes the focus, which may
+        // have been on something that is gone, and is read out.
+        key="gone"
+        {...layerProps}
+        title={intl.formatMessage(messages.goneTitle)}
+      >
         <DetailsText>
           <FormattedMessage {...messages.gone} />
         </DetailsText>
