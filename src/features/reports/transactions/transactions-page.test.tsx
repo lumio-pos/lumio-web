@@ -462,6 +462,27 @@ test("a shift that nobody knows has no name and no sale", async () => {
   await untilIdle();
 });
 
+test("the sales of a shift wait for the outlets and their clocks", async () => {
+  const { released, release } = hold();
+  const { asked, queryClient } = openTransactions(ofShift);
+  answerShift();
+  apiServer.use(
+    http.get("/api/outlets", async () => {
+      await released;
+      return undefined;
+    }),
+  );
+
+  await screen.findByRole("button", { name: "Shift Sari Lestari" });
+  // Only the outlets are still to come.
+  await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+  expect(salesIn(asked)).toEqual([]);
+  release();
+
+  const [[time]] = await findRows();
+  expect(time).toBe("19 Des, 21.32");
+});
+
 test("a role that may not see shifts gets the sales by date", async () => {
   const { asked } = openTransactions(ofShift, {
     user: { permissions: without("shifts.view") },

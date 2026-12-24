@@ -123,10 +123,12 @@ export function TransactionsPage({
     },
   });
   // The dates of the address can leave out a part of the shift. The API takes a
-  // search only with dates or with an outlet.
-  const ofShift = isLoading(shift)
-    ? undefined
-    : { shiftId, outletId: filters.outletId ?? shift.data?.outletId };
+  // search only with dates or with an outlet. Nothing is asked for before the
+  // outlets are there, because the times of the sales are theirs.
+  const ofShift =
+    view.params && !isLoading(shift)
+      ? { shiftId, outletId: filters.outletId ?? shift.data?.outletId }
+      : undefined;
   const scope = shiftId ? ofShift : view.params;
   const sales = useInfiniteQuery(
     salesQuery(
