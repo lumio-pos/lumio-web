@@ -171,6 +171,7 @@ test("a lost answer to the cancel does not stop the new one", async () => {
 test("who leaves that dialog finds the person without an invitation", async () => {
   const { user, details, api, writes } = await openInvited();
   api.create = () => fail(429, "E-100007", { retryAfterSeconds: 1800 });
+  apiServer.use(http.get("/api/invitations", () => fail(503, "E-110009")));
   await user.click(details.getByRole("button", { name: "Kirim ulang" }));
   const dialog = within(await findInvite());
   expect(dialog.getByRole("alert")).toHaveTextContent(
