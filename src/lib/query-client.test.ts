@@ -155,17 +155,30 @@ test("a refused write does not wait for the session", async () => {
   expect(client.isFetching()).toBe(1);
 });
 
-test("a refused read leaves the session alone", async () => {
+const failingRead = (client: QueryClient, name: string, code: ErrorCode) =>
+  client.fetchQuery({
+    queryKey: [name],
+    queryFn: () => Promise.reject(refusal(code)),
+  });
+
+test("reads that the role may not make any more read the session once", async () => {
   const client = createQueryClient();
   const readSession = await read(client, getGetSessionQueryKey());
-  const error = refusal("E-110011");
 
-  await expect(
-    client.fetchQuery({
-      queryKey: getListOutletsQueryKey(),
-      queryFn: () => Promise.reject(error),
-    }),
-  ).rejects.toBe(error);
+  await Promise.allSettled([
+    failingRead(client, "outlets", "E-110011"),
+    failingRead(client, "staff", "E-110011"),
+  ]);
+  await vi.waitFor(() => expect(client.isFetching()).toBe(0));
+
+  expect(readSession).toHaveBeenCalledTimes(2);
+});
+
+test("a read that is refused for something else leaves the session alone", async () => {
+  const client = createQueryClient();
+  const readSession = await read(client, getGetSessionQueryKey());
+
+  await expect(failingRead(client, "outlets", "E-180002")).rejects.toThrow();
 
   expect(readSession).toHaveBeenCalledOnce();
 });

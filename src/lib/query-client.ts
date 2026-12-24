@@ -1,4 +1,4 @@
-import { MutationCache, QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { getGetSessionQueryKey } from "./api/generated/endpoints.ts";
 import { invalidateReads } from "./api/invalidate.ts";
 import { ApiError, ApiTimeoutError, type ErrorCode } from "./api/request.ts";
@@ -18,6 +18,18 @@ const outdatedSessionCodes: ErrorCode[] = [
 
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error) => {
+        if (!(error instanceof ApiError && error.hasCode("E-110011"))) return;
+        // The role lost the permission while its page was open. The shell says
+        // so once it knows, and a page would only offer to try again. Several
+        // lists can be refused at once, and one answer is enough for them.
+        void client.refetchQueries(
+          { queryKey: getGetSessionQueryKey() },
+          { cancelRefetch: false },
+        );
+      },
+    }),
     mutationCache: new MutationCache({
       onError: (error) => readRightsAgain(client, error),
     }),
