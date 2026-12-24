@@ -12,7 +12,7 @@ import type {
   Session,
   SubscriptionStatus,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { formatTime } from "../../lib/format.ts";
+import { browserZone, formatTime } from "../../lib/format.ts";
 import {
   billZone,
   formatBillDate,
@@ -150,7 +150,7 @@ function formatStart(
   { changedAt }: SubscriptionStatus,
   now: number,
 ): string {
-  const here = { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+  const here = { timeZone: browserZone() };
   const isToday = [billZone, here].every(
     (zone) => intl.formatDate(changedAt, zone) === intl.formatDate(now, zone),
   );

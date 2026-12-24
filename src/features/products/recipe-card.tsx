@@ -15,7 +15,7 @@ import type {
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError } from "../../lib/api/request.ts";
-import { formatDateTime, formatRupiah } from "../../lib/format.ts";
+import { browserZone, formatDateTime, formatRupiah } from "../../lib/format.ts";
 import { sharedReason } from "./catalogue-access.ts";
 import { IngredientLineFields } from "./ingredient-line-fields.tsx";
 import { newLine } from "./ingredient-lines.ts";
@@ -328,7 +328,7 @@ export function RecipeCard({
     const validFrom = intl.formatMessage(messagesWithValues.validFrom, {
       version: version.versionNumber,
       time: formatDateTime(intl, version.validFrom, {
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timeZone: browserZone(),
       }),
     });
     return `${intro} ${validFrom}`;

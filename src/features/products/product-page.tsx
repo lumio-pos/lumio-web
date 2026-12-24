@@ -23,7 +23,7 @@ import type {
   Item,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { formatDateTime } from "../../lib/format.ts";
+import { browserZone, formatDateTime } from "../../lib/format.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { ArchiveProduct, useTurnOnProduct } from "./archive-product.tsx";
 import {
@@ -169,7 +169,7 @@ export function ProductPage({
     if (!item.data) return <SkeletonBar width={200} />;
     return intl.formatMessage(changedAtMessage, {
       time: formatDateTime(intl, item.data.updatedAt, {
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timeZone: browserZone(),
       }),
     });
   }

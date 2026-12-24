@@ -111,6 +111,11 @@ type Zone = {
   hasSeconds?: boolean;
 };
 
+/** For a time that belongs to no outlet. */
+export function browserZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 /** "18 Des 2026, 14.32", or "18 Des 2026, 14.32 WIB" with the label. */
 export function formatDateTime(
   intl: IntlShape,
@@ -174,7 +179,7 @@ export function zoneOfOutlets(
   instant: string,
   outlets: { timeZone: string }[],
 ) {
-  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const here = browserZone();
   const zones = [...new Set(outlets.map(({ timeZone }) => timeZone))];
   const timeIn = (timeZone: string) => formatTime(intl, instant, { timeZone });
   return {
