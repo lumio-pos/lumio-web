@@ -314,3 +314,32 @@ test("a window that grows gets the sidebar, and nothing of the menu stays", asyn
   expect(menuButton()).toHaveAttribute("aria-expanded", "false");
   expect(menu()).not.toBeInTheDocument();
 });
+
+test.each([
+  { part: "the sidebar", role: "link", name: "Staf", from: 1024, to: 1023 },
+  { part: "the bar", role: "button", name: "Menu", from: 1023, to: 1024 },
+])(
+  "the title takes the focus of $part that goes with the width",
+  async ({ role, name, from, to }) => {
+    resizeWindow(from);
+    await renderSidebar();
+    act(() => screen.getByRole(role, { name }).focus());
+
+    resizeWindow(to);
+
+    expect(title()).toHaveFocus();
+  },
+);
+
+test("the width changes nothing for a focus on the page, or for none", async () => {
+  await renderSidebar({ page: <input aria-label="Cari" /> });
+
+  resizeWindow(1023);
+  expect(menuButton()).toBeInTheDocument();
+  expect(document.body).toHaveFocus();
+
+  const field = screen.getByRole("textbox", { name: "Cari" });
+  field.focus();
+  resizeWindow(1024);
+  expect(field).toHaveFocus();
+});

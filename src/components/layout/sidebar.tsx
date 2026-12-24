@@ -45,10 +45,22 @@ export function Sidebar(props: SidebarProps) {
   const isWide = useIsWide();
   if (!isWide) return <MenuBar {...props} />;
   return (
-    <header className={`${styles.content} ${styles.sidebar}`}>
+    <header ref={passFocusOn} className={`${styles.content} ${styles.sidebar}`}>
       <Content {...props} />
     </header>
   );
+}
+
+/**
+ * When the window crosses the width, the bar replaces the sidebar or the other
+ * way round. The focus in the one that goes would be lost.
+ */
+function passFocusOn(part: HTMLElement) {
+  return () => {
+    if (part.contains(document.activeElement)) {
+      pageTitle.current?.focus({ preventScroll: true });
+    }
+  };
 }
 
 function MenuBar(props: SidebarProps) {
@@ -67,7 +79,7 @@ function MenuBar(props: SidebarProps) {
   );
 
   return (
-    <header className={styles.bar}>
+    <header ref={passFocusOn} className={styles.bar}>
       <Brand businessName={props.businessName} />
       <Button
         variant="secondary"

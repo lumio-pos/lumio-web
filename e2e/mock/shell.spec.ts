@@ -205,7 +205,7 @@ test("the page behind the menu does not scroll, and a window that grows has the 
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
 });
 
-test("a window that gets narrow keeps the place in the page", async ({
+test("a window that gets narrow keeps the place in the page, and the focus is not lost", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1024, height: 700 });
@@ -220,6 +220,13 @@ test("a window that gets narrow keeps the place in the page", async ({
 
   await expect(menuButton(page)).toBeAttached();
   const title = page.getByRole("heading", { level: 1 });
+  await expect(title).not.toBeInViewport();
+
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.getByRole("link", { name: "Beranda" }).focus();
+  await page.setViewportSize({ width: 1023, height: 700 });
+
+  await expect(title).toBeFocused();
   await expect(title).not.toBeInViewport();
 });
 
