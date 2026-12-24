@@ -157,18 +157,25 @@ test("says at every field what is missing, and goes to the first", async () => {
 test("waste whose answer got lost is stored once", async () => {
   const { user, written, loseNextAnswer } = openStock(atKemang);
   const drawer = await openForMilk(user);
-  await fillIn(user, "500");
+  await fillIn(user, "1000");
 
   loseNextAnswer();
   await user.click(save());
   expect(await within(drawer).findByRole("alert")).toHaveTextContent(
     "Tidak bisa terhubung ke Lumio.",
   );
+  await waitFor(() =>
+    expect(itemField()).toHaveAccessibleDescription(
+      "Stok sekarang 800\u00a0ml di Kopi Senja · Kemang.",
+    ),
+  );
+  // The 1.000 are gone from it already, and go only once.
+  expect(quantityField()).not.toHaveAccessibleDescription();
   await user.click(save());
 
   await screen.findByText("Terbuang tercatat");
   expect(written).toHaveLength(1);
-  await waitFor(async () => expect(await onHand()).toBe("1.300 ml"));
+  await waitFor(async () => expect(await onHand()).toBe("800 ml"));
 });
 
 test("stays with its outlet, whatever the address says", async () => {

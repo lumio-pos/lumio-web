@@ -247,6 +247,8 @@ export function StockWaste({
   /** Only when more went than there was, which the API takes all the same. */
   function describeShortage() {
     if (!item || onHand === undefined || lost === undefined) return undefined;
+    // The stock of now can be the one after a try that got no answer.
+    if (create.isError) return undefined;
     const left = addQuantities(onHand, `-${lost}`);
     if (!left.startsWith("-")) return undefined;
     return intl.formatMessage(messagesWithValues.result, {
