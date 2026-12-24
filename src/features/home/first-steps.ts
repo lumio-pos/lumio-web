@@ -13,7 +13,6 @@ import type {
   Permission,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { outletScope } from "../../lib/outlets.ts";
 
 const neededPermissions: Permission[] = [
   "sales.view",
@@ -48,11 +47,9 @@ export type FirstSteps = {
  */
 export function firstStepsQuery(session: Session) {
   return queryOptions({
-    queryKey: [
-      ...getListSalesQueryKey({ limit: 1 }),
-      "first-steps",
-      outletScope(session),
-    ],
+    // Without the outlets of the session. The steps would go away for a moment
+    // when somebody makes one in another tab.
+    queryKey: [...getListSalesQueryKey({ limit: 1 }), "first-steps"],
     queryFn: ({ signal }) => readFirstSteps(session, signal),
     // Null is the last word of a visit, and asking again could only fail.
     staleTime: ({ state }) => (state.data === null ? Infinity : 0),

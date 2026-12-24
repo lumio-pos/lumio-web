@@ -577,6 +577,43 @@ test("the button that becomes the next one keeps its focus", async () => {
   expect(people).toHaveFocus();
 });
 
+test.each([
+  {
+    name: "another outlet, made in another tab",
+    outlets: [kemang, sudirman],
+    time: "2026-12-20T08:32:10.000Z",
+    from: "2026-12-11",
+  },
+  {
+    name: "a new day in Jakarta",
+    outlets: [kemang],
+    time: "2026-12-20T17:01:00.000Z",
+    from: "2026-12-12",
+  },
+])(
+  "the steps and the focus stay while the report loads for $name",
+  async ({ outlets, time, from }) => {
+    const { asked, comeBackAt } = openNewHome();
+    const people = within((await findSteps())[2]).getByRole("link");
+    people.focus();
+    const outletIds = outlets.map(({ id }) => id);
+    apiServer.use(
+      http.get("/api/auth/get-session", () =>
+        ok(session({ permissions: allPermissions, outletIds })),
+      ),
+    );
+    answerBusiness({ outlets, items: [americano] });
+
+    await comeBackAt(time);
+
+    await screen.findByText("1 produk sudah ditambahkan.");
+    // Ten seconds alone would not make it old.
+    expect(reports(asked).at(-1)).toContain(`businessDateFrom=${from}`);
+    expect(people).toBeInTheDocument();
+    expect(people).toHaveFocus();
+  },
+);
+
 test.each<{ name: string; business: Business }>([
   { name: "the last step", business: allDone },
   { name: "the first sale", business: { sales: [earlierSale] } },

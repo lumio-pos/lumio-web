@@ -1,5 +1,5 @@
 import { StorefrontIcon } from "@phosphor-icons/react";
-import { useIsFetching, useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   defineMessage,
   defineMessages,
@@ -112,11 +112,17 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
   // The answer for somebody who works in some outlets is always null.
   const worksInSome = useWorksInAllOutlets(session) === false;
   const mayGetSteps = !isForeign && !worksInSome && mayDoFirstSteps(session);
+  const stepsQuery = firstStepsQuery(session);
+  const hasSteps = Boolean(useQueryClient().getQueryData(stepsQuery.queryKey));
   // One row in the report tells that the business is not new, and a shop that
-  // sells pays for no further request.
+  // sells pays for no further request. After midnight and with another outlet
+  // the report starts anew, and the steps on the screen stay until it is there.
+  const mayBeNew = sales.data
+    ? sales.data.rows.length === 0
+    : hasSteps && isLoading(sales);
   const firstSteps = useUndatedQuery({
-    ...firstStepsQuery(session),
-    enabled: mayGetSteps && sales.data?.rows.length === 0,
+    ...stepsQuery,
+    enabled: mayGetSteps && mayBeNew,
   });
   const steps = firstSteps.data;
 
