@@ -137,7 +137,7 @@ test("the list of areas leads to a card and follows the page", async ({
   const products = page.getByRole("region", { name: "Produk dan stok" });
   await expect(products.getByRole("heading")).toBeFocused();
   await expect(selected).toHaveText("Produk dan stok6 dari 6");
-  expect((await products.boundingBox())!.y).toBe(32);
+  expect((await products.boundingBox())!.y).toBe(24);
   await checkPage();
 
   // The page ends before the last card is at the top.
@@ -150,6 +150,33 @@ test("the list of areas leads to a card and follows the page", async ({
   await page.mouse.move(600, 500);
   await page.mouse.wheel(0, -5000);
   await expect(selected).toHaveText("Di kasir6 dari 6");
+});
+
+test("the list of areas stays in sight beside many names", async ({
+  page,
+  api,
+}) => {
+  const people = Array.from({ length: 150 }, (_, index) => ({
+    ...rina,
+    name: `Rina Wijaya ${index + 1}`,
+  }));
+  api.answer("listStaff", ok(people, { total: people.length }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/roles/${ownerRole.id}`);
+  const names = page.getByRole("region", { name: "Dipegang" });
+  await expect(names).toContainText("Rina Wijaya 150.");
+
+  for (const part of [0.5, 0.75, 1]) {
+    await page.evaluate(
+      (to) => window.scrollTo(0, to * document.body.scrollHeight),
+      part,
+    );
+    await expect(page.getByRole("region", { name: "Izin" })).toBeInViewport({
+      ratio: 1,
+    });
+    // Nothing lies above it.
+    await area(page, "Di kasir").click({ trial: true });
+  }
 });
 
 test("the search leaves the cards that fit, and its button brings all back", async ({

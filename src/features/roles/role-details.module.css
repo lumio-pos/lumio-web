@@ -22,7 +22,7 @@
 
 /* The space above a card that the list of areas has opened. */
 .area {
-  scroll-margin-top: var(--lumio-space-32);
+  scroll-margin-top: var(--lumio-space-24);
 }
 
 .permissions {
@@ -93,7 +93,6 @@
   .columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
-    align-items: start;
   }
 
   .areas {
@@ -108,10 +107,16 @@
   }
 }
 
-/* A lower window would cut the list off. */
+/* A lower window would cut the list of areas off. */
 @media (min-width: 1280px) and (min-height: 600px) {
-  .side {
+  .list {
     position: sticky;
-    top: var(--lumio-space-32);
+    top: 0;
+    /* Many people can hold a role, so their names go under the list. The space
+       around it, in the colour of the page, keeps them from showing up above it
+       again. */
+    margin-block: calc(-1 * var(--lumio-space-24));
+    padding-block: var(--lumio-space-24);
+    background-color: var(--lumio-color-bg-app);
   }
 }

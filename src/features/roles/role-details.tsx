@@ -81,15 +81,17 @@ export function RoleDetails({ role, holders }: RoleDetailsProps) {
   return (
     <div aria-busy={!role} className={styles.columns}>
       <div className={styles.side}>
-        <AreaList
-          areas={areas}
-          isLoading={!role}
-          shownIds={shownIds}
-          selectedId={inView}
-          onSelect={choose}
-          search={search}
-          onSearch={setSearch}
-        />
+        <div className={styles.list}>
+          <AreaList
+            areas={areas}
+            isLoading={!role}
+            shownIds={shownIds}
+            selectedId={inView}
+            onSelect={choose}
+            search={search}
+            onSearch={setSearch}
+          />
+        </div>
         {names && names.length > 0 && (
           <div className={styles.holders}>
             <Card
