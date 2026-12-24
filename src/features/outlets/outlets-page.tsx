@@ -24,7 +24,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
-import { AddOutlet, onlySomeOutletsMessage } from "./add-outlet.tsx";
+import { AddOutlet } from "./add-outlet.tsx";
 import { ArchiveOutlet } from "./archive-outlet.tsx";
 import { EditOutlet } from "./edit-outlet.tsx";
 import { legalEntitiesQuery } from "./outlet-queries.ts";
@@ -133,7 +133,7 @@ export function OutletsPage({
   const [layer, setLayer] = useState<Layer>();
   const closeLayer = () => setLayer(undefined);
   const locked = readOnlyReason(intl, session);
-  const worksInSome = useWorksInAllOutlets(session) === false;
+  const canAdd = useWorksInAllOutlets(session) !== false && canManage;
 
   // Only those who see the filter can take it off again.
   const legalEntityId = canManage ? filters.legalEntityId : undefined;
@@ -160,15 +160,10 @@ export function OutletsPage({
           canManage ? messages.ownBusiness : messages.ownOutlets,
         )}
         actions={
-          canManage && (
+          canAdd && (
             <Button
               icon={<PlusIcon />}
-              unavailableReason={
-                locked ??
-                (worksInSome
-                  ? intl.formatMessage(onlySomeOutletsMessage)
-                  : undefined)
-              }
+              unavailableReason={locked}
               onPress={() => setLayer({ kind: "add" })}
             >
               <FormattedMessage {...messages.add} />
@@ -286,7 +281,6 @@ export function OutletsPage({
   }
 
   function renderEmpty() {
-    const canAdd = canManage && !worksInSome;
     return (
       <EmptyState
         icon={StorefrontIcon}

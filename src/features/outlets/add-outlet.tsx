@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { defineMessage, defineMessages, useIntl } from "react-intl";
+import { defineMessages, useIntl } from "react-intl";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { useToast } from "../../components/ui/toast/toast.tsx";
 import { useCreateOutlet } from "../../lib/api/generated/endpoints.ts";
@@ -9,18 +9,17 @@ import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { NewOutletCost } from "./new-outlet-cost.tsx";
 import { OutletDrawer } from "./outlet-drawer.tsx";
 
-/** Also why the button does nothing, once it is known. */
-export const onlySomeOutletsMessage = defineMessage({
-  id: "outlets.add.onlySomeOutlets",
-  defaultMessage:
-    "Kamu hanya bekerja di beberapa outlet, jadi tidak bisa menambah outlet. Minta pemilik usaha menambahkannya.",
-});
 const messages = defineMessages({
   title: { id: "outlets.add.title", defaultMessage: "Tambah outlet" },
   missingRight: {
     id: "outlets.add.missingRight",
     defaultMessage:
       "Peranmu tidak lagi bisa menambah outlet. Isianmu tetap ada di sini. Minta pemilik usaha mengubah peranmu, lalu tekan Tambah outlet lagi.",
+  },
+  onlySomeOutlets: {
+    id: "outlets.add.onlySomeOutlets",
+    defaultMessage:
+      "Kamu hanya bekerja di beberapa outlet, jadi tidak bisa menambah outlet. Minta pemilik usaha menambahkannya.",
   },
   savedBefore: {
     id: "outlets.add.savedBefore",
@@ -77,7 +76,7 @@ export function AddOutlet({
       failureMessages={{
         "E-100009": intl.formatMessage(messages.savedBefore),
         "E-110011": intl.formatMessage(messages.missingRight),
-        "E-180002": intl.formatMessage(onlySomeOutletsMessage),
+        "E-180002": intl.formatMessage(messages.onlySomeOutlets),
       }}
       onClose={onClose}
       returnFocusTo={returnFocusTo}

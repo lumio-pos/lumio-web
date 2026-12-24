@@ -396,20 +396,18 @@ test("the first outlet of a business comes in place of the empty list", async ()
   await waitFor(() => expect(title()).toHaveFocus());
 });
 
-test("a person of some outlets reads why nothing can be added", async () => {
-  const { user, untilIdle } = openOutlets({
+test("a person of some outlets can change them, but add none", async () => {
+  const { untilIdle } = openOutlets({
     outlets: [kemang],
     hasAllOutlets: false,
   });
   await findNames(1);
   await untilIdle();
 
-  await user.click(button("Tambah outlet"));
-
-  expect(form()).not.toBeInTheDocument();
-  expect(button("Tambah outlet")).toHaveAccessibleDescription(
-    "Kamu hanya bekerja di beberapa outlet, jadi tidak bisa menambah outlet. Minta pemilik usaha menambahkannya.",
-  );
+  expect(
+    screen.queryByRole("button", { name: "Tambah outlet" }),
+  ).not.toBeInTheDocument();
+  expect(button(`Aksi untuk ${kemang.name}`)).toBeInTheDocument();
 });
 
 test("a person of some outlets without one is sent to the owner", async () => {
@@ -420,8 +418,7 @@ test("a person of some outlets without one is sent to the owner", async () => {
   expect(
     screen.getByText("Minta pemilik usaha menambahkanmu ke outlet."),
   ).toBeInTheDocument();
-  // The one in the header, which says why.
-  expect(screen.getAllByRole("button", { name: "Tambah outlet" })).toHaveLength(
-    1,
-  );
+  expect(
+    screen.queryByRole("button", { name: "Tambah outlet" }),
+  ).not.toBeInTheDocument();
 });
