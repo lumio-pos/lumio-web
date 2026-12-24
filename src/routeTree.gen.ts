@@ -17,6 +17,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SignedInIndexRouteImport } from './routes/_signed-in/index'
 import { Route as SignedInSplatRouteImport } from './routes/_signed-in/$'
+import { Route as SignedInAccountRouteImport } from './routes/_signed-in/account'
 import { Route as SignedInDiscountsRouteImport } from './routes/_signed-in/discounts'
 import { Route as SignedInOutletsRouteImport } from './routes/_signed-in/outlets'
 import { Route as SignedInStaffRouteImport } from './routes/_signed-in/staff'
@@ -73,6 +74,11 @@ const SignedInIndexRoute = SignedInIndexRouteImport.update({
 const SignedInSplatRoute = SignedInSplatRouteImport.update({
   id: '/$',
   path: '/$',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInAccountRoute = SignedInAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => SignedInRoute,
 } as any)
 const SignedInDiscountsRoute = SignedInDiscountsRouteImport.update({
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRouteWithChildren
   '/$': typeof SignedInSplatRoute
+  '/account': typeof SignedInAccountRoute
   '/discounts': typeof SignedInDiscountsRoute
   '/outlets': typeof SignedInOutletsRoute
   '/staff': typeof SignedInStaffRoute
@@ -201,6 +208,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/$': typeof SignedInSplatRoute
+  '/account': typeof SignedInAccountRoute
   '/discounts': typeof SignedInDiscountsRoute
   '/outlets': typeof SignedInOutletsRoute
   '/staff': typeof SignedInStaffRoute
@@ -230,6 +238,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRouteWithChildren
   '/_signed-in/$': typeof SignedInSplatRoute
+  '/_signed-in/account': typeof SignedInAccountRoute
   '/_signed-in/discounts': typeof SignedInDiscountsRoute
   '/_signed-in/outlets': typeof SignedInOutletsRoute
   '/_signed-in/staff': typeof SignedInStaffRoute
@@ -260,6 +269,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/$'
+    | '/account'
     | '/discounts'
     | '/outlets'
     | '/staff'
@@ -284,6 +294,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/$'
+    | '/account'
     | '/discounts'
     | '/outlets'
     | '/staff'
@@ -312,6 +323,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/_signed-in/$'
+    | '/_signed-in/account'
     | '/_signed-in/discounts'
     | '/_signed-in/outlets'
     | '/_signed-in/staff'
@@ -398,6 +410,13 @@ declare module '@tanstack/react-router' {
       path: '/$'
       fullPath: '/$'
       preLoaderRoute: typeof SignedInSplatRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/account': {
+      id: '/_signed-in/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof SignedInAccountRouteImport
       parentRoute: typeof SignedInRoute
     }
     '/_signed-in/discounts': {
@@ -531,6 +550,7 @@ declare module '@tanstack/react-router' {
 
 interface SignedInRouteChildren {
   SignedInSplatRoute: typeof SignedInSplatRoute
+  SignedInAccountRoute: typeof SignedInAccountRoute
   SignedInDiscountsRoute: typeof SignedInDiscountsRoute
   SignedInOutletsRoute: typeof SignedInOutletsRoute
   SignedInStaffRoute: typeof SignedInStaffRoute
@@ -550,6 +570,7 @@ interface SignedInRouteChildren {
 
 const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInSplatRoute: SignedInSplatRoute,
+  SignedInAccountRoute: SignedInAccountRoute,
   SignedInDiscountsRoute: SignedInDiscountsRoute,
   SignedInOutletsRoute: SignedInOutletsRoute,
   SignedInStaffRoute: SignedInStaffRoute,

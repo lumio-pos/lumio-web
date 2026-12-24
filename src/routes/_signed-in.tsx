@@ -67,8 +67,9 @@ function Shell({ session }: { session: Session }) {
         <Sidebar
           items={items}
           businessName={businessName}
-          userName={displayName ?? session.email}
+          userName={displayName}
           isNameLoading={isLoading}
+          email={session.email}
           roleName={session.role.name}
           isSigningOut={isSigningOut}
           onSignOut={signOut}

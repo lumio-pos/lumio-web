@@ -43,6 +43,7 @@ async function renderSidebar({
           businessName={businessName}
           userName={userName}
           isNameLoading={false}
+          email="rina.wijaya@gmail.example"
           roleName="Pemilik"
           isSigningOut={false}
           onSignOut={() => {}}

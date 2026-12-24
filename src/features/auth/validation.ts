@@ -1,5 +1,6 @@
 import { defineMessages, type IntlShape } from "react-intl";
 import * as v from "valibot";
+import { newPassword, samePassword } from "../../lib/new-password.ts";
 
 const messages = defineMessages({
   emailEmpty: {
@@ -78,11 +79,10 @@ export function passwordField(intl: IntlShape) {
 }
 
 export function newPasswordField(intl: IntlShape) {
-  return v.pipe(
-    v.string(),
-    v.minCodePoints(8, intl.formatMessage(messages.passwordTooShort)),
-    v.maxCodePoints(128, intl.formatMessage(messages.passwordTooLong)),
-  );
+  return newPassword({
+    tooShort: intl.formatMessage(messages.passwordTooShort),
+    tooLong: intl.formatMessage(messages.passwordTooLong),
+  });
 }
 
 export function businessNameField(intl: IntlShape) {
@@ -96,12 +96,5 @@ export function businessNameField(intl: IntlShape) {
 
 /** Goes in a pipe after the object with the fields `password` and `repeat`. */
 export function repeatPassword(intl: IntlShape) {
-  return v.forward(
-    v.check(
-      ({ password, repeat }: { password: string; repeat: string }) =>
-        repeat !== "" && repeat === password,
-      intl.formatMessage(messages.repeatDifferent),
-    ),
-    ["repeat"],
-  );
+  return samePassword(intl.formatMessage(messages.repeatDifferent));
 }

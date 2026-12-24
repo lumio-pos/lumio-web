@@ -107,22 +107,9 @@
   grid-area: user;
   align-items: center;
   justify-self: end;
-  gap: var(--lumio-space-12);
+  gap: var(--lumio-space-4);
   max-width: 100%;
-  padding: var(--lumio-space-8) var(--lumio-space-4) var(--lumio-space-8)
-    var(--lumio-space-12);
-}
-
-/* Keeps the circle while its letters wait for the name. */
-.avatar {
-  flex: none;
-  border-radius: var(--lumio-radius-full);
-  background-color: var(--lumio-color-bg-selected);
-}
-
-.who {
-  flex: auto;
-  min-width: 0;
+  padding: var(--lumio-space-8) var(--lumio-space-4) var(--lumio-space-8) 0;
 }
 
 .singleLine {
@@ -134,18 +121,6 @@
 
 .secondary {
   color: var(--lumio-color-text-secondary);
-}
-
-/* The name mostly comes within the second, and the email would only flash. */
-.standIn {
-  animation: stand-in 1s step-end;
-}
-
-@keyframes stand-in {
-  from,
-  to {
-    visibility: hidden;
-  }
 }
 
 @media (min-width: 600px) {
