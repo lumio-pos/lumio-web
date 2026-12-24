@@ -1,10 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
+import { now } from "../../testing/now.ts";
 import { kemang, sudirman } from "../../testing/outlets.ts";
-import { without } from "../../testing/permissions.ts";
+import { allPermissions, without } from "../../testing/permissions.ts";
+import { session } from "../../testing/session.ts";
 import { openPayments } from "../../testing/settings.ts";
 import {
   bcaCard,
@@ -429,6 +431,50 @@ test("asks before another outlet takes the place of unsaved changes", async () =
   await choose(/Kemang/);
   await waitFor(() => expect(order()).toEqual(["Tunai"]));
   expect(replaced).toEqual([]);
+});
+
+test("an outlet that comes first later does not take the place of unsaved changes", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now });
+  onTestFinished(() => void vi.useRealTimers());
+  const { user, comeBackAt } = openOne();
+  await findOrder();
+  await user.click(checkbox("Transfer BCA"));
+  apiServer.use(
+    http.get("/api/outlets", () => ok([kemang, sudirman], { total: 2 })),
+  );
+
+  await comeBackAt("2026-12-20T07:40:00.000Z");
+
+  await waitFor(() =>
+    expect(outletField()).toHaveTextContent("Kopi Senja · Sudirman"),
+  );
+  expect(order()).toEqual(["QRIS BCA", "Tunai", "BCA EDC", "Transfer BCA"]);
+  await user.click(screen.getByRole("link", { name: "Usaha" }));
+  expect(
+    screen.getByRole("alertdialog", { name: "Buang perubahan?" }),
+  ).toBeInTheDocument();
+});
+
+test("names the outlet that the person has lost meanwhile", async () => {
+  const { user } = openTwo();
+  await findOrder();
+  await user.click(checkbox("Transfer BCA"));
+  apiServer.use(
+    http.put(listPath, () => fail(403, "E-180002")),
+    http.get("/api/auth/get-session", () =>
+      ok(session({ permissions: allPermissions, outletIds: [sudirman.id] })),
+    ),
+    http.get("/api/outlets", () => ok([sudirman], { total: 1 })),
+  );
+
+  await user.click(button("Simpan"));
+
+  await screen.findByText("Kamu tidak lagi bekerja di Kopi Senja · Kemang.");
+  expect(screen.getByRole("alert")).toHaveTextContent("Urutan belum tersimpan");
+  // The one that is left, with nothing of what was changed in the other.
+  expect(await findOrder()).toEqual(["QRIS BCA", "Tunai", "BCA EDC"]);
+  await user.click(button("Naikkan Tunai"));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 test("an own outlet that is archived is no choice", async () => {

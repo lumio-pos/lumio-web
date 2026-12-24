@@ -82,6 +82,10 @@ const savedMessage = defineMessage<{ outlet: string }>({
   id: "settings.outletTenders.saved",
   defaultMessage: "Metode bayar {outlet} tersimpan",
 });
+const lostOutletMessage = defineMessage<{ outlet: string }>({
+  id: "settings.outletTenders.lostOutlet",
+  defaultMessage: "Kamu tidak lagi bekerja di {outlet}.",
+});
 const droppedMessage = defineMessage<{ names: string }>({
   id: "settings.outletTenders.dropped",
   defaultMessage:
@@ -103,7 +107,12 @@ export function OutletTendersCard({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const showToast = useToast();
-  const { outletList, outlets, outlet } = useChosenOutlet(session, outletId);
+  const [lastDraft, setDraft] = useState<Draft>();
+  const { outletList, outlets, outlet } = useChosenOutlet(
+    session,
+    // Another one that comes first by name does not take its place.
+    outletId ?? lastDraft?.outlet.id,
+  );
   const tenderList = useQuery(tendersQuery);
   const outletTenderList = useQuery({
     ...getListOutletTendersQueryOptions(outlet?.id ?? ""),
@@ -120,8 +129,10 @@ export function OutletTendersCard({
   );
   const locked = readOnlyReason(intl, session);
 
-  const [lastDraft, setDraft] = useState<Draft>();
   const draft = lastDraft?.outlet.id === outlet?.id ? lastDraft : undefined;
+  const isLost =
+    lastDraft?.ids !== undefined &&
+    outletList.data?.every(({ id }) => id !== lastDraft.outlet.id);
   const { savedIds, accepted, others, dropped } = toSelection(
     outletTenderList.data?.result ?? [],
     tenderList.data ?? [],
@@ -197,24 +208,31 @@ export function OutletTendersCard({
 
   function renderFailure() {
     const error = isOfOutlet ? save.error : null;
-    if (dropped.length === 0 && !error) return null;
+    const reason = toReason();
+    if (!reason && !error) return null;
     const title = intl.formatMessage(messages.notSaved);
     return (
       <div className={pageStyles.banner}>
-        {dropped.length > 0 ? (
+        {reason ? (
           <StatusBanner tone="error" title={title}>
-            <FormattedMessage
-              {...droppedMessage}
-              values={{
-                names: intl.formatList(dropped.map(({ name }) => name)),
-              }}
-            />
+            {reason}
           </StatusBanner>
         ) : (
           <SettingNotSaved error={error} session={session} title={title} />
         )}
       </div>
     );
+  }
+
+  /** What the lists tell better than the code of the API. */
+  function toReason() {
+    if (isLost) {
+      const { name } = lastDraft.outlet;
+      return intl.formatMessage(lostOutletMessage, { outlet: name });
+    }
+    if (dropped.length === 0) return undefined;
+    const names = intl.formatList(dropped.map(({ name }) => name));
+    return intl.formatMessage(droppedMessage, { names });
   }
 
   function renderContent() {
