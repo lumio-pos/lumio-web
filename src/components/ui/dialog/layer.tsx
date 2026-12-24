@@ -63,6 +63,9 @@ function isFree(target: Element) {
   );
 }
 
+/** The time that the second press of a double click takes, at most. */
+export const doubleClick = 500;
+
 const LayerContext = createContext({ isBusy: false, close: () => {} });
 
 /** For the buttons that close the layer around them, the way Escape does. */
@@ -106,6 +109,16 @@ export function Layer({
   });
   useEffect(() => () => queueMicrotask(() => giveFocusBack()), []);
 
+  // The second press of a double click comes when the first one has opened this.
+  // It does not close the layer, and the first field keeps the focus: the styles
+  // let the press through to the dialog, which would take it.
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = performance.now();
+  }, []);
+  const isSecondPress = () =>
+    performance.now() - openedAt.current < doubleClick;
+
   const close = () => {
     wasClosedByPerson.current = true;
     onClose();
@@ -123,6 +136,7 @@ export function Layer({
       isOpen
       onOpenChange={tryToClose}
       isDismissable={isClosedByPressOutside}
+      shouldCloseOnInteractOutside={() => !isSecondPress()}
       // The lists answer after a save has closed the layer. The opener is still
       // there then, and goes a moment later with the focus.
       restoreFocus={({ defaultTarget }) => {
@@ -142,6 +156,11 @@ export function Layer({
             key={role}
             role={role}
             aria-describedby={describedBy}
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && isSecondPress()) {
+                event.preventDefault();
+              }
+            }}
             className={styles.dialog}
           >
             {children}
