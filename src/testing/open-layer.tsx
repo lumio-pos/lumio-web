@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
+import { doubleClick } from "../components/ui/dialog/layer.tsx";
 import { renderInRouter } from "./render-in-router.tsx";
 
 /** What a page gives to its drawer or dialog. */
@@ -28,6 +29,8 @@ export async function pressOutside(user: UserEvent) {
   );
   const top = scrims[scrims.length - 1];
   if (!top) throw new Error("No drawer or dialog is open.");
+  // Earlier it can be the second press of a double click.
+  await new Promise((done) => setTimeout(done, doubleClick));
   await user.click(top);
 }
 

@@ -192,6 +192,21 @@ test.describe("on a phone", () => {
   });
 });
 
+test("the menu takes a press as soon as it opens", async ({ page }) => {
+  await page.setViewportSize({ width: 1023, height: 700 });
+  await page.goto("/");
+  await menuButton(page).click();
+  const link = menu(page).getByRole("link", { name: "Outlet" });
+  const place = (await link.boundingBox())!;
+  await page.keyboard.press("Escape");
+  await expect(menu(page)).toBeHidden();
+
+  await menuButton(page).click();
+  await page.mouse.click(place.x + 20, place.y + 10);
+
+  await expect(page).toHaveURL("/outlets");
+});
+
 test("the page behind the menu does not scroll, and a window that grows has the sidebar again", async ({
   page,
   checkPage,

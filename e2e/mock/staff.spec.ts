@@ -518,6 +518,33 @@ test("a person who is gone is not found, and what says so takes the focus", asyn
   await expect(title(page)).toBeFocused();
 });
 
+test("a double click on a row opens the details, and leaves them and their buttons alone", async ({
+  page,
+  api,
+}) => {
+  // As far down as the button for the invitation.
+  const others = Array.from({ length: 6 }, (_, index) =>
+    staff({ id: `${bayu.id.slice(0, -2)}f${index}`, name: `Aji ${index}` }),
+  );
+  people = [...others, budi];
+  await page.goto("/staff");
+  await page.getByRole("link", { name: budi.name }).click();
+  const cancel = page.getByRole("button", { name: "Batalkan undangan" });
+  const place = (await cancel.boundingBox())!;
+  await page.keyboard.press("Escape");
+  await expect(cancel).toHaveCount(0);
+
+  await page.mouse.dblclick(place.x + 20, place.y + 20);
+  await cancel.hover();
+  expect(api.requests("cancelInvitation")).toHaveLength(0);
+  await page.keyboard.press("Escape");
+  await expect(cancel).toHaveCount(0);
+
+  // Beside the details, where a press closes them.
+  await row(page, budi.name).getByRole("cell").first().dblclick();
+  await cancel.hover();
+});
+
 test.describe("on a small touch screen", () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
 

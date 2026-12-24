@@ -64,6 +64,9 @@
   /* The items alone would have no room to scroll in a lower window. There all
      of it scrolls. */
   min-height: 360px;
+  /* Takes a press at once. Who knows the menu is quick, and nothing in it changes
+     data. */
+  animation: none;
 }
 
 .close {
