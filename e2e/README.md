@@ -15,6 +15,8 @@ Every test in `mock/` gets the parts of `mock/test.ts`:
 - `api.requests("updateStaff")` lists what the page has sent, oldest first: the path with its query, the body and the headers.
 - `checkPage()` looks for accessibility mistakes, errors in the console and a page that scrolls sideways.
 
+A stand-in takes the place of the script of Cloudflare Turnstile on the sign-up pages. Every challenge passes at once, with the tokens `token-1`, `token-2` and so on.
+
 The samples of the API are in `src/testing`, one file for each area. The unit tests use the same ones. A new page edits none of these files, except that it can add samples to its area.
 
 ## The real API
@@ -27,6 +29,7 @@ It needs:
 - the GitHub CLI, signed in (`gh auth login`) with an account that can read the releases of `lumio-pos/lumio-api`
 - the browsers: `bunx playwright install chromium firefox webkit`
 - free ports 5180, 18025 and 18080 on localhost
+- a connection to Cloudflare, because the sign-up page loads the real Turnstile, with the test key that lets everybody pass
 
 The API is the release that `openapi.json` names in `info.version`. The first run downloads it and the Docker images, and prints nothing while the images load.
 

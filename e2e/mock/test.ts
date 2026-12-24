@@ -64,6 +64,23 @@ function operationOf(method: string, path: string): string {
   return operation?.operationId ?? `${method} ${path}`;
 }
 
+// In place of the script of Cloudflare on the sign-up pages, so that no test
+// needs its servers. Every challenge passes at once.
+const turnstileScript = `{
+  let callback;
+  let tokens = 0;
+  const pass = () => queueMicrotask(() => callback("token-" + ++tokens));
+  window.turnstile = {
+    render: (container, options) => {
+      callback = options.callback;
+      pass();
+      return "widget";
+    },
+    reset: pass,
+    remove: () => {},
+  };
+}`;
+
 type Planned<A> = A | A[] | ((url: URL) => A);
 
 type Api = {
@@ -148,6 +165,12 @@ export const test = base.extend<{
           await Promise.race([next?.released, testEnd]);
           await fulfill(route, next);
         },
+      );
+      await context.route("https://challenges.cloudflare.com/**", (route) =>
+        route.fulfill({
+          contentType: "text/javascript",
+          body: turnstileScript,
+        }),
       );
       await use({
         answer,

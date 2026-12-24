@@ -20,6 +20,7 @@ Decided by the owner on 11 December 2026, unless a line names another date.
 - No action needs a supervisor approval. An action the role lacks is refused. Decided by the owner on 17 December 2026.
 - The PBJT rate is set per tenant, and an outlet can override it. Decided by the owner on 17 December 2026.
 - Sign-in is by email and password only in release 1, without Google. Decided by the owner on 22 December 2026.
+- Cloudflare Turnstile guards the sign-up against scripts. Decided by the owner on 24 December 2026.
 - The package manager is bun, used for installs and scripts. The decision does not change the build tool: Vite stays and bun's own bundler is not used.
 - Billing is web-only. The Android apps show no prices and no purchase links. Decided by the owner on 10 December 2026.
 - The Android owner app is read-only at launch. Decided by the owner on 10 December 2026.

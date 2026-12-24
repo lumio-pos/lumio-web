@@ -123,7 +123,7 @@ O13 to O20, T14 and T15 came up while the pages were built and were written down
   - `style-src 'self'` plus the hash of each `<style>` element React Aria Components adds.
   - `style-src 'self' 'unsafe-inline'`.
   - A nonce, with a server step that rewrites the HTML per response.
-- **Recommendation:** Assessment: `style-src 'self'` plus the hashes, with a strict `script-src 'self'`, rolled out in Report-Only mode first, with `'unsafe-inline'` as the fallback. React Aria Components adds a `<style>` element as soon as a button renders. In Chrome, `style-src 'self'` alone blocks it and its hash lets it through ([research/component-base.md](research/component-base.md)). A hash changes when a React Aria release changes the style text, so an end-to-end test that fails on a policy violation should cover it.
+- **Recommendation:** Assessment: `style-src 'self'` plus the hashes, next to the strict `script-src`, rolled out in Report-Only mode first, with `'unsafe-inline'` as the fallback. React Aria Components adds a `<style>` element as soon as a button renders. In Chrome, `style-src 'self'` alone blocks it and its hash lets it through ([research/component-base.md](research/component-base.md)). A hash changes when a React Aria release changes the style text, so an end-to-end test that fails on a policy violation should cover it.
 - **Waits on it:** The style rule in `public/_headers` and its Report-Only rollout.
 - **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 

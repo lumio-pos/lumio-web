@@ -45,6 +45,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 | 23 | Error reporting | The browser error endpoint of the API | not a versioned component | Fixed |
 | 24 | Browser support | The Vite 8 default target as the floor | Vite 8 default target | Open (O1) |
 | 25 | Release and deploy | A published GitHub Release builds and deploys with Wrangler | wrangler 4.177.0 (2026-12-22) | Default |
+| 26 | Bot check at sign-up | Cloudflare Turnstile, loaded from Cloudflare without a package | not a versioned component | Fixed, the way it is built in Default |
 
 ## Layer notes
 
@@ -292,7 +293,7 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 22. Security headers and Content Security Policy
 
 - **Status.** Default for the headers below. Open (T10) for the style policy, which starts in Report-Only mode.
-- **Pick.** Set in `public/_headers`: `Strict-Transport-Security` with a one-year max-age first and `preload` later, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off geolocation, camera and microphone, and `Cross-Origin-Opener-Policy: same-origin`, because no payment or sign-in popup exists (assessment). The CSP holds `script-src 'self'`, `object-src 'none'`, `base-uri 'none'` and `frame-ancestors 'none'`, enforced from the first deploy, because Report-Only does not stop a frame and the build has no inline script. Recommendation for T10: `style-src 'self'` plus the hash of each `<style>` element React Aria Components adds, with `'unsafe-inline'` as the fallback. It ships first as `Content-Security-Policy-Report-Only`, with the console watched on every page before it is enforced. Cross-Origin-Embedder-Policy is delayed.
+- **Pick.** Set in `public/_headers`: `Strict-Transport-Security` with a one-year max-age first and `preload` later, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off geolocation, camera and microphone, and `Cross-Origin-Opener-Policy: same-origin`, because no payment or sign-in popup exists (assessment). The CSP holds `script-src 'self' https://challenges.cloudflare.com`, `object-src 'none'`, `base-uri 'none'` and `frame-ancestors 'none'`, enforced from the first deploy, because Report-Only does not stop a frame and the build has no inline script. Recommendation for T10: `style-src 'self'` plus the hash of each `<style>` element React Aria Components adds, with `'unsafe-inline'` as the fallback. It ships first as `Content-Security-Policy-Report-Only`, with the console watched on every page before it is enforced. Cross-Origin-Embedder-Policy is delayed. The address of Cloudflare is there for Turnstile (layer 26), and a `frame-src` would need it too.
 - **Version.** not a versioned component
 - **Maturity.** standard headers
 - **Why.** XSS defeats every CSRF defence. Static HTML cannot carry per-response nonces without a server that rewrites it, and MDN says a nonce must be unique for each response. React applies style props through allowed DOM calls. React Aria Components creates `<style>` elements at runtime. In Chrome 159, `style-src 'self'` blocked the one its buttons add, and `style-src 'self'` with its hash let it through.
@@ -325,13 +326,24 @@ Every layer has a status. When the parts of a layer differ, the Status bullet na
 ### 25. Release and deploy
 
 - **Status.** Default.
-- **Pick.** Publishing a GitHub Release starts `.github/workflows/deploy.yml`, which builds the tagged commit from the lockfile, runs `wrangler deploy` and compares the live page with the build. The release carries no build files, because Cloudflare keeps each version. `wrangler rollback` puts an older one back ([deploy.md](deploy.md)).
+- **Pick.** Publishing a GitHub Release starts `.github/workflows/deploy.yml`, which builds the tagged commit from the lockfile with the site key of Turnstile (layer 26), runs `wrangler deploy` and compares the live page with the build. The release carries no build files, because Cloudflare keeps each version. `wrangler rollback` puts an older one back ([deploy.md](deploy.md)).
 - **Version.** wrangler 4.177.0 (2026-12-22)
 - **Maturity.** stable
 - **Why.** [CONTRIBUTING.md](../CONTRIBUTING.md#releases) makes a release an annotated tag `vX.Y.Z` plus a published GitHub Release, and `lumio-api` deploys on the same event. Wrangler is a pinned dev dependency, so the lockfile also fixes what runs next to the token.
 - **Risk.** The workflow was not run yet. The token can put any page on `app.lumiopos.com`, so only a repository admin may make a version tag, the environment `production` gives the token to such a tag only, and its role covers this one Worker. Wrangler brings `workerd`, 153 MB on disk, to every install.
 - **Alternative.** Workers Builds, where Cloudflare builds each push itself. It would deploy a branch and not a release. The action `cloudflare/wrangler-action` runs the same command.
 - **Sources.** Checked on 24 December 2026: <https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/>, <https://developers.cloudflare.com/workers/authorization/workers/>, <https://developers.cloudflare.com/workers/wrangler/commands/workers/>, <https://registry.npmjs.org/wrangler>.
+
+### 26. Bot check at sign-up
+
+- **Status.** Fixed: Cloudflare Turnstile, decided by the owner on 24 December 2026. Default for the way it is built in.
+- **Pick.** Every request for a sign-up code carries a token of Turnstile as `turnstileToken`. `src/features/auth/sign-up/turnstile.ts` says when a challenge runs. When the script does not load, the page says so and can try again. A release is built with its site key in `VITE_TURNSTILE_SITE_KEY`. A build without it, for tests and local work, uses the test key of Cloudflare that lets everybody pass.
+- **Version.** not a versioned component. Cloudflare wants the script loaded from its own address, without a copy.
+- **Maturity.** stable
+- **Why.** Decided by the owner, to keep scripts from asking for sign-up codes. The app calls three functions of the script, so it needs no package for them (assessment).
+- **Risk.** Nobody can sign up where an ad blocker or a network keeps the script away. The widget is the one part of a page that Lumio does not draw, and the design system has nothing for it. The script runs with the rights of the page, but Cloudflare serves the page too (assessment). On 24 December 2026 the widget ran with the test keys in Chromium, Firefox and WebKit, with the headers of layer 22. A real key was not tried yet.
+- **Alternative.** None, Turnstile is Fixed.
+- **Sources.** Checked on 24 December 2026: <https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/>, <https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/>, <https://developers.cloudflare.com/turnstile/reference/content-security-policy/>, <https://developers.cloudflare.com/turnstile/troubleshooting/testing/>.
 
 ## What the web app needs from the API
 
@@ -354,6 +366,7 @@ Checked on 22 December 2026 against `lumio-api` at commit `e89d19b`. The table s
 Not in the contract:
 
 - A new session id when the role of a signed-in user changes, which OWASP session guidance asks for. The new role applies at the next request with the same session. Ask the owner before launch (assessment).
+- `turnstileToken` of `startRegistration` and its error code `E-110017` (layer 26). Both come with the first release of the API after v0.1.0.
 - An endpoint for CSP reports. The Report-Only rollout of layer 22 relies on the browser console.
 - Cash rounding (O10).
 - What single pages miss. It is listed in two YouTrack issues: LUM-165 for the home page, and LUM-246 for the points that the contract leaves open or describes in two ways. Until they are answered, each page does without.

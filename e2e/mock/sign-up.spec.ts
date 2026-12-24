@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { session } from "../../src/testing/session.ts";
 import { fail, held, noConnection, ok, proxyPage } from "./answers.ts";
 import { expect, expectSignedIn, keptInBrowser, test } from "./test.ts";
@@ -336,9 +336,43 @@ test.describe("Sign-up page", () => {
     answer.release();
     await expect(codeField(page)).toBeFocused();
     expect(api.requests("startRegistration").map(({ body }) => body)).toEqual([
-      { email: rina.email },
+      { email: rina.email, turnstileToken: "token-1" },
     ]);
   });
+
+  for (const { what, keepAway } of [
+    { what: "was blocked", keepAway: (route: Route) => route.abort() },
+    // The next script must not get this request, which still hangs.
+    { what: "never came", keepAway: () => {} },
+  ]) {
+    test(`loads the challenge again when its script ${what}`, async ({
+      page,
+      api,
+      checkPage,
+    }) => {
+      api.answer("startRegistration", ok(null));
+      const script = "https://challenges.cloudflare.com/**";
+      await page.route(script, keepAway);
+      await page.clock.install();
+      // The script that never comes keeps the page from counting as loaded.
+      await page.goto("/sign-up", { waitUntil: "domcontentloaded" });
+      await expect(signUpHeading(page)).toBeVisible();
+      await page.clock.fastForward(30 * second);
+      await expect(message(page)).toContainText(
+        "Verifikasi keamanan tidak bisa dimuat. Cek internetmu atau matikan pemblokir iklan, lalu coba lagi.",
+      );
+      // The browser logs the script that was blocked.
+      await checkPage({ isBroken: true });
+
+      await page.unroute(script);
+      await page.getByRole("button", { name: "Coba lagi" }).click();
+      await expect(message(page)).toHaveCount(0);
+      await expect(signUpHeading(page)).toBeFocused();
+      await fillIn(page);
+      await sendCode(page).click();
+      await expect(codeField(page)).toBeFocused();
+    });
+  }
 
   test("says how long to wait after too many requests", async ({
     page,
@@ -422,7 +456,7 @@ test.describe("Sign-up page", () => {
     await page.goto("/sign-up");
     await fillIn(page);
     await sendCode(page).click();
-    await expect(pendingButton(page)).toBeVisible();
+    await expect.poll(() => api.requests("startRegistration")).toHaveLength(1);
 
     await page.clock.fastForward(30 * second);
     await expect(message(page)).toHaveText(texts.noConnection);
@@ -560,7 +594,7 @@ test.describe("Code page", () => {
     const { businessName, email } = rina;
     const password = ` ${rina.password} `;
     expect(api.requests("startRegistration").map(({ body }) => body)).toEqual([
-      { email },
+      { email, turnstileToken: "token-1" },
     ]);
     expect(api.requests("confirmRegistration").map(({ body }) => body)).toEqual(
       [{ email, code: "482190", password, businessName }],
@@ -735,7 +769,10 @@ test.describe("Code page", () => {
       await expect(codeField(page)).toBeFocused();
       await expect(askAgain(page, "Kirim ulang (2:00)")).toBeDisabled();
       expect(api.requests("startRegistration").map(({ body }) => body)).toEqual(
-        [{ email: rina.email }, { email: rina.email }],
+        [
+          { email: rina.email, turnstileToken: "token-1" },
+          { email: rina.email, turnstileToken: "token-2" },
+        ],
       );
       await checkPage();
     });
@@ -1075,10 +1112,9 @@ test.describe("Code page", () => {
 
     await expect(page.getByText(`ke ${email}.`)).toBeVisible();
     await expect(askAgain(page, "Kirim ulang (2:00)")).toBeDisabled();
-    expect(api.requests("startRegistration").map(({ body }) => body)).toEqual([
-      { email: rina.email },
-      { email },
-    ]);
+    expect(
+      api.requests("startRegistration").map(({ body }) => body.email),
+    ).toEqual([rina.email, email]);
   });
 
   test("keeps everything typed with Back and Forward of the browser", async ({

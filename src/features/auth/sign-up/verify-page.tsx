@@ -4,7 +4,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { DocumentTitle } from "../../../components/document-title.tsx";
-import { FailureBanner } from "../../../components/failure-banner.tsx";
 import { ButtonLink } from "../../../components/ui/button/button-link.tsx";
 import { Button } from "../../../components/ui/button/button.tsx";
 import { CodeField } from "../../../components/ui/code-field/code-field.tsx";
@@ -20,12 +19,14 @@ import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
 import { startSession } from "../session.ts";
 import { leaveSignInNotice } from "../sign-in-notice.ts";
+import { SignUpFailure } from "./sign-up-failure.tsx";
 import {
   codeRequests,
   type SignUpDetails,
   useSignUpFlow,
 } from "./sign-up-flow.tsx";
 import styles from "./sign-up.module.css";
+import { createChallenge } from "./turnstile.ts";
 
 const messages = defineMessages({
   documentTitle: {
@@ -112,6 +113,7 @@ function VerifyForm({ details }: { details: SignUpDetails }) {
   );
   const [refusalCount, setRefusalCount] = useState(0);
   const secondsLeft = useCountdown(codeRequests.opensAt(email));
+  const [challenge] = useState(() => createChallenge("interaction-only"));
   const isRefused = outcome === "refused";
 
   // Left with the Back button while a request was open. A late answer must not
@@ -207,7 +209,7 @@ function VerifyForm({ details }: { details: SignUpDetails }) {
     setOutcome(null);
     setSending("resend");
     try {
-      await codeRequests.ask(email);
+      await codeRequests.ask(email, challenge);
       setCode("");
       setRefusedCode(null);
       setOutcome("resent");
@@ -238,7 +240,7 @@ function VerifyForm({ details }: { details: SignUpDetails }) {
               <FormattedMessage {...messages.resent} />
             </StatusBanner>
           ) : (
-            <FailureBanner error={outcome} />
+            <SignUpFailure error={outcome} />
           )
         }
       >
@@ -275,30 +277,33 @@ function VerifyForm({ details }: { details: SignUpDetails }) {
           <FormattedMessage {...messages.submit} />
         </Button>
       </form>
-      <div className={formStyles.row}>
-        <span className={`lumio-text-body-m ${formStyles.question}`}>
-          <FormattedMessage {...messages.noCode} />
-        </span>
-        <Button
-          variant="ghost"
-          size="small"
-          isPending={sending === "resend"}
-          isDisabled={secondsLeft > 0 || sending === "confirm"}
-          onPress={() => void handleResend()}
-        >
-          {secondsLeft > 0 ? (
-            <FormattedMessage
-              {...(refusedCode === null
-                ? messagesWithValues.resendWait
-                : messagesWithValues.newCodeWait)}
-              values={{ time: formatCountdown(secondsLeft) }}
-            />
-          ) : (
-            <FormattedMessage
-              {...(refusedCode === null ? messages.resend : messages.newCode)}
-            />
-          )}
-        </Button>
+      <div>
+        <div ref={challenge.show} />
+        <div className={formStyles.row}>
+          <span className={`lumio-text-body-m ${formStyles.question}`}>
+            <FormattedMessage {...messages.noCode} />
+          </span>
+          <Button
+            variant="ghost"
+            size="small"
+            isPending={sending === "resend"}
+            isDisabled={secondsLeft > 0 || sending === "confirm"}
+            onPress={() => void handleResend()}
+          >
+            {secondsLeft > 0 ? (
+              <FormattedMessage
+                {...(refusedCode === null
+                  ? messagesWithValues.resendWait
+                  : messagesWithValues.newCodeWait)}
+                values={{ time: formatCountdown(secondsLeft) }}
+              />
+            ) : (
+              <FormattedMessage
+                {...(refusedCode === null ? messages.resend : messages.newCode)}
+              />
+            )}
+          </Button>
+        </div>
       </div>
       <p className={`lumio-text-caption ${styles.caption}`}>
         <FormattedMessage {...messages.limit} />
