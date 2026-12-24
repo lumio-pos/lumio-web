@@ -10,6 +10,7 @@ import {
 } from "react-intl";
 import { Button } from "../ui/button/button.tsx";
 import { Layer, useLayer } from "../ui/dialog/layer.tsx";
+import { Logo } from "../ui/logo/logo.tsx";
 import { pageTitle } from "./page-title.ts";
 import styles from "./sidebar.module.css";
 import { useIsWide } from "./use-is-wide.ts";
@@ -211,15 +212,18 @@ function Content({
 function Brand({ businessName }: Pick<SidebarProps, "businessName">) {
   return (
     <div className={styles.brand}>
-      <p className={`lumio-text-title-l ${styles.singleLine}`}>
-        <FormattedMessage {...messages.brand} />
-      </p>
-      <p
-        title={businessName}
-        className={`lumio-text-caption ${styles.singleLine} ${styles.secondary} ${styles.businessName}`}
-      >
-        {businessName}
-      </p>
+      <Logo size={40} />
+      <div className={styles.names}>
+        <p className={`lumio-text-title-l ${styles.singleLine}`}>
+          <FormattedMessage {...messages.brand} />
+        </p>
+        <p
+          title={businessName}
+          className={`lumio-text-caption ${styles.singleLine} ${styles.secondary} ${styles.businessName}`}
+        >
+          {businessName}
+        </p>
+      </div>
     </div>
   );
 }

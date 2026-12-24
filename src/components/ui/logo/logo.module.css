@@ -1,0 +1,13 @@
+/* Primitives, because the mark has the same colours on every surface. */
+.logo {
+  flex: none;
+  fill: var(--lumio-neutral-400);
+}
+
+.tile {
+  fill: var(--lumio-neutral-900);
+}
+
+.lit {
+  fill: var(--lumio-orange-500);
+}

@@ -21,17 +21,17 @@
 }
 
 .header {
-  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-12);
 }
 
-/* Out of the flow, so that the brand and the form stand where they stand on the
-   pages without it. */
+/* The margins take up what a button is higher than the mark, so that the brand
+   and the form stand where they stand on the pages without it. */
 .headerEnd {
-  position: absolute;
-  inset-block: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
+  margin-block: calc(-1 * var(--lumio-space-8));
+  margin-left: auto;
 }
 
 .footer {
