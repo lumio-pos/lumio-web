@@ -120,14 +120,23 @@ test.each([
   });
 });
 
-test("an option keeps what it does to the stock, and a new one does nothing", () => {
-  const { options } = optionGroupInput(sizes, {
-    options: [
-      { id: large.id, name: "Besar", priceDelta: 6_000 },
-      { id: null, name: "Kecil", priceDelta: -2_000 },
-      { id: huge.id, name: "Jumbo", priceDelta: 9_000 },
-    ],
-  });
+test("an option goes out as it was changed, with a field of a newer API", () => {
+  const newer = { ...large, preparationMinutes: 4 };
+  const { options } = optionGroupInput(
+    { ...sizes, options: [regular, newer, huge] },
+    {
+      options: [
+        {
+          id: large.id,
+          name: "Besar",
+          priceDelta: 6_000,
+          ingredientDeltas: [],
+        },
+        { id: null, name: "Kecil", priceDelta: -2_000, ingredientDeltas: milk },
+        { id: huge.id, name: "Jumbo", priceDelta: 9_000, ingredientDeltas: [] },
+      ],
+    },
+  );
 
   expect(options).toEqual([
     {
@@ -135,14 +144,15 @@ test("an option keeps what it does to the stock, and a new one does nothing", ()
       name: "Besar",
       priceDelta: 6_000,
       isActive: true,
-      ingredientDeltas: milk,
+      ingredientDeltas: [],
+      preparationMinutes: 4,
     },
     {
       id: null,
       name: "Kecil",
       priceDelta: -2_000,
       isActive: true,
-      ingredientDeltas: [],
+      ingredientDeltas: milk,
     },
     // Somebody else took it off while the form was open.
     { ...huge, isActive: true },

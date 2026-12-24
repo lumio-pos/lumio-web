@@ -61,6 +61,11 @@
   grid-area: remove;
 }
 
+.effects {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
 @media (min-width: 600px) {
   .rows {
     gap: var(--lumio-space-8);

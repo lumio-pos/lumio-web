@@ -48,6 +48,7 @@ import {
   optionGroupsFailedMessage,
 } from "./option-groups.ts";
 import {
+  ingredientsQuery,
   type OptionGroupFilters,
   optionGroupCountsQuery,
   optionGroupsPageQuery,
@@ -133,6 +134,8 @@ export function OptionGroupsPage({
   const locked = readOnlyReason(intl, session);
   const list = useQuery(optionGroupsPageQuery({ status, page }));
   const counts = useQuery(optionGroupCountsQuery);
+  // For the drawer, whose options grow a row when they have come.
+  useQuery({ ...ingredientsQuery, enabled: canManage });
   const { titleRef, retry } = useRetry([list]);
   // Without a group the form is for a new one.
   const [form, setForm] = useState<{ group?: ModifierGroup }>();

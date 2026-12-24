@@ -56,4 +56,12 @@
     flex: none;
     min-width: 110px;
   }
+
+  .effect {
+    gap: var(--lumio-space-8);
+  }
+
+  .effect > .quantity {
+    width: 100px;
+  }
 }

@@ -47,6 +47,8 @@ type IngredientLineFieldsProps = {
   taken: (string | null)[];
   /** Beside the amount, where somebody can see it. */
   cost?: ReactNode;
+  /** An option adds the amount or takes it away, and there is less room. */
+  isEffect?: boolean;
   isReadOnly: boolean;
   /** Undefined for a person who may not change it. */
   onRemove: (() => void) | undefined;
@@ -59,6 +61,7 @@ export function IngredientLineFields({
   ingredients,
   taken,
   cost,
+  isEffect = false,
   isReadOnly,
   onRemove,
 }: IngredientLineFieldsProps) {
@@ -71,11 +74,7 @@ export function IngredientLineFields({
       : nameOf(intl, chosen);
   return (
     <div
-      className={
-        cost === undefined
-          ? `${styles.line} ${styles.withoutCost}`
-          : styles.line
-      }
+      className={`${styles.line} ${cost === undefined ? styles.withoutCost : ""} ${isEffect ? styles.effect : ""}`}
     >
       <div className={styles.ingredient}>
         <ComboBox
@@ -106,6 +105,7 @@ export function IngredientLineFields({
           isLabelHidden
           size="small"
           hasThousands
+          hasSign={isEffect}
           suffix={chosen?.unit}
           isReadOnly={isReadOnly}
         />

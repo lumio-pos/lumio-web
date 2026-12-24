@@ -1,6 +1,7 @@
 import type {
   Category,
   CategoryInput,
+  IngredientQuantity,
   Item,
   ItemInput,
   ModifierGroup,
@@ -44,6 +45,8 @@ export type OptionFields = {
   id: string | null;
   name: string;
   priceDelta: number;
+  /** What it does to the stock. */
+  ingredientDeltas: IngredientQuantity[];
 };
 
 export type OptionGroupChanges = Partial<
@@ -53,7 +56,8 @@ export type OptionGroupChanges = Partial<
 /**
  * The API replaces an option group with its options, and archives each option
  * that is left out. The archived ones stay out: there can be more of them than
- * a body takes. What an option does to the stock goes back as it is stored.
+ * a body takes. What the changes leave out of an option goes back as it is
+ * stored.
  */
 export function optionGroupInput(
   {
@@ -72,7 +76,6 @@ export function optionGroupInput(
     ...stored,
     ...changes,
     options: options.map((option) => ({
-      ingredientDeltas: [],
       ...storedOptions.find(({ id }) => id === option.id),
       ...option,
       isActive: true,
