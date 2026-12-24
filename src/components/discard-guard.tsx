@@ -73,9 +73,6 @@ export function useDiscardQuestion({
  * For a form on a page, against a link, Back, a change of the address and a
  * reload. A Drawer has it inside.
  */
-export function DiscardGuard({
-  isDirty,
-  onDiscard,
-}: Pick<DiscardQuestionOptions, "isDirty" | "onDiscard">) {
-  return useDiscardQuestion({ isDirty, onDiscard }).question;
+export function DiscardGuard(props: DiscardQuestionOptions) {
+  return useDiscardQuestion(props).question;
 }

@@ -174,6 +174,22 @@ test("a second press while it is sent does not send again", async () => {
   expect(sent).toHaveLength(1);
 });
 
+test("nothing leads away while the product is sent", async () => {
+  const { user, router } = await openForm();
+  const { released, release } = hold();
+  apiServer.use(http.post("/api/items", async () => void (await released)));
+  await fill(user);
+  await user.click(save());
+
+  await user.click(screen.getByRole("link", { name: "Batal" }));
+
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/products/new");
+  release();
+  await screen.findByText("Produk disimpan");
+  expect(router.state.location.href).toBe("/products");
+});
+
 test("a taken barcode names the product that has it", async () => {
   const { user } = await openForm();
   refuse(409, "E-210006", "barcode");

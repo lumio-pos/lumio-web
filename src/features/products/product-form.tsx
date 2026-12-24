@@ -161,6 +161,7 @@ export function ProductForm({
     },
   });
   const isDirty = useStore(form.store, (state) => !state.isDefaultValue);
+  const isSaving = useStore(form.store, (state) => state.isSubmitting);
   const price = useStore(form.store, (state) => state.values.price);
   const isTaxed = useStore(form.store, (state) => state.values.isTaxed);
   const taxHint = useTaxHint(session);
@@ -184,7 +185,7 @@ export function ProductForm({
   const isPriceChanged = base.price !== null && price !== base.price;
   return (
     <>
-      <DiscardGuard isDirty={isDirty} />
+      <DiscardGuard isDirty={isDirty} isBusy={isSaving} />
       <form
         id={id}
         ref={formRef}

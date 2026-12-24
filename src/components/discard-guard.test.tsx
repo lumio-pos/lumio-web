@@ -48,6 +48,13 @@ test("asks before a link leads away, and Lanjut mengisi stays", async () => {
   expect(router.state.location.href).toBe("/");
 });
 
+test("nothing leaves and nothing is asked while a request runs", async () => {
+  const { router } = await openForm({ isDirty: true, isBusy: true });
+
+  expect(question()).not.toBeInTheDocument();
+  expect(router.state.location.href).toBe("/");
+});
+
 test("Buang leads on", async () => {
   const { user, router } = await openForm({ isDirty: true });
 
