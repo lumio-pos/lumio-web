@@ -1,12 +1,15 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type {
+  Invitation,
   Session,
   Staff,
 } from "../../src/lib/api/generated/model/index.valibot.ts";
 import { kemang, sudirman } from "../../src/testing/outlets.ts";
 import {
   andi,
+  budi,
   budisInvitation,
+  dewi,
   everybody,
   listed,
   sari,
@@ -16,7 +19,7 @@ import { allPermissions } from "../../src/testing/permissions.ts";
 import { cashierRole, ownerRole, roles } from "../../src/testing/roles.ts";
 import { session } from "../../src/testing/session.ts";
 import { staff } from "../../src/testing/staff.ts";
-import { fail, noConnection, ok } from "./answers.ts";
+import { fail, held, noConnection, ok } from "./answers.ts";
 import { expect, keptInBrowser, test } from "./test.ts";
 
 const bayu = staff({
@@ -30,6 +33,8 @@ const bayu = staff({
 const longest = "Kusuma".repeat(16) + "wati";
 /** Whom the API knows. */
 let people: Staff[];
+/** Which of them are invited. */
+let invitations: Invitation[];
 
 function owner(changes: Partial<Session> = {}) {
   return ok(
@@ -53,6 +58,7 @@ const readOnly = owner({
 
 test.beforeEach(({ api }) => {
   people = [...everybody];
+  invitations = [budisInvitation];
   api.answer("getSession", owner());
   api.answer("listOutlets", ok([kemang, sudirman], { total: 2 }));
   api.answer("listRoles", ok(roles, { total: roles.length }));
@@ -64,7 +70,9 @@ test.beforeEach(({ api }) => {
     const person = people.find(({ id }) => pathname.endsWith(id));
     return person ? ok(person) : fail(404, "E-160001");
   });
-  api.answer("listInvitations", ok([budisInvitation], { total: 1 }));
+  api.answer("listInvitations", () =>
+    ok(invitations, { total: invitations.length }),
+  );
 });
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
@@ -323,6 +331,155 @@ test("a business that may only read sees why, and can still shut somebody out", 
   await expect(page.getByRole("alertdialog")).toBeVisible();
 });
 
+test("a lost answer sends no second invitation, and the focus stays in the details", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const email = "sari.dewi@gmail.com";
+  await page.goto(`/staff?staffId=${sari.id}`);
+  const details = layer(page, sari.name);
+  await details.getByRole("button", { name: "Undang" }).focus();
+  await page.keyboard.press("Enter");
+  const emailField = page.getByRole("textbox", { name: "Email" });
+  await expect(emailField).toBeFocused();
+  await page.keyboard.type("sari.dewi@gmail");
+  await page.keyboard.press("Enter");
+  await expect(emailField).toHaveAccessibleDescription(
+    /Tulis email lengkap, misalnya nama@gmail\.com\./,
+  );
+  await expect(emailField).toBeFocused();
+  await page.keyboard.type(".com");
+  await checkPage();
+
+  const invitation = { ...budisInvitation, staffId: sari.id, email };
+  api.answer("createInvitation", [noConnection, ok(invitation)]);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Tidak bisa terhubung ke Lumio. Cek internetmu, lalu coba lagi.",
+  );
+  await expect(emailField).toHaveValue(email);
+  invitations = [budisInvitation, invitation];
+  await emailField.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(
+    details.getByText(`Undangan dikirim ke ${email}, berlaku sampai`),
+  ).toBeVisible();
+  await expect(details).toBeVisible();
+  await expect(details.locator(":focus")).toHaveCount(1);
+  const [first, second, ...others] = api.requests("createInvitation");
+  expect(first?.body).toMatchObject({ staffId: sari.id, email });
+  expect(second?.body).toEqual(first?.body);
+  expect(others).toEqual([]);
+});
+
+test("an invitation that could not be replaced says so, and the next try goes on", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const answer = held(noConnection);
+  api.answer(
+    "cancelInvitation",
+    ok({ ...budisInvitation, status: "cancelled" }),
+  );
+  api.answer("createInvitation", [answer, ok(budisInvitation)]);
+  await page.goto("/staff");
+  await page.getByRole("link", { name: budi.name }).click();
+  const details = layer(page, budi.name);
+  await details.getByRole("button", { name: "Kirim ulang" }).click();
+  await expect.poll(() => api.requests("createInvitation").length).toBe(1);
+
+  // Nobody leaves without the answer, or the invitation would be gone unseen.
+  await page.goBack();
+  await expect(page).toHaveURL(`/staff?staffId=${budi.id}`);
+  await expect(details).toBeVisible();
+  invitations = [];
+  answer.release();
+
+  const dialog = layer(page, "Undang Budi ke back office");
+  await expect(dialog).toHaveAccessibleDescription(
+    "Undangan lama sudah dibatalkan. Kirim undangan baru supaya Budi bisa membuat kata sandi.",
+  );
+  await expect(dialog.getByRole("textbox", { name: "Email" })).toHaveValue(
+    budisInvitation.email,
+  );
+  await checkPage();
+  invitations = [budisInvitation];
+  await dialog.getByRole("button", { name: "Kirim undangan" }).click();
+
+  await expect(
+    page.getByText("Undangan untuk Budi Santoso dikirim"),
+  ).toBeVisible();
+  await expect(
+    details.getByRole("button", { name: "Kirim ulang" }),
+  ).toBeVisible();
+  await expect(details.locator(":focus")).toHaveCount(1);
+  expect(api.requests("cancelInvitation")).toHaveLength(1);
+  const [first, second] = api.requests("createInvitation");
+  expect(second?.body).toEqual(first?.body);
+});
+
+test("a refused delete offers something else, and one that works takes the person away", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  api.answer("deleteStaff", [fail(409, "E-160004"), ok(null)]);
+  await page.goto("/staff");
+  await page.getByRole("link", { name: dewi.name }).click();
+  const details = layer(page, dewi.name);
+  await details.getByRole("button", { name: "Hapus staf" }).click();
+  const question = page.getByRole("alertdialog", {
+    name: "Hapus Dewi Lestari?",
+  });
+  await expect(question.getByRole("button", { name: "Batal" })).toBeFocused();
+  await checkPage();
+  await question.getByRole("button", { name: "Hapus" }).click();
+
+  const refusal = page.getByRole("alertdialog", {
+    name: "Dewi Lestari tidak bisa dihapus",
+  });
+  await expect(refusal.getByRole("button", { name: "Batal" })).toBeFocused();
+  await checkPage();
+  await page.keyboard.press("Escape");
+  await expect(refusal).toBeHidden();
+  await expect(details.locator(":focus")).toHaveCount(1);
+
+  const profileReads = () =>
+    api.requests("getStaff").filter(({ path }) => path.endsWith(dewi.id));
+  const { length: readsBefore } = profileReads();
+  await details.getByRole("button", { name: "Hapus staf" }).click();
+  people = people.filter((each) => each !== dewi);
+  await question.getByRole("button", { name: "Hapus" }).click();
+  await expect(page.getByText("Dewi Lestari dihapus")).toBeVisible();
+  await expect(page).toHaveURL("/staff");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(row(page, dewi.name)).toBeHidden();
+  await expect(title(page)).toBeFocused();
+  // Otherwise the details would say for a moment that they found nobody.
+  expect(profileReads()).toHaveLength(readsBefore);
+});
+
+test("a person who is gone is not found, and what says so takes the focus", async ({
+  page,
+  api,
+}) => {
+  api.answer("cancelInvitation", fail(404, "E-110015"));
+  await page.goto("/staff");
+  await page.getByRole("link", { name: budi.name }).click();
+  const cancel = page.getByRole("button", { name: "Batalkan undangan" });
+  await expect(cancel).toBeVisible();
+  people = people.filter((each) => each !== budi);
+  await cancel.click();
+
+  await expect(layer(page, "Profil staf ini tidak ditemukan")).toBeFocused();
+  await expect(row(page, budi.name)).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(title(page)).toBeFocused();
+});
+
 test.describe("on a small touch screen", () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
 
@@ -356,5 +513,43 @@ test.describe("on a small touch screen", () => {
     await page.getByRole("button", { name: "Ubah profil" }).tap();
     await expect(nameField(page)).toBeFocused();
     await fits("Ubah profil");
+  });
+
+  test("the longest name and email fit in all that is about an invitation", async ({
+    page,
+    checkPage,
+  }) => {
+    const email = `${"kusuma".repeat(10)}@${"wijaya".repeat(10)}.co.id`;
+    people = [{ ...budi, name: longest }];
+    invitations = [{ ...budisInvitation, email }];
+    const fits = async (open: Locator) => {
+      await expect(open).toBeVisible();
+      expect(
+        await open.evaluate(
+          ({ scrollWidth, clientWidth }) => scrollWidth - clientWidth,
+        ),
+      ).toBe(0);
+      await checkPage();
+    };
+    await page.goto(`/staff?staffId=${budi.id}`);
+    await expect(page.getByText(email)).toBeVisible();
+    await fits(layer(page, longest));
+
+    await page.getByRole("button", { name: "Ubah profil" }).tap();
+    await page.getByRole("button", { name: /Peran$/ }).tap();
+    await page.getByRole("option", { name: "Kasir", exact: true }).tap();
+    await expect(page.getByRole("alert")).toContainText("akan dibatalkan");
+    await fits(layer(page, "Ubah profil"));
+    await page.getByRole("button", { name: "Batal", exact: true }).tap();
+    await discardQuestion(page).getByRole("button", { name: "Buang" }).tap();
+
+    invitations = [];
+    people = [{ ...dewi, name: longest }];
+    await page.goto(`/staff?staffId=${dewi.id}`);
+    await page.getByRole("button", { name: "Undang" }).tap();
+    await fits(layer(page, `Undang ${longest} ke back office`));
+    await page.getByRole("button", { name: "Batal", exact: true }).tap();
+    await page.getByRole("button", { name: "Hapus staf" }).tap();
+    await fits(page.getByRole("alertdialog", { name: `Hapus ${longest}?` }));
   });
 });
