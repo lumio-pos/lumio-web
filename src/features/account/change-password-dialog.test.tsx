@@ -225,6 +225,39 @@ test("after a lost answer, a refusal says that the new password may count alread
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
+test("a lost answer still counts when the dialog opens again, until a save", async () => {
+  const refuse = () => fail(400, "E-110010", { field: "currentPassword" });
+  answerChange(
+    () => HttpResponse.error(),
+    refuse,
+    () => ok(null),
+    refuse,
+  );
+  const { user, fill } = await openDialog();
+  const save = async () => {
+    await fill(currentPassword, password, password);
+    await user.click(button("Simpan kata sandi"));
+  };
+  await save();
+  await screen.findByRole("alert");
+  await user.click(button("Batal"));
+  await untilClosed();
+
+  await user.click(opener());
+  await save();
+  await waitFor(() =>
+    expect(current()).toHaveAccessibleDescription(
+      /Mungkin kata sandi baru sudah tersimpan tadi/,
+    ),
+  );
+  await save();
+  await untilClosed();
+
+  await user.click(opener());
+  await save();
+  await waitFor(() => expect(current()).toHaveAccessibleDescription(refused));
+});
+
 test("a new password that the server refuses is marked", async () => {
   answerChange(() => fail(400, "E-110002", { field: "newPassword" }));
   const { user, fill } = await openDialog();

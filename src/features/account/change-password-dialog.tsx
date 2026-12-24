@@ -1,7 +1,7 @@
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -115,11 +115,16 @@ const tooManyMessage = defineMessage<{ minutes: number }>({
 type ChangePasswordDialogProps = Pick<
   LayerProps,
   "onClose" | "returnFocusTo"
-> & { session: Session; onSaved: () => void };
+> & {
+  session: Session;
+  isCurrentUnsure: RefObject<boolean>;
+  onSaved: () => void;
+};
 
 /** The passwords stand in its fields only, and go with it. */
 export function ChangePasswordDialog({
   session,
+  isCurrentUnsure,
   onSaved,
   onClose,
   returnFocusTo,
@@ -127,8 +132,6 @@ export function ChangePasswordDialog({
   const intl = useIntl();
   const formRef = useRef<HTMLFormElement>(null);
   const [failure, setFailure] = useState<Error | null>(null);
-  // An answer got lost, so the new password may count already.
-  const isCurrentUnsure = useRef(false);
 
   const form = useForm({
     defaultValues: { currentPassword: "", password: "", repeat: "" },

@@ -52,6 +52,9 @@ export function AccountPage({
   const intl = useIntl();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [isPasswordSaved, setIsPasswordSaved] = useState(false);
+  // An answer got lost, so the new password may count already. Outlives the
+  // dialog, which starts fresh each time it opens.
+  const isCurrentUnsure = useRef(false);
 
   // The message of the last save says nothing about the change that starts now.
   useEffect(() => {
@@ -90,7 +93,11 @@ export function AccountPage({
       {isChangingPassword && (
         <ChangePasswordDialog
           session={session}
-          onSaved={() => setIsPasswordSaved(true)}
+          isCurrentUnsure={isCurrentUnsure}
+          onSaved={() => {
+            isCurrentUnsure.current = false;
+            setIsPasswordSaved(true);
+          }}
           onClose={onDialogClose}
           returnFocusTo={titleRef}
         />
