@@ -21,6 +21,8 @@ export function needsFirstOutlet(
   return (
     outletIds.length === 0 &&
     permissions.includes("outlets.manage") &&
+    // Without it nobody can tell who works in some outlets only.
+    permissions.includes("staff.view") &&
     subscriptionStatus.sellingAllowed &&
     staff?.result.hasAllOutlets !== false
   );

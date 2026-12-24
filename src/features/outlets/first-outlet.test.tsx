@@ -413,6 +413,16 @@ test.each([
     url: "/first-outlet",
   },
   {
+    who: "whose role may not see staff",
+    user: { permissions: without("staff.view") },
+    url: "/",
+  },
+  {
+    who: "whose role may not see staff",
+    user: { permissions: without("staff.view") },
+    url: "/first-outlet",
+  },
+  {
     who: "of a read-only business",
     user: { subscriptionStatus: readOnly },
     url: "/",
@@ -454,16 +464,16 @@ test("when the subscription ends, the shell takes over with its way to the invoi
 
 test("a role without Beranda gets its first page after the first outlet", async () => {
   const { user, router, outlets } = await openFirstOutlet({
-    user: { permissions: ["outlets.view", "outlets.manage"] },
+    user: { permissions: ["staff.view", "outlets.view", "outlets.manage"] },
   });
   storeIn(outlets);
+  apiServer.use(http.get("/api/staff", () => ok([staff()], { total: 1 })));
 
   await user.keyboard(`${firstName}{Enter}`);
 
-  expect(
-    await screen.findByRole("rowheader", { name: new RegExp(firstName) }),
-  ).toBeInTheDocument();
-  expect(router.state.location.pathname).toBe("/outlets");
+  await findShell();
+  expect(title()).toHaveTextContent("Staf");
+  expect(router.state.location.pathname).toBe("/staff");
 });
 
 test.each([
