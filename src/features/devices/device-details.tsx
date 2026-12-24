@@ -181,8 +181,22 @@ export function DeviceDetails({
     device: Device;
     printer?: DevicePrinter;
   }>();
+  // What opened the details. After the form they come back as a new drawer, which
+  // takes the form for its opener.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  const [wasInForm, setWasInForm] = useState(false);
+  const openerOrTitle = {
+    get current() {
+      // Opened by their address they have none, and a row can be gone by now.
+      const isThere = opener?.isConnected && opener !== document.body;
+      return isThere ? opener : (layerProps.returnFocusTo?.current ?? null);
+    },
+  };
   const closePrinterForm = () => {
-    flushSync(() => setPrinterForm(undefined));
+    flushSync(() => {
+      setPrinterForm(undefined);
+      setWasInForm(true);
+    });
     // The details come back as a new drawer, which would start at its top.
     printers.titleRef.current?.focus();
   };
@@ -221,6 +235,7 @@ export function DeviceDetails({
   return (
     <Drawer
       {...layerProps}
+      returnFocusTo={wasInForm ? openerOrTitle : layerProps.returnFocusTo}
       title={device?.name ?? intl.formatMessage(messages.title)}
       subtitle={device && formatPlace(intl, device, outlet)}
       icon={

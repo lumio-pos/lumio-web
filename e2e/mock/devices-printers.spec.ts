@@ -156,7 +156,9 @@ test("after a printer is deleted the focus stays in the drawer", async ({
 
 test("Back asks before typed input is lost", async ({ page, checkPage }) => {
   await page.goto("/devices");
-  await page.getByRole("link", { name: frontTill.name }).click();
+  const row = page.getByRole("link", { name: frontTill.name });
+  // In WebKit a click does not focus a link.
+  await row.press("Enter");
   await button(page, "Ubah").first().click();
   await field(page, "Nama").fill("Printer bar");
 
@@ -171,6 +173,9 @@ test("Back asks before typed input is lost", async ({ page, checkPage }) => {
   await page.keyboard.press("Escape");
   await question.getByRole("button", { name: "Buang" }).click();
   await expect(sectionTitle(page)).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(row).toBeFocused();
 });
 
 test.describe("on a small phone", () => {

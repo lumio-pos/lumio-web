@@ -579,6 +579,36 @@ test("asks before typed input is lost", async () => {
   expect(sent).toEqual([]);
 });
 
+test("after the form, closing the details leads back to where they were opened", async () => {
+  const { user, comeBackAt } = openPrinters();
+  const title = () => screen.getByRole("heading", { name: "Perangkat" });
+  const visitForm = async () => {
+    await user.click(await findButton("Tambah printer"));
+    await screen.findByRole("dialog", { name: "Tambah printer" });
+    await user.keyboard("{Escape}");
+    await expectDetails();
+  };
+
+  // Opened by their address, they have no row to go back to.
+  await visitForm();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(title()).toHaveFocus());
+
+  const row = screen.getByRole("link", { name: "Kasir depan" });
+  await user.click(row);
+  await visitForm();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(row).toHaveFocus());
+
+  await user.click(row);
+  await visitForm();
+  apiServer.use(http.get("/api/devices", () => ok([], { total: 0 })));
+  await comeBackAt("2026-12-20T07:34:00.000Z");
+  await waitFor(() => expect(row).not.toBeInTheDocument());
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(title()).toHaveFocus());
+});
+
 test("deletes the main printer and says which one takes over", async () => {
   const { user, sent } = await openChanging();
   await user.click(button("Hapus printer"));
