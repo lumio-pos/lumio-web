@@ -103,10 +103,9 @@ test("the page of the owner copies that role, also without the list", async () =
   apiServer.use(http.get("/api/roles", () => fail(400, "E-100008")));
   const { user } = openPage(`/roles/${ownerRole.id}`, asOwner);
   await user.click(await screen.findByRole("button", { name: "Salin peran" }));
-  await user.type(
-    await screen.findByLabelText("Nama peran"),
-    "Wakil{Enter}{Enter}",
-  );
+  await screen.findByRole("dialog", { name: "Buat peran" });
+  expect(source()).toHaveTextContent("Pemilik");
+  await user.type(nameField(), "Wakil{Enter}{Enter}");
 
   expect(
     await screen.findByRole("heading", { level: 1, name: "Wakil" }),
