@@ -21,7 +21,7 @@ type ReadOptions = {
   maxPages?: number;
 };
 
-/** Reads a list by page number to its end, or its first 1,000 rows. */
+/** Reads a list by page number to its end, or its first `maxPages`. */
 export async function readAllPages<Row>(
   readPage: ReadPage<Row>,
   { needsAll = false, maxPages = 5 }: ReadOptions = {},
