@@ -1,4 +1,3 @@
-import { StorefrontIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -11,7 +10,6 @@ import { DiscardGuard } from "../../components/discard-guard.tsx";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { Card } from "../../components/ui/card/card.tsx";
-import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import { useToast } from "../../components/ui/toast/toast.tsx";
@@ -23,6 +21,7 @@ import {
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError } from "../../lib/api/request.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
+import { NoOutlet, outletsFailedMessage } from "./no-outlet.tsx";
 import { OutletField } from "./outlet-field.tsx";
 import styles from "./outlet-tenders-card.module.css";
 import {
@@ -46,22 +45,9 @@ const messages = defineMessages({
     defaultMessage:
       "Centang metode bayar yang diterima outlet ini. Urutannya sama dengan urutan di kasir. Tunai selalu ada.",
   },
-  outletsFailed: {
-    id: "settings.outletTenders.outletsFailed",
-    defaultMessage: "Daftar outlet belum bisa dibuka",
-  },
   loadFailed: {
     id: "settings.outletTenders.loadFailed",
     defaultMessage: "Metode bayar outlet ini belum bisa dibuka",
-  },
-  noOutlet: {
-    id: "settings.outletTenders.noOutlet",
-    defaultMessage: "Belum ada outlet",
-  },
-  noOutletDescription: {
-    id: "settings.outletTenders.noOutletDescription",
-    defaultMessage:
-      "Metode bayar dicentang per outlet, jadi baru bisa setelah ada outlet.",
   },
   reordered: {
     id: "settings.outletTenders.reordered",
@@ -239,18 +225,8 @@ export function OutletTendersCard({
   }
 
   function renderContent() {
-    if (hasFailed(outletList)) {
-      return renderLoadFailed(messages.outletsFailed);
-    }
-    if (outlets?.length === 0) {
-      return (
-        <EmptyState
-          icon={StorefrontIcon}
-          title={intl.formatMessage(messages.noOutlet)}
-          description={<FormattedMessage {...messages.noOutletDescription} />}
-        />
-      );
-    }
+    if (hasFailed(outletList)) return renderLoadFailed(outletsFailedMessage);
+    if (outlets?.length === 0) return <NoOutlet />;
     return (
       <>
         <OutletField
