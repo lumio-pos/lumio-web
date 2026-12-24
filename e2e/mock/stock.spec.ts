@@ -294,10 +294,11 @@ test("the keyboard and a scanner enter goods, once, although the first answer go
   await first.item.focus();
   await page.keyboard.type(`${bottledTea.barcode}`);
   await page.keyboard.press("Enter");
-  await expect(first.item).toHaveValue(bottledTea.name);
+  // Before there is an answer.
   await page.keyboard.press(tab);
   await expect(first.quantity).toBeFocused();
   await page.keyboard.type("24");
+  await expect(first.item).toHaveValue(bottledTea.name);
   await page.keyboard.press(tab);
   await expect(first.total).toBeFocused();
   await page.keyboard.type("124800");

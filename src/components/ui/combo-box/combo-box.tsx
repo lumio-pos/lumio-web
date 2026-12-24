@@ -97,7 +97,8 @@ export function ComboBox({
   }, [search]);
 
   // A scanner types a barcode and Enter, long before the server has answered.
-  const isEntered = typed?.isEntered && search === sent && !isLoading;
+  const isAnswered = search === sent && !isLoading;
+  const isEntered = typed?.isEntered && isAnswered;
   const takeOnlyOption = useEffectEvent(() => {
     if (options.length === 1) choose(options[0].id);
   });
@@ -106,12 +107,15 @@ export function ComboBox({
   }, [isEntered]);
 
   function choose(id: ComboBoxOption["id"] | null) {
-    setTyped(undefined);
     // Also called with the same option, when the person leaves the field or
     // presses Escape in the middle of a search.
     if (id !== (value?.id ?? null)) {
       onChange(options.find((option) => option.id === id) ?? null);
+    } else if (typed?.isEntered && !isAnswered) {
+      // The answer is still to take the place of the barcode.
+      return;
     }
+    setTyped(undefined);
   }
 
   function handleEnter(event: KeyboardEvent<HTMLElement>) {

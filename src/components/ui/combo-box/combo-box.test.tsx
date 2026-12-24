@@ -143,6 +143,24 @@ test("a scanner types a barcode and Enter, and the answer is taken when it comes
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 });
 
+test("the answer to a scanner is also taken when the person has gone on", async () => {
+  const onSearch = vi.fn();
+  const { user, rerender } = renderPart(
+    <Item onSearch={onSearch} options={[]} isLoading />,
+  );
+  const next = screen.getByRole("button", { name: "Simpan" });
+
+  await user.type(field(), "8992761111113{Enter}{Tab}");
+  expect(next).toHaveFocus();
+  expect(field()).toHaveValue("8992761111113");
+  await waitFor(() => expect(onSearch).toHaveBeenCalledOnce());
+  rerender(<Item onSearch={onSearch} options={[milk]} />);
+
+  expect(field()).toHaveValue("Susu UHT");
+  expect(next).toHaveFocus();
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+});
+
 test("Enter takes none of several answers and leaves them open", async () => {
   const onSearch = vi.fn();
   const onChange = vi.fn();
