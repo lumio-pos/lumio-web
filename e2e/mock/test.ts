@@ -183,7 +183,11 @@ export const test = base.extend<{
     page.on("pageerror", (error) => problems.push(error.message));
 
     await use(async ({ isBroken } = { isBroken: false }) => {
-      await page.evaluate(() => document.fonts.ready);
+      // WebKit settles `ready` only after the page has loaded, and a test that
+      // holds code back can keep it from loading.
+      await page.evaluate(async () => {
+        if (document.readyState === "complete") await document.fonts.ready;
+      });
       const axe = new AxeBuilder({ page })
         // React Aria keeps a spoken message here for 7 seconds. It points at a
         // button, which may be gone by then.
