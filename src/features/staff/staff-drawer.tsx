@@ -65,8 +65,8 @@ type StaffDrawerProps = Pick<
   choices: StaffChoices;
   /** Nobody can change it now. */
   isRoleFixed?: boolean;
-  /** Below the role. */
-  roleNotice?: ReactNode;
+  /** What to know about the role that is chosen, below it. */
+  roleNotice?: (roleId: string | null) => ReactNode;
   /** What happens after saving, below the fields. */
   note: string;
   isSaving: boolean;
@@ -191,7 +191,9 @@ export function StaffDrawer({
             );
           }}
         </form.Field>
-        {roleNotice}
+        <form.Subscribe selector={({ values }) => values.roleId}>
+          {(roleId) => roleNotice?.(roleId)}
+        </form.Subscribe>
         <form.Field name="outlets">
           {(field) => {
             const { value, ...props } = fieldProps(field);

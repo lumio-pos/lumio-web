@@ -4,12 +4,12 @@ import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
 import { Avatar } from "../../components/ui/avatar/avatar.tsx";
-import { Button } from "../../components/ui/button/button.tsx";
 import { DetailList } from "../../components/ui/detail-list/detail-list.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { Drawer } from "../../components/ui/drawer/drawer.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
+import { readOnlyReason } from "../../lib/access.ts";
 import { getListStaffQueryKey } from "../../lib/api/generated/endpoints.ts";
 import type {
   Session,
@@ -18,7 +18,13 @@ import type {
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { AccessSection } from "./access-section.tsx";
 import { ActionLayer } from "./action-layer.tsx";
-import { DetailsSection, DetailsText } from "./details-section.tsx";
+import { DeleteQuestion } from "./delete-question.tsx";
+import {
+  DetailsButton,
+  DetailsSection,
+  DetailsText,
+} from "./details-section.tsx";
+import { InviteDialog } from "./invite-dialog.tsx";
 import { PartlyFailed } from "./partly-failed.tsx";
 import { PinSection } from "./pin-section.tsx";
 import { profileActions, type StartedAction } from "./profile-actions.ts";
@@ -29,8 +35,13 @@ import {
   roleName,
   useShortName,
 } from "./staff-names.ts";
-import { profileQuery, useStaffNames } from "./staff-queries.ts";
+import { profileQuery, useStaffLookups } from "./staff-queries.ts";
+import { StaffSaveFailed } from "./staff-save-failed.tsx";
 import { StatusSection } from "./status-section.tsx";
+import {
+  type FailedInvitation,
+  useInvitationActions,
+} from "./use-invitation-actions.ts";
 
 const messages = defineMessages({
   title: { id: "staff.details.title", defaultMessage: "Profil staf" },
@@ -86,6 +97,12 @@ type StaffDetailsProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
 };
 
+/** What stands above the details. The row offers less. */
+type Started =
+  | StartedAction
+  | { id: "invite"; profile: Staff; failed?: FailedInvitation }
+  | { id: "delete"; profile: Staff };
+
 /** One person, beside the list. */
 export function StaffDetails({
   staffId,
@@ -97,11 +114,23 @@ export function StaffDetails({
   const queryClient = useQueryClient();
   const toShortName = useShortName();
   const pinTitleRef = useRef<HTMLHeadingElement>(null);
+  const accessTitleRef = useRef<HTMLHeadingElement>(null);
   const statusTitleRef = useRef<HTMLHeadingElement>(null);
   // Here and not in its section, which can go back to loading below it.
-  const [started, setStarted] = useState<StartedAction>();
+  const [started, setStarted] = useState<Started>();
+  const { running, failure, forgetFailure, sendAgain, cancel } =
+    useInvitationActions({
+      session,
+      onNotReplaced: (person, failed) =>
+        setStarted({ id: "invite", profile: person, failed }),
+    });
   const details = useQuery(profileQuery(staffId));
-  const { names, areLoading, failed: failedNames } = useStaffNames(session);
+  const {
+    names,
+    invitations,
+    areLoading,
+    failed: failedLookups,
+  } = useStaffLookups(session);
 
   const isGone = details.data === null;
   useEffect(() => {
@@ -113,32 +142,22 @@ export function StaffDetails({
   const known = details.data?.result ?? row;
   const isUnknown = known === undefined && hasFailed(details);
   const profile = areLoading ? undefined : known;
-  const failed = [...(isUnknown ? [details] : []), ...failedNames];
+  const failed = [...(isUnknown ? [details] : []), ...failedLookups];
   const isRetrying = failed.some(({ isFetching }) => isFetching);
   const { titleRef, retry } = useRetry(failed);
   const onRetry = () => void retry();
 
-  const layer = started && (
-    <ActionLayer
-      started={started}
-      outlets={names.outlets}
-      session={session}
-      onClose={() => setStarted(undefined)}
-      returnFocusTo={
-        {
-          edit: titleRef,
-          pin: pinTitleRef,
-          deactivate: statusTitleRef,
-          reactivate: statusTitleRef,
-        }[started.id]
-      }
-    />
-  );
   // A drawer never stands over a drawer. It comes back after the form.
-  if (started?.id === "edit") return layer;
+  if (started?.id === "edit") return renderLayer();
   if (isGone) {
     return (
-      <Drawer {...layerProps} title={intl.formatMessage(messages.goneTitle)}>
+      <Drawer
+        // Another one than that of the person. It takes the focus, which may
+        // have been on something that is gone, and is read out.
+        key="gone"
+        {...layerProps}
+        title={intl.formatMessage(messages.goneTitle)}
+      >
         <DetailsText>
           <FormattedMessage {...messages.gone} />
         </DetailsText>
@@ -148,7 +167,7 @@ export function StaffDetails({
 
   const name = profile ? toShortName(profile.name) : "";
   const actions = profile
-    ? profileActions(intl, profile, names, session, setStarted)
+    ? profileActions(intl, profile, names, session, start)
     : [];
   const edit = actions.find(({ id }) => id === "edit");
   const role = profile && roleName(profile, names.roles, session);
@@ -164,6 +183,10 @@ export function StaffDetails({
           .join(" · ")
       }
       icon={profile && <Avatar name={profile.name} size={40} />}
+      isBusy={running !== undefined}
+      // Back would hide that an invitation has ended and the new one failed.
+      isDirty={running !== undefined}
+      banner={failure && <StaffSaveFailed {...failure} session={session} />}
     >
       <PendingStatus isPending={!profile && !isUnknown} />
       <div className={styles.sections}>
@@ -179,14 +202,13 @@ export function StaffDetails({
           titleRef={titleRef}
           actions={
             edit && (
-              <Button
+              <DetailsButton
                 variant="secondary"
-                size="small"
                 unavailableReason={edit.unavailableReason}
                 onPress={edit.onAction}
               >
                 {edit.label}
-              </Button>
+              </DetailsButton>
             )
           }
         >
@@ -200,7 +222,18 @@ export function StaffDetails({
               action={actions.find(({ id }) => id === "pin")}
               titleRef={pinTitleRef}
             />
-            <AccessSection profile={profile} name={name} />
+            <AccessSection
+              profile={profile}
+              name={name}
+              invitations={invitations}
+              isEditable={actions.length > 0}
+              unavailableReason={readOnlyReason(intl, session)}
+              running={running}
+              onInvite={() => start({ id: "invite", profile })}
+              onSendAgain={(invitation) => void sendAgain(profile, invitation)}
+              onCancel={(invitation) => void cancel(profile, invitation)}
+              titleRef={accessTitleRef}
+            />
             {actions.length > 0 && (
               <StatusSection
                 profile={profile}
@@ -208,15 +241,66 @@ export function StaffDetails({
                 action={actions.find(({ id }) =>
                   ["deactivate", "reactivate"].includes(id),
                 )}
+                unavailableReason={readOnlyReason(intl, session)}
+                onDelete={() => start({ id: "delete", profile })}
                 titleRef={statusTitleRef}
               />
             )}
           </>
         )}
       </div>
-      {layer}
+      {renderLayer()}
     </Drawer>
   );
+
+  function start(action: Started) {
+    forgetFailure();
+    setStarted(action);
+  }
+
+  function renderLayer() {
+    if (!started) return null;
+    const onClose = () => setStarted(undefined);
+    if (started.id === "invite") {
+      return (
+        <InviteDialog
+          profile={started.profile}
+          role={roleName(started.profile, names.roles, session)}
+          failed={started.failed}
+          session={session}
+          onClose={onClose}
+          returnFocusTo={accessTitleRef}
+        />
+      );
+    }
+    if (started.id === "delete") {
+      return (
+        <DeleteQuestion
+          profile={started.profile}
+          session={session}
+          onDeleted={layerProps.onClose}
+          onClose={onClose}
+          returnFocusTo={statusTitleRef}
+        />
+      );
+    }
+    return (
+      <ActionLayer
+        started={started}
+        outlets={names.outlets}
+        session={session}
+        onClose={onClose}
+        returnFocusTo={
+          {
+            edit: titleRef,
+            pin: pinTitleRef,
+            deactivate: statusTitleRef,
+            reactivate: statusTitleRef,
+          }[started.id]
+        }
+      />
+    );
+  }
 
   function renderProfile() {
     if (isUnknown) {
@@ -247,7 +331,7 @@ export function StaffDetails({
             },
           ]}
         />
-        {failedNames.length > 0 && (
+        {failedLookups.length > 0 && (
           <PartlyFailed isRetrying={isRetrying} onRetry={onRetry} />
         )}
       </>

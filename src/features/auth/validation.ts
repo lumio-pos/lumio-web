@@ -1,5 +1,6 @@
 import { defineMessages, type IntlShape } from "react-intl";
 import * as v from "valibot";
+import { emailAddress } from "../../lib/email.ts";
 import { newPassword, samePassword } from "../../lib/new-password.ts";
 
 const messages = defineMessages({
@@ -52,23 +53,11 @@ export const refusedFieldMessages = {
   "E-110003": messages.businessNameRefused,
 };
 
-// Looser than the server on purpose. Valibot's email() and rfcEmail() refuse
-// addresses the server takes, or let through a domain without a dot.
-const emailShape = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export function emailField(intl: IntlShape) {
-  const malformed = intl.formatMessage(messages.emailMalformed);
-  return v.pipe(
-    v.string(),
-    v.trim(),
-    v.nonEmpty(intl.formatMessage(messages.emailEmpty)),
-    // One check, because Valibot goes on after a failed one, and the expression
-    // takes minutes for a very long text.
-    v.check(
-      (email) => email.length <= 254 && emailShape.test(email),
-      malformed,
-    ),
-  );
+  return emailAddress({
+    empty: intl.formatMessage(messages.emailEmpty),
+    malformed: intl.formatMessage(messages.emailMalformed),
+  });
 }
 
 export function passwordField(intl: IntlShape) {

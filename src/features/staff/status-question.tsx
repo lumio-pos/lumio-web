@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { ConfirmDialog } from "../../components/ui/dialog/confirm-dialog.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
@@ -107,6 +108,8 @@ type StatusQuestionProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   profile: Staff;
   outlets: Outlet[] | undefined;
   session: Session;
+  /** For somebody who chose something else, which cannot be done. */
+  wording?: { title: string; text: ReactNode };
 };
 
 /** Takes a person out of work, or back in. */
@@ -115,6 +118,7 @@ export function StatusQuestion({
   profile,
   outlets,
   session,
+  wording,
   onClose,
   returnFocusTo,
 }: StatusQuestionProps) {
@@ -135,7 +139,9 @@ export function StatusQuestion({
 
   return (
     <ConfirmDialog
-      title={intl.formatMessage(title, { name: profile.name })}
+      title={
+        wording?.title ?? intl.formatMessage(title, { name: profile.name })
+      }
       confirmLabel={intl.formatMessage(confirm)}
       tone={tone}
       isPending={isPending}
@@ -152,30 +158,37 @@ export function StatusQuestion({
       onClose={onClose}
       returnFocusTo={returnFocusTo}
     >
-      {action === "deactivate" ? (
+      {wording?.text ?? renderText()}
+    </ConfirmDialog>
+  );
+
+  function renderText() {
+    if (action === "deactivate") {
+      return (
         <FormattedMessage
           {...messagesWithName.deactivateText}
           values={{ name }}
         />
-      ) : (
-        <>
-          <FormattedMessage
-            {...reactivateMessage(profile)}
-            values={{ name, outlets: describePlace() }}
-          />
-          {profile.hasBackOfficeAccess && (
-            <>
-              {" "}
-              <FormattedMessage
-                {...messagesWithName.accountToo}
-                values={{ name }}
-              />
-            </>
-          )}
-        </>
-      )}
-    </ConfirmDialog>
-  );
+      );
+    }
+    return (
+      <>
+        <FormattedMessage
+          {...reactivateMessage(profile)}
+          values={{ name, outlets: describePlace() }}
+        />
+        {profile.hasBackOfficeAccess && (
+          <>
+            {" "}
+            <FormattedMessage
+              {...messagesWithName.accountToo}
+              values={{ name }}
+            />
+          </>
+        )}
+      </>
+    );
+  }
 
   function describePlace() {
     // In the middle of a sentence it starts with a small letter.

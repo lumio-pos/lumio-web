@@ -1,4 +1,9 @@
 import type { ReactNode, Ref } from "react";
+import {
+  Button,
+  type ButtonProps,
+} from "../../components/ui/button/button.tsx";
+import { useLayer } from "../../components/ui/dialog/layer.tsx";
 import styles from "./details-section.module.css";
 
 type DetailsSectionProps = {
@@ -29,6 +34,14 @@ export function DetailsSection({
       {children}
       {actions && <div className={styles.actions}>{actions}</div>}
     </section>
+  );
+}
+
+/** For the actions. While one of them runs the others wait. */
+export function DetailsButton(props: ButtonProps) {
+  const { isBusy } = useLayer();
+  return (
+    <Button {...props} size="small" isDisabled={isBusy && !props.isPending} />
   );
 }
 

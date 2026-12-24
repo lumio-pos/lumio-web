@@ -1,4 +1,7 @@
-import type { Staff } from "../lib/api/generated/model/index.valibot.ts";
+import type {
+  Invitation,
+  Staff,
+} from "../lib/api/generated/model/index.valibot.ts";
 import { kemang, sudirman } from "./outlets.ts";
 import {
   cashierRole,
@@ -45,6 +48,16 @@ export const maya = worker("d7", "Maya Anggraini", {
   isActive: false,
 });
 export const everybody = [andi, budi, dewi, fajar, maya, rina, sari, yoga];
+/** Not accepted yet. */
+export const budisInvitation: Invitation = {
+  id: idOf("f1"),
+  staffId: budi.id,
+  email: "budi.santoso@gmail.com",
+  status: "pending",
+  expiresAt: "2026-12-27T09:00:00.000Z",
+  createdByStaffId: rina.id,
+  createdAt: "2026-12-20T09:00:00.000Z",
+};
 
 /** The page of these people that a request for the list asks for. */
 export function listed(people: Staff[], asked: URLSearchParams) {

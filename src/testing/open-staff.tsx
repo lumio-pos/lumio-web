@@ -1,5 +1,6 @@
 import { http } from "msw";
 import type {
+  Invitation,
   Outlet,
   Session,
   Staff,
@@ -7,7 +8,7 @@ import type {
 import { apiServer, fail, ok } from "./api-server.ts";
 import { openPage } from "./open-page.tsx";
 import { kemang, sudirman } from "./outlets.ts";
-import { everybody, listed } from "./people.ts";
+import { budisInvitation, everybody, listed } from "./people.ts";
 import { ownerRole, roles } from "./roles.ts";
 import { session } from "./session.ts";
 
@@ -25,6 +26,8 @@ type StaffPage = {
   /** Those whom the person of the test may see, by name. */
   people?: Staff[];
   outlets?: Outlet[];
+  /** The open ones. */
+  invitations?: Invitation[];
   user?: Partial<Session>;
 };
 
@@ -33,6 +36,7 @@ export function openStaff({
   url = "/staff",
   people = everybody,
   outlets = [kemang, sudirman],
+  invitations = [budisInvitation],
   user,
 }: StaffPage = {}) {
   apiServer.use(
@@ -46,6 +50,9 @@ export function openStaff({
     }),
     http.get("/api/roles", () => ok(roles, { total: roles.length })),
     http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
+    http.get("/api/invitations", () =>
+      ok(invitations, { total: invitations.length }),
+    ),
   );
   return openPage(url, {
     role: ownerRole,

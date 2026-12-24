@@ -15,7 +15,7 @@ import {
   sari,
 } from "../../testing/people.ts";
 import { without } from "../../testing/permissions.ts";
-import { roles } from "../../testing/roles.ts";
+import { managerRole, ownerRole, roles } from "../../testing/roles.ts";
 import { tenant } from "../../testing/tenant.ts";
 
 const PROFILE = "/api/staff/:staffId";
@@ -98,6 +98,74 @@ test("says what a person who left has kept", async () => {
       "Akun Maya masih tersimpan. Aksesnya kembali setelah Maya aktif, tapi Maya perlu masuk lagi.",
     ),
   ).toBeVisible();
+});
+
+test("says who got an invitation and how long it works", async () => {
+  openStaff({ url: addressOf(budi) });
+
+  const drawer = within(await findDrawer("Budi Santoso"));
+  expect(drawer.getByText("Diundang")).toBeVisible();
+  expect(
+    drawer.getByText(
+      "Undangan dikirim ke budi.santoso@gmail.com, berlaku sampai 27 Desember 2026.",
+    ),
+  ).toBeVisible();
+});
+
+test.each([
+  [
+    "has accepted it",
+    { hasBackOfficeAccess: true },
+    "Budi bisa masuk ke back office dengan email dan kata sandinya.",
+  ],
+  [
+    "was deactivated",
+    { isActive: false },
+    "Belum punya akses. Aktifkan Budi dulu sebelum mengundang.",
+  ],
+])("an invitation is over for somebody who %s", async (_, changes, text) => {
+  openStaff({ url: addressOf(budi), people: [{ ...budi, ...changes }] });
+
+  const drawer = within(await findDrawer("Budi Santoso"));
+  expect(drawer.getByText(text)).toBeVisible();
+  expect(drawer.queryByText("Diundang")).not.toBeInTheDocument();
+  expect(drawer.queryByText(/^Undangan dikirim/)).not.toBeInTheDocument();
+  expect(
+    drawer.queryByRole("button", { name: "Undang" }),
+  ).not.toBeInTheDocument();
+});
+
+test("offers no invitation while nobody knows whether there is one", async () => {
+  const { user } = openStaff({ url: addressOf(sari) });
+  apiServer.use(
+    http.get("/api/invitations", () => fail(403, "E-110011"), { once: true }),
+  );
+
+  const drawer = within(await findDrawer("Sari Dewi"));
+  expect(drawer.getByText("–")).toBeVisible();
+  expect(
+    drawer.queryByRole("button", { name: "Undang" }),
+  ).not.toBeInTheDocument();
+
+  await user.click(drawer.getByRole("button", { name: "Coba lagi" }));
+  await drawer.findByText(
+    "Belum punya akses. Undang lewat email kalau Sari perlu membuka back office.",
+  );
+  expect(drawer.getByRole("button", { name: "Undang" })).toBeVisible();
+});
+
+test("asks nobody to invite a person with more rights", async () => {
+  openStaff({
+    url: addressOf(sari),
+    people: [{ ...sari, roleId: ownerRole.id }],
+    user: { role: managerRole, permissions: managerRole.permissions },
+  });
+
+  const drawer = within(await findDrawer("Sari Dewi"));
+  expect(drawer.getByText("—")).toBeVisible();
+  expect(
+    drawer.queryByRole("button", { name: "Undang" }),
+  ).not.toBeInTheDocument();
 });
 
 test("names every outlet, the archived ones too", async () => {
