@@ -51,12 +51,12 @@ const nobodyMessage = defineMessage({
 export type Holders = ReturnType<typeof useHolders>;
 
 /** Who holds which role, as far as the person may see it. */
-export function useHolders(session: Session) {
+export function useHolders(session: Session, { staleTime = 60 * 1000 } = {}) {
   const intl = useIntl();
   const canView = session.permissions.includes("staff.view");
   const staff = useQuery({
     ...allStaffQuery(session),
-    staleTime: 60 * 1000,
+    staleTime,
     enabled: canView,
   });
   // A role that lost the permission can still have the list in the cache. And of

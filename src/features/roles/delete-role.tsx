@@ -18,7 +18,7 @@ import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { ApiError, type ErrorCode } from "../../lib/api/request.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import styles from "./delete-role.module.css";
-import type { Holders } from "./holders.ts";
+import { useHolders } from "./holders.ts";
 
 const messages = defineMessages({
   nobody: {
@@ -76,7 +76,6 @@ const roleMessages = defineMessages<{
 type DeleteRoleProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
   role: Role;
-  holders: Holders;
   /** Leaves the page of the role, or only closes the question. */
   onDeleted: () => Promise<void> | void;
 };
@@ -85,13 +84,14 @@ type DeleteRoleProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
 export function DeleteRole({
   session,
   role,
-  holders,
   onDeleted,
   ...layerProps
 }: DeleteRoleProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const showToast = useToast();
+  // Somebody can have got or lost the role since the page was opened.
+  const holders = useHolders(session, { staleTime: 0 });
   const remove = useMutation({
     mutationFn: async () => {
       try {

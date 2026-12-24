@@ -116,7 +116,6 @@ export function RolePage({ session, roleId }: RolePageProps) {
         <DeleteRole
           {...layerProps}
           role={data}
-          holders={holders}
           onDeleted={async () => {
             // Left with the Back button meanwhile. A late answer must not move
             // the person.

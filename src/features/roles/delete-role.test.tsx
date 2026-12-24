@@ -42,18 +42,20 @@ function acceptDelete({ id }: Role) {
   return deleted;
 }
 
+type App = ReturnType<typeof openPage>;
+
 /** Opens the question from the menu of the row. */
-async function askInList(
-  { name }: Role,
-  user: Partial<Session> = asOwner,
-): Promise<ReturnType<typeof openPage>> {
+async function ask({ user, untilIdle }: App, { name }: Role) {
+  await user.click(screen.getByRole("button", { name: `Aksi untuk ${name}` }));
+  await user.click(screen.getByRole("menuitem", { name: "Hapus peran" }));
+  await untilIdle();
+}
+
+async function askInList(role: Role, user: Partial<Session> = asOwner) {
   const app = openPage("/roles", user);
   await screen.findByText("Kasir senior");
   await app.untilIdle();
-  await app.user.click(
-    screen.getByRole("button", { name: `Aksi untuk ${name}` }),
-  );
-  await app.user.click(screen.getByRole("menuitem", { name: "Hapus peran" }));
+  await ask(app, role);
   return app;
 }
 
@@ -130,6 +132,22 @@ test("a role that somebody holds stays, and the page names them", async () => {
   expect(deleted).toEqual([]);
 });
 
+test("asks for the staff again each time, because roles change hands", async () => {
+  answerRoles();
+  const app = await askInList(seniorCashierRole);
+  const refusal = await screen.findByRole("dialog", {
+    name: "Kasir senior masih dipakai 1 staf",
+  });
+  answerRoles(roles, unused);
+  await app.user.click(within(refusal).getByRole("button", { name: "Tutup" }));
+  await waitFor(() => expect(refusal).not.toBeInTheDocument());
+
+  await ask(app, seniorCashierRole);
+  expect(
+    await screen.findByRole("alertdialog", { name: "Hapus Kasir senior?" }),
+  ).toBeInTheDocument();
+});
+
 test("names those who got the role a moment ago", async () => {
   answerRoles(roles, unused);
   const { user } = await askInList(seniorCashierRole);
@@ -170,18 +188,15 @@ test("without the right to see staff the API decides", async () => {
 
 test("a person of some outlets cannot tell that nobody holds a role", async () => {
   answerRoles(roles, [{ ...rina, hasAllOutlets: false }, yoga]);
-  const { user } = await askInList(cashierRole);
+  const app = await askInList(cashierRole);
 
   expect(await screen.findByRole("alertdialog")).toHaveAccessibleDescription(
     "Peran yang dihapus tidak bisa dikembalikan.",
   );
-  await user.keyboard("{Escape}");
+  await app.user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
-  await user.click(
-    screen.getByRole("button", { name: "Aksi untuk Kasir senior" }),
-  );
-  await user.click(screen.getByRole("menuitem", { name: "Hapus peran" }));
+  await ask(app, seniorCashierRole);
   expect(
     await screen.findByRole("dialog", {
       name: "Kasir senior masih dipakai 1 staf di outletmu",

@@ -137,12 +137,7 @@ export function RolesPage({ session }: { session: Session }) {
         <CreateRole {...layerProps} source={layer.source} />
       )}
       {layer?.kind === "delete" && (
-        <DeleteRole
-          {...layerProps}
-          role={layer.role}
-          holders={holders}
-          onDeleted={closeLayer}
-        />
+        <DeleteRole {...layerProps} role={layer.role} onDeleted={closeLayer} />
       )}
     </Page>
   );
