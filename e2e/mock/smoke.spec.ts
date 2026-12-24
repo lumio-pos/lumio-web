@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { session } from "../../src/testing/session.ts";
 import { staff } from "../../src/testing/staff.ts";
-import { fail, held, noConnection, ok } from "./answers.ts";
+import { held, noConnection, ok } from "./answers.ts";
 import { expect, expectSignedIn, test } from "./test.ts";
 
 test("opens the start page without errors", async ({
@@ -34,17 +34,14 @@ test("opens the start page without errors", async ({
 
 test("offline, a page that is not loaded yet shows the error page", async ({
   page,
-  api,
   context,
 }) => {
-  const signedOut = held(fail(401, "E-110006"));
-  api.answer("getSession", signedOut);
-  await page.goto("/");
-  await expect.poll(() => api.requests("getSession")).toHaveLength(1);
+  await page.goto("/sign-in");
+  const link = page.getByRole("link", { name: "Lupa kata sandi?" });
+  await expect(link).toBeVisible();
 
-  // The connection drops before the app can load the sign-in page.
   await context.setOffline(true);
-  signedOut.release();
+  await link.click();
 
   await expect(
     page.getByRole("heading", { name: "Ada yang tidak beres" }),
@@ -88,17 +85,15 @@ test("a first page whose code takes long says that it loads", async ({
   checkPage,
 }) => {
   const release = await holdPageCode(page);
-  await page.goto("/sign-in", { waitUntil: "commit" });
+  await page.goto("/forgot-password", { waitUntil: "commit" });
 
   await expect(page.getByRole("status").getByLabel("Memuat")).toBeVisible();
   await expect(page).toHaveTitle("Lumio");
   await checkPage();
   release();
 
-  await expect(
-    page.getByRole("heading", { name: "Masuk ke Lumio" }),
-  ).toBeFocused();
-  await expect(page).toHaveTitle("Masuk · Lumio");
+  await expect(page.getByRole("textbox", { name: "Email" })).toBeFocused();
+  await expect(page).toHaveTitle("Lupa kata sandi · Lumio");
   await expect(page.getByLabel("Memuat")).toHaveCount(0);
   await checkPage();
 });

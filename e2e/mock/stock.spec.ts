@@ -424,6 +424,40 @@ test("the keyboard and a scanner enter goods, once, although the first answer go
   expect(more).toEqual([]);
 });
 
+test("a delivery outlives a session that ends after a release took the older code away", async ({
+  page,
+  api,
+}) => {
+  await page.goto(goodsInAtKemang);
+  const { item, quantity, total } = lineOf(page, 1);
+  await item.fill(milk.name);
+  await page.getByRole("option", { name: milk.name }).click();
+  await quantity.fill("12000");
+  await total.fill("216000");
+  await page.route("**/assets/*.{js,css}", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  const current = ok(
+    session({ permissions: allPermissions, outletIds: [kemang.id] }),
+  );
+  api.answer("getSession", fail(401, "E-110006"));
+  api.answer("createStockReceipt", [fail(401, "E-110006")]);
+  await page.getByRole("button", { name: "Simpan barang masuk" }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Sesi berakhir. Silakan masuk lagi.",
+  );
+
+  api.answer("createSession", [current]);
+  api.answer("getSession", current);
+  await page.getByRole("textbox", { name: "Kata sandi" }).fill("kopi-tubruk");
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL(goodsInAtKemang);
+  await expect(item).toHaveValue(milk.name);
+  await expect(quantity).toHaveValue("12.000");
+  await expect(total).toHaveValue("Rp\u00a0216.000");
+});
+
 test("shows every change of the stock as the design draws it", async ({
   page,
   api,

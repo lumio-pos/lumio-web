@@ -241,6 +241,11 @@ test.describe("Session", () => {
       api.answer("getSession", live);
       await page.goto("/");
       await expectSignedIn(page);
+      // A session ends long after the fonts are there. One that comes later
+      // moves the page by a pixel after it has scrolled to the field.
+      await page.evaluate(async () => {
+        await Promise.all([...document.fonts].map((font) => font.load()));
+      });
       api.answer("getSession", signedOut);
       await comeBackToTab(page, () => api.requests("getSession"));
 
