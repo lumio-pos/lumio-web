@@ -108,8 +108,8 @@ export function FirstOutletForm({
   // This page has no way to the invoices. The shell does.
   const isReadOnly = !session.subscriptionStatus.sellingAllowed;
   const worksInSome = useWorksInAllOutlets(session) === false;
-  // A refused form stays, because it says why.
-  const isLeaving = hasOutlet || isReadOnly || (worksInSome && !failure);
+  // Not after a try: a refused form stays, because it says why.
+  const isLeaving = hasOutlet || isReadOnly || (worksInSome && create.isIdle);
   const leave = useEffectEvent(onLeave);
   useEffect(() => {
     if (isLeaving) leave();

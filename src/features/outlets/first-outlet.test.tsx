@@ -288,6 +288,33 @@ test("a person who works in some outlets only since then is told why it is refus
   );
 });
 
+test("a person of some outlets keeps the input at the next press too, and is told again", async () => {
+  const { user, untilIdle } = await openFirstOutlet();
+  await untilIdle();
+  const send = vi.fn(() => fail(403, "E-180002"));
+  apiServer.use(
+    http.post(OUTLETS, send),
+    http.get(STAFF, () => ok(staff({ hasAllOutlets: false }))),
+  );
+  await user.keyboard(`${firstName}{Enter}`);
+  await screen.findByRole("alert");
+  await untilIdle();
+
+  await user.type(field("Alamat"), "Jl. Jend. Sudirman No. 12");
+  await user.clear(field("Nama outlet"));
+  await user.click(button("Buat outlet"));
+  expect(field("Nama outlet")).toHaveAccessibleDescription(
+    /Tulis nama outlet\./,
+  );
+  await user.type(field("Nama outlet"), `${firstName}{Enter}`);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /^Outlet belum tersimpanKamu hanya bekerja di beberapa outlet/,
+  );
+  expect(field("Alamat")).toHaveValue("Jl. Jend. Sudirman No. 12");
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
 test("a person of some outlets without one gets Beranda, now and later", async () => {
   const { user, router } = openOutlets({
     url: "/",
