@@ -271,7 +271,7 @@ test("a category in use leads to its products", async ({ page, checkPage }) => {
   await page.goto("/products");
   await tab(page, "Kategori").click();
   await expect(title(page)).toBeFocused();
-  await expect(page.getByRole("row", { name: /^Kopi 2 / })).toBeVisible();
+  await expect(page.getByRole("row", { name: / Kopi 2 Aktif / })).toBeVisible();
   await rowMenu(page, coffee.name).click();
   await page.getByRole("menuitem", { name: "Arsipkan" }).click();
 

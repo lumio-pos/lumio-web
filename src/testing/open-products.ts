@@ -84,7 +84,9 @@ export function openProducts(
       ok(allOutlets, { total: allOutlets.length }),
     ),
     http.get("/api/categories", () =>
-      ok(storedCategories, { total: storedCategories.length }),
+      ok(storedCategories.toSorted(byPlace), {
+        total: storedCategories.length,
+      }),
     ),
     http.get("/api/categories/:categoryId", ({ params }) => {
       const found = storedCategories.find(({ id }) => id === params.categoryId);
@@ -187,6 +189,11 @@ export function openProducts(
     ...user,
   });
   return { ...page, sent, changeElsewhere };
+}
+
+/** How the API lists the categories. */
+function byPlace(one: Category, other: Category) {
+  return one.sortOrder - other.sortOrder || one.name.localeCompare(other.name);
 }
 
 /** The texts of the rows without their menus, once the first row is there. */
