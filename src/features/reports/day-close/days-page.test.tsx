@@ -258,6 +258,24 @@ test("a day opens and leads back to the dates of the list", async () => {
   });
 });
 
+test("a day still knows the dates after its payments", async () => {
+  const days = `/reports/day-close?outletId=${bintaro.id}&from=2026-12-16&to=2026-12-19`;
+  const { user } = openDayClose(days);
+  await findRows();
+
+  await user.click(screen.getByRole("link", { name: "Sab, 19 Des" }));
+  await user.click(
+    await screen.findByRole("link", { name: /pembayaran non-tunai$/ }),
+  );
+  await user.click(
+    await screen.findByRole("link", { name: "Sab, 19 Des 2026" }),
+  );
+
+  expect(
+    await screen.findByRole("link", { name: "Tutup hari" }),
+  ).toHaveAttribute("href", days);
+});
+
 test("another range shows no day of the one before", async () => {
   const { user } = openDayClose("/reports/day-close");
   await findRows();

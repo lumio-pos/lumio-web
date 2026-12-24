@@ -11,6 +11,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { renderPart } from "../../testing/render-part.tsx";
 import { BackLink } from "./back-link.tsx";
+import { LeftListsContext } from "./use-list-link.ts";
 
 function ItemPage() {
   // As a page does that reads its address.
@@ -23,6 +24,7 @@ function ItemPage() {
       <Link to="." search={{ part: "history" } as never}>
         Riwayat
       </Link>
+      <Link to="/sign-in">Resep</Link>
     </>
   );
 }
@@ -45,12 +47,27 @@ function openStock(url: string) {
       createRoute({
         getParentRoute: () => rootRoute,
         path: "/sign-in",
-        component: () => <Link to="/sign-up/verify">Stok menipis</Link>,
+        component: () => (
+          <>
+            <Link to="/sign-up/verify">Stok menipis</Link>
+            <Link to="/sign-up/verify" search={{ outletId: "bintaro" }}>
+              Stok di Bintaro
+            </Link>
+          </>
+        ),
       }),
     ]),
     history: createMemoryHistory({ initialEntries: [url] }),
   });
-  return { router, ...renderPart(<RouterProvider router={router} />) };
+  return {
+    router,
+    // As in the shell.
+    ...renderPart(
+      <LeftListsContext value={new Map()}>
+        <RouterProvider router={router} />
+      </LeftListsContext>,
+    ),
+  };
 }
 
 test("leads to the list as it was left", async () => {
@@ -85,6 +102,32 @@ test("keeps the filters when the page changes its own address", async () => {
   expect(screen.getByRole("link", { name: "Stok" })).toHaveAttribute(
     "href",
     "/sign-up?page=3",
+  );
+});
+
+test("still leads there after a page below", async () => {
+  const { user } = openStock("/sign-up?page=3");
+  await user.click(await screen.findByRole("link", { name: "Es Kopi" }));
+  await user.click(await screen.findByRole("link", { name: "Resep" }));
+  await user.click(await screen.findByRole("link", { name: "Stok menipis" }));
+
+  expect(await screen.findByRole("link", { name: "Stok" })).toHaveAttribute(
+    "href",
+    "/sign-up?page=3",
+  );
+});
+
+test("another address of the page has nothing to do with that list", async () => {
+  const { user } = openStock("/sign-up?page=3");
+  await user.click(await screen.findByRole("link", { name: "Es Kopi" }));
+  await user.click(await screen.findByRole("link", { name: "Resep" }));
+  await user.click(
+    await screen.findByRole("link", { name: "Stok di Bintaro" }),
+  );
+
+  expect(await screen.findByRole("link", { name: "Stok" })).toHaveAttribute(
+    "href",
+    "/sign-up?outletId=kemang",
   );
 });
 
