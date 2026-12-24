@@ -6,7 +6,7 @@ const emailShape = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Texts = { empty: string; malformed: string };
 
-/** The rules of the server for an email. Each form brings its own texts. */
+/** What every form checks in an email. Each one brings its own texts. */
 export function emailAddress({ empty, malformed }: Texts) {
   return v.pipe(
     v.string(),
