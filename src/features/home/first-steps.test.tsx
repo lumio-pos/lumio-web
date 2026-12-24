@@ -19,13 +19,14 @@ import { kemang, sudirman } from "../../testing/outlets.ts";
 import { budi, dewi, fajar } from "../../testing/people.ts";
 import { allPermissions, without } from "../../testing/permissions.ts";
 import { americano, product } from "../../testing/products.ts";
-import { salesRow } from "../../testing/sales.ts";
+import { salesRow, salesSummary } from "../../testing/sales.ts";
 import { session } from "../../testing/session.ts";
 import { staff } from "../../testing/staff.ts";
 import { bcaQris, cash } from "../../testing/tenders.ts";
 import { earlierSale } from "../../testing/transactions.ts";
 import { mayDoFirstSteps } from "./first-steps.ts";
 
+const REPORT = "/api/reports/sales-summary";
 const SALES = "/api/sales";
 const OUTLETS = "/api/outlets";
 const ITEMS = "/api/items";
@@ -110,6 +111,8 @@ const findSalesOfToday = () => screen.findByRole("row", { name: /Kemang.*Rp/ });
 const queryCard = () =>
   screen.queryByRole("region", { name: "Siapkan tokomu" });
 const title = () => screen.getByRole("heading", { level: 1 });
+const reports = (asked: string[]) =>
+  asked.filter((address) => address.startsWith(REPORT));
 /** The lists that only the first steps ask for. */
 const extraLists = (asked: string[]) =>
   asked.filter((address) =>
@@ -328,7 +331,7 @@ test("asks for one row where the number of them is enough", async () => {
 });
 
 test.each([
-  { held: "the sales of these days", path: "/api/reports/sales-summary" },
+  { held: "the sales of these days", path: REPORT },
   { held: "the first sale", path: SALES },
   { held: "the products", path: ITEMS },
   { held: "the people", path: STAFF },
@@ -441,6 +444,25 @@ test.each([
     await waitFor(() => expect(title()).toHaveFocus());
   },
 );
+
+test("a new owner without an outlet in use can ask again for the report that failed", async () => {
+  const { user, asked, untilIdle } = openNewHome({
+    outlets: [{ ...kemang, isActive: false }],
+  });
+  apiServer.use(http.get(REPORT, () => fail(400, "E-100008")));
+
+  await screen.findByRole("heading", { name: "Beranda belum bisa dibuka" });
+  expect(screen.queryByText("Belum ada outlet")).not.toBeInTheDocument();
+
+  await untilIdle();
+  asked.length = 0;
+  apiServer.use(http.get(REPORT, () => ok(salesSummary())));
+  await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+
+  expect(await findSteps()).toHaveLength(5);
+  expect(reports(asked)).toHaveLength(1);
+  await waitFor(() => expect(title()).toHaveFocus());
+});
 
 test("the steps do not stay when a later request for them fails", async () => {
   const { comeBackAt } = openNewHome();

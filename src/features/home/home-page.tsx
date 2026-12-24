@@ -116,20 +116,22 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
       !isForeign && mayDoFirstSteps(session) && sales.data?.rows.length === 0,
   });
   const steps = firstSteps.data;
-  // The page says nothing about outlets and sales before these are there.
-  const needed = firstSteps.canView ? [outletList, firstSteps] : [outletList];
-  const failed = needed.filter(hasFailed);
-  const { titleRef, retry } = useRetry(failed);
 
   const inView =
     outletList.data && !isForeign
       ? outletsInView(outletList.data, { outletId, report: sales.data, now })
       : undefined;
-  // An empty list is not the last word before the sales are there: an archived
-  // outlet joins it when it sold today.
-  const isWaiting =
-    needed.some(isLoading) || (inView?.length === 0 && isLoading(sales));
-  const outlets = isWaiting ? undefined : inView;
+  // The page says nothing about outlets and sales before these are there. An
+  // empty list is not the last word without the sales: an archived outlet joins
+  // it when it sold today, and a new business gets its first steps.
+  const needed = [
+    outletList,
+    ...(firstSteps.canView ? [firstSteps] : []),
+    ...(inView?.length === 0 ? [sales] : []),
+  ];
+  const failed = needed.filter(hasFailed);
+  const { titleRef, retry } = useRetry(failed);
+  const outlets = needed.some(isLoading) ? undefined : inView;
   // The clock of a laptop can be wrong, and the sales tell by how many
   // milliseconds.
   const serverLead = sales.data
