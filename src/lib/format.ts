@@ -68,17 +68,13 @@ export function formatDay(intl: IntlShape, date: string): string {
   });
 }
 
-/** "Sab, 19 Des", or "Sab, 19 Des 2026" with the year. */
-export function formatWeekdayDate(
-  intl: IntlShape,
-  date: string,
-  { hasYear = false }: { hasYear?: boolean } = {},
-): string {
+/** "Sab, 19 Des" */
+export function formatWeekdayDate(intl: IntlShape, date: string): string {
   return intl.formatDate(date, {
     ...businessDate,
-    ...dayMonthYear,
     weekday: "short",
-    year: hasYear ? "numeric" : undefined,
+    day: "numeric",
+    month: "short",
   });
 }
 
