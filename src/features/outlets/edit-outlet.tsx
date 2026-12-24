@@ -60,7 +60,7 @@ export function EditOutlet({
       submitLabel={intl.formatMessage(messages.save)}
       isSaving={update.isPending}
       onSave={async (values) => {
-        const changes = changesTo(outlet, values);
+        const changes = changesTo(outlet, values, update.variables?.data);
         if (Object.keys(changes).length > 0) {
           await update.mutateAsync({ outletId: outlet.id, data: changes });
           showToast(intl.formatMessage(messages.done));

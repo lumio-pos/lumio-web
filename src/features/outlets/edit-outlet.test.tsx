@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { expect, test, vi } from "vitest";
 import type {
   Outlet,
@@ -29,10 +29,16 @@ async function choose(user: UserEvent, label: string, option: string) {
   await user.click(screen.getByRole("option", { name: option }));
 }
 
-/** Opens the form of an outlet, and answers a change the way the API does. */
+/**
+ * Opens the form of an outlet, and stores a change the way the API does. The
+ * first answers can get lost.
+ */
 async function openForm(
   outlet: Outlet,
-  options: Parameters<typeof openOutlets>[0] = {},
+  {
+    lostAnswers = 0,
+    ...options
+  }: Parameters<typeof openOutlets>[0] & { lostAnswers?: number } = {},
 ) {
   const outlets = [outlet];
   const page = openOutlets({ outlets, ...options });
@@ -44,7 +50,9 @@ async function openForm(
         const changes = await request.json();
         sent.push(changes);
         outlets[0] = { ...outlets[0], ...changes };
-        return ok(outlets[0]);
+        return sent.length <= lostAnswers
+          ? HttpResponse.error()
+          : ok(outlets[0]);
       },
     ),
   );
@@ -109,6 +117,21 @@ test("with nothing changed it sends nothing and closes", async () => {
   await waitFor(() => expect(form(sudirman.name)).not.toBeInTheDocument());
   expect(sent).toEqual([]);
   expect(screen.queryByText("Perubahan disimpan")).not.toBeInTheDocument();
+});
+
+test("a change that was stored without an answer can be taken back", async () => {
+  const { user, sent } = await openForm(sudirman, { lostAnswers: 1 });
+  await user.type(field("Nama outlet"), " 2{Enter}");
+  await screen.findByRole("alert");
+
+  await user.type(field("Nama outlet"), "{Backspace}{Backspace}{Enter}");
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(sent).toEqual([
+    { name: `${sudirman.name} 2` },
+    { name: sudirman.name },
+  ]);
+  expect(await screen.findByTitle(sudirman.name)).toBeInTheDocument();
 });
 
 test("tells from when another cut-off counts, before it is saved", async () => {

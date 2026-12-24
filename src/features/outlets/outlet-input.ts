@@ -1,6 +1,9 @@
 import { defineMessages, type IntlShape } from "react-intl";
 import * as v from "valibot";
-import type { Outlet } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  Outlet,
+  OutletUpdate,
+} from "../../lib/api/generated/model/index.valibot.ts";
 
 const messages = defineMessages({
   nameEmpty: {
@@ -84,15 +87,18 @@ export function toOutletInput(outlet: Outlet): OutletInput {
 
 /**
  * What differs from the outlet as it was. The rest stays out of the request, or
- * it would undo what somebody else has saved since.
+ * it would undo what somebody else has saved since. What an earlier try has
+ * sent goes out again, because it can be stored although no answer came.
  */
 export function changesTo(
   outlet: Outlet,
   values: OutletValues,
+  sentBefore: OutletUpdate = {},
 ): Partial<OutletValues> {
   const changes: Partial<OutletValues> = { ...values };
   for (const key of Object.keys(values) as (keyof OutletValues)[]) {
-    if (values[key] === outlet[key]) delete changes[key];
+    const isSame = values[key] === outlet[key];
+    if (isSame && !(key in sentBefore)) delete changes[key];
   }
   return changes;
 }
