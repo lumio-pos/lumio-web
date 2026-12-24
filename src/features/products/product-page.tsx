@@ -38,7 +38,7 @@ import { ItemPhotoCard } from "./photo-card.tsx";
 import type { ProductFields, ProductInput } from "./product-fields.ts";
 import { ProductForm, ProductSkeleton } from "./product-form.tsx";
 import styles from "./product-page.module.css";
-import { useChangeProduct } from "./product-writes.ts";
+import { GroupsChangedError, useChangeProduct } from "./product-writes.ts";
 import { categoriesQuery, currentRecipeQuery, itemQuery } from "./queries.ts";
 import { StatusBadge } from "./status.tsx";
 
@@ -240,9 +240,20 @@ export function ProductPage({
   }
 
   async function save(input: ProductInput, base: ProductFields) {
-    const failedTry = change.isError ? change.variables.changes : undefined;
-    const changes = changedFields(base, input, failedTry);
-    const { result } = await change.mutateAsync({ id: itemId, changes });
+    // A try that was refused here has sent nothing.
+    const failedTry =
+      change.isError && !(change.error instanceof GroupsChangedError)
+        ? change.variables
+        : undefined;
+    const { result } = await change.mutateAsync({
+      id: itemId,
+      changes: changedFields(base, input, failedTry?.changes),
+      knownGroupIds: [
+        base.modifierGroupIds,
+        input.modifierGroupIds,
+        ...(failedTry?.knownGroupIds ?? []),
+      ],
+    });
     showToast(intl.formatMessage(messages.done));
     return result;
   }

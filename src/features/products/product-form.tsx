@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { defineMessages, useIntl } from "react-intl";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import * as v from "valibot";
 import { DiscardGuard } from "../../components/discard-guard.tsx";
 import { fieldProps } from "../../components/form/field-props.ts";
@@ -21,6 +21,7 @@ import { Checkbox } from "../../components/ui/checkbox/checkbox.tsx";
 import { MoneyField } from "../../components/ui/money-field/money-field.tsx";
 import { SelectField } from "../../components/ui/select-field/select-field.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
+import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import { TextField } from "../../components/ui/text-field/text-field.tsx";
 import { useGetBillSettings } from "../../lib/api/generated/endpoints.ts";
 import type {
@@ -39,7 +40,7 @@ import {
   toFormValues,
 } from "./product-fields.ts";
 import styles from "./product-form.module.css";
-import { describeRefusals } from "./product-writes.ts";
+import { describeRefusals, GroupsChangedError } from "./product-writes.ts";
 import { SoldAtCard } from "./sold-at-card.tsx";
 
 const messages = defineMessages({
@@ -100,6 +101,11 @@ const messages = defineMessages({
   notSaved: {
     id: "products.form.notSaved",
     defaultMessage: "Produk belum tersimpan",
+  },
+  groupsChanged: {
+    id: "products.form.groupsChanged",
+    defaultMessage:
+      "Grup pilihan produk ini sudah berubah sejak kamu membukanya. Muat ulang halaman ini, lalu ubah lagi.",
   },
 });
 
@@ -215,12 +221,21 @@ export function ProductForm({
           void form.handleSubmit();
         }}
       >
-        <SaveFailed
-          error={failure}
-          session={session}
-          title={intl.formatMessage(messages.notSaved)}
-          messages={failureMessages}
-        />
+        {failure instanceof GroupsChangedError ? (
+          <StatusBanner
+            tone="error"
+            title={intl.formatMessage(messages.notSaved)}
+          >
+            <FormattedMessage {...messages.groupsChanged} />
+          </StatusBanner>
+        ) : (
+          <SaveFailed
+            error={failure}
+            session={session}
+            title={intl.formatMessage(messages.notSaved)}
+            messages={failureMessages}
+          />
+        )}
         <div className={styles.columns}>
           <div className={styles.column}>
             <Card title={intl.formatMessage(messages.info)}>

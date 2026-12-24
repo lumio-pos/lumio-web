@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
+import type { ItemInput } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail } from "../../testing/api-server.ts";
 import { openProducts } from "../../testing/open-products.ts";
 import { without } from "../../testing/permissions.ts";
@@ -148,6 +149,56 @@ test("an archived group stays until somebody removes it", async () => {
   await waitFor(() =>
     expect(sent).toEqual([{ ...coffeeBody, modifierGroupIds: [sizes.id] }]),
   );
+});
+
+test("groups are not saved over those of somebody else", async () => {
+  const { user, sent, changeElsewhere } = await openProduct();
+  const theirs = [...milkCoffee.modifierGroupIds, heat.id];
+  changeElsewhere({ ...milkCoffee, modifierGroupIds: theirs });
+
+  const price = screen.getByRole("textbox", { name: "Harga" });
+  await user.clear(price);
+  await user.type(price, "24000");
+  await user.click(button("Turunkan Ukuran"));
+  await user.click(save());
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Produk belum tersimpanGrup pilihan produk ini sudah berubah sejak kamu membukanya. Muat ulang halaman ini, lalu ubah lagi.",
+  );
+  expect(sent).toEqual([]);
+  expect(price).toHaveValue("Rp\u00a024.000");
+
+  // Without a change of the groups the rest can be saved.
+  await user.click(button("Naikkan Ukuran"));
+  await user.click(save());
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(sent).toEqual([
+    { ...coffeeBody, modifierGroupIds: theirs, price: 24_000 },
+  ]);
+  expect(names()).toHaveLength(theirs.length);
+});
+
+test("groups that were stored without an answer can be changed again", async () => {
+  const { user, sent, changeElsewhere } = await openProduct();
+  apiServer.use(
+    http.put<never, ItemInput>(
+      "/api/items/:itemId",
+      async ({ request }) => {
+        changeElsewhere({ ...milkCoffee, ...(await request.json()) });
+        return HttpResponse.error();
+      },
+      { once: true },
+    ),
+  );
+  await user.click(button("Turunkan Ukuran"));
+  await user.click(save());
+  await screen.findByRole("alert");
+
+  await user.click(button("Hapus Level gula"));
+  await user.click(save());
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(sent).toEqual([{ ...coffeeBody, modifierGroupIds: [sizes.id] }]);
 });
 
 test("takes 20 groups at most", async () => {
