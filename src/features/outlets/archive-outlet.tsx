@@ -8,6 +8,7 @@ import {
 } from "react-intl";
 import { SaveFailed } from "../../components/save-failed.tsx";
 import { Badge } from "../../components/ui/badge/badge.tsx";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { CloseButton } from "../../components/ui/dialog/close-button.tsx";
 import { ConfirmDialog } from "../../components/ui/dialog/confirm-dialog.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
@@ -69,6 +70,10 @@ const plainMessages = defineMessages({
   active: { id: "outlets.archive.active", defaultMessage: "Aktif" },
   locked: { id: "outlets.archive.locked", defaultMessage: "Terkunci" },
   close: { id: "outlets.archive.close", defaultMessage: "Tutup" },
+  openDevices: {
+    id: "outlets.archive.openDevices",
+    defaultMessage: "Buka Perangkat",
+  },
 });
 type ArchiveOutletProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
@@ -98,9 +103,10 @@ export function ArchiveOutlet({
   });
   const hasTablets =
     archive.error instanceof ApiError && archive.error.hasCode("E-180003");
+  const canViewDevices = session.permissions.includes("devices.view");
   const tablets = useQuery({
     ...tabletsInUseQuery(id),
-    enabled: hasTablets && session.permissions.includes("devices.view"),
+    enabled: hasTablets && canViewDevices,
   });
   const isReadingTablets = tablets.isEnabled && isLoading(tablets);
 
@@ -120,7 +126,7 @@ export function ArchiveOutlet({
       }
       refusal={
         hasTablets && !isReadingTablets
-          ? describeTablets(intl, name, tablets.data)
+          ? describeTablets(intl, { id, name }, canViewDevices, tablets.data)
           : undefined
       }
       onConfirm={() => archive.mutate({ outletId: id })}
@@ -140,7 +146,8 @@ export function ArchiveOutlet({
 /** Without the tablets when the person may not see them, or none loaded. */
 function describeTablets(
   intl: IntlShape,
-  name: string,
+  { id, name }: Pick<Outlet, "id" | "name">,
+  canViewDevices: boolean,
   tablets: Device[] = [],
 ) {
   const count = tablets.length;
@@ -156,9 +163,16 @@ function describeTablets(
       </div>
     ),
     footer: (
-      <CloseButton>
-        <FormattedMessage {...plainMessages.close} />
-      </CloseButton>
+      <>
+        <CloseButton>
+          <FormattedMessage {...plainMessages.close} />
+        </CloseButton>
+        {canViewDevices && (
+          <ButtonLink to="/devices" search={{ outletId: id }}>
+            <FormattedMessage {...plainMessages.openDevices} />
+          </ButtonLink>
+        )}
+      </>
     ),
   };
 }

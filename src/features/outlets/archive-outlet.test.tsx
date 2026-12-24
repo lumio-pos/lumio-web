@@ -151,6 +151,9 @@ test("lists the tablets that have to go first", async () => {
   expect(asked.filter((address) => address.includes("/devices"))).toEqual([
     `/api/devices?page=1&pageSize=200&outletId=${kemang.id}`,
   ]);
+  expect(
+    within(refusal).getByRole("link", { name: "Buka Perangkat" }),
+  ).toHaveAttribute("href", `/devices?outletId=${kemang.id}`);
 
   await user.click(button("Tutup"));
 
@@ -217,6 +220,7 @@ test("without devices.view it asks for no tablet", async () => {
     name: `${kemang.name} masih punya tablet`,
   });
   expect(within(refusal).queryByRole("table")).not.toBeInTheDocument();
+  expect(within(refusal).queryByRole("link")).not.toBeInTheDocument();
   expect(asked.filter((address) => address.includes("/devices"))).toEqual([]);
 });
 
@@ -227,10 +231,11 @@ test("tablets that do not load are not needed for the reason", async () => {
 
   await user.click(button("Arsipkan"));
 
+  const refusal = await screen.findByRole("dialog", {
+    name: `${kemang.name} masih punya tablet`,
+  });
   expect(
-    await screen.findByRole("dialog", {
-      name: `${kemang.name} masih punya tablet`,
-    }),
+    within(refusal).getByRole("link", { name: "Buka Perangkat" }),
   ).toBeInTheDocument();
 });
 

@@ -429,6 +429,37 @@ test("the question above a form leaves the form as it is", async ({
   await expect(nameField(page)).toHaveValue(`${sudirman.name} 2`);
 });
 
+test("what has to go first is one press away, and typed input asks before it goes", async ({
+  page,
+  api,
+}) => {
+  api.answer("archiveOutlet", fail(409, "E-180003"));
+  api.answer("listDevices", ok([device(sudirman)], { total: 1 }));
+  await page.goto("/outlets");
+  await openFromRow(page, "Ubah");
+  await expect(nameField(page)).toBeFocused();
+  await page.keyboard.type(" 2");
+  await page.getByRole("button", { name: "Arsipkan outlet" }).click();
+  await page.getByRole("button", { name: "Arsipkan", exact: true }).click();
+  const devices = page.getByRole("link", { name: "Buka Perangkat" });
+
+  await devices.press("Enter");
+  await expect(discardQuestion(page)).toBeVisible();
+  await page.getByRole("button", { name: "Lanjut mengisi" }).press("Enter");
+  await expect(discardQuestion(page)).toBeHidden();
+  await expect(devices).toBeFocused();
+
+  await devices.press("Enter");
+  await page.getByRole("button", { name: "Buang" }).press("Enter");
+  await expect(page).toHaveURL(`/devices?outletId=${sudirman.id}`);
+  await expect(title(page)).toHaveText("Perangkat");
+  await expect(title(page)).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Outlet$/ })).toContainText(
+    sudirman.name,
+  );
+});
+
 test("a tenant that may only read sees why the buttons do nothing", async ({
   page,
   api,
