@@ -40,6 +40,8 @@ async function findNames(): Promise<string[]> {
 }
 
 const filter = (name: RegExp) => screen.getByRole("button", { name });
+// The value comes first, which tells it from the button of the page header.
+const LEGAL_ENTITY = / Badan usaha$/;
 
 async function choose(
   { user }: { user: ReturnType<typeof openOutlets>["user"] },
@@ -159,7 +161,7 @@ test("a filter stands in the address and replaces the last one", async () => {
 
   await choose(app, /Status$/, "Aktif");
   await waitFor(() => expect(filter(/Status$/)).toHaveTextContent("Aktif"));
-  await choose(app, /Badan usaha$/, nusantara.name);
+  await choose(app, LEGAL_ENTITY, nusantara.name);
 
   await waitFor(async () =>
     expect(await findNames()).toEqual([kemang.name, sudirman.name]),
@@ -171,7 +173,7 @@ test("a filter stands in the address and replaces the last one", async () => {
   expect(app.router.history.length).toBe(entries);
 
   await choose(app, /Status$/, "Semua status");
-  await choose(app, /Badan usaha$/, "Semua badan usaha");
+  await choose(app, LEGAL_ENTITY, "Semua badan usaha");
 
   await waitFor(async () => expect(await findNames()).toHaveLength(4));
   expect(app.router.state.location.search).toEqual({});
@@ -201,7 +203,7 @@ test("without a legal entity there is no filter for it", async () => {
 
   expect(filter(/Status$/)).toBeEnabled();
   expect(
-    screen.queryByRole("button", { name: /Badan usaha$/ }),
+    screen.queryByRole("button", { name: LEGAL_ENTITY }),
   ).not.toBeInTheDocument();
 });
 
@@ -384,7 +386,7 @@ test("without the legal entities the outlets are there all the same", async () =
 
   // The dash means that there is none.
   expect(rows.map((cells) => cells[3])).toEqual(["—", "Belum termuat"]);
-  expect(filter(/Badan usaha$/)).toBeDisabled();
+  expect(filter(LEGAL_ENTITY)).toBeDisabled();
   expect(filter(/Status$/)).toBeEnabled();
 });
 
