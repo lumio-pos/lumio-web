@@ -28,6 +28,9 @@ function answerLists(rows: Role[] = roles, staff: Staff[] = holders) {
   apiServer.use(
     http.get("/api/roles", () => ok(rows, { total: rows.length })),
     http.get("/api/staff", () => ok(staff, { total: staff.length })),
+    http.get("/api/staff/:staffId", ({ params }) =>
+      ok(holders.find(({ id }) => id === params.staffId)!),
+    ),
   );
 }
 
@@ -139,6 +142,19 @@ test("a manager sees the staff of the own outlets, and the column says so", asyn
   expect(await openMenu(user, cashierRole)).toEqual(["Lihat izin"]);
 });
 
+test("a manager is told about the own outlets also when the staff cannot be read", async () => {
+  answerLists();
+  apiServer.use(http.get("/api/staff", () => fail(400, "E-100008")));
+  openPage("/roles", asManager);
+
+  expect(await findRows()).toContainEqual([
+    "KasirHanya di kasir",
+    "4 izin",
+    "–",
+  ]);
+  expect(headers()).toContain("Staf di outletmu");
+});
+
 test("a role that may not see staff gets no holders and asks for none", async () => {
   answerLists();
   const { asked } = openPage("/roles", {
@@ -206,7 +222,9 @@ test("shows the roles before the holders, and keeps its place until then", async
 
   const table = await screen.findByRole("table", { name: "Peran" });
   expect(table).toHaveAttribute("aria-busy", "true");
-  expect(headers()).toEqual(["Peran", "Izin", "Dipakai", "Aksi"]);
+  await waitFor(() =>
+    expect(headers()).toEqual(["Peran", "Izin", "Dipakai", "Aksi"]),
+  );
   expect(screen.queryByText(/^\d+ peran$/)).toBeNull();
 
   rolesAnswer.release();

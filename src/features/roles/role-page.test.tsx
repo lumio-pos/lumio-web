@@ -35,6 +35,9 @@ function openRole(
   apiServer.use(
     http.get(`/api/roles/${shown.id}`, () => ok(shown)),
     http.get("/api/staff", () => ok(staff, { total: staff.length })),
+    http.get("/api/staff/:staffId", ({ params }) =>
+      ok(holders.find(({ id }) => id === params.staffId)!),
+    ),
   );
   return openPage(`/roles/${shown.id}`, user);
 }

@@ -10,6 +10,7 @@ import type {
   Session,
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { useWorksInAllOutlets } from "../../lib/access.ts";
 import { isLoading } from "../../lib/query-state.ts";
 import { allStaffQuery } from "../../lib/staff.ts";
 
@@ -62,10 +63,10 @@ export function useHolders(session: Session) {
   // a list that was cut off nobody can say who is missing.
   const people =
     canView && staff.data?.isComplete ? staff.data.rows : undefined;
-  const self = people?.find(({ id }) => id === session.staffId);
   // A person of some outlets sees only the staff of those, and nobody who works
-  // in all of them.
-  const isScoped = people !== undefined && !self?.hasAllOutlets;
+  // in all of them. Until the own profile is there, the page claims no more than
+  // that.
+  const isScoped = useWorksInAllOutlets(session) !== true;
   return {
     canView,
     isScoped,
@@ -75,7 +76,9 @@ export function useHolders(session: Session) {
       people
         ?.filter(({ roleId }) => roleId === role.id)
         .map((person) =>
-          nameOf(intl, person, { isSelf: isScoped && person === self }),
+          nameOf(intl, person, {
+            isSelf: isScoped && person.id === session.staffId,
+          }),
         ),
   };
 }
