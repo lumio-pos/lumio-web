@@ -76,7 +76,9 @@ test("shows a random PIN once, and nowhere afterwards", async () => {
   const details = within(await findDetails(andi));
   await details.findByText("Sudah diatur");
   expect(details.queryByText("PIN terkunci")).not.toBeInTheDocument();
-  expect(details.getByRole("heading", { name: "PIN kasir" })).toHaveFocus();
+  await waitFor(() =>
+    expect(details.getByRole("heading", { name: "PIN kasir" })).toHaveFocus(),
+  );
 
   await untilIdle();
   await waitFor(() =>
