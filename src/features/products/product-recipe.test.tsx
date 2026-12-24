@@ -544,6 +544,39 @@ test("counts only the ingredients that have a cost, and names the others", async
   );
 });
 
+const noSum =
+  "Biaya bahan per gelasEs batu tidak dilacak, jadi tidak dihitung.–";
+
+test("there is no sum while an amount that counts cannot be read", async () => {
+  const { user } = await openRecipe();
+  await findShare();
+
+  await user.clear(amount(beans));
+  expect(lines()[0]).toEqual(["Biji kopi house blend", "", "g –"]);
+  expect(card()).toHaveTextContent(noSum);
+  await user.type(amount(beans), "18.5");
+  await user.tab();
+  expect(card()).toHaveTextContent(noSum);
+
+  await retype(user, amount(beans), "18");
+  // Neither an ingredient that is not tracked nor a line without one counts.
+  await user.clear(amount(ice));
+  await user.click(button("Tambah bahan"));
+  expect(card()).toHaveTextContent("tidak dihitung.Rp 9.580");
+});
+
+test("there is no sum with an ingredient beyond those that are read", async () => {
+  await openRecipe({
+    products: [
+      coffeeWithRecipe,
+      ...ingredients.filter(({ id }) => id !== beans.id),
+    ],
+  });
+  await findShare();
+
+  expect(card()).toHaveTextContent(noSum);
+});
+
 test("an ingredient without goods stays without a cost while the page asks again", async () => {
   const answer = hold();
   const { asked, comeBackAt } = await openRecipe({

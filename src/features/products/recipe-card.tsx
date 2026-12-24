@@ -335,7 +335,7 @@ export function RecipeCard({
 
   function renderCost(amount: Cost) {
     if (amount === "loading") return <SkeletonBar width={64} />;
-    if (amount === "failed") return "–";
+    if (amount === "unknown") return "–";
     if (amount === null) return "—";
     return formatRupiah(intl, toRupiah(amount));
   }

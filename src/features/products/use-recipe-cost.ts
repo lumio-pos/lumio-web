@@ -12,9 +12,10 @@ import { lineCost } from "./recipe-cost.ts";
 
 /**
  * In ten-millionths of a rupiah. Null when nothing counts, as for an ingredient
- * whose stock is not tracked.
+ * whose stock is not tracked. "unknown" when something that counts is missing: a
+ * sum without it would be too low, and nobody could see why.
  */
-export type Cost = bigint | "loading" | "failed" | null;
+export type Cost = bigint | "loading" | "unknown" | null;
 
 const permissions = ["outlets.view", "stock.view", "costs.view"] as const;
 
@@ -53,19 +54,22 @@ export function useRecipeCost(
   };
 
   function costOf({ ingredientId, quantity }: IngredientLine): Cost {
-    const index = tracked.findIndex(({ id }) => id === ingredientId);
-    if (index < 0) return null;
-    const unitCost = unitCostAt(index);
+    if (ingredientId === null) return null;
+    const ingredient = used.find(({ id }) => id === ingredientId);
+    // The API can have more of them than the back office reads.
+    if (!ingredient) return "unknown";
+    if (!ingredient.isStocked) return null;
+    const unitCost = unitCostAt(tracked.indexOf(ingredient));
+    if (unitCost === null) return null;
+    if (unitCost === "loading" || unitCost === "unknown") return unitCost;
     const parsed = parseDecimal(quantity, quantityRules);
-    if (unitCost === null || !("value" in parsed)) return null;
-    if (unitCost === "loading" || unitCost === "failed") return unitCost;
-    return lineCost(parsed.value, unitCost);
+    return "value" in parsed ? lineCost(parsed.value, unitCost) : "unknown";
   }
 
   function unitCostAt(index: number) {
     const level = levels[index];
     if (isLoading(level)) return "loading";
-    if (hasFailed(level)) return "failed";
+    if (hasFailed(level)) return "unknown";
     const cost = level.data?.averageCostAmount ?? null;
     // 0 until the first goods come in.
     return Number(cost) > 0 ? cost : null;
@@ -74,7 +78,7 @@ export function useRecipeCost(
 
 function addUp(costs: Cost[]): Cost {
   if (costs.includes("loading")) return "loading";
-  if (costs.includes("failed")) return "failed";
+  if (costs.includes("unknown")) return "unknown";
   const known = costs.filter((cost) => typeof cost === "bigint");
   return known.length > 0 ? known.reduce((sum, cost) => sum + cost, 0n) : null;
 }
