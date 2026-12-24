@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { http, type HttpResponseResolver } from "msw";
+import { http, HttpResponse, type HttpResponseResolver } from "msw";
 import { expect, test } from "vitest";
 import type {
   Device,
@@ -22,7 +22,7 @@ import { americano, product } from "../../testing/products.ts";
 import { salesRow, salesSummary } from "../../testing/sales.ts";
 import { session } from "../../testing/session.ts";
 import { staff } from "../../testing/staff.ts";
-import { bcaQris, cash } from "../../testing/tenders.ts";
+import { bcaCard, bcaQris, cash, tenders } from "../../testing/tenders.ts";
 import { earlierSale } from "../../testing/transactions.ts";
 import { mayDoFirstSteps } from "./first-steps.ts";
 
@@ -64,21 +64,26 @@ function answerBusiness({
   );
 }
 
-/** Leaves out what the request leaves out, as the API does. */
+/** Gives the page that the request asks for, of the rows that it asks for. */
 function listOf(
   rows: (Outlet | Item | Staff | Tender | Device)[],
 ): HttpResponseResolver {
   return ({ request }) => {
-    const asked = [...new URL(request.url).searchParams];
+    const asked = new URL(request.url).searchParams;
     const found = rows.filter((row) =>
-      asked.every(
+      [...asked].every(
         ([name, value]) =>
           !(name in row) || String(row[name as keyof typeof row]) === value,
       ),
     );
-    return ok(found, { total: found.length });
+    const pageSize = Number(asked.get("pageSize"));
+    const start = (Number(asked.get("page") ?? 1) - 1) * pageSize;
+    return ok(found.slice(start, start + pageSize), { total: found.length });
   };
 }
+
+/** As many of them as the longest page of a list has. */
+const fullPageOf = <Row,>(row: Row) => Array.from({ length: 200 }, () => row);
 
 type Opened = Business & {
   url?: string;
@@ -210,16 +215,34 @@ test.each<{ name: string; step: number; has: Business; detail: string }>([
     detail: "1 staf sudah punya PIN.",
   },
   {
-    name: "a tender besides cash",
+    name: "a person with a PIN on the second page of the list",
+    step: 3,
+    has: { people: [staff(), ...fullPageOf(dewi), budi] },
+    detail: "1 staf sudah punya PIN.",
+  },
+  {
+    name: "a card, two kinds of QRIS and a transfer besides cash",
     step: 4,
-    has: { tenders: [cash, bcaQris] },
-    detail: "Selain tunai, ada 1 cara bayar.",
+    has: { tenders },
+    detail: "Selain tunai, ada 4 cara bayar.",
+  },
+  {
+    name: "more tenders than one page of the list has",
+    step: 4,
+    has: { tenders: [cash, ...fullPageOf(bcaCard), bcaQris] },
+    detail: "Selain tunai, ada 201 cara bayar.",
   },
   {
     name: "a till, and a locked one",
     step: 5,
     has: { devices: [frontTill, lockedTill] },
     detail: "2 perangkat sudah terhubung.",
+  },
+  {
+    name: "a till on the second page of the list",
+    step: 5,
+    has: { devices: [...fullPageOf(revokedTill), frontTill] },
+    detail: "1 perangkat sudah terhubung.",
   },
 ])("$name: step $step is done", async ({ step, has, detail }) => {
   openNewHome(has);
@@ -482,13 +505,37 @@ test.each([
     expect(queryCard()).not.toBeInTheDocument();
     expect(title()).toHaveTextContent(/^Selamat sore, Rina$/);
 
+    const { released, release } = hold();
     answerBusiness();
-    await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+    apiServer.use(
+      http.get(path, async () => {
+        await released;
+      }),
+    );
+    const retry = screen.getByRole("button", { name: "Coba lagi" });
+    await user.click(retry);
+    expect(retry).toHaveAccessibleName(/^Memuat/);
+
+    release();
 
     expect(await findSteps()).toHaveLength(5);
     await waitFor(() => expect(title()).toHaveFocus());
   },
 );
+
+test("says what to do about the list that failed", async () => {
+  const { queryClient } = openNewHome();
+  // Without the seconds that the page waits before it asks again by itself.
+  const { queries } = queryClient.getDefaultOptions();
+  queryClient.setDefaultOptions({ queries: { ...queries, retryDelay: 0 } });
+  apiServer.use(http.get(ITEMS, () => HttpResponse.error()));
+
+  expect(
+    await screen.findByText(
+      "Data belum sampai ke sini. Cek koneksi internet kamu, lalu coba lagi.",
+    ),
+  ).toBeInTheDocument();
+});
 
 test("a new owner without an outlet in use can ask again for the report that failed", async () => {
   const { user, asked, untilIdle } = openNewHome({
@@ -631,6 +678,23 @@ test.each([
     expect(people).toHaveFocus();
   },
 );
+
+test("a new report that fails puts its button in place of the steps, and it brings them back", async () => {
+  const { user, comeBackAt } = openNewHome();
+  await findSteps();
+  apiServer.use(http.get(REPORT, () => fail(400, "E-100008")));
+
+  // A new day in Jakarta.
+  await comeBackAt("2026-12-20T17:01:00.000Z");
+
+  const retry = await screen.findByRole("button", { name: "Coba lagi" });
+  expect(queryCard()).not.toBeInTheDocument();
+
+  apiServer.use(http.get(REPORT, () => ok(salesSummary())));
+  await user.click(retry);
+
+  expect(await findSteps()).toHaveLength(5);
+});
 
 test.each<{ name: string; business: Business }>([
   { name: "the last step", business: allDone },

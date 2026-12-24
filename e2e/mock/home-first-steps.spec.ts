@@ -27,6 +27,8 @@ const step = (page: Page, number: number) =>
     .nth(number - 1);
 const button = (page: Page, name: string) =>
   card(page).getByRole("link", { name });
+// The only part before the steps that a screen reader skips.
+const bar = (page: Page) => card(page).locator("[aria-hidden=true]").first();
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const salesOfToday = (page: Page) =>
   page.getByRole("table", { name: "Per outlet hari ini" });
@@ -85,9 +87,19 @@ test("shows a new owner the steps as the design draws them", async ({
     width: 440,
     height: 460,
   });
-  // The next step has the large button.
-  expect((await placeOf(button(page, "Tambah produk"))).height).toBe(48);
-  expect((await placeOf(button(page, "Tambah staf"))).height).toBe(40);
+  const fill = bar(page).locator("div");
+  expect((await placeOf(bar(page))).width).toBe(400);
+  expect((await placeOf(fill)).width).toBe(80);
+  // The next step has the large button, in the colour of the bar.
+  const next = button(page, "Tambah produk");
+  const later = button(page, "Tambah staf");
+  expect((await placeOf(next)).height).toBe(48);
+  expect((await placeOf(later)).height).toBe(40);
+  const colour = await fill.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  );
+  await expect(next).toHaveCSS("background-color", colour);
+  await expect(later).not.toHaveCSS("background-color", colour);
 });
 
 test("each button opens the page of its step, and after the last one the sales show", async ({
@@ -158,6 +170,10 @@ test("each button opens the page of its step, and after the last one the sales s
   ].entries()) {
     await expect(card(page).getByText(`${index} dari 5 selesai`)).toBeVisible();
     await expect(step(page, index + 1)).toHaveAttribute("aria-current", "step");
+    // Only the first three add something, so only they have a plus.
+    await expect(button(page, name).locator("svg")).toHaveCount(
+      index < 3 ? 1 : 0,
+    );
     await button(page, name).click();
     await expect(page).toHaveURL(url);
     await expect(title(page)).toHaveText(heading);
@@ -220,16 +236,14 @@ test("the bar shows the steps when Windows sets the colours", async ({
   api,
 }) => {
   await page.emulateMedia({ forcedColors: "active" });
-  // The only part before the steps that a screen reader skips.
-  const bar = card(page).locator("[aria-hidden=true]").first();
   await page.goto("/");
   await expect(card(page).getByText("1 dari 5 selesai")).toBeVisible();
-  const oneDone = await bar.screenshot();
+  const oneDone = await bar(page).screenshot();
 
   api.answer("listItems", ok([americano], { total: 1 }));
   await page.reload();
   await expect(card(page).getByText("2 dari 5 selesai")).toBeVisible();
-  expect(oneDone.equals(await bar.screenshot())).toBe(false);
+  expect(oneDone.equals(await bar(page).screenshot())).toBe(false);
 });
 
 for (const { width, hasPicture, isUnderText } of [
