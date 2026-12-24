@@ -12,11 +12,14 @@ import { openPage } from "../../testing/open-page.tsx";
 import { kemang, sudirman } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
 import {
+  andi,
   cashierRole,
+  dewi,
   holders,
   managerRole,
   rina,
   roles,
+  sari,
   seniorCashierRole,
   yoga,
 } from "../../testing/roles.ts";
@@ -115,6 +118,11 @@ test("a role that somebody holds stays, and the page names them", async () => {
     ["Sari Dewi", kemang.name],
     ["Yoga Saputra", "Semua outlet · Nonaktif"],
   ]);
+  const profiles = within(dialog).getAllByRole("link", { name: "Buka profil" });
+  expect(profiles.map((link) => link.getAttribute("href"))).toEqual(
+    [andi, dewi, sari, yoga].map(({ id }) => `/staff?staffId=${id}`),
+  );
+  expect(profiles[0]).toHaveAccessibleDescription("Andi Pratama");
   expect(screen.queryByRole("button", { name: "Hapus peran" })).toBeNull();
 
   await user.click(within(dialog).getByRole("button", { name: "Tutup" }));

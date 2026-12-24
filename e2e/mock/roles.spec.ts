@@ -33,7 +33,9 @@ const seniorPage = `/roles/${seniorCashierRole.id}`;
 
 test.beforeEach(({ api }) => {
   api.answer("getSession", ok(owner));
-  api.answer("getStaff", ok(rina));
+  api.answer("getStaff", ({ pathname }) =>
+    ok(holders.find(({ id }) => pathname.endsWith(id))!),
+  );
   api.answer("listRoles", ok(roles, { total: roles.length }));
   api.answer("listStaff", ok(holders, { total: holders.length }));
   api.answer("listOutlets", ok([kemang, sudirman], { total: 2 }));
@@ -402,6 +404,11 @@ test("a role goes only when nobody holds it", async ({
   await page.keyboard.press("Escape");
   await expect(refusal).toHaveCount(0);
   await expect(menuButton(page, "Kasir senior")).toBeFocused();
+
+  await askToDelete(page, "Kasir senior");
+  await refusal.getByRole("link", { name: "Buka profil" }).click();
+  await expect(page).toHaveURL(`/staff?staffId=${yoga.id}`);
+  await expect(page.getByRole("dialog", { name: yoga.name })).toBeVisible();
 
   api.answer("listStaff", ok([rina], { total: 1 }));
   await page.goto(seniorPage);

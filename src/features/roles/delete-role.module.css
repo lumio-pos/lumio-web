@@ -9,15 +9,19 @@
 
 .person {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--lumio-space-12);
-  padding: var(--lumio-space-12) var(--lumio-space-16);
+  padding: var(--lumio-space-12);
+  padding-left: var(--lumio-space-16);
   border: 1px solid var(--lumio-color-border-default);
   border-radius: var(--lumio-radius-12);
 }
 
 .who {
   display: flex;
+  /* The button goes below a text that would get narrower than this. */
+  flex: 1 1 120px;
   flex-direction: column;
   gap: var(--lumio-space-4);
   min-width: 0;

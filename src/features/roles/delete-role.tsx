@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { SaveFailed } from "../../components/save-failed.tsx";
 import { Avatar } from "../../components/ui/avatar/avatar.tsx";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { CloseButton } from "../../components/ui/dialog/close-button.tsx";
 import { ConfirmDialog } from "../../components/ui/dialog/confirm-dialog.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
@@ -52,6 +54,7 @@ const messages = defineMessages({
     defaultMessage: "Semua outlet",
   },
   deactivated: { id: "roles.delete.deactivated", defaultMessage: "Nonaktif" },
+  profile: { id: "roles.delete.profile", defaultMessage: "Buka profil" },
   close: { id: "roles.delete.close", defaultMessage: "Tutup" },
 });
 const roleMessages = defineMessages<{
@@ -167,6 +170,7 @@ export function DeleteRole({
 
 function People({ people, session }: { people: Staff[]; session: Session }) {
   const intl = useIntl();
+  const idPrefix = useId();
   const canViewOutlets = session.permissions.includes("outlets.view");
   const outlets = useQuery({
     ...outletsQuery(session),
@@ -193,11 +197,22 @@ function People({ people, session }: { people: Staff[]; session: Session }) {
         <li key={person.id} className={styles.person}>
           <Avatar name={person.name} size={40} />
           <div className={styles.who}>
-            <p className="lumio-text-label">{person.name}</p>
+            <p id={`${idPrefix}-${person.id}`} className="lumio-text-label">
+              {person.name}
+            </p>
             <p className={`lumio-text-caption ${styles.place}`}>
               {describePlace(person)}
             </p>
           </div>
+          <ButtonLink
+            variant="secondary"
+            size="small"
+            aria-describedby={`${idPrefix}-${person.id}`}
+            to="/staff"
+            search={{ staffId: person.id }}
+          >
+            <FormattedMessage {...messages.profile} />
+          </ButtonLink>
         </li>
       ))}
     </ul>
