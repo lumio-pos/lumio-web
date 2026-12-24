@@ -197,7 +197,7 @@ export function OutletTendersCard({
 
   return (
     <>
-      <DiscardGuard isDirty={isDirty} onDiscard={discard} />
+      <DiscardGuard isDirty={isDirty} isBusy={isSaving} onDiscard={discard} />
       {renderFailure()}
       <Card
         ref={titleRef}

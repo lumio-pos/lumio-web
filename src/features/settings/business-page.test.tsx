@@ -98,6 +98,26 @@ test("counts a character of two units once, as the API does", async () => {
   await waitFor(() => expect(sent).toEqual([{ name }]));
 });
 
+test("nothing leads away while the name is sent", async () => {
+  const { user, router } = await openBusiness();
+  const { released, release } = hold();
+  apiServer.use(
+    http.patch("/api/tenant", async () => void (await released), {
+      once: true,
+    }),
+  );
+  await user.type(field(), " Raya{Enter}");
+
+  await user.click(screen.getByRole("link", { name: "Beranda" }));
+
+  expect(question()).not.toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/settings/business");
+  release();
+  expect(await screen.findByText("Nama usaha tersimpan")).toBeInTheDocument();
+  expect(question()).not.toBeInTheDocument();
+  expect(field()).toHaveValue("Kopi Senja Raya");
+});
+
 test("a refused text is named at the field", async () => {
   const { user } = await openBusiness();
   refuse(400, "E-100005", "name");

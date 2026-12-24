@@ -282,8 +282,8 @@ test("a person of some outlets sets the own ones", async () => {
   );
 });
 
-test("nothing can be changed or sent twice while it is saved", async () => {
-  const { user } = openOne();
+test("nothing can be changed, left or sent twice while it is saved", async () => {
+  const { user, router } = openOne();
   await findOrder();
   await user.click(button("Naikkan Tunai"));
   const { released, release } = hold();
@@ -303,11 +303,14 @@ test("nothing can be changed or sent twice while it is saved", async () => {
   expect(button("Turunkan Tunai")).toBeDisabled();
   expect(button("Batal")).toBeDisabled();
   expect(checkbox("Transfer BCA")).not.toBeChecked();
+  await user.click(screen.getByRole("link", { name: "Usaha" }));
+  expect(router.state.location.pathname).toBe("/settings/payments");
   release();
 
   expect(
     await screen.findByText("Metode bayar Kopi Senja · Sudirman tersimpan"),
   ).toBeInTheDocument();
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   expect(sent).toBe(1);
 });
 

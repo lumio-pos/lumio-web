@@ -180,7 +180,11 @@ function BusinessNameForm({
         void form.handleSubmit();
       }}
     >
-      <DiscardGuard isDirty={isDirty} onDiscard={() => form.reset()} />
+      <DiscardGuard
+        isDirty={isDirty}
+        isBusy={save.isPending}
+        onDiscard={() => form.reset()}
+      />
       <div className={styles.name}>
         <form.Field name="name">
           {(field) => (
