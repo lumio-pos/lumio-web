@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { http } from "msw";
+import { delay, http } from "msw";
 import { expect, test } from "vitest";
 import type { ErrorCode } from "../../lib/api/request.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
@@ -28,6 +28,8 @@ const save = () => button("Simpan perubahan");
 const title = () => screen.getByRole("heading", { level: 1 });
 const select = (label: string) =>
   screen.getByRole("button", { name: new RegExp(`${label}$`) });
+
+const unknownId = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9999";
 
 type Options = Parameters<typeof openProducts>[1];
 
@@ -445,10 +447,7 @@ test("says why a product cannot come back, and tries again from there", async ()
 });
 
 test.each([
-  [
-    "an address without a product",
-    "/products/0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9999",
-  ],
+  ["an address without a product", `/products/${unknownId}`],
   ["an address that is no id", "/products/kopi"],
 ])("%s leads back to the list", async (_, url) => {
   const { user, router, asked } = openProducts(url);
@@ -461,6 +460,23 @@ test.each([
 
   await user.click(screen.getByRole("link", { name: "Ke daftar produk" }));
   await waitFor(() => expect(router.state.location.href).toBe("/products"));
+});
+
+test("a product stays unknown while the page asks again", async () => {
+  const { asked } = openProducts(`/products/${unknownId}`);
+  const heading = await screen.findByRole("heading", {
+    name: "Produk tidak ditemukan",
+  });
+  apiServer.use(http.get("/api/items/:itemId", () => delay("infinite")));
+
+  // The person comes back to the tab.
+  window.dispatchEvent(new Event("visibilitychange"));
+
+  const address = `/api/items/${unknownId}`;
+  await waitFor(() =>
+    expect(asked.filter((each) => each === address)).toHaveLength(2),
+  );
+  expect(heading).toBeInTheDocument();
 });
 
 test("an ingredient is no product", async () => {

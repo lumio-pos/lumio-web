@@ -23,7 +23,6 @@ import type {
   Item,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { ApiError } from "../../lib/api/request.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { ArchiveProduct, useTurnOnProduct } from "./archive-product.tsx";
@@ -112,9 +111,9 @@ export function ProductPage({
     returnFocusTo: titleRef,
   });
 
-  const isUnknown =
-    item.error instanceof ApiError && item.error.hasCode("E-210009");
-  if (isUnknown || item.data?.isIngredient) return <ProductNotFoundPage />;
+  if (item.data === null || item.data?.isIngredient) {
+    return <ProductNotFoundPage />;
+  }
 
   const title = item.data?.name ?? intl.formatMessage(partNames.products);
   return (
@@ -240,7 +239,7 @@ export function ProductPage({
  * Whether a sale of the product uses up ingredients. A recipe is taken off by a
  * version without lines. Until that one is read, there is a recipe.
  */
-function useHasRecipe(item: Item | undefined): boolean {
+function useHasRecipe(item: Item | null | undefined): boolean {
   const hasVersion = typeof item?.currentRecipeVersionId === "string";
   const recipe = useQuery({
     ...currentRecipeQuery(item?.id ?? ""),

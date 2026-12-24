@@ -2,7 +2,8 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { pageSize } from "../../components/ui/pagination/pagination.tsx";
 import { type List, readAllPages } from "../../lib/api/all-pages.ts";
 import {
-  getGetItemQueryOptions,
+  getGetItemQueryKey,
+  getItem,
   getListCategoriesQueryKey,
   getListItemsQueryKey,
   getListItemsQueryOptions,
@@ -11,6 +12,7 @@ import {
   listItems,
 } from "../../lib/api/generated/endpoints.ts";
 import type { Item } from "../../lib/api/generated/model/index.valibot.ts";
+import { ApiError } from "../../lib/api/request.ts";
 
 export type Status = "active" | "archived";
 
@@ -44,12 +46,22 @@ export function productsQuery({
 }
 
 /**
- * One item, a product or an ingredient. It has no age, because a form starts
- * from it.
+ * One item, a product or an ingredient. Null when there is none, because an
+ * error goes away as soon as the query asks again. It has no age, because a
+ * form starts from it.
  */
 export function itemQuery(itemId: string) {
-  return getGetItemQueryOptions(itemId, {
-    query: { select: ({ result }) => result },
+  return queryOptions({
+    // Not the key of the generated query, which holds another answer.
+    queryKey: [...getGetItemQueryKey(itemId), "or null"],
+    queryFn: async ({ signal }) => {
+      try {
+        return (await getItem(itemId, { signal })).result;
+      } catch (error) {
+        if (error instanceof ApiError && error.hasCode("E-210009")) return null;
+        throw error;
+      }
+    },
   });
 }
 

@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { defineMessage, defineMessages, type IntlShape } from "react-intl";
 import {
   createItem,
-  getGetItemQueryKey,
   getItem,
   listItems,
   updateItem,
@@ -14,6 +13,7 @@ import type {
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { ApiError, type ErrorCode } from "../../lib/api/request.ts";
 import { itemInput } from "./inputs.ts";
+import { itemQuery } from "./queries.ts";
 
 const messages = defineMessages({
   categoryArchived: {
@@ -102,8 +102,8 @@ export function useChangeProduct() {
     // One after the other, or two of them read the same product, and the second
     // one undoes the first.
     scope: { id: "products" },
-    onSuccess: (answer, { id }) =>
-      queryClient.setQueryData(getGetItemQueryKey(id), answer),
+    onSuccess: ({ result }, { id }) =>
+      queryClient.setQueryData(itemQuery(id).queryKey, result),
     onSettled: () => void invalidateReads(queryClient, "/api/items"),
   });
 }
