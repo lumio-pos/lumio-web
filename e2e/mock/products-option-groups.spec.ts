@@ -164,6 +164,8 @@ test("the keyboard alone makes a group that works and puts it on a product", asy
 
   await page.goto(`/products/${milkCoffee.id}`);
   const add = button(page, "Tambah grup pilihan");
+  // It is off until the groups are there, and takes no focus before.
+  await expect(add).toBeEnabled();
   await add.focus();
   await page.keyboard.press("Enter");
   await page.keyboard.type("Sus");
