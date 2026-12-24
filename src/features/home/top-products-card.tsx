@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import {
   Table,
@@ -8,6 +9,7 @@ import {
   TableHeaderCell,
 } from "../../components/ui/table/table.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { todayRange } from "../../lib/business-date.ts";
 import { formatRupiah } from "../../lib/format.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import type { HomeOutlet } from "./outlets.ts";
@@ -38,6 +40,10 @@ const messages = defineMessages({
   failed: {
     id: "home.topProducts.failed",
     defaultMessage: "Produk terlaris belum bisa dibuka",
+  },
+  openReport: {
+    id: "home.topProducts.openReport",
+    defaultMessage: "Lihat laporan produk",
   },
 });
 const messagesWithValues = defineMessages<{ sold: { quantity: number } }>({
@@ -98,6 +104,21 @@ export function TopProductsCard({ outlets, session }: TopProductsCardProps) {
           </thead>
           <tbody>{renderRows()}</tbody>
         </Table>
+      )}
+      {outlets && query.data && query.data.rows.length > 0 && (
+        <div>
+          <ButtonLink
+            variant="ghost"
+            size="small"
+            to="/reports/items"
+            search={{
+              outletId: outlets.length === 1 ? outlets[0].id : undefined,
+              ...todayRange(outlets),
+            }}
+          >
+            <FormattedMessage {...messages.openReport} />
+          </ButtonLink>
+        </div>
       )}
     </section>
   );

@@ -1,3 +1,8 @@
+import {
+  createRootRoute,
+  createRouter,
+  RouterContextProvider,
+} from "@tanstack/react-router";
 import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { expect, test } from "vitest";
@@ -33,7 +38,16 @@ function answerItemSales(lines: ItemSalesRow[], total = lines.length) {
 }
 
 const renderCard = (inView: HomeOutlet[] | undefined) =>
-  renderPart(<TopProductsCard outlets={inView} session={session()} />);
+  renderPart(
+    <RouterContextProvider
+      router={createRouter({ routeTree: createRootRoute() })}
+    >
+      <TopProductsCard outlets={inView} session={session()} />
+    </RouterContextProvider>,
+  );
+
+const reportLink = () =>
+  screen.queryByRole("link", { name: "Lihat laporan produk" });
 
 async function findProducts() {
   const table = await screen.findByRole("table", { name: "Terlaris hari ini" });
@@ -109,6 +123,7 @@ test("asks for an outlet when there are too many lines to add up", async () => {
   ).toBeInTheDocument();
   expect(screen.queryByText("Americano")).not.toBeInTheDocument();
   expect(asked).toHaveLength(1);
+  expect(reportLink()).toBeInTheDocument();
 });
 
 test("lets the API rank the products of one outlet", async () => {
@@ -153,6 +168,20 @@ test("counts each outlet on its own today, and no outlet out of view", async () 
   });
 });
 
+test.each([
+  { inView: [kemang], search: `?outletId=${kemang.id}&from=2026-12-20` },
+  { inView: outlets, search: "?from=2026-12-20" },
+])("leads to the report of the same day in $search", async (_case) => {
+  answerItemSales([itemSales(kemang, "Americano", 38, 684_000)]);
+  renderCard(_case.inView);
+  await findProducts();
+
+  expect(reportLink()).toHaveAttribute(
+    "href",
+    `/reports/items${_case.search}&to=2026-12-20`,
+  );
+});
+
 test("names a product as most of it was sold, and one that has no name", async () => {
   const kopi = { itemId: "kopi" };
   answerItemSales([
@@ -184,6 +213,7 @@ test("says that nothing was sold", async () => {
     await screen.findByText("Belum ada produk terjual hari ini."),
   ).toBeInTheDocument();
   expect(screen.queryByRole("rowheader")).not.toBeInTheDocument();
+  expect(reportLink()).not.toBeInTheDocument();
 });
 
 test("holds its place and asks for nothing while the outlets load", async () => {
@@ -265,6 +295,7 @@ test("an older ranking goes when a later request fails, also while it tries agai
 
   const button = await screen.findByRole("button", { name: "Coba lagi" });
   expect(screen.queryByText("Americano")).not.toBeInTheDocument();
+  expect(reportLink()).not.toBeInTheDocument();
   const { released, release } = hold();
   apiServer.use(
     http.get("/api/reports/item-sales", async () => {

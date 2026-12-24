@@ -228,6 +228,22 @@ test("a till to check is one press away, and closing it leaves its outlet", asyn
   await expect(field(page, "Outlet")).toContainText(sudirman.name);
 });
 
+test("the best sellers lead to the report of the same day", async ({
+  page,
+  api,
+}) => {
+  await page.goto("/");
+
+  await page.getByRole("link", { name: "Lihat laporan produk" }).press("Enter");
+
+  await expect(title(page)).toHaveText("Laporan");
+  await expect(field(page, "Outlet")).toContainText("Semua outlet");
+  await expect(field(page, "Tanggal")).toContainText("20 Des 2026");
+  expect(api.requests("listItemSalesReport").at(-1)?.path).toContain(
+    "businessDateFrom=2026-12-20&businessDateTo=2026-12-20",
+  );
+});
+
 for (const { missing, operation, left } of [
   {
     missing: "stock.view",
