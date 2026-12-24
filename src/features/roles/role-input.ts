@@ -63,20 +63,24 @@ export type RoleInput = { name: string; permissions: Permission[] };
 
 /**
  * What differs from the role that the form started from. The rest stays out of
- * the request, or it would undo what somebody else has saved since. The API
- * takes the permissions only as a whole list, so it also has those that the web
- * app does not know.
+ * the request, or it would undo what somebody else has saved since. What an
+ * earlier try has sent goes out again, because it can be stored although no
+ * answer came. The API takes the permissions only as a whole list, so it also
+ * has those that the web app does not know.
  */
 export function changesTo(
   base: Role,
   { name, permissions }: RoleInput,
+  sentBefore: RoleUpdate = {},
 ): RoleUpdate {
   const changes: RoleUpdate = {};
-  if (name.trim() !== base.name) changes.name = name.trim();
+  if (name.trim() !== base.name || "name" in sentBefore) {
+    changes.name = name.trim();
+  }
   // In another order they are the same.
   const isSame =
     permissions.length === base.permissions.length &&
     permissions.every((permission) => base.permissions.includes(permission));
-  if (!isSame) changes.permissions = permissions;
+  if (!isSame || "permissions" in sentBefore) changes.permissions = permissions;
   return changes;
 }

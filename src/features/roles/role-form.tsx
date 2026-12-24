@@ -123,6 +123,8 @@ export function RoleForm({
   const [failure, setFailure] = useState<Error | null>(null);
   /** The role that the draft started from. */
   const [base, setBase] = useState(role);
+  /** By a save that failed. It can be stored although no answer came. */
+  const [sentBefore, setSentBefore] = useState<RoleUpdate>({});
   const form = useForm({
     defaultValues: toInput(base),
     validationLogic: revalidateLogic(),
@@ -133,22 +135,24 @@ export function RoleForm({
     onSubmitInvalid: ({ formApi }) =>
       focusFirstInvalidField(formRef.current, formApi),
     onSubmit: async ({ value, formApi }) => {
+      const changes = changesTo(base, value, sentBefore);
       try {
-        const changes = changesTo(base, value);
         if (Object.keys(changes).length > 0) startFrom(await onSave(changes));
         showToast(intl.formatMessage(messages.saved));
       } catch (error) {
         if (!showRefusal(formRef.current, formApi, error, toRefusedField)) {
+          setSentBefore(changes);
           setFailure(error as Error);
         }
       }
     },
   });
   const draft = useStore(form.store, (state) => state.values);
-  const isDirty = Object.keys(changesTo(base, draft)).length > 0;
+  const isDirty = Object.keys(changesTo(base, draft, sentBefore)).length > 0;
 
   function startFrom(next: Role) {
     setBase(next);
+    setSentBefore({});
     form.reset(toInput(next));
   }
 

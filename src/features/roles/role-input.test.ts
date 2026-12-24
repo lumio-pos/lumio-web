@@ -37,6 +37,15 @@ test.each([
   expect(changesTo(cashierRole, input)).toEqual(sent);
 });
 
+test("what an earlier try has sent goes out again when it was taken back", () => {
+  const sentBefore = { name: "Kasir pagi", permissions: [] };
+
+  expect(changesTo(cashierRole, { name, permissions }, sentBefore)).toEqual({
+    name,
+    permissions,
+  });
+});
+
 test("a change keeps a permission that is newer than the web app", () => {
   const unknown = "loyalty.view" as Permission;
   const base = role({ permissions: ["sales.sell", unknown] });

@@ -362,6 +362,32 @@ test("a save that fails keeps the changes, and the next one sends them", async (
   await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 });
 
+test("a permission that was stored without an answer can be taken back", async () => {
+  const { user, router, sent, saveElsewhere } = await openForm(cashierRole);
+  apiServer.use(
+    http.patch(`/api/roles/${cashierRole.id}`, () => HttpResponse.error(), {
+      once: true,
+    }),
+  );
+  await user.click(box("Melihat stok"));
+  await user.click(save());
+  await screen.findByRole("alert");
+  // The API has it all the same, and the page reads that.
+  await saveElsewhere({
+    permissions: [...cashierRole.permissions, "stock.view"],
+  });
+
+  await user.click(box("Melihat stok"));
+  await user.click(save());
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(sent).toEqual([{ permissions: cashierRole.permissions }]);
+  expect(box("Melihat stok")).not.toBeChecked();
+  // Nothing is left to lose.
+  await user.click(screen.getAllByRole("link", { name: "Peran" })[1]);
+  await waitFor(() => expect(router.state.location.pathname).toBe("/roles"));
+});
+
 test("the form stays when the person may not change roles any more", async () => {
   const { user } = await openForm(cashierRole);
   apiServer.use(
