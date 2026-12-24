@@ -141,6 +141,20 @@ test("a name that the API refuses is marked, and a lost answer keeps it", async 
   await screen.findByText("Nama perangkat disimpan");
 });
 
+test("a name that was stored without an answer can be taken back", async () => {
+  const { user, sent } = openChangeable();
+  apiServer.use(http.patch(DEVICE, () => HttpResponse.error(), { once: true }));
+  await choose(user, "Kasir bar", "Ubah nama");
+  await user.type(nameField(), " 2{Enter}");
+  await screen.findByRole("alert");
+
+  await user.clear(nameField());
+  await user.type(nameField(), "Kasir bar{Enter}");
+
+  await screen.findByText("Nama perangkat disimpan");
+  expect(sent).toEqual([{ id: barTill.id, name: "Kasir bar" }]);
+});
+
 test("asks before it revokes, and then the row says so", async () => {
   const { user, sent } = openChangeable();
   await choose(user, "Kasir bar", "Cabut akses");

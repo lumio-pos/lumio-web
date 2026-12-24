@@ -98,7 +98,8 @@ export function RenameDevice({
     onSubmit: async ({ value, formApi }) => {
       const data = v.parse(schema, value);
       try {
-        if (data.name !== device.name) {
+        // A try without an answer can have stored another name.
+        if (data.name !== device.name || save.isError) {
           await save.mutateAsync({ deviceId: device.id, data });
           showToast(intl.formatMessage(messages.saved));
         }
