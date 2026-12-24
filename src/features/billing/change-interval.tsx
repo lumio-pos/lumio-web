@@ -99,8 +99,10 @@ export function ChangeInterval({
         showToast(intl.formatMessage(messages.done, { interval }));
       },
       // Without a clear answer the change can have been made all the same.
-      onError: () =>
-        void invalidateReads(queryClient, "/api/subscription", "/api/invoices"),
+      onError: () => {
+        void invalidateReads(queryClient, "/api/subscription");
+        void readInvoicesAgain(queryClient);
+      },
     },
   });
 

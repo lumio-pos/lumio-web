@@ -365,3 +365,21 @@ test("an older answer does not bring back the interval of before", async () => {
 
   expect(card("Tahunan")).toBeChecked();
 });
+
+test("the old amount does not stay when the answer and the new amount are lost", async () => {
+  const { user } = await openIntervals();
+  await user.click(card("Tahunan"));
+  apiServer.use(
+    http.patch(SUBSCRIPTION, () => Response.error()),
+    http.get(SUBSCRIPTION, () => ok({ ...active, billingInterval: "yearly" })),
+    http.get(INVOICES, () => fail(400, "E-100008")),
+  );
+
+  await user.click(button("Ganti ke tahunan"));
+
+  await waitFor(() => expect(card("Tahunan")).toBeChecked());
+  await waitFor(() =>
+    expect(screen.queryByText(/873\.032/)).not.toBeInTheDocument(),
+  );
+  expect(question()).toBeInTheDocument();
+});
