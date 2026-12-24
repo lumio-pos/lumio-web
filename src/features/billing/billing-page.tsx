@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useEffectEvent } from "react";
-import { defineMessages, useIntl } from "react-intl";
+import { useEffect, useEffectEvent, useRef } from "react";
+import { defineMessage, defineMessages, useIntl } from "react-intl";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
@@ -13,6 +13,7 @@ import {
   useListInvoices,
 } from "../../lib/api/generated/endpoints.ts";
 import type {
+  Invoice,
   Session,
   Subscription,
 } from "../../lib/api/generated/model/index.valibot.ts";
@@ -46,17 +47,24 @@ const messages = defineMessages({
     defaultMessage: "Tagihan belum bisa dibuka",
   },
 });
+// A browser proposes it as the name of the file.
+const invoiceTitleMessage = defineMessage<{ number: string }>({
+  id: "billing.page.invoiceTitle",
+  defaultMessage: "Tagihan {number} · Lumio",
+});
 
 type BillingPageProps = {
   session: Session;
   /** Of the invoice that stands open beside the list. */
   invoiceId: string | undefined;
+  onInvoiceOpen: (id: string) => void;
   onInvoiceClose: () => void;
 };
 
 export function BillingPage({
   session,
   invoiceId,
+  onInvoiceOpen,
   onInvoiceClose,
 }: BillingPageProps) {
   const intl = useIntl();
@@ -82,10 +90,10 @@ export function BillingPage({
     void invalidateReads(queryClient, "/api/auth/get-session");
   }, [isStateOfSessionOld, queryClient]);
 
-  const shownInvoice = invoices.data?.result.find(({ id }) => id === invoiceId);
+  const namedInvoice = invoices.data?.result.find(({ id }) => id === invoiceId);
   const isUnknown =
     invoiceId !== undefined &&
-    !shownInvoice &&
+    !namedInvoice &&
     invoices.isSuccess &&
     !invoices.isFetching;
   const takeOffUnknown = useEffectEvent(onInvoiceClose);
@@ -93,8 +101,30 @@ export function BillingPage({
     if (isUnknown) takeOffUnknown();
   }, [isUnknown]);
 
+  // The subscription tells whether the invoice is late.
+  const shownInvoice = subscription.data && namedInvoice;
+  // Paper shows the invoice that stands open, so one from the list opens first.
+  const isPrintDue = useRef(false);
+  const printFromList = ({ id }: Invoice) => {
+    isPrintDue.current = true;
+    onInvoiceOpen(id);
+  };
+  useEffect(() => {
+    // Whoever goes back before it has opened wants no paper any more.
+    if (!invoiceId) isPrintDue.current = false;
+    if (!shownInvoice || !isPrintDue.current) return;
+    isPrintDue.current = false;
+    window.print();
+  }, [invoiceId, shownInvoice]);
+
   return (
-    <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
+    <Page
+      documentTitle={
+        shownInvoice
+          ? intl.formatMessage(invoiceTitleMessage, shownInvoice)
+          : intl.formatMessage(messages.documentTitle)
+      }
+    >
       <PageHeader
         ref={titleRef}
         title={intl.formatMessage(messages.title)}
@@ -146,6 +176,7 @@ export function BillingPage({
             <InvoiceTable
               invoices={invoices.data?.result}
               hasFailed={hasFailed(invoices)}
+              onPrint={printFromList}
             />
           </div>
         </div>

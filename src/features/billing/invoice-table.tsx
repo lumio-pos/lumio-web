@@ -29,6 +29,7 @@ const messages = defineMessages({
   status: { id: "billing.history.status", defaultMessage: "Status" },
   actions: { id: "billing.history.actions", defaultMessage: "Aksi" },
   view: { id: "billing.history.view", defaultMessage: "Lihat tagihan" },
+  print: { id: "billing.history.print", defaultMessage: "Cetak" },
   none: { id: "billing.history.none", defaultMessage: "Belum ada tagihan." },
   failed: {
     id: "billing.history.failed",
@@ -46,10 +47,15 @@ type InvoiceTableProps = {
   /** Undefined while they load and when they cannot be read. */
   invoices: Invoice[] | undefined;
   hasFailed: boolean;
+  onPrint: (invoice: Invoice) => void;
 };
 
 /** All invoices so far. The card beside it offers the retry for both. */
-export function InvoiceTable({ invoices, hasFailed }: InvoiceTableProps) {
+export function InvoiceTable({
+  invoices,
+  hasFailed,
+  onPrint,
+}: InvoiceTableProps) {
   const titleId = useId();
   return (
     // No section: the frame of the table is a region of that name already.
@@ -104,12 +110,18 @@ export function InvoiceTable({ invoices, hasFailed }: InvoiceTableProps) {
       );
     }
     return invoices.map((invoice) => (
-      <InvoiceRow key={invoice.id} invoice={invoice} />
+      <InvoiceRow
+        key={invoice.id}
+        invoice={invoice}
+        onPrint={() => onPrint(invoice)}
+      />
     ));
   }
 }
 
-function InvoiceRow({ invoice }: { invoice: Invoice }) {
+type InvoiceRowProps = { invoice: Invoice; onPrint: () => void };
+
+function InvoiceRow({ invoice, onPrint }: InvoiceRowProps) {
   const intl = useIntl();
   const date = formatBillDate(intl, invoice.issuedAt);
   return (
@@ -139,6 +151,11 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
                 search: { invoiceId: invoice.id },
                 ...opensRecord,
               },
+            },
+            {
+              id: "print",
+              label: intl.formatMessage(messages.print),
+              onAction: onPrint,
             },
           ]}
         />

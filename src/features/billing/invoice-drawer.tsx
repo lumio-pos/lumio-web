@@ -9,24 +9,40 @@ import {
   InvoiceDetails,
   type InvoiceDetailsProps,
 } from "./invoice-details.tsx";
+import { InvoiceSheet } from "./invoice-sheet.tsx";
 
 const messages = defineMessages({
+  print: { id: "billing.invoice.print", defaultMessage: "Cetak" },
   done: { id: "billing.invoice.done", defaultMessage: "Selesai" },
 });
 
 type InvoiceDrawerProps = InvoiceDetailsProps &
   Pick<LayerProps, "onClose" | "returnFocusTo">;
 
-/** An invoice beside the list. */
+/** An invoice beside the list. While it is open, paper shows it alone. */
 export function InvoiceDrawer({
   invoice,
   isLate,
   ...layerProps
 }: InvoiceDrawerProps) {
   return (
-    <Drawer {...layerProps} title={invoice.number} footer={<DoneButton />}>
-      <InvoiceDetails invoice={invoice} isLate={isLate} />
-    </Drawer>
+    <>
+      <Drawer
+        {...layerProps}
+        title={invoice.number}
+        footer={
+          <>
+            <Button variant="secondary" onPress={() => window.print()}>
+              <FormattedMessage {...messages.print} />
+            </Button>
+            <DoneButton />
+          </>
+        }
+      >
+        <InvoiceDetails invoice={invoice} isLate={isLate} />
+      </Drawer>
+      <InvoiceSheet invoice={invoice} isLate={isLate} />
+    </>
   );
 }
 
