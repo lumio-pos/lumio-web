@@ -56,14 +56,16 @@ export function SalesPage({
       report={sales}
       failedTitle={intl.formatMessage(failedMessage)}
       csv={isEmpty ? undefined : "sales_summary"}
+      toolbar={
+        <Toolbar end={describeData()}>
+          <ReportDates
+            ref={datesRef}
+            view={view}
+            onFilterChange={onFilterChange}
+          />
+        </Toolbar>
+      }
     >
-      <Toolbar end={describeData()}>
-        <ReportDates
-          ref={datesRef}
-          view={view}
-          onFilterChange={onFilterChange}
-        />
-      </Toolbar>
       {!isEmpty && (
         <SalesTiles total={report?.grandTotals} dayCount={days?.length ?? 0} />
       )}

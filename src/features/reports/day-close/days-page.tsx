@@ -39,10 +39,12 @@ export function DaysPage({
       titleId={titleId}
       report={days}
       failedTitle={intl.formatMessage(messages.failed)}
+      toolbar={
+        <Toolbar end={intl.formatMessage(messages.hint)}>
+          <ReportDates view={view} onFilterChange={onFilterChange} />
+        </Toolbar>
+      }
     >
-      <Toolbar end={intl.formatMessage(messages.hint)}>
-        <ReportDates view={view} onFilterChange={onFilterChange} />
-      </Toolbar>
       <DaysTable aria-labelledby={titleId} outletDays={days.data} />
     </ReportFrame>
   );

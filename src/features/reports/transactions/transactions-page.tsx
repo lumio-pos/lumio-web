@@ -165,81 +165,83 @@ export function TransactionsPage({
       failedTitle={intl.formatMessage(messages.failed)}
       // Also without a sale, because it has the refunds of these dates.
       csv={shiftId ? undefined : "sales_refunds"}
+      toolbar={
+        <Toolbar>
+          {shiftId ? (
+            <>
+              <Button
+                variant="secondary"
+                size="small"
+                icon={<XIcon />}
+                aria-describedby={removeId}
+                onPress={() => removeFilters({ shiftId: undefined })}
+              >
+                {openedBy
+                  ? intl.formatMessage(shiftOfMessage, { name: openedBy })
+                  : intl.formatMessage(messages.shift)}
+              </Button>
+              <span id={removeId} hidden>
+                <FormattedMessage {...messages.removeShift} />
+              </span>
+            </>
+          ) : (
+            <ReportDates
+              ref={datesRef}
+              view={view}
+              onFilterChange={onFilterChange}
+            />
+          )}
+          <div className={styles.search}>
+            <SearchField
+              label={intl.formatMessage(messages.search)}
+              value={search ?? ""}
+              onChange={(text) => onFilterChange({ search: text || undefined })}
+            />
+          </div>
+          <div className={styles.method}>
+            <Select
+              label={intl.formatMessage(messages.methods)}
+              value={method ?? "all"}
+              onChange={(id) =>
+                onFilterChange({
+                  method: tenderKinds.find((kind) => kind === id),
+                })
+              }
+              options={[
+                { id: "all", name: intl.formatMessage(messages.allMethods) },
+                ...tenderKinds.map((kind) => ({
+                  id: kind,
+                  name: intl.formatMessage(tenderKindMessages[kind]),
+                })),
+              ]}
+            />
+          </div>
+          <div className={styles.status}>
+            <Select
+              label={intl.formatMessage(messages.statuses)}
+              value={status ?? "all"}
+              onChange={(id) =>
+                onFilterChange({
+                  status: saleStatuses.find((saleStatus) => saleStatus === id),
+                })
+              }
+              options={[
+                { id: "all", name: intl.formatMessage(messages.allStatuses) },
+                ...saleStatuses.map((saleStatus) => ({
+                  id: saleStatus,
+                  name: intl.formatMessage(statusMessages[saleStatus]),
+                })),
+              ]}
+            />
+          </div>
+          {!shiftId && session.permissions.includes("reports.export") && (
+            <p className={`lumio-text-caption ${styles.csvHint}`}>
+              <FormattedMessage {...messages.csvHint} />
+            </p>
+          )}
+        </Toolbar>
+      }
     >
-      <Toolbar>
-        {shiftId ? (
-          <>
-            <Button
-              variant="secondary"
-              size="small"
-              icon={<XIcon />}
-              aria-describedby={removeId}
-              onPress={() => removeFilters({ shiftId: undefined })}
-            >
-              {openedBy
-                ? intl.formatMessage(shiftOfMessage, { name: openedBy })
-                : intl.formatMessage(messages.shift)}
-            </Button>
-            <span id={removeId} hidden>
-              <FormattedMessage {...messages.removeShift} />
-            </span>
-          </>
-        ) : (
-          <ReportDates
-            ref={datesRef}
-            view={view}
-            onFilterChange={onFilterChange}
-          />
-        )}
-        <div className={styles.search}>
-          <SearchField
-            label={intl.formatMessage(messages.search)}
-            value={search ?? ""}
-            onChange={(text) => onFilterChange({ search: text || undefined })}
-          />
-        </div>
-        <div className={styles.method}>
-          <Select
-            label={intl.formatMessage(messages.methods)}
-            value={method ?? "all"}
-            onChange={(id) =>
-              onFilterChange({
-                method: tenderKinds.find((kind) => kind === id),
-              })
-            }
-            options={[
-              { id: "all", name: intl.formatMessage(messages.allMethods) },
-              ...tenderKinds.map((kind) => ({
-                id: kind,
-                name: intl.formatMessage(tenderKindMessages[kind]),
-              })),
-            ]}
-          />
-        </div>
-        <div className={styles.status}>
-          <Select
-            label={intl.formatMessage(messages.statuses)}
-            value={status ?? "all"}
-            onChange={(id) =>
-              onFilterChange({
-                status: saleStatuses.find((saleStatus) => saleStatus === id),
-              })
-            }
-            options={[
-              { id: "all", name: intl.formatMessage(messages.allStatuses) },
-              ...saleStatuses.map((saleStatus) => ({
-                id: saleStatus,
-                name: intl.formatMessage(statusMessages[saleStatus]),
-              })),
-            ]}
-          />
-        </div>
-        {!shiftId && session.permissions.includes("reports.export") && (
-          <p className={`lumio-text-caption ${styles.csvHint}`}>
-            <FormattedMessage {...messages.csvHint} />
-          </p>
-        )}
-      </Toolbar>
       <TransactionsTable
         aria-labelledby={titleId}
         sales={isWaiting ? undefined : rows}

@@ -73,7 +73,9 @@ type ReportFrameProps = {
   failedTitle: string;
   /** The file of the tab. None when there is nothing to put in it. */
   csv?: ReportKind;
-  /** The toolbar and what stands below it. */
+  /** The filters of the tab. They stay when its report cannot be loaded. */
+  toolbar: ReactNode;
+  /** What the report says. */
   children: ReactNode;
 };
 
@@ -86,6 +88,7 @@ export function ReportFrame({
   report,
   failedTitle,
   csv,
+  toolbar,
   children,
 }: ReportFrameProps) {
   const intl = useIntl();
@@ -161,16 +164,6 @@ export function ReportFrame({
 
   function renderContent() {
     if (isForeign) return <NoOutletAccess hasOtherOutlets={hasSelect} />;
-    if (failed) {
-      return (
-        <LoadFailedPage
-          title={failedTitle}
-          error={failed.error}
-          isRetrying={failed.isFetching}
-          onRetry={() => void retry()}
-        />
-      );
-    }
     if (outlets?.length === 0) {
       return (
         <div className={styles.noOutlet}>
@@ -185,8 +178,19 @@ export function ReportFrame({
     }
     return (
       <>
-        <PendingStatus isPending={report.data === undefined} />
-        {children}
+        <PendingStatus isPending={!failed && report.data === undefined} />
+        {/* Without the outlets nobody knows which day is today. */}
+        {failed !== outletList && toolbar}
+        {failed ? (
+          <LoadFailedPage
+            title={failedTitle}
+            error={failed.error}
+            isRetrying={failed.isFetching}
+            onRetry={() => void retry()}
+          />
+        ) : (
+          children
+        )}
       </>
     );
   }
