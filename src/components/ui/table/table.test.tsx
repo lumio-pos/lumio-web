@@ -6,6 +6,7 @@ import { RowMenu } from "../menu/row-menu.tsx";
 import {
   Table,
   TableActionCell,
+  TableArrowCell,
   TableCell,
   TableHeaderCell,
   TableLinkCell,
@@ -245,6 +246,23 @@ test("a press with Ctrl opens a new tab when the browser selects the cell", asyn
 
   expect(open).toHaveBeenCalledOnce();
   open.mockRestore();
+});
+
+test("the arrow at the end of a row leads where its link does", async () => {
+  const { user, router } = await renderInRouter(
+    <Table aria-labelledby="none">
+      <tbody>
+        <TableRow>
+          <TableLinkCell to="/sign-in">BTR-B-000470</TableLinkCell>
+          <TableArrowCell />
+        </TableRow>
+      </tbody>
+    </Table>,
+  );
+
+  await user.click(screen.getByRole("cell"));
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"));
 });
 
 test("a press in the menu of a row does not open the row", async () => {

@@ -41,6 +41,8 @@ import { Route as SignedInSettingsPaymentsRouteImport } from './routes/_signed-i
 import { Route as SignedInStockIndexRouteImport } from './routes/_signed-in/stock.index'
 import { Route as SignedInStockGoodsInRouteImport } from './routes/_signed-in/stock.goods-in'
 import { Route as SignedInStockHistoryRouteImport } from './routes/_signed-in/stock.history'
+import { Route as SignedInReportsTransactionsIndexRouteImport } from './routes/_signed-in/reports.transactions.index'
+import { Route as SignedInReportsTransactionsSaleIdRouteImport } from './routes/_signed-in/reports.transactions.$saleId'
 
 const SignedInRoute = SignedInRouteImport.update({
   id: '/_signed-in',
@@ -204,6 +206,18 @@ const SignedInStockHistoryRoute = SignedInStockHistoryRouteImport.update({
   path: '/stock/history',
   getParentRoute: () => SignedInRoute,
 } as any)
+const SignedInReportsTransactionsIndexRoute =
+  SignedInReportsTransactionsIndexRouteImport.update({
+    id: '/reports/transactions/',
+    path: '/reports/transactions/',
+    getParentRoute: () => SignedInRoute,
+  } as any)
+const SignedInReportsTransactionsSaleIdRoute =
+  SignedInReportsTransactionsSaleIdRouteImport.update({
+    id: '/reports/transactions/$saleId',
+    path: '/reports/transactions/$saleId',
+    getParentRoute: () => SignedInRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SignedInIndexRoute
@@ -237,6 +251,8 @@ export interface FileRoutesByFullPath {
   '/roles/': typeof SignedInRolesIndexRoute
   '/settings/': typeof SignedInSettingsIndexRoute
   '/stock/': typeof SignedInStockIndexRoute
+  '/reports/transactions/$saleId': typeof SignedInReportsTransactionsSaleIdRoute
+  '/reports/transactions/': typeof SignedInReportsTransactionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/accept-invitation': typeof AcceptInvitationRoute
@@ -268,6 +284,8 @@ export interface FileRoutesByTo {
   '/roles': typeof SignedInRolesIndexRoute
   '/settings': typeof SignedInSettingsIndexRoute
   '/stock': typeof SignedInStockIndexRoute
+  '/reports/transactions/$saleId': typeof SignedInReportsTransactionsSaleIdRoute
+  '/reports/transactions': typeof SignedInReportsTransactionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -303,6 +321,8 @@ export interface FileRoutesById {
   '/_signed-in/roles/': typeof SignedInRolesIndexRoute
   '/_signed-in/settings/': typeof SignedInSettingsIndexRoute
   '/_signed-in/stock/': typeof SignedInStockIndexRoute
+  '/_signed-in/reports/transactions/$saleId': typeof SignedInReportsTransactionsSaleIdRoute
+  '/_signed-in/reports/transactions/': typeof SignedInReportsTransactionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -338,6 +358,8 @@ export interface FileRouteTypes {
     | '/roles/'
     | '/settings/'
     | '/stock/'
+    | '/reports/transactions/$saleId'
+    | '/reports/transactions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/accept-invitation'
@@ -369,6 +391,8 @@ export interface FileRouteTypes {
     | '/roles'
     | '/settings'
     | '/stock'
+    | '/reports/transactions/$saleId'
+    | '/reports/transactions'
   id:
     | '__root__'
     | '/_signed-in'
@@ -403,6 +427,8 @@ export interface FileRouteTypes {
     | '/_signed-in/roles/'
     | '/_signed-in/settings/'
     | '/_signed-in/stock/'
+    | '/_signed-in/reports/transactions/$saleId'
+    | '/_signed-in/reports/transactions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -640,6 +666,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInStockHistoryRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/reports/transactions/': {
+      id: '/_signed-in/reports/transactions/'
+      path: '/reports/transactions'
+      fullPath: '/reports/transactions/'
+      preLoaderRoute: typeof SignedInReportsTransactionsIndexRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/reports/transactions/$saleId': {
+      id: '/_signed-in/reports/transactions/$saleId'
+      path: '/reports/transactions/$saleId'
+      fullPath: '/reports/transactions/$saleId'
+      preLoaderRoute: typeof SignedInReportsTransactionsSaleIdRouteImport
+      parentRoute: typeof SignedInRoute
+    }
   }
 }
 
@@ -666,6 +706,8 @@ interface SignedInRouteChildren {
   SignedInRolesIndexRoute: typeof SignedInRolesIndexRoute
   SignedInSettingsIndexRoute: typeof SignedInSettingsIndexRoute
   SignedInStockIndexRoute: typeof SignedInStockIndexRoute
+  SignedInReportsTransactionsSaleIdRoute: typeof SignedInReportsTransactionsSaleIdRoute
+  SignedInReportsTransactionsIndexRoute: typeof SignedInReportsTransactionsIndexRoute
 }
 
 const SignedInRouteChildren: SignedInRouteChildren = {
@@ -691,6 +733,9 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInRolesIndexRoute: SignedInRolesIndexRoute,
   SignedInSettingsIndexRoute: SignedInSettingsIndexRoute,
   SignedInStockIndexRoute: SignedInStockIndexRoute,
+  SignedInReportsTransactionsSaleIdRoute:
+    SignedInReportsTransactionsSaleIdRoute,
+  SignedInReportsTransactionsIndexRoute: SignedInReportsTransactionsIndexRoute,
 }
 
 const SignedInRouteWithChildren = SignedInRoute._addFileChildren(

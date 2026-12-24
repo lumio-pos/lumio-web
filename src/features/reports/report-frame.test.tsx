@@ -206,11 +206,11 @@ test.each([
 );
 
 test.each([
-  { missing: "reports.view" as const },
-  { missing: "outlets.view" as const },
+  { missing: ["reports.view", "sales.view"] as const },
+  { missing: ["outlets.view"] as const },
 ])("without $missing there is no page and no request", async ({ missing }) => {
   const { asked, untilIdle } = openReport("/reports", {
-    user: { permissions: without(missing) },
+    user: { permissions: without(...missing) },
   });
 
   expect(

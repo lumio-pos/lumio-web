@@ -1,4 +1,4 @@
-import type { Icon } from "@phosphor-icons/react";
+import { ArrowRightIcon, type Icon } from "@phosphor-icons/react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import type { MouseEvent, ReactNode } from "react";
 import { VisuallyHidden } from "react-aria-components";
@@ -218,6 +218,21 @@ export function TableActionCell({ children }: { children: ReactNode }) {
   return (
     <td className={styles.cell}>
       <div className={styles.action}>{children}</div>
+    </td>
+  );
+}
+
+/**
+ * Shows that a TableRow opens a page of its own, in a column of 72. Only for the
+ * eye: the link stands in the cell that names the row.
+ */
+export function TableArrowCell() {
+  return (
+    <td className={styles.cell}>
+      <ArrowRightIcon
+        aria-hidden
+        className={`${styles.icon} ${styles.arrow}`}
+      />
     </td>
   );
 }
