@@ -4,6 +4,7 @@
 
 - [stack.md](stack.md): the stack of the web back office, layer by layer. Each pick has its version as checked, a status (Fixed, Default or Open, or Constraint when a Fixed pick forces it), risks and sources. The file also lists what the web app needs from the API and what is not established.
 - [open-questions.md](open-questions.md): every point not decided yet, grouped by who decides it. Each question has options, a recommendation and the work that waits on it.
+- [deploy.md](deploy.md): how a release goes live on Cloudflare, how to roll back, and the first-time setup.
 
 ## First steps
 
@@ -14,7 +15,7 @@ Work that waits on an open question:
 - A chart with several series waits on T13. Lists, forms and every other part that the design system lacks do not wait: they are built from the screen files (layer 5).
 - Dark mode waits on O7.
 - The rounding of cash totals waits on O10.
-- The style policy waits on T10 and the deploy on T9.
+- The style policy waits on T10.
 - The build target and the end-to-end browser list wait on O1.
 
 These docs do not cover the device enrolment flow between the back office and the cashier devices. It is in `docs/contract/devices.md` of `lumio-api`.

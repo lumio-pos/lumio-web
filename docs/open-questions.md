@@ -39,17 +39,6 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
 
 ## The team decides
 
-### T9. How does a release reach the server?
-
-- **Options:**
-  - The tag workflow builds and uploads the tarball and checksum to the Release that the `/release` steps publish.
-  - The `/release` steps create a draft Release, the workflow uploads, then the Release is published.
-  - The tarball is built and uploaded by hand.
-  - Also open: how the server gets the tarball, copied by hand or downloaded by a deploy step with credentials.
-- **Recommendation:** Assessment: the tag workflow uploads, and if immutable releases are turned on, the `/release` steps create a draft first and publish after the upload. Copy the tarball to the server by hand until a deploy step exists.
-- **Waits on it:** The `release` job, the `/release` skill steps, the deploy steps and the "Releases" section of [CLAUDE.md](../CLAUDE.md).
-- **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
-
 ### T10. Which Content Security Policy rule for styles?
 
 - **Options:**
@@ -58,7 +47,7 @@ The letter in a question ID says who decides: O the owner, D the web developer, 
   - `style-src 'self' 'unsafe-inline'`.
   - A nonce, with a server step that rewrites the HTML per response.
 - **Recommendation:** Assessment: `style-src 'self'` plus the hashes, with a strict `script-src 'self'`, rolled out in Report-Only mode first, with `'unsafe-inline'` as the fallback. React Aria Components adds a `<style>` element as soon as a button renders. In Chrome, `style-src 'self'` alone blocks it and its hash lets it through ([research/component-base.md](research/component-base.md)). A hash changes when a React Aria release changes the style text, so an end-to-end test that fails on a policy violation should cover it.
-- **Waits on it:** The Caddy header block and the Report-Only rollout.
+- **Waits on it:** The style rule in `public/_headers` and its Report-Only rollout.
 - **Read more:** [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md)
 
 ### T13. Which colours does a chart with several series use?

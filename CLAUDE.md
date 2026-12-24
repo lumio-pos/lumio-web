@@ -15,6 +15,7 @@ Decided by the owner on 11 December 2026, unless a line names another date.
 - One unstyled accessibility library sits under the Lumio components: React Aria Components (`react-aria-components`). Every pixel still comes from the Lumio tokens. Decided by the owner on 22 December 2026.
 - An outside chart library is allowed, as an exception to the rule on visual components. Decided by the owner on 22 December 2026.
 - The web app and the API share one origin in the browser, with every API route under `/api`. The API may run on another host behind that origin. Decided by the owner on 22 December 2026.
+- Cloudflare serves the files of the web app at `app.lumiopos.com`, and `/api` on that host goes to the API on the VM. Decided by the owner on 24 December 2026.
 - Tenants pay the subscription by bank transfer, and Lumio staff mark the invoice paid. The back office shows the plan, the invoices and the bank account. Decided by the owner on 18 December 2026.
 - No action needs a supervisor approval. An action the role lacks is refused. Decided by the owner on 17 December 2026.
 - The PBJT rate is set per tenant, and an outlet can override it. Decided by the owner on 17 December 2026.
@@ -73,7 +74,7 @@ bun run test:e2e
 
 ## Releases
 
-Tags follow `CONTRIBUTING.md`, section "Releases". The version stands in `package.json` as `version`, without the `v`, and the reports of browser errors carry it. Who uploads the build to the GitHub Release is T9 in [docs/open-questions.md](docs/open-questions.md).
+Tags follow `CONTRIBUTING.md`, section "Releases". The version stands in `package.json` as `version`, without the `v`, and the reports of browser errors carry it. The GitHub Release carries no files. Publishing it deploys it to Cloudflare through `.github/workflows/deploy.yml`, and the release is done when that run is green ([docs/deploy.md](docs/deploy.md)).
 
 ## Claude Code
 
