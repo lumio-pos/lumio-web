@@ -85,7 +85,10 @@ export function ReceiptPage({ session, saleId }: ReceiptPageProps) {
   const outletList = useQuery(outletsQuery(session));
   const names = useSellerNames(session);
   const { titleRef, retry } = useRetry([receipt, outletList]);
-  const [isRefunding, setIsRefunding] = useState(false);
+  // The name of the outlet from when the form opened. When the outlets of the
+  // person change, the list of them starts anew, and the form must not go away
+  // with it.
+  const [refundOutletName, setRefundOutletName] = useState<string>();
 
   const { data: sale } = receipt;
   if (sale === null) return <ReceiptNotFoundPage />;
@@ -127,7 +130,7 @@ export function ReceiptPage({ session, saleId }: ReceiptPageProps) {
           canRefund && (
             <Button
               unavailableReason={readOnlyReason(intl, session)}
-              onPress={() => setIsRefunding(true)}
+              onPress={() => setRefundOutletName(outlet.name)}
             >
               <FormattedMessage {...messages.refund} />
             </Button>
@@ -171,12 +174,12 @@ export function ReceiptPage({ session, saleId }: ReceiptPageProps) {
           )}
         </>
       )}
-      {isRefunding && sale && outlet && (
+      {refundOutletName !== undefined && sale && (
         <RefundDrawer
           session={session}
           sale={sale}
-          outletName={outlet.name}
-          onClose={() => setIsRefunding(false)}
+          outletName={refundOutletName}
+          onClose={() => setRefundOutletName(undefined)}
           returnFocusTo={titleRef}
         />
       )}

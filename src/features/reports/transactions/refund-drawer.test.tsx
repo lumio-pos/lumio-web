@@ -6,7 +6,8 @@ import { hold } from "../../../testing/hold.ts";
 import { textOf } from "../../../testing/open-home.tsx";
 import { openReceipt } from "../../../testing/open-receipt.ts";
 import { bintaro } from "../../../testing/outlets.ts";
-import { without } from "../../../testing/permissions.ts";
+import { allPermissions, without } from "../../../testing/permissions.ts";
+import { session } from "../../../testing/session.ts";
 import { openShift } from "../../../testing/shifts.ts";
 import {
   card,
@@ -678,6 +679,25 @@ test.each([
     expect(field("Alasan")).toHaveTextContent("Kualitas buruk");
   },
 );
+
+test("the form stays when the outlets of the person change", async () => {
+  const page = await openDrawer();
+  await page.user.type(reference(), "771188");
+  const input = reference();
+  apiServer.use(
+    http.get("/api/auth/get-session", () =>
+      ok(session({ permissions: allPermissions, outletIds: [bintaro.id] })),
+    ),
+  );
+
+  await page.comeBackAt("2026-12-20T07:33:00.000Z");
+  // The list of the new outlets starts empty, and then the page knows none.
+  await waitFor(() => expect(page.asked.join()).toContain("/api/outlets?"));
+  await page.untilIdle();
+
+  expect(input).toBeInTheDocument();
+  expect(input).toHaveValue("771188");
+});
 
 test("the form waits for what it chooses from, and can ask again", async () => {
   let isBroken = true;
