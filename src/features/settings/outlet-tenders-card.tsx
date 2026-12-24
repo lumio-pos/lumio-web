@@ -96,6 +96,7 @@ type OutletTendersCardProps = {
   session: Session;
   outletId: string | undefined;
   onOutletChange: (outletId: string) => void;
+  onSaved: () => void;
 };
 
 /** What one outlet accepts, in the order of its till. */
@@ -103,6 +104,7 @@ export function OutletTendersCard({
   session,
   outletId,
   onOutletChange,
+  onSaved,
 }: OutletTendersCardProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -158,6 +160,7 @@ export function OutletTendersCard({
       queryClient.setQueryData(queryKey, answer);
       setDraft((last) => (last?.outlet.id === id ? undefined : last));
       showToast(intl.formatMessage(savedMessage, { outlet: name }));
+      onSaved();
     },
     onError: async (error, { outlet: { id } }) => {
       const { queryKey } = getListOutletTendersQueryOptions(id);

@@ -4,6 +4,7 @@ import { http } from "msw";
 import { expect, test } from "vitest";
 import type { ErrorCode } from "../../lib/api/request.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { hold } from "../../testing/hold.ts";
 import { without } from "../../testing/permissions.ts";
 import { openPayments } from "../../testing/settings.ts";
 import {
@@ -300,6 +301,43 @@ test("turns a method on without a question, and says what is still to do", async
   await user.click(button("Tutup"));
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Metode bayar" })).toHaveFocus();
+});
+
+test("that no outlet uses the method goes away with the save of one", async () => {
+  const { user } = openPayments({ rows: withOneOff });
+  await choose(user, off.name, "Aktifkan");
+  await screen.findByText(/belum dipakai di outlet mana pun/);
+
+  await user.click(await screen.findByRole("checkbox", { name: off.name }));
+  await user.click(button("Simpan"));
+
+  await screen.findByText("Metode bayar Kopi Senja · Sudirman tersimpan");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("a method that is not on again is told although another one is", async () => {
+  const offCard = { ...bcaCard, isActive: false };
+  const { user } = openPayments({ rows: [cash, off, offCard] });
+  const { released, release } = hold();
+  apiServer.use(
+    http.patch<{ tenderId: string }>(
+      "/api/tenders/:tenderId",
+      async ({ params }) => {
+        if (params.tenderId !== off.id) return undefined;
+        await released;
+        return fail(404, "E-140003");
+      },
+    ),
+  );
+  await choose(user, off.name, "Aktifkan");
+  await choose(user, offCard.name, "Aktifkan");
+  await screen.findByText(/^BCA EDC aktif lagi/);
+
+  release();
+
+  expect(
+    await screen.findByText("Transfer BCA belum aktif lagi"),
+  ).toBeInTheDocument();
 });
 
 test("says above the cards why a method is not on again", async () => {

@@ -76,8 +76,21 @@ type Layer =
   // The method stays as it was when the dialog opened, whatever the list reads.
   | { kind: "edit" | "turnOff"; tender: Tender };
 
+/** The method that was turned on last, or could not be. */
+export type TurnedOn = { name: string; error: Error | null };
+
+type TendersCardProps = {
+  session: Session;
+  turnedOn: TurnedOn | undefined;
+  onTurnedOn: (turnedOn: TurnedOn | undefined) => void;
+};
+
 /** The payment methods of the whole business. */
-export function TendersCard({ session }: { session: Session }) {
+export function TendersCard({
+  session,
+  turnedOn,
+  onTurnedOn,
+}: TendersCardProps) {
   const intl = useIntl();
   const titleId = useId();
   const queryClient = useQueryClient();
@@ -85,10 +98,6 @@ export function TendersCard({ session }: { session: Session }) {
   const tenders = tenderList.data;
   const { titleRef, retry } = useRetry([tenderList]);
   const [layer, setLayer] = useState<Layer>();
-  const [turnedOn, setTurnedOn] = useState<{
-    name: string;
-    error: Error | null;
-  }>();
   const update = useUpdateTender({
     mutation: { onSettled: () => void readTendersAgain(queryClient) },
   });
@@ -113,7 +122,7 @@ export function TendersCard({ session }: { session: Session }) {
             <StatusBanner
               tone="success"
               onClose={() => {
-                setTurnedOn(undefined);
+                onTurnedOn(undefined);
                 titleRef.current?.focus({ preventScroll: true });
               }}
             >
@@ -182,7 +191,7 @@ export function TendersCard({ session }: { session: Session }) {
 
   function openLayer(next: Layer) {
     // What it says can be wrong in a moment.
-    setTurnedOn(undefined);
+    onTurnedOn(undefined);
     setLayer(next);
   }
 
@@ -273,10 +282,11 @@ export function TendersCard({ session }: { session: Session }) {
   }
 
   function turnOn({ id, name }: Tender) {
-    setTurnedOn(undefined);
-    update.mutate(
-      { tenderId: id, data: { isActive: true } },
-      { onSettled: (_answer, error) => setTurnedOn({ name, error }) },
+    onTurnedOn(undefined);
+    // Callbacks given to `mutate` would only run for the last of two calls.
+    update.mutateAsync({ tenderId: id, data: { isActive: true } }).then(
+      () => onTurnedOn({ name, error: null }),
+      (error: Error) => onTurnedOn({ name, error }),
     );
   }
 }
