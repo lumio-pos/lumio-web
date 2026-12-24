@@ -121,21 +121,18 @@ function DataFilter({
   const recordName = useNames(session, (lookUp) =>
     nameRecord(intl, filters, lookUp),
   );
-  const value = entityId ?? data ?? all;
   return (
     <div className={styles.data}>
       <Select
         label={intl.formatMessage(messages.data)}
-        value={value}
-        onChange={(id) => {
-          // Also called for the chosen one, which would lose its activity.
-          if (id === value) return;
+        value={entityId ?? data ?? all}
+        onChange={(id) =>
           onFilterChange({
             entityType: dataNames.find((name) => name === id),
             action: undefined,
             entityId: undefined,
-          });
-        }}
+          })
+        }
         options={[
           { id: all, name: intl.formatMessage(messages.allData) },
           ...(entityId ? [{ id: entityId, name: recordName }] : []),
