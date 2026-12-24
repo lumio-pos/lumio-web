@@ -1,0 +1,13 @@
+# The API part of app.lumiopos.com, on the VM of the API. The Caddyfile of lumio-api imports it from
+# /etc/caddy/sites/app.caddy and defines the snippets lumio_tls and lumio_api.
+app.lumiopos.com {
+	import lumio_tls
+	# The API serves its routes without the prefix.
+	handle_path /api/* {
+		import lumio_api
+	}
+	# Cloudflare serves every other path.
+	handle {
+		respond 404
+	}
+}

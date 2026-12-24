@@ -10,6 +10,9 @@ coverage/
 # Temporary files of the router plugin
 .tanstack/
 
+# Temporary files of Wrangler
+.wrangler/
+
 # Browser test results
 test-results/
 playwright-report/

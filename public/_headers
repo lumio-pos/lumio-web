@@ -1,0 +1,12 @@
+# What Cloudflare sends with the files of the build, on top of its own headers.
+/*
+  Strict-Transport-Security: max-age=31536000
+  # No rule for styles yet: T10 in docs/open-questions.md.
+  Content-Security-Policy: script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), geolocation=(), microphone=()
+  Cross-Origin-Opener-Policy: same-origin
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
