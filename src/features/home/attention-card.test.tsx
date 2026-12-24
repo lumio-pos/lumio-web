@@ -1,11 +1,5 @@
-import {
-  createRootRoute,
-  createRouter,
-  RouterContextProvider,
-} from "@tanstack/react-router";
 import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
-import type { ReactNode } from "react";
 import { expect, test } from "vitest";
 import type {
   Device,
@@ -16,6 +10,7 @@ import type {
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { device } from "../../testing/devices.ts";
 import { hold } from "../../testing/hold.ts";
+import { inRouter } from "../../testing/in-router.tsx";
 import {
   bintaro,
   denpasar,
@@ -84,11 +79,6 @@ function answerLists({
 }
 
 const allThree: Permission[] = ["stock.view", "devices.view", "shifts.view"];
-
-const router = createRouter({ routeTree: createRootRoute() });
-const inRouter = (card: ReactNode) => (
-  <RouterContextProvider router={router}>{card}</RouterContextProvider>
-);
 
 function renderCard({
   permissions = allThree,

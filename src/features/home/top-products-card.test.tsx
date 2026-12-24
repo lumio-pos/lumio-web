@@ -1,8 +1,3 @@
-import {
-  createRootRoute,
-  createRouter,
-  RouterContextProvider,
-} from "@tanstack/react-router";
 import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { expect, test } from "vitest";
@@ -17,6 +12,7 @@ import {
   outlets,
   sudirman,
 } from "../../testing/home.ts";
+import { inRouter } from "../../testing/in-router.tsx";
 import { renderPart } from "../../testing/render-part.tsx";
 import { session } from "../../testing/session.ts";
 import type { HomeOutlet } from "./outlets.ts";
@@ -39,11 +35,7 @@ function answerItemSales(lines: ItemSalesRow[], total = lines.length) {
 
 const renderCard = (inView: HomeOutlet[] | undefined) =>
   renderPart(
-    <RouterContextProvider
-      router={createRouter({ routeTree: createRootRoute() })}
-    >
-      <TopProductsCard outlets={inView} session={session()} />
-    </RouterContextProvider>,
+    inRouter(<TopProductsCard outlets={inView} session={session()} />),
   );
 
 const reportLink = () =>
