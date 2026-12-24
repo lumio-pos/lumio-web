@@ -173,6 +173,40 @@ test("what the web app does not know shows without an id or a secret", async () 
   expect(drawer.queryByText("Lihat semua riwayatnya")).not.toBeInTheDocument();
 });
 
+test("a field that is called like a secret never shows what it holds", async () => {
+  const names = [
+    "pin",
+    "password",
+    "clientSecret",
+    "apiToken",
+    "enrolmentCode",
+    "recoveryHash",
+    "apiKey",
+    "uploadProof",
+    "averageCost",
+  ];
+  const { readFacts } = await openEntry(
+    auditEvent("loyalty_rule.create", {
+      after: Object.fromEntries(names.map((name) => [name, "4711"])),
+    }),
+  );
+
+  expect(readFacts().slice(0, names.length)).toEqual(
+    names.map((name) => [`Data lain (${name})`, "Tidak ditampilkan"]),
+  );
+});
+
+test("a line whose item nobody can name shows no id", async () => {
+  const { readFacts } = await openEntry(
+    auditEvent("stock_receipt.create", {
+      after: { lines: [{ itemId: milkCoffee.id, quantity: "2" }] },
+    }),
+    { permissions: without("catalogue.view") },
+  );
+
+  expect(readFacts()[0]).toEqual(["Rincian", "Tidak ditampilkan · 2"]);
+});
+
 test("a role has a line for each right that came or went", async () => {
   const { drawer, readChanges, readFacts } = await openEntry(
     auditEvent("role.update", {

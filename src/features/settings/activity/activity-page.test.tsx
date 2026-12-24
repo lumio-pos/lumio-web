@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import {
   auditEvent,
@@ -152,6 +152,26 @@ test("the clock names its zone when the outlets have several", async () => {
   expect((await findRows())[0]?.[0]).toBe("20 Des, 14.32 WIB");
 });
 
+test("days wait for the zone of the outlets", async () => {
+  const { released, release } = hold();
+  const { asked } = openLog("?from=2026-12-20&to=2026-12-20");
+  apiServer.use(
+    http.get("/api/outlets", async () => {
+      await released;
+      return ok([denpasar, { ...sudirman, isActive: false }], { total: 2 });
+    }),
+  );
+  await screen.findByRole("combobox", { name: "Staf dan tablet" });
+  expect(asked.filter((url) => url.startsWith("/api/audit-events"))).toEqual(
+    [],
+  );
+
+  release();
+  await findRows();
+  // An archived outlet has no say.
+  expect(lastAsked(asked).from).toBe("2026-12-19T16:00:00.000Z");
+});
+
 test("the filters stand in the address and in the request", async () => {
   const { user, router, asked } = openLog();
   await findRows();
@@ -203,6 +223,19 @@ test("a kind of data with a single activity leaves nothing to choose", async () 
   );
   expect(field("Aktivitas")).toHaveTextContent("Mencatat barang masuk");
   expect(field("Aktivitas")).toBeDisabled();
+});
+
+test("all activities again keep the kind of data", async () => {
+  const { user, router, asked } = openLog("?action=staff.pin_set");
+  await findRows();
+
+  await choose(user, "Aktivitas", "Semua aktivitas");
+
+  await waitFor(() =>
+    expect(lastAsked(asked)).toEqual({ entityType: "staff" }),
+  );
+  expect(router.state.location.search).toEqual({ entityType: "staff" });
+  expect(field("Data")).toHaveTextContent("Staf");
 });
 
 test("one filter finds a person or a tablet", async () => {
@@ -313,6 +346,19 @@ test("older entries come on demand, and again after a failure", async () => {
   ).not.toBeInTheDocument();
 });
 
+test("what happened meanwhile is there when the log opens again", async () => {
+  const events = [auditEvent("shift.open")];
+  const { user } = openLog("", { events });
+  expect(await findRows()).toHaveLength(1);
+
+  await user.click(screen.getByRole("link", { name: "Usaha" }));
+  await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
+  events.unshift(auditEvent("shift.close", { id: yoga.id }));
+  await user.click(screen.getByRole("link", { name: "Riwayat aktivitas" }));
+
+  await waitFor(() => expect(readRows()).toHaveLength(2));
+});
+
 test("a log that cannot be read keeps its filters and can be tried again", async () => {
   let isDown = true;
   const { user } = openLog("?entityType=staff");
@@ -381,6 +427,38 @@ test("a row waits for its names and shows no other text meanwhile", async () => 
   expect((await findRows())[0]?.[1]).toBe(
     "Rina Wijaya mengubah produk Es Kopi Susu Gula Aren",
   );
+});
+
+test("a 404 that is not from the API deletes no record", async () => {
+  openLog("", {
+    events: [auditEvent("item_photo.upload", { entityId: milkCoffee.id })],
+  });
+  apiServer.use(
+    http.get(
+      "/api/items/:itemId",
+      () => new HttpResponse("<h1>Not Found</h1>", { status: 404 }),
+    ),
+  );
+
+  expect((await findRows())[0]?.[1]).toBe("Rina Wijaya mengunggah foto produk");
+});
+
+test("an address of an entry says nothing before the log is there", async () => {
+  const { released, release } = hold();
+  openLog(`?eventId=${yoga.id}`);
+  apiServer.use(
+    http.get("/api/audit-events", async () => {
+      await released;
+      return ok([], { hasMore: false });
+    }),
+  );
+  await waitFor(() => expect(field("Tanggal")).toBeVisible());
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+  release();
+  expect(
+    await screen.findByRole("dialog", { name: "Catatan tidak ditemukan" }),
+  ).toBeVisible();
 });
 
 test("a role without the right gets neither the part nor its data", async () => {
