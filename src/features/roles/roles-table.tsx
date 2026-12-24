@@ -37,6 +37,8 @@ const messages = defineMessages({
   nobody: { id: "roles.table.nobody", defaultMessage: "Belum dipakai" },
   view: { id: "roles.table.view", defaultMessage: "Lihat izin" },
   edit: { id: "roles.table.edit", defaultMessage: "Ubah izin" },
+  copy: { id: "roles.table.copy", defaultMessage: "Salin peran" },
+  delete: { id: "roles.table.delete", defaultMessage: "Hapus peran" },
 });
 const countMessages = defineMessages<{
   permissions: { count: number };
@@ -52,20 +54,21 @@ const countMessages = defineMessages<{
   },
 });
 
-type RolesTableProps = {
+type RowProps = {
+  holders: Holders;
+  session: Session;
+  onCopy: (role: Role) => void;
+  onDelete: (role: Role) => void;
+};
+
+type RolesTableProps = RowProps & {
   titleId: string;
   /** Undefined while they load. */
   roles: Role[] | undefined;
-  holders: Holders;
-  session: Session;
 };
 
-export function RolesTable({
-  titleId,
-  roles,
-  holders,
-  session,
-}: RolesTableProps) {
+export function RolesTable({ titleId, roles, ...rowProps }: RolesTableProps) {
+  const { holders } = rowProps;
   return (
     // Leaves 184 for the names.
     <Table
@@ -98,12 +101,7 @@ export function RolesTable({
       <tbody>
         {roles ? (
           roles.map((role) => (
-            <RoleRow
-              key={role.id}
-              role={role}
-              holders={holders}
-              session={session}
-            />
+            <RoleRow key={role.id} role={role} {...rowProps} />
           ))
         ) : (
           <TableSkeleton rows={6} columns={holders.canView ? 4 : 3} />
@@ -113,25 +111,44 @@ export function RolesTable({
   );
 }
 
-type RoleRowProps = { role: Role; holders: Holders; session: Session };
+type RoleRowProps = RowProps & { role: Role };
 
-function RoleRow({ role, holders, session }: RoleRowProps) {
+function RoleRow({ role, holders, session, onCopy, onDelete }: RoleRowProps) {
   const intl = useIntl();
   const page = { to: "/roles/$roleId", params: { roleId: role.id } } as const;
-  const lockReason = readOnlyReason(intl, session);
-  const actions: MenuAction[] = [
-    { id: "view", label: intl.formatMessage(messages.view), link: page },
-  ];
-  if (
-    session.permissions.includes("roles.manage") &&
-    !role.isOwner &&
-    lockReason !== undefined
-  ) {
+  const unavailableReason = readOnlyReason(intl, session);
+  const canManage = session.permissions.includes("roles.manage");
+  const canChange = canManage && !role.isOwner;
+  const actions: MenuAction[] = [];
+  if (!canChange || unavailableReason !== undefined) {
+    actions.push({
+      id: "view",
+      label: intl.formatMessage(messages.view),
+      link: page,
+    });
+  }
+  if (canChange) {
     actions.push({
       id: "edit",
       label: intl.formatMessage(messages.edit),
-      unavailableReason: lockReason,
+      unavailableReason,
       link: page,
+    });
+  }
+  if (canManage) {
+    actions.push({
+      id: "copy",
+      label: intl.formatMessage(messages.copy),
+      unavailableReason,
+      onAction: () => onCopy(role),
+    });
+  }
+  if (canChange) {
+    actions.push({
+      id: "delete",
+      label: intl.formatMessage(messages.delete),
+      unavailableReason,
+      onAction: () => onDelete(role),
     });
   }
   return (

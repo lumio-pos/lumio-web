@@ -1,54 +1,32 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { expect, test } from "vitest";
-import type {
-  Role,
-  Staff,
-} from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { allRolesQuery } from "../../lib/roles.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { openPage } from "../../testing/open-page.tsx";
-import { kemang } from "../../testing/outlets.ts";
+import {
+  answerRoles,
+  asManager,
+  asOwner,
+  asReader,
+  openRole,
+  withoutPaying,
+} from "../../testing/open-roles.ts";
 import { without } from "../../testing/permissions.ts";
 import {
   andi,
-  budi,
   cashierRole,
   dewi,
-  holders,
   holdersInKemang,
-  managerRole,
   ownerRole,
   rina,
-  roles,
   sari,
   seniorCashierRole,
   yoga,
 } from "../../testing/roles.ts";
 import { session } from "../../testing/session.ts";
-
-function openRole(
-  shown: Role,
-  user: Parameters<typeof openPage>[1] = { staffId: rina.id },
-  staff: Staff[] = holders,
-) {
-  apiServer.use(
-    http.get(`/api/roles/${shown.id}`, () => ok(shown)),
-    http.get("/api/staff", () => ok(staff, { total: staff.length })),
-    http.get("/api/staff/:staffId", ({ params }) =>
-      ok(holders.find(({ id }) => id === params.staffId)!),
-    ),
-  );
-  return openPage(`/roles/${shown.id}`, user);
-}
-
-const asManager = {
-  staffId: budi.id,
-  permissions: managerRole.permissions,
-  outletIds: [kemang.id],
-};
 
 const findTitle = (name: string) =>
   screen.findByRole("heading", { level: 1, name });
@@ -70,7 +48,7 @@ const granted = (name: string) =>
     .map((item) => item.querySelector("span")?.textContent);
 
 test("shows that the owner may do everything", async () => {
-  openRole(ownerRole);
+  openRole(ownerRole, asOwner);
 
   await findTitle("Pemilik");
   expect(
@@ -79,7 +57,7 @@ test("shows that the owner may do everything", async () => {
   expect(document.title).toBe("Pemilik · Lumio");
   expect(
     screen.getByText(
-      "Peran Pemilik selalu punya semua izin dan tidak bisa diubah atau dihapus.",
+      "Peran Pemilik selalu punya semua izin dan tidak bisa diubah atau dihapus. Salin peran ini kalau butuh peran yang mirip.",
     ),
   ).toBeInTheDocument();
   expect(within(card("Izin")).getByText("35 dari 35")).toBeInTheDocument();
@@ -97,6 +75,32 @@ test("shows that the owner may do everything", async () => {
       "Rina Wijaya. Harus selalu ada satu Pemilik aktif yang punya akses back office.",
     ),
   ).toBeInTheDocument();
+});
+
+test("who may not change roles only reads those of others", async () => {
+  openRole(ownerRole);
+
+  await findTitle("Pemilik");
+  expect(
+    screen.getByText(
+      "Peran Pemilik selalu punya semua izin dan tidak bisa diubah atau dihapus.",
+    ),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /peran$/ })).toBeNull();
+});
+
+test("without a paid subscription a role is there for reading, and says why", async () => {
+  openRole(cashierRole, { ...asOwner, ...withoutPaying });
+
+  await findTitle("Kasir");
+  expect(granted("Di kasir")).toHaveLength(4);
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Hapus peran" })).toBeNull();
+  const copy = screen.getByRole("button", { name: "Salin peran" });
+  expect(copy).toHaveAttribute("aria-disabled", "true");
+  expect(copy).toHaveAccessibleDescription(
+    "Langganan berhenti. Bayar tagihan untuk mengubah data.",
+  );
 });
 
 test("shows what another role may do, and where it may do nothing", async () => {
@@ -126,7 +130,7 @@ test("shows what another role may do, and where it may do nothing", async () => 
 
 test("names three of many holders in the header, and all of them in the card", async () => {
   const inactive = { ...yoga, roleId: cashierRole.id, isActive: false };
-  openRole(cashierRole, undefined, [andi, dewi, rina, sari, inactive]);
+  openRole(cashierRole, asReader, [andi, dewi, rina, sari, inactive]);
 
   expect(
     await screen.findByText(
@@ -139,7 +143,7 @@ test("names three of many holders in the header, and all of them in the card", a
 });
 
 test("a role without a holder says so", async () => {
-  openRole(cashierRole, undefined, [rina]);
+  openRole(cashierRole, asReader, [rina]);
 
   expect(await screen.findByText("Belum dipakai.")).toBeInTheDocument();
   expect(cards()).not.toContain("Dipegang");
@@ -229,14 +233,13 @@ test("an area in the list leads to its card", async () => {
 
 test("keeps its place while the role loads", async () => {
   const { released, release } = hold();
+  openRole(cashierRole);
   apiServer.use(
-    http.get("/api/staff", () => ok(holders, { total: holders.length })),
     http.get("/api/roles/:roleId", async () => {
       await released;
       return ok(cashierRole);
     }),
   );
-  openPage(`/roles/${cashierRole.id}`, { staffId: rina.id });
 
   await findTitle("Peran");
   expect(cards()).toEqual([
@@ -257,11 +260,8 @@ test("keeps its place while the role loads", async () => {
 });
 
 test("a role from the list opens without waiting for its answer", async () => {
-  apiServer.use(
-    http.get("/api/roles", () => ok(roles, { total: roles.length })),
-    http.get("/api/staff", () => ok(holders, { total: holders.length })),
-  );
-  const { user, asked } = openPage("/roles", { staffId: rina.id });
+  answerRoles();
+  const { user, asked } = openPage("/roles", asReader);
 
   await user.click(await screen.findByRole("link", { name: /^Kasir senior/ }));
 
@@ -271,14 +271,13 @@ test("a role from the list opens without waiting for its answer", async () => {
 });
 
 test("a role from an old list is read again", async () => {
+  answerRoles();
   apiServer.use(
-    http.get("/api/roles", () => ok(roles, { total: roles.length })),
-    http.get("/api/staff", () => ok(holders, { total: holders.length })),
     http.get(`/api/roles/${seniorCashierRole.id}`, () =>
       ok({ ...seniorCashierRole, name: "Kepala kasir" }),
     ),
   );
-  const { user, queryClient } = openPage("/roles");
+  const { user, queryClient } = openPage("/roles", asReader);
   const link = await screen.findByRole("link", { name: /^Kasir senior/ });
   queryClient.setQueryData(allRolesQuery.queryKey, (list) => list, {
     updatedAt: Date.now() - 61_000,
@@ -290,7 +289,6 @@ test("a role from an old list is read again", async () => {
 
 test("another role starts with a search of its own", async () => {
   const { user, router } = openRole(cashierRole);
-  apiServer.use(http.get(`/api/roles/${ownerRole.id}`, () => ok(ownerRole)));
   await findTitle("Kasir");
   await user.type(screen.getByRole("searchbox"), "shift");
 
@@ -305,7 +303,12 @@ test("who holds the role goes with the right to see staff", async () => {
 
   apiServer.use(
     http.get("/api/auth/get-session", () =>
-      ok(session({ staffId: rina.id, permissions: without("staff.view") })),
+      ok(
+        session({
+          ...asReader,
+          permissions: without("roles.manage", "staff.view"),
+        }),
+      ),
     ),
   );
   await invalidateReads(queryClient, "/api/auth");
@@ -339,10 +342,7 @@ test("asks again for a role that could not be read", async () => {
 });
 
 test("an address without a role leads back to the list", async () => {
-  apiServer.use(
-    http.get("/api/roles/:roleId", () => fail(404, "E-130003")),
-    http.get("/api/staff", () => ok(holders, { total: holders.length })),
-  );
+  answerRoles([ownerRole]);
   openPage(`/roles/${cashierRole.id}`);
 
   await findTitle("Peran tidak ditemukan");
@@ -354,17 +354,16 @@ test("an address without a role leads back to the list", async () => {
 });
 
 test("a missing role stays missing while the page asks for it again", async () => {
+  answerRoles([ownerRole]);
+  const { asked, queryClient } = openPage(`/roles/${cashierRole.id}`);
+  const title = await findTitle("Peran tidak ditemukan");
   const again = hold();
   apiServer.use(
-    http.get("/api/roles/:roleId", () => fail(404, "E-130003"), { once: true }),
     http.get("/api/roles/:roleId", async () => {
       await again.released;
       return fail(404, "E-130003");
     }),
-    http.get("/api/staff", () => ok(holders, { total: holders.length })),
   );
-  const { asked, queryClient } = openPage(`/roles/${cashierRole.id}`);
-  const title = await findTitle("Peran tidak ditemukan");
 
   asked.length = 0;
   const answered = invalidateReads(queryClient, "/api/roles");

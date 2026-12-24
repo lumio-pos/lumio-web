@@ -1,15 +1,23 @@
+import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
-import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
+import { Button } from "../../components/ui/button/button.tsx";
+import { readOnlyReason } from "../../lib/access.ts";
+import type {
+  Role,
+  Session,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
-import { allRolesQuery } from "../../lib/roles.ts";
+import { CreateRole } from "./create-role.tsx";
+import { DeleteRole } from "./delete-role.tsx";
 import { useHolders } from "./holders.ts";
+import { rolesQuery } from "./role-query.ts";
 import styles from "./roles-page.module.css";
 import { RolesTable } from "./roles-table.tsx";
 
@@ -28,6 +36,7 @@ const messages = defineMessages({
     id: "roles.list.readerSubtitle",
     defaultMessage: "Apa yang bisa dilakukan staf di kasir dan back office.",
   },
+  create: { id: "roles.list.create", defaultMessage: "Buat peran" },
   hint: {
     id: "roles.list.hint",
     defaultMessage:
@@ -47,17 +56,26 @@ const countMessages = defineMessages<{ roles: { count: number } }>({
   roles: { id: "roles.list.count", defaultMessage: "{count, number} peran" },
 });
 
+type Layer =
+  | { kind: "create"; source?: Role }
+  | { kind: "delete"; role: Role }
+  | undefined;
+
 export function RolesPage({ session }: { session: Session }) {
   const intl = useIntl();
   const titleId = useId();
-  const roles = useQuery({ ...allRolesQuery, staleTime: 60 * 1000 });
+  const [layer, setLayer] = useState<Layer>();
+  const roles = useQuery(rolesQuery);
   const holders = useHolders(session);
   const { titleRef, retry } = useRetry([roles]);
 
   const canManage = session.permissions.includes("roles.manage");
-  const rows =
-    roles.data &&
-    [...roles.data.rows].sort((a, b) => Number(b.isOwner) - Number(a.isOwner));
+  const closeLayer = () => setLayer(undefined);
+  const layerProps = {
+    session,
+    onClose: closeLayer,
+    returnFocusTo: titleRef,
+  };
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
       <PageHeader
@@ -67,6 +85,19 @@ export function RolesPage({ session }: { session: Session }) {
         subtitle={intl.formatMessage(
           canManage ? messages.subtitle : messages.readerSubtitle,
         )}
+        actions={
+          canManage &&
+          // A new role is a copy of one of them.
+          !hasFailed(roles) && (
+            <Button
+              icon={<PlusIcon />}
+              unavailableReason={readOnlyReason(intl, session)}
+              onPress={() => setLayer({ kind: "create" })}
+            >
+              <FormattedMessage {...messages.create} />
+            </Button>
+          )
+        }
       />
       {hasFailed(roles) ? (
         <LoadFailedPage
@@ -80,8 +111,10 @@ export function RolesPage({ session }: { session: Session }) {
           <PendingStatus isPending={isLoading(roles) || holders.isLoading} />
           <Toolbar
             end={
-              rows &&
-              intl.formatMessage(countMessages.roles, { count: rows.length })
+              roles.data &&
+              intl.formatMessage(countMessages.roles, {
+                count: roles.data.length,
+              })
             }
           >
             <p className={`lumio-text-body-m ${styles.hint}`}>
@@ -92,11 +125,19 @@ export function RolesPage({ session }: { session: Session }) {
           </Toolbar>
           <RolesTable
             titleId={titleId}
-            roles={rows}
+            roles={roles.data}
             holders={holders}
             session={session}
+            onCopy={(source) => setLayer({ kind: "create", source })}
+            onDelete={(role) => setLayer({ kind: "delete", role })}
           />
         </>
+      )}
+      {layer?.kind === "create" && (
+        <CreateRole {...layerProps} source={layer.source} />
+      )}
+      {layer?.kind === "delete" && (
+        <DeleteRole {...layerProps} role={layer.role} onDeleted={closeLayer} />
       )}
     </Page>
   );
