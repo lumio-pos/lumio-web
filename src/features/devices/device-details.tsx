@@ -1,6 +1,7 @@
 import { DeviceTabletIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
@@ -14,6 +15,7 @@ import { StatusBanner } from "../../components/ui/status-banner/status-banner.ts
 import { getListDevicesQueryKey } from "../../lib/api/generated/endpoints.ts";
 import type {
   Device,
+  DevicePrinter,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatDateTime } from "../../lib/format.ts";
@@ -33,7 +35,10 @@ import {
   zoneAt,
 } from "./device-times.ts";
 import { OutletsFailed } from "./outlets-failed.tsx";
+import { PrinterForm } from "./printer-form.tsx";
+import { PrintersSection } from "./printers-section.tsx";
 import { type DeviceAction, useDeviceDialogs } from "./use-device-dialogs.tsx";
+import { usePrinters } from "./use-printers.ts";
 
 const messages = defineMessages({
   title: { id: "devices.details.title", defaultMessage: "Perangkat" },
@@ -163,6 +168,16 @@ export function DeviceDetails({
   });
   const actions = device && toActions(device);
   const hasSentAll = useHasSentAll(device);
+  const printers = usePrinters(deviceId, device, session);
+  const [printerForm, setPrinterForm] = useState<{
+    device: Device;
+    printer?: DevicePrinter;
+  }>();
+  const closePrinterForm = () => {
+    flushSync(() => setPrinterForm(undefined));
+    // The details come back as a new drawer, which would start at its top.
+    printers.titleRef.current?.focus();
+  };
 
   if (isGone) {
     return (
@@ -182,6 +197,18 @@ export function DeviceDetails({
       </Drawer>
     );
   }
+  if (printerForm) {
+    return (
+      <PrinterForm
+        session={session}
+        device={printerForm.device}
+        outlet={outlet}
+        printer={printerForm.printer}
+        printers={printers}
+        onClose={closePrinterForm}
+      />
+    );
+  }
 
   return (
     <Drawer
@@ -194,7 +221,9 @@ export function DeviceDetails({
         </span>
       }
     >
-      <PendingStatus isPending={!device && !isUnknown} />
+      <PendingStatus
+        isPending={(!device && !isUnknown) || printers.isLoading}
+      />
       <div className={styles.sections}>
         {device?.state === "locked" && (
           <StatusBanner
@@ -231,6 +260,14 @@ export function DeviceDetails({
             />
             {renderSales(device)}
           </DetailsSection>
+        )}
+        {device && printers.isShown && (
+          <PrintersSection
+            session={session}
+            printers={printers}
+            onAdd={() => setPrinterForm({ device })}
+            onChange={(printer) => setPrinterForm({ device, printer })}
+          />
         )}
         {actions && (
           <>

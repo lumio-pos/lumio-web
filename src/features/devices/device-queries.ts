@@ -51,7 +51,7 @@ export function deviceQuery(deviceId: string) {
  * Makes an answer of a refusal that asking again does not change. As an error
  * it would go away for as long as the query asks again.
  */
-async function nullOn<T>(
+export async function nullOn<T>(
   code: ErrorCode,
   answer: Promise<T>,
 ): Promise<T | null> {
