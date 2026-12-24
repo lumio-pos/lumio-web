@@ -18,6 +18,7 @@ import type {
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { AccessSection } from "./access-section.tsx";
 import { ActionLayer } from "./action-layer.tsx";
+import { DeleteQuestion } from "./delete-question.tsx";
 import {
   DetailsButton,
   DetailsSection,
@@ -98,7 +99,9 @@ type StaffDetailsProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
 
 /** What stands above the details. The row offers less. */
 type Started =
-  StartedAction | { id: "invite"; profile: Staff; failed?: FailedInvitation };
+  | StartedAction
+  | { id: "invite"; profile: Staff; failed?: FailedInvitation }
+  | { id: "delete"; profile: Staff };
 
 /** One person, beside the list. */
 export function StaffDetails({
@@ -232,6 +235,8 @@ export function StaffDetails({
                 action={actions.find(({ id }) =>
                   ["deactivate", "reactivate"].includes(id),
                 )}
+                unavailableReason={readOnlyReason(intl, session)}
+                onDelete={() => start({ id: "delete", profile })}
                 titleRef={statusTitleRef}
               />
             )}
@@ -259,6 +264,17 @@ export function StaffDetails({
           session={session}
           onClose={onClose}
           returnFocusTo={accessTitleRef}
+        />
+      );
+    }
+    if (started.id === "delete") {
+      return (
+        <DeleteQuestion
+          profile={started.profile}
+          session={session}
+          onDeleted={layerProps.onClose}
+          onClose={onClose}
+          returnFocusTo={statusTitleRef}
         />
       );
     }
