@@ -427,3 +427,26 @@ test("the outlets that could not be read can be asked again", async () => {
 
   expect(await screen.findByText("5% · tarif sendiri")).toBeInTheDocument();
 });
+
+test("the dialog writes the rate of the business with a comma, and stays while it is sent", async () => {
+  const { user } = openTax({
+    business: { pbjtRate: "8.5" },
+    rates: [[denpasar, "5"]],
+  });
+  const { released, release } = hold();
+  apiServer.use(
+    http.patch(oneOutlet, async () => void (await released), { once: true }),
+  );
+  await openRate(user, denpasar);
+  await user.click(
+    dialog().getByRole("checkbox", { name: "Ikut tarif usaha (8,5%)" }),
+  );
+  await user.click(save());
+
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  release();
+  expect(
+    await screen.findByText("8,5% · ikut tarif usaha"),
+  ).toBeInTheDocument();
+});

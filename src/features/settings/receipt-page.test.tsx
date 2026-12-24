@@ -585,3 +585,27 @@ test("a text that was put back leaves nothing behind", async () => {
   await waitFor(() => expect(header()).toHaveValue("Baru"));
   expect(printed()[0]).toBe("Baru");
 });
+
+test("a role that has just lost the right keeps the text and the button", async () => {
+  const { user, untilIdle } = await openForm();
+  refuse(403, "E-110011");
+  apiServer.use(
+    http.get("/api/auth/get-session", () =>
+      ok(
+        session({
+          permissions: without("receipt-settings.manage"),
+          outletIds: [sudirman.id],
+        }),
+      ),
+    ),
+  );
+  await user.type(header(), "!");
+  await user.click(save());
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Isianmu tetap ada di sini.",
+  );
+  await untilIdle();
+  expect(header()).toHaveValue("Kopi Senja · Jl. Jend. Sudirman No. 12!");
+  expect(save()).toBeInTheDocument();
+});

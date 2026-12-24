@@ -7,6 +7,7 @@ import { billSettings } from "../../testing/bill-settings.ts";
 import { hold } from "../../testing/hold.ts";
 import { now } from "../../testing/now.ts";
 import { without } from "../../testing/permissions.ts";
+import { session } from "../../testing/session.ts";
 import { openTax } from "../../testing/settings.ts";
 import { staff } from "../../testing/staff.ts";
 
@@ -103,6 +104,9 @@ test("the example follows the typed rate, and stays at 10 percent without one", 
 
   await user.clear(rate());
   expect(included()).toHaveAccessibleDescription(drawn);
+  await user.type(rate(), "0");
+  expect(included()).toHaveAccessibleDescription(drawn);
+  await user.clear(rate());
   await user.type(rate(), "7,25");
   expect(added()).toHaveAccessibleDescription(
     rp("Rp 20.000 + Rp 1.450 Harga di menu belum termasuk pajak"),
@@ -395,4 +399,23 @@ test("asks before typed input is lost, and Buang brings the saved one back", asy
   expect(
     await screen.findByRole("textbox", { name: "Nama usaha" }),
   ).toBeInTheDocument();
+});
+
+test("a role that has just lost the right keeps the input and the button", async () => {
+  const { user, untilIdle } = await openForm();
+  refuse(403, "E-110011");
+  apiServer.use(
+    http.get("/api/auth/get-session", () =>
+      ok(session({ permissions: without("bill-settings.manage") })),
+    ),
+  );
+  await user.clear(rate());
+  await user.type(rate(), "5{Enter}");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Isianmu tetap ada di sini.",
+  );
+  await untilIdle();
+  expect(rate()).toHaveValue("5");
+  expect(save()).toBeInTheDocument();
 });
