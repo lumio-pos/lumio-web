@@ -12,7 +12,7 @@ Cloudflare serves the files of the web app at `https://app.lumiopos.com` from a 
 
 ## Release
 
-Publishing a GitHub Release that is not a pre-release starts `deploy.yml`. It builds the tagged commit, deploys it and checks that the live page is the one it built. The release is done when that run is green.
+Publishing a GitHub Release that is not a pre-release starts `deploy.yml`. It builds the tagged commit, deploys it and checks that the live page is the one it built. The release is done when that run is green. Publish it at a quiet hour: for a few seconds a person who opens the app can get an empty page ([stack.md](stack.md), layer 21).
 
 ## Rollback
 
