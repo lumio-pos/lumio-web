@@ -408,6 +408,57 @@ test("an entry opens from its row with the word of its item", async () => {
   ).toBeVisible();
 });
 
+test("an entry opens by its address once it has the word of its item", async () => {
+  const { released, release } = hold();
+  const { untilIdle } = openActivity(`?eventId=${beansPhoto.id}`, {
+    events: [beansPhoto],
+  });
+  apiServer.use(
+    http.get("/api/items/:itemId", async () => {
+      await released;
+      return ok(beans);
+    }),
+  );
+  await screen.findByRole("rowheader");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+  release();
+  expect(
+    await screen.findByRole("dialog", { name: "Mengunggah foto bahan baku" }),
+  ).toBeVisible();
+  await untilIdle();
+});
+
+test("a long recipe opens before the names of its ingredients have come", async () => {
+  const ingredients = Array.from({ length: 12 }, (_, index) =>
+    product(String(80 + index), `Bahan ${index + 1}`, { isIngredient: true }),
+  );
+  const { released, release } = hold();
+  const { user, untilIdle } = openActivity("", {
+    events: [
+      auditEvent("recipe_version.create", {
+        after: {
+          itemId: milkCoffee.id,
+          lines: ingredients.map(({ id }) => ({
+            ingredientId: id,
+            quantity: "5",
+          })),
+        },
+      }),
+    ],
+    items: [milkCoffee, ...ingredients],
+  });
+  // The other handler answers after this one.
+  apiServer.use(http.get("/api/items", () => released));
+
+  await user.click(await screen.findByRole("link", { name: /mengubah resep/ }));
+  expect(
+    await screen.findByRole("dialog", { name: "Mengubah resep produk" }),
+  ).toBeVisible();
+  release();
+  await untilIdle();
+});
+
 test("a product that is an ingredient today was added as a product", async () => {
   const { drawer, readFacts } = await openEntry(
     auditEvent("item.create", {
