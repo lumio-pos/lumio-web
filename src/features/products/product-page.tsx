@@ -101,7 +101,8 @@ export function ProductPage({
   const { canManage, lacksOutlets } = useAccessAtOpening(session);
   const locked = readOnlyReason(intl, session);
   const item = useQuery(itemQuery(itemId));
-  const categories = useQuery(categoriesQuery);
+  // Read again, or the field is blank for a category that is new elsewhere.
+  const categories = useQuery({ ...categoriesQuery, staleTime: 0 });
   const { titleRef, retry } = useRetry([item, categories]);
   const hasRecipe = useHasRecipe(item.data);
   const change = useChangeProduct();

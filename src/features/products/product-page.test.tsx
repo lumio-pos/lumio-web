@@ -9,6 +9,7 @@ import { bintaro, kemang, outlet, sudirman } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
 import {
   billSettings,
+  category,
   croissant,
   food,
   matcha,
@@ -355,6 +356,21 @@ test("offers the category that the product still has after it was archived", asy
 
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0]).toMatchObject({ categoryId: food.id });
+});
+
+test("names a category that is newer than the list that the app holds", async () => {
+  const fresh = category("77", "Kopi botolan");
+  const { user, untilIdle } = openProducts("/products", {
+    products: [{ ...milkCoffee, categoryId: fresh.id }],
+  });
+  const link = await screen.findByRole("link", { name: milkCoffee.name });
+  await untilIdle();
+  apiServer.use(http.get("/api/categories", () => ok([fresh], { total: 1 })));
+
+  await user.click(link);
+
+  await screen.findByRole("textbox", { name: "Nama produk" });
+  await waitFor(() => expect(select("Kategori")).toHaveTextContent(fresh.name));
 });
 
 test("a taken barcode names the product that has it", async () => {
