@@ -33,6 +33,8 @@ import {
 } from "./catalogue-access.ts";
 import { categoriesFailedMessage } from "./category-names.ts";
 import { changedFields } from "./inputs.ts";
+import { useItemPhoto, usePhotoWait } from "./item-photo.ts";
+import { ItemPhotoCard } from "./photo-card.tsx";
 import type { ProductFields, ProductInput } from "./product-fields.ts";
 import { ProductForm, ProductSkeleton } from "./product-form.tsx";
 import styles from "./product-page.module.css";
@@ -105,6 +107,8 @@ export function ProductPage({
   const categories = useQuery({ ...categoriesQuery, staleTime: 0 });
   const { titleRef, retry } = useRetry([item, categories]);
   const hasRecipe = useHasRecipe(item.data);
+  const itemPhoto = useItemPhoto(itemId);
+  usePhotoWait(item.data?.photo, item.refetch);
   const change = useChangeProduct();
   const [isArchiving, setIsArchiving] = useState(false);
   const { turnOn, isTurningOn, failureDialog } = useTurnOnProduct({
@@ -217,6 +221,16 @@ export function ProductPage({
         canManage={canManage}
         isReadOnly={!canManage || locked !== undefined || change.isPending}
         isPriceFirst={isPriceFirst}
+        photoCard={
+          <ItemPhotoCard
+            session={session}
+            product={product}
+            itemPhoto={itemPhoto}
+            canManage={canManage}
+            isReadOnly={locked !== undefined}
+          />
+        }
+        hasUnsavedPhoto={itemPhoto.isSending}
         onSave={save}
         failureMessages={{
           "E-110011": intl.formatMessage(messages.missingRight),

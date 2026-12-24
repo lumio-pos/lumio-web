@@ -2,10 +2,15 @@ import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
+import type { ItemCreate } from "../../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../../lib/api/request.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
-import { openProducts } from "../../testing/open-products.ts";
+import {
+  openProducts,
+  photoFile,
+  pickPhoto,
+} from "../../testing/open-products.ts";
 import { kemang, sudirman } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
 import { bottled, matcha, seasonal, water } from "../../testing/products.ts";
@@ -189,6 +194,94 @@ test("nothing leads away while the product is sent", async () => {
   release();
   await screen.findByText("Produk disimpan");
   expect(router.state.location.href).toBe("/products");
+});
+
+test("the photo is sent once the product is stored", async () => {
+  const { user, router, sent, sentPhotos, asked } = await openForm();
+  await pickPhoto(user, photoFile({ type: "image/webp" }));
+  expect(
+    await screen.findByRole("img", { name: "Foto yang dipilih" }),
+  ).toBeInTheDocument();
+  await fill(user);
+  expect(sentPhotos).toEqual([]);
+
+  await user.click(save());
+
+  expect(await screen.findByText("Produk disimpan")).toBeInTheDocument();
+  expect(sent).toHaveLength(1);
+  expect(sentPhotos).toEqual(["image/webp"]);
+  const { id } = sent[0] as ItemCreate;
+  expect(asked).toContain(`/api/items/${id}/photo`);
+  expect(router.state.location.href).toBe("/products");
+});
+
+test("a photo that fails does not lose the product", async () => {
+  const { user, router, sent, sentPhotos } = await openForm();
+  apiServer.use(
+    http.put("/api/items/:itemId/photo", () => fail(503, "E-210019"), {
+      once: true,
+    }),
+  );
+  await pickPhoto(user, photoFile());
+  await fill(user);
+  await user.click(save());
+
+  // The page of the product says what became of its photo.
+  expect(
+    await screen.findByRole("heading", { name: "Teh Kotak" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Produk disimpan")).toBeInTheDocument();
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Foto belum tersimpanFoto belum bisa disimpan sekarang. Coba lagi nanti.",
+  );
+  const { id } = sent[0] as ItemCreate;
+  expect(router.state.location.pathname).toBe(`/products/${id}`);
+
+  await pickPhoto(user, photoFile());
+
+  expect(await screen.findByText("Foto disimpan")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(sentPhotos).toHaveLength(1);
+  expect(sent).toHaveLength(1);
+});
+
+test.each([
+  ["is refused", () => fail(400, "E-100005", { field: "name" })],
+  ["gets no answer", () => HttpResponse.error()],
+])("while the product %s its photo waits", async (_, answer) => {
+  const { user, sentPhotos } = await openForm();
+  apiServer.use(http.post("/api/items", answer, { once: true }));
+  await pickPhoto(user, photoFile());
+  await fill(user);
+  await user.click(save());
+  await waitFor(() => expect(save()).toBeEnabled());
+  expect(sentPhotos).toEqual([]);
+
+  await user.type(field("Nama produk"), " besar");
+  await user.click(save());
+
+  expect(await screen.findByText("Produk disimpan")).toBeInTheDocument();
+  expect(sentPhotos).toHaveLength(1);
+});
+
+test("a chosen photo is not lost without a question, and can be taken away", async () => {
+  const { user, router } = await openForm();
+  await pickPhoto(user, photoFile());
+  await screen.findByRole("img", { name: "Foto yang dipilih" });
+  const leave = () => user.click(screen.getByRole("link", { name: "Batal" }));
+
+  await leave();
+  const question = await screen.findByRole("alertdialog", {
+    name: "Buang perubahan?",
+  });
+  await user.click(
+    within(question).getByRole("button", { name: "Lanjut mengisi" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Hapus foto" }));
+  expect(screen.getByRole("button", { name: "Pilih file" })).toHaveFocus();
+  await leave();
+
+  await waitFor(() => expect(router.state.location.href).toBe("/products"));
 });
 
 test("a barcode keeps the zeros in front", async () => {

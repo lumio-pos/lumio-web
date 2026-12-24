@@ -7,6 +7,7 @@ import {
   milkCoffee,
   option,
   optionGroup,
+  readyPhoto,
   water,
 } from "../../testing/products.ts";
 import {
@@ -16,12 +17,6 @@ import {
   optionGroupInput,
 } from "./inputs.ts";
 
-const photo = {
-  originalUrl: "https://photos.example/es-kopi.jpg",
-  status: "ready" as const,
-  thumbnails: [],
-  updatedAt: "2026-12-18T07:20:00.000Z",
-};
 /** With something in every field that a change can clear. */
 const stored = {
   ...milkCoffee,
@@ -30,7 +25,7 @@ const stored = {
   isTaxed: false,
   unavailableOutletIds: [bintaro.id, sudirman.id],
   currentRecipeVersionId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9300",
-  photo,
+  photo: readyPhoto,
 };
 const whole: ItemInput = {
   name: "Es Kopi Susu Gula Aren",

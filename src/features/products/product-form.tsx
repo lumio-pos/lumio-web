@@ -1,5 +1,11 @@
 import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { defineMessages, useIntl } from "react-intl";
 import * as v from "valibot";
 import { DiscardGuard } from "../../components/discard-guard.tsx";
@@ -25,6 +31,7 @@ import type {
 import type { ErrorCode } from "../../lib/api/request.ts";
 import { noCategoryMessage, toCategoryOptions } from "./category-names.ts";
 import { OptionGroupsCard } from "./option-groups-card.tsx";
+import { photoTitle } from "./photo-card.tsx";
 import {
   type ProductFields,
   type ProductInput,
@@ -111,6 +118,10 @@ type ProductFormProps = {
   isReadOnly: boolean;
   /** The person came to change the price. */
   isPriceFirst?: boolean;
+  /** The photo is saved apart from the form. */
+  photoCard: ReactNode;
+  /** A photo would be lost with the page. */
+  hasUnsavedPhoto: boolean;
   /**
    * Gets what the form holds and what it started from, and gives back what is
    * stored then. Rejects with the error of the API, and the form shows it.
@@ -130,6 +141,8 @@ export function ProductForm({
   canManage,
   isReadOnly,
   isPriceFirst = false,
+  photoCard,
+  hasUnsavedPhoto,
   onSave,
   onSaved,
   failureMessages,
@@ -189,7 +202,7 @@ export function ProductForm({
   const isPriceChanged = base.price !== null && price !== base.price;
   return (
     <>
-      <DiscardGuard isDirty={isDirty} isBusy={isSaving} />
+      <DiscardGuard isDirty={isDirty || hasUnsavedPhoto} isBusy={isSaving} />
       <form
         id={id}
         ref={formRef}
@@ -310,6 +323,7 @@ export function ProductForm({
             </form.Field>
           </div>
           <div className={styles.column}>
+            {photoCard}
             <Card title={intl.formatMessage(messages.atTill)}>
               <form.Field name="isTaxed">
                 {(field) => (
@@ -390,7 +404,7 @@ export function ProductSkeleton() {
         <SkeletonBar width={160} />
         <SkeletonBar width={160} />
       </Card>
-      <Card title={intl.formatMessage(messages.atTill)}>
+      <Card title={intl.formatMessage(photoTitle)}>
         <SkeletonBar width={120} />
         <SkeletonBar width={120} />
       </Card>

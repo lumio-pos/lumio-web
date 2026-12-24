@@ -191,6 +191,8 @@ test("the keyboard alone adds a product, once, although the first answer got los
   await page.keyboard.press(tabKey);
   await expect(button(page, "Tambah grup pilihan")).toBeFocused();
   await page.keyboard.press(tabKey);
+  await expect(button(page, "Pilih file")).toBeFocused();
+  await page.keyboard.press(tabKey);
   await expect(page.getByRole("checkbox", { name: "Kena PBJT" })).toBeFocused();
   await page.keyboard.press("Space");
   expect(api.requests("createItem")).toEqual([]);

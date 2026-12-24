@@ -4,6 +4,7 @@ import type {
   Item,
   ItemCreate,
   ItemInput,
+  ItemPhoto,
   ModifierGroup,
   ModifierGroupCreate,
   ModifierGroupInput,
@@ -118,6 +119,24 @@ export const toppings = optionGroup(
 );
 /** By name, as the API lists them. */
 export const optionGroups = [sugar, heat, temperature, extras, toppings, sizes];
+
+/** With the small pictures that the API makes of it. */
+export const readyPhoto: ItemPhoto = {
+  originalUrl: "https://photos.example/es-kopi.jpg",
+  status: "ready",
+  thumbnails: [
+    { width: 160, height: 120, url: "https://photos.example/es-kopi-160.jpg" },
+    { width: 320, height: 240, url: "https://photos.example/es-kopi-320.jpg" },
+  ],
+  updatedAt: "2026-12-18T07:20:00.000Z",
+};
+/** As the API answers right after an upload. */
+export const newPhoto: ItemPhoto = {
+  originalUrl: "https://photos.example/baru.jpg",
+  status: "processing",
+  thumbnails: [],
+  updatedAt: "2026-12-20T03:05:00.000Z",
+};
 
 export function product(
   end: string,

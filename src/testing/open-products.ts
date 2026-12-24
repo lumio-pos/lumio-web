@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { http } from "msw";
+import { onTestFinished, vi } from "vitest";
 import type {
   Category,
   CategoryCreate,
@@ -23,6 +24,7 @@ import {
   category,
   listOptionGroups,
   listProducts,
+  newPhoto,
   optionGroup,
   optionGroups,
   outlets,
@@ -74,6 +76,8 @@ export function openProducts(
     | ModifierGroupCreate
     | ModifierGroupInput
   )[] = [];
+  /** The type of each photo that was stored, and null for a removal. */
+  const sentPhotos: (string | null)[] = [];
   /** Somebody else changes a product. */
   const changeElsewhere = (changed: Item) => {
     stored = stored.map((item) => (item.id === changed.id ? changed : item));
@@ -179,6 +183,20 @@ export function openProducts(
         return ok(changed);
       },
     ),
+    http.put("/api/items/:itemId/photo", ({ request, params }) => {
+      const found = stored.find(({ id }) => id === params.itemId);
+      if (!found) return fail(404, "E-210009");
+      sentPhotos.push(request.headers.get("content-type"));
+      changeElsewhere({ ...found, photo: newPhoto });
+      return ok(newPhoto);
+    }),
+    http.delete("/api/items/:itemId/photo", ({ params }) => {
+      const found = stored.find(({ id }) => id === params.itemId);
+      if (!found) return fail(404, "E-210009");
+      sentPhotos.push(null);
+      changeElsewhere({ ...found, photo: null });
+      return ok(null);
+    }),
   );
   const page = openPage(url, {
     outletIds: allOutlets.map(({ id }) => id),
@@ -188,7 +206,7 @@ export function openProducts(
     },
     ...user,
   });
-  return { ...page, sent, changeElsewhere };
+  return { ...page, sent, sentPhotos, changeElsewhere };
 }
 
 /** How the API lists the categories. */
@@ -212,4 +230,44 @@ export async function pickAction(user: UserEvent, name: string, label: string) {
     await screen.findByRole("button", { name: `Aksi untuk ${name}` }),
   );
   await user.click(screen.getByRole("menuitem", { name: label }));
+}
+
+type PhotoFile = {
+  type?: string;
+  bytes?: number;
+  /** Null for a file that is no picture. */
+  size?: { width: number; height: number } | null;
+};
+
+/** jsdom reads no pictures, so the test says how large this one is. */
+export function photoFile({
+  type = "image/jpeg",
+  bytes = 1_000,
+  size = { width: 800, height: 600 },
+}: PhotoFile = {}): File {
+  URL.createObjectURL = () => `blob:${crypto.randomUUID()}`;
+  URL.revokeObjectURL = () => {};
+  vi.stubGlobal(
+    "Image",
+    class {
+      onload = () => {};
+      onerror = () => {};
+      naturalWidth = size?.width;
+      naturalHeight = size?.height;
+      set src(_url: string) {
+        queueMicrotask(() => (size ? this.onload() : this.onerror()));
+      }
+    },
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  return new File([new Uint8Array(bytes)], "foto", { type });
+}
+
+/** Picks a file in the dialog of the browser that a button opens. */
+export async function pickPhoto(user: UserEvent, file: File) {
+  const input = document.querySelector<HTMLInputElement>("input[type=file]");
+  if (!input) throw new Error("No button opens a dialog for files.");
+  await user.upload(input, file);
 }
