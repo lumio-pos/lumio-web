@@ -93,6 +93,9 @@ export function CreateRole({
     mutation: {
       onSuccess: async ({ result }) => {
         queryClient.setQueryData(roleQuery(queryClient, id).queryKey, result);
+        // Left with the Back button meanwhile. A late answer must not move the
+        // person.
+        if (!formRef.current) return;
         await navigate({ to: "/roles/$roleId", params: { roleId: id } });
       },
       // After a failure too: the name or the role to copy is not what the list

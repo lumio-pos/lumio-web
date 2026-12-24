@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import type {
@@ -6,6 +6,7 @@ import type {
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { hold } from "../../testing/hold.ts";
 import { answerRoles, asOwner } from "../../testing/open-roles.ts";
 import { openPage } from "../../testing/open-page.tsx";
 import { kemang, sudirman } from "../../testing/outlets.ts";
@@ -13,6 +14,7 @@ import { without } from "../../testing/permissions.ts";
 import {
   cashierRole,
   holders,
+  managerRole,
   rina,
   roles,
   seniorCashierRole,
@@ -225,6 +227,40 @@ test("the page of a deleted role gives way to the list, whatever was changed the
     asked.filter((url) => url === `/api/roles/${seniorCashierRole.id}`),
   ).toHaveLength(2);
   expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
+test("a late answer does not move a person who has left", async () => {
+  answerRoles(roles, unused);
+  const answer = hold();
+  apiServer.use(
+    http.delete("/api/roles/:roleId", async () => {
+      await answer.released;
+      return ok(null);
+    }),
+  );
+  const { user, router, asked, untilIdle } = openPage("/roles", asOwner);
+  await user.click(await screen.findByRole("link", { name: /^Kasir senior/ }));
+  await user.click(await screen.findByRole("button", { name: "Hapus peran" }));
+  const question = await screen.findByRole("alertdialog", {
+    name: "Hapus Kasir senior?",
+  });
+  await user.click(
+    within(question).getByRole("button", { name: "Hapus peran" }),
+  );
+
+  act(() => router.history.back());
+  await user.click(await screen.findByRole("link", { name: /^Manajer/ }));
+  await user.type(await screen.findByLabelText("Nama peran"), " toko");
+  await untilIdle();
+  asked.length = 0;
+  answer.release();
+
+  expect(await screen.findByText("Peran dihapus")).toBeInTheDocument();
+  // The page reads again what the answer has changed.
+  await waitFor(() => expect(asked).toContain(`/api/roles/${managerRole.id}`));
+  await untilIdle();
+  expect(router.state.location.pathname).toBe(`/roles/${managerRole.id}`);
+  expect(screen.getByLabelText("Nama peran")).toHaveValue("Manajer toko");
 });
 
 test("a role that somebody else has deleted meanwhile is gone all the same", async () => {

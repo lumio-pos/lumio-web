@@ -117,10 +117,17 @@ export function RolePage({ session, roleId }: RolePageProps) {
           {...layerProps}
           role={data}
           holders={holders}
-          onDeleted={() =>
-            // Nothing that was changed here matters any more.
-            navigate({ to: "/roles", replace: true, ignoreBlocker: true })
-          }
+          onDeleted={async () => {
+            // Left with the Back button meanwhile. A late answer must not move
+            // the person.
+            if (!titleRef.current) return;
+            await navigate({
+              to: "/roles",
+              replace: true,
+              // Nothing that was changed here matters any more.
+              ignoreBlocker: true,
+            });
+          }}
         />
       )}
     </Page>

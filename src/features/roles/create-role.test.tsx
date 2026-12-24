@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import type { RoleCreate } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { hold } from "../../testing/hold.ts";
 import { answerRoles, asOwner } from "../../testing/open-roles.ts";
 import { openPage } from "../../testing/open-page.tsx";
 import {
@@ -204,6 +205,45 @@ test("the second try after a lost answer is the same role", async () => {
   await screen.findByRole("heading", { level: 1, name: "Kepala toko" });
   expect(sent).toHaveLength(2);
   expect(sent[1]).toEqual(sent[0]);
+});
+
+test("a late answer does not move a person who has left", async () => {
+  answerRoles();
+  const answer = hold();
+  apiServer.use(
+    http.post("/api/roles", async ({ request }) => {
+      const { id, name } = (await request.json()) as RoleCreate;
+      await answer.released;
+      return ok(role({ id, name }));
+    }),
+  );
+  const { user, router, asked, untilIdle } = openPage(
+    `/roles/${cashierRole.id}`,
+    asOwner,
+  );
+  await screen.findByRole("heading", { level: 1, name: "Kasir" });
+  await user.click(
+    within(screen.getByRole("main")).getByRole("link", { name: "Peran" }),
+  );
+  await user.click(await screen.findByRole("button", { name: "Buat peran" }));
+  await screen.findByRole("dialog", { name: "Buat peran" });
+  await user.type(nameField(), "Kepala toko");
+  await pick(user, "Manajer");
+  await user.click(confirm());
+
+  act(() => router.history.back());
+  await screen.findByRole("heading", { level: 1, name: "Kasir" });
+  await user.type(nameField(), " pagi");
+  await untilIdle();
+  asked.length = 0;
+  answer.release();
+
+  // The page reads again what the answer has changed.
+  await waitFor(() => expect(asked).toContain(`/api/roles/${cashierRole.id}`));
+  await untilIdle();
+  expect(router.state.location.pathname).toBe(`/roles/${cashierRole.id}`);
+  expect(nameField()).toHaveValue("Kasir pagi");
+  expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
 test("closing it asks nothing, and the next one starts empty", async () => {
