@@ -208,6 +208,38 @@ for (const viewport of [
   });
 }
 
+test("with text at 200 percent on a phone the button stands clear of the name", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  await expect(nameField(page)).toBeFocused();
+  // As the text size of a phone does it, which no engine can be told here.
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    for (const font of ["--lumio-font-title-l", "--lumio-font-label"]) {
+      const doubled = getComputedStyle(root)
+        .getPropertyValue(font)
+        .replace(/[\d.]+(?=px)/g, (size) => `${Number(size) * 2}`);
+      root.style.setProperty(font, doubled);
+    }
+  });
+
+  const name = await page.getByRole("banner").evaluate((header) => {
+    const range = document.createRange();
+    const texts = [...header.childNodes].filter((node) => node instanceof Text);
+    range.selectNode(texts[0]);
+    const { right, bottom, height } = range.getBoundingClientRect();
+    return { text: range.toString(), right, bottom, height };
+  });
+  const button = (await page
+    .getByRole("button", { name: "Keluar" })
+    .boundingBox())!;
+  expect(name).toMatchObject({ text: "Lumio" });
+  expect(name.height).toBeGreaterThan(40);
+  expect(button.x >= name.right || button.y >= name.bottom).toBe(true);
+});
+
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true, viewport: { width: 375, height: 812 } });
 
