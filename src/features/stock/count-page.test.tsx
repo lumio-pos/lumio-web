@@ -198,6 +198,25 @@ test("what never came in can be counted, and what nobody tracks cannot", async (
   ]);
 });
 
+test("both lists are read to their end, however long they are", async () => {
+  openStock(url);
+  // One row a page stands for 200, and the sixth page is the last.
+  const isLast = (request: Request) =>
+    new URL(request.url).searchParams.get("page") === "6";
+  const total = 1200;
+  apiServer.use(
+    http.get("/api/items", ({ request }) =>
+      ok(isLast(request) ? [caramel] : [], { total }),
+    ),
+    http.get(levelsAddress, ({ request }) =>
+      ok(isLast(request) ? [level(milk, "1800")] : [], { total }),
+    ),
+  );
+
+  expect(await findField(caramel)).toBeInTheDocument();
+  expect(field(milk)).toBeInTheDocument();
+});
+
 test("the search only hides lines, and also takes a whole barcode", async () => {
   const { user, asked, untilIdle } = await openFilled();
   await untilIdle();
