@@ -502,6 +502,27 @@ test("a newer version replaces lines that nobody has touched", async () => {
 });
 
 test.each([
+  ["a recipe", versions, "membuat versi 5."],
+  ["a product without a recipe", [], "membuat versi 2."],
+])(
+  "%s counts on from what somebody else has saved meanwhile",
+  async (_, stored, text) => {
+    const { user, comeBackAt, saveVersion } = await openRecipe({
+      versions: stored,
+    });
+    await addLine(user, caramel);
+    saveVersion({
+      id: recipeVersion(9, "", []).id,
+      itemId: milkCoffee.id,
+      lines: [quantity(milk, "70")],
+    });
+    await comeBackAt(later(2));
+
+    expect(card()).toHaveTextContent(text);
+  },
+);
+
+test.each([
   ["two outlets", { outlets: [bintaro, kemang] }],
   ["no right to see stock", { user: { permissions: without("stock.view") } }],
   ["no right to see costs", { user: { permissions: without("costs.view") } }],

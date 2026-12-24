@@ -122,6 +122,8 @@ export function useRecipeForm(session: Session, itemId: string) {
     itemId,
     /** The one that the lines started from. */
     version: start.version,
+    /** Counts from the newest, which somebody else can have made meanwhile. */
+    nextVersionNumber: (newest.data?.versionNumber ?? 0) + 1,
     lines,
     /** By name, the archived ones included. */
     ingredients: ingredients.data ?? [],

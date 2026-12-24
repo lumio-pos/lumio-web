@@ -133,7 +133,8 @@ export function RecipeCard({
   const intl = useIntl();
   const addRef = useRef<HTMLButtonElement>(null);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const { form, version, lines, ingredients, canManage } = recipe;
+  const { form, version, nextVersionNumber, lines, ingredients, canManage } =
+    recipe;
   const isReadOnly = !canManage || recipe.isLocked || isSaving;
   const cost = useRecipeCost(session, lines, ingredients);
   const hasLines = lines.length > 0;
@@ -211,9 +212,9 @@ export function RecipeCard({
       )}
       {canManage && hasRecipe && (
         <p className={`lumio-text-caption ${styles.caption}`}>
-          {version
+          {nextVersionNumber > 1
             ? intl.formatMessage(messagesWithValues.savingMakes, {
-                version: version.versionNumber + 1,
+                version: nextVersionNumber,
               })
             : intl.formatMessage(messages.savingMakesFirst)}
         </p>
