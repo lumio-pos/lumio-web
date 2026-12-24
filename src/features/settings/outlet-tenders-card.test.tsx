@@ -205,6 +205,43 @@ test("names every method that was turned off in the table of the business", asyn
   expect(order()).toEqual(["Tunai"]);
 });
 
+test("says that the methods changed when none of them can be named", async () => {
+  const { user } = openOne();
+  await findOrder();
+  await user.click(button("Naikkan Tunai"));
+  apiServer.use(
+    http.put(listPath, () => fail(400, "E-140005", { field: "tenderIds" })),
+  );
+
+  await user.click(button("Simpan"));
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("Urutan belum tersimpan");
+  expect(alert).toHaveTextContent(
+    "Metode bayar usaha baru saja berubah. Periksa daftarnya, lalu simpan lagi.",
+  );
+  expect(order()).toEqual(["Tunai", "QRIS BCA", "BCA EDC"]);
+});
+
+test("a method that is on again is ticked in no outlet", async () => {
+  const { user } = openOne();
+  await findOrder();
+  const choose = async (action: string) => {
+    await user.click(button("Aksi untuk BCA EDC"));
+    await user.click(screen.getByRole("menuitem", { name: action }));
+  };
+  await choose("Nonaktifkan");
+  await user.click(button("Nonaktifkan"));
+  await screen.findByText("BCA EDC dinonaktifkan");
+  await waitFor(() => expect(order()).toEqual(["QRIS BCA", "Tunai"]));
+  expect(others()).toEqual(["QRIS statis toko", "Transfer BCA"]);
+
+  await choose("Aktifkan");
+
+  await waitFor(() => expect(others()).toContain("BCA EDC"));
+  expect(order()).toEqual(["QRIS BCA", "Tunai"]);
+});
+
 test("a method that somebody else added meanwhile is not lost", async () => {
   const { user, replaced, meanwhile } = openOne();
   await findOrder();
@@ -371,6 +408,49 @@ test("the list that Batal brought back goes out again after a lost answer", asyn
 
   await screen.findByText("Metode bayar Kopi Senja · Sudirman tersimpan");
   expect(replaced).toEqual([[bcaQris.id, cash.id, bcaCard.id]]);
+  expect(order()).toEqual(["QRIS BCA", "Tunai", "BCA EDC"]);
+});
+
+test("a role that lost the right keeps its list and can try again", async () => {
+  const { user, untilIdle } = openOne();
+  await findOrder();
+  await user.click(checkbox("Transfer BCA"));
+  apiServer.use(
+    http.put(listPath, () => fail(403, "E-110011")),
+    http.get("/api/auth/get-session", () =>
+      ok(
+        session({
+          permissions: without("tenders.manage"),
+          outletIds: [sudirman.id],
+        }),
+      ),
+    ),
+  );
+
+  await user.click(button("Simpan"));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Isianmu tetap ada di sini.",
+  );
+  await untilIdle();
+  expect(
+    screen.queryByRole("button", { name: "Tambah metode bayar" }),
+  ).not.toBeInTheDocument();
+  expect(checkbox("Transfer BCA")).toBeChecked();
+  expect(button("Simpan")).toBeInTheDocument();
+});
+
+test("Batal takes the refusal away with the changes", async () => {
+  const { user } = openOne();
+  await findOrder();
+  await user.click(checkbox("Transfer BCA"));
+  apiServer.use(http.put(listPath, () => fail(409, "E-180004")));
+  await user.click(button("Simpan"));
+  await screen.findByRole("alert");
+
+  await user.click(button("Batal"));
+
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(order()).toEqual(["QRIS BCA", "Tunai", "BCA EDC"]);
 });
 
