@@ -33,6 +33,11 @@ function SignedInLayout() {
   const session = useSession();
   const accountId = session?.accountId;
   const navigate = useNavigate();
+  // The page for the first outlet has no sidebar. Not by the location, which
+  // changes before the page does.
+  const hasShell = useMatches({
+    select: (matches) => matches.at(-1)?.routeId !== "/_signed-in/first-outlet",
+  });
   const [addressOwnerId, setAddressOwnerId] = useState(accountId);
 
   // Another tab can sign in with another account. The address still tells what
@@ -46,12 +51,9 @@ function SignedInLayout() {
 
   // From the end of the session until the sign-in page shows, nothing that
   // reads the API may stay: it would ask again at its next render.
-  return session && accountId === addressOwnerId ? (
-    // Another account starts with a new shell and a new page.
-    <Shell key={accountId} session={session} />
-  ) : (
-    <PagePending />
-  );
+  if (!session || accountId !== addressOwnerId) return <PagePending />;
+  // Another account starts with a new shell and a new page.
+  return hasShell ? <Shell key={accountId} session={session} /> : <Outlet />;
 }
 
 function Shell({ session }: { session: Session }) {

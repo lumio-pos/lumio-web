@@ -1,0 +1,36 @@
+.content,
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  gap: var(--lumio-space-24);
+}
+
+.form {
+  gap: var(--lumio-space-16);
+}
+
+.text {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}
+
+.add {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lumio-space-8);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Beside the box, also when an error stands under it. */
+.submit {
+  flex: none;
+  /* The label and the gap above the box. */
+  margin-top: calc(var(--lumio-space-20) + var(--lumio-space-8));
+}

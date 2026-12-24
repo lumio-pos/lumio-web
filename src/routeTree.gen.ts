@@ -21,6 +21,7 @@ import { Route as SignedInAccountRouteImport } from './routes/_signed-in/account
 import { Route as SignedInBillingRouteImport } from './routes/_signed-in/billing'
 import { Route as SignedInDevicesRouteImport } from './routes/_signed-in/devices'
 import { Route as SignedInDiscountsRouteImport } from './routes/_signed-in/discounts'
+import { Route as SignedInFirstOutletRouteImport } from './routes/_signed-in/first-outlet'
 import { Route as SignedInOutletsRouteImport } from './routes/_signed-in/outlets'
 import { Route as SignedInStaffRouteImport } from './routes/_signed-in/staff'
 import { Route as ForgotPasswordIndexRouteImport } from './routes/forgot-password.index'
@@ -108,6 +109,11 @@ const SignedInDevicesRoute = SignedInDevicesRouteImport.update({
 const SignedInDiscountsRoute = SignedInDiscountsRouteImport.update({
   id: '/discounts',
   path: '/discounts',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInFirstOutletRoute = SignedInFirstOutletRouteImport.update({
+  id: '/first-outlet',
+  path: '/first-outlet',
   getParentRoute: () => SignedInRoute,
 } as any)
 const SignedInOutletsRoute = SignedInOutletsRouteImport.update({
@@ -278,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/billing': typeof SignedInBillingRoute
   '/devices': typeof SignedInDevicesRoute
   '/discounts': typeof SignedInDiscountsRoute
+  '/first-outlet': typeof SignedInFirstOutletRoute
   '/outlets': typeof SignedInOutletsRoute
   '/staff': typeof SignedInStaffRoute
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
@@ -317,6 +324,7 @@ export interface FileRoutesByTo {
   '/billing': typeof SignedInBillingRoute
   '/devices': typeof SignedInDevicesRoute
   '/discounts': typeof SignedInDiscountsRoute
+  '/first-outlet': typeof SignedInFirstOutletRoute
   '/outlets': typeof SignedInOutletsRoute
   '/staff': typeof SignedInStaffRoute
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
@@ -361,6 +369,7 @@ export interface FileRoutesById {
   '/_signed-in/billing': typeof SignedInBillingRoute
   '/_signed-in/devices': typeof SignedInDevicesRoute
   '/_signed-in/discounts': typeof SignedInDiscountsRoute
+  '/_signed-in/first-outlet': typeof SignedInFirstOutletRoute
   '/_signed-in/outlets': typeof SignedInOutletsRoute
   '/_signed-in/staff': typeof SignedInStaffRoute
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
@@ -406,6 +415,7 @@ export interface FileRouteTypes {
     | '/billing'
     | '/devices'
     | '/discounts'
+    | '/first-outlet'
     | '/outlets'
     | '/staff'
     | '/forgot-password/sent'
@@ -445,6 +455,7 @@ export interface FileRouteTypes {
     | '/billing'
     | '/devices'
     | '/discounts'
+    | '/first-outlet'
     | '/outlets'
     | '/staff'
     | '/forgot-password/sent'
@@ -488,6 +499,7 @@ export interface FileRouteTypes {
     | '/_signed-in/billing'
     | '/_signed-in/devices'
     | '/_signed-in/discounts'
+    | '/_signed-in/first-outlet'
     | '/_signed-in/outlets'
     | '/_signed-in/staff'
     | '/forgot-password/sent'
@@ -613,6 +625,13 @@ declare module '@tanstack/react-router' {
       path: '/discounts'
       fullPath: '/discounts'
       preLoaderRoute: typeof SignedInDiscountsRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/first-outlet': {
+      id: '/_signed-in/first-outlet'
+      path: '/first-outlet'
+      fullPath: '/first-outlet'
+      preLoaderRoute: typeof SignedInFirstOutletRouteImport
       parentRoute: typeof SignedInRoute
     }
     '/_signed-in/outlets': {
@@ -827,6 +846,7 @@ interface SignedInRouteChildren {
   SignedInBillingRoute: typeof SignedInBillingRoute
   SignedInDevicesRoute: typeof SignedInDevicesRoute
   SignedInDiscountsRoute: typeof SignedInDiscountsRoute
+  SignedInFirstOutletRoute: typeof SignedInFirstOutletRoute
   SignedInOutletsRoute: typeof SignedInOutletsRoute
   SignedInStaffRoute: typeof SignedInStaffRoute
   SignedInIndexRoute: typeof SignedInIndexRoute
@@ -861,6 +881,7 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInBillingRoute: SignedInBillingRoute,
   SignedInDevicesRoute: SignedInDevicesRoute,
   SignedInDiscountsRoute: SignedInDiscountsRoute,
+  SignedInFirstOutletRoute: SignedInFirstOutletRoute,
   SignedInOutletsRoute: SignedInOutletsRoute,
   SignedInStaffRoute: SignedInStaffRoute,
   SignedInIndexRoute: SignedInIndexRoute,

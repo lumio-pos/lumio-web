@@ -1,3 +1,9 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
+}
+
 .legalEntity {
   width: 240px;
 }
