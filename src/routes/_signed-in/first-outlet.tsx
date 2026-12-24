@@ -76,7 +76,8 @@ function FirstOutletRoute() {
             void navigate({
               to: "/",
               replace: true,
-              // What was typed is saved, or of no use to this person.
+              // What was typed is saved, or the page has no use any more: the
+              // first outlet came from elsewhere, or this person cannot add one.
               ignoreBlocker: true,
             })
           }

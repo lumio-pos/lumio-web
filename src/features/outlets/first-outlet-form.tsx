@@ -8,7 +8,9 @@ import { fieldProps } from "../../components/form/field-props.ts";
 import { focusFirstInvalidField } from "../../components/form/focus-field.ts";
 import { showRefusal } from "../../components/form/show-refusal.ts";
 import { SaveFailed } from "../../components/save-failed.tsx";
+import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
+import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import { TextField } from "../../components/ui/text-field/text-field.tsx";
 import { useWorksInAllOutlets } from "../../lib/access.ts";
 import {
@@ -17,6 +19,7 @@ import {
 } from "../../lib/api/generated/endpoints.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
+import { ApiError } from "../../lib/api/request.ts";
 import styles from "./first-outlet-form.module.css";
 import { CutoffField, ZoneField } from "./outlet-fields.tsx";
 import { newOutletInput, outletSchema } from "./outlet-input.ts";
@@ -58,13 +61,21 @@ const messages = defineMessages({
     defaultMessage:
       "Outlet ini sudah tersimpan dengan isian sebelumnya. Ubah dari halaman Outlet.",
   },
+  openOutlets: {
+    id: "outlets.firstOutlet.openOutlets",
+    defaultMessage: "Buka Outlet",
+  },
 });
+
+/** The outlet is there, with what an earlier try sent. */
+const isSavedBefore = (error: ApiError | null) =>
+  error !== null && error.hasCode("E-100009");
 
 type FirstOutletFormProps = {
   session: Session;
   /** The id of the text above, for a person who hears only the field. */
   introId: string;
-  /** There is an outlet now, or this person cannot add one. */
+  /** There is nothing left to do here, or this person cannot do it. */
   onLeave: () => void;
 };
 
@@ -81,39 +92,32 @@ export function FirstOutletForm({
   // The same for every try. The API knows a repeat by it, so an answer that got
   // lost never makes a second outlet.
   const [id] = useState(() => crypto.randomUUID());
+  // What the form had at the first try without a clear answer. The outlet can
+  // exist with these values, and then no later try changes it.
+  const [maybeStored, setMaybeStored] = useState<typeof defaultValues>();
   const create = useCreateOutlet({
     mutation: {
-      // Without it Beranda would lead back here when the next read of the
-      // session fails.
-      onSuccess: () => {
-        queryClient.setQueryData<Session>(
-          getGetSessionQueryKey(),
-          (last) => last && { ...last, outletIds: [id] },
-        );
-      },
-      // After a failure too: the outlet can exist although the answer got lost,
-      // and the session tells it.
-      onSettled: () =>
+      onSettled: (_, error) => {
+        // Without it Beranda would lead back here when the next read of the
+        // session fails.
+        if (!error || isSavedBefore(error)) {
+          queryClient.setQueryData<Session>(
+            getGetSessionQueryKey(),
+            (last) => last && { ...last, outletIds: [id] },
+          );
+        }
+        // After a failure too: the outlet can exist although the answer got lost,
+        // and the session tells it.
         void invalidateReads(
           queryClient,
           "/api/outlets",
           "/api/auth/get-session",
           "/api/subscription",
           "/api/invoices",
-        ),
+        );
+      },
     },
   });
-
-  const hasOutlet = session.outletIds.length > 0;
-  // This page has no way to the invoices. The shell does.
-  const isReadOnly = !session.subscriptionStatus.sellingAllowed;
-  const worksInSome = useWorksInAllOutlets(session) === false;
-  // Not after a try: a refused form stays, because it says why.
-  const isLeaving = hasOutlet || isReadOnly || (worksInSome && create.isIdle);
-  const leave = useEffectEvent(onLeave);
-  useEffect(() => {
-    if (isLeaving) leave();
-  }, [isLeaving]);
 
   const schema = outletSchema(intl);
   const form = useForm({
@@ -126,6 +130,9 @@ export function FirstOutletForm({
       try {
         await create.mutateAsync({ data: { id, ...v.parse(schema, value) } });
       } catch (error) {
+        if (error instanceof ApiError && error.isWithoutClearAnswer) {
+          setMaybeStored((first) => first ?? value);
+        }
         const toField = refusedText(intl, "name", "address");
         if (!showRefusal(formRef.current, formApi, error, toField)) {
           setFailure(error as Error);
@@ -134,8 +141,30 @@ export function FirstOutletForm({
     },
   });
   const isDirty = useStore(form.store, (state) => !state.isDefaultValue);
+
+  const hasOutlet = session.outletIds.length > 0;
+  // Beranda would hide that the outlet exists without the change. The form makes
+  // a new object of its values at every change.
+  const isCorrected = useStore(
+    form.store,
+    ({ values }) => maybeStored !== undefined && values !== maybeStored,
+  );
+  const isUnsaved =
+    !create.isSuccess && (isCorrected || isSavedBefore(create.error));
+  // This page has no way to the invoices. The shell does.
+  const isReadOnly = !session.subscriptionStatus.sellingAllowed;
+  const worksInSome = useWorksInAllOutlets(session) === false;
+  const isLeaving =
+    (hasOutlet && !isUnsaved) ||
+    isReadOnly ||
+    // Not after a try: a refused form stays, because it says why.
+    (worksInSome && create.isIdle);
+  const leave = useEffectEvent(onLeave);
+  useEffect(() => {
+    if (isLeaving) leave();
+  }, [isLeaving]);
   // Until the next page is there.
-  const isSaving = create.isPending || hasOutlet;
+  const isSaving = create.isPending || isLeaving;
 
   return (
     <>
@@ -151,16 +180,28 @@ export function FirstOutletForm({
           void form.handleSubmit();
         }}
       >
-        <SaveFailed
-          error={failure}
-          session={session}
-          title={intl.formatMessage(messages.notSaved)}
-          messages={{
-            "E-100009": intl.formatMessage(messages.savedBefore),
-            "E-110011": intl.formatMessage(messages.missingRight),
-            "E-180002": intl.formatMessage(messages.onlySomeOutlets),
-          }}
-        />
+        {isSavedBefore(create.error) ? (
+          <StatusBanner
+            tone="error"
+            action={
+              <ButtonLink to="/outlets" variant="secondary">
+                <FormattedMessage {...messages.openOutlets} />
+              </ButtonLink>
+            }
+          >
+            <FormattedMessage {...messages.savedBefore} />
+          </StatusBanner>
+        ) : (
+          <SaveFailed
+            error={failure}
+            session={session}
+            title={intl.formatMessage(messages.notSaved)}
+            messages={{
+              "E-110011": intl.formatMessage(messages.missingRight),
+              "E-180002": intl.formatMessage(messages.onlySomeOutlets),
+            }}
+          />
+        )}
         <div className={styles.fields}>
           <form.Field name="name">
             {(field) => (

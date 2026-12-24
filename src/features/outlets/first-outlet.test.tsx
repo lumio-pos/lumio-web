@@ -8,6 +8,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
+import { now } from "../../testing/now.ts";
 import { openOutlets } from "../../testing/open-outlets.ts";
 import { kemang, outlet } from "../../testing/outlets.ts";
 import { allPermissions, without } from "../../testing/permissions.ts";
@@ -171,30 +172,83 @@ test("without a connection the form stays, and the next try repeats the first", 
   expect(outlets).toHaveLength(1);
 });
 
-test("a correction after a lost answer makes no second outlet", async () => {
-  const { user, outlets } = await openFirstOutlet();
+test("a correction after a lost answer makes no second outlet, and the page shows where to make it", async () => {
+  const { user, router, outlets } = await openFirstOutlet();
   const sent = storeIn(outlets, { lostAnswers: 1 });
-  const offline = http.get(SESSION, () => HttpResponse.error());
-  apiServer.use(offline);
+  // Only the refusal tells that the outlet is there.
+  apiServer.use(http.get(SESSION, () => HttpResponse.error()));
   await user.keyboard(`${firstName}{Enter}`);
   await screen.findByRole("alert");
 
   await user.type(field("Nama outlet"), " 2{Enter}");
 
-  await waitFor(() =>
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      /^Outlet ini sudah tersimpan dengan isian sebelumnya\. Ubah dari halaman Outlet\.$/,
-    ),
+  const wayOn = await screen.findByRole("link", { name: "Buka Outlet" });
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    /^Outlet ini sudah tersimpan dengan isian sebelumnya\. Ubah dari halaman Outlet\.Buka Outlet$/,
   );
+  expect(field("Nama outlet")).toHaveValue(`${firstName} 2`);
+  await user.click(wayOn);
+  await user.click(await screen.findByRole("button", { name: "Buang" }));
+  expect(
+    await screen.findByRole("rowheader", { name: new RegExp(firstName) }),
+  ).toBeInTheDocument();
   expect(new Set(sent.map(({ id }) => id)).size).toBe(1);
-  apiServer.use(
-    http.get(SESSION, () =>
-      ok(session({ permissions: allPermissions, outletIds: [outlets[0].id] })),
-    ),
-  );
-  await user.click(button("Buat outlet"));
+
+  await user.click(screen.getByRole("link", { name: "Beranda" }));
+  await waitFor(() => expect(title()).toHaveTextContent(/^Selamat /));
+  expect(router.state.location.pathname).toBe("/");
+});
+
+test("a correction stays until the API has answered it, although the session has the outlet", async () => {
+  const { user, comeBackAt, untilIdle, outlets } = await openFirstOutlet();
+  storeIn(outlets, { lostAnswers: 1 });
+  apiServer.use(http.get(SESSION, () => HttpResponse.error(), { once: true }));
+  await user.keyboard(`${firstName}{Enter}`);
+  await screen.findByRole("alert");
+
+  await user.type(field("Nama outlet"), " 2");
+  await comeBackAt(now.toISOString());
+  expect(field("Nama outlet")).toHaveValue(`${firstName} 2`);
+
+  apiServer.use(http.post(OUTLETS, () => HttpResponse.error(), { once: true }));
+  await user.keyboard("{Enter}");
+  await screen.findByRole("alert");
+  await untilIdle();
+  expect(field("Nama outlet")).toHaveValue(`${firstName} 2`);
+
+  await user.keyboard("{Enter}");
+  await screen.findByRole("link", { name: "Buka Outlet" });
+  await untilIdle();
+  expect(field("Nama outlet")).toHaveValue(`${firstName} 2`);
+});
+
+test("a correction is saved when the first try never arrived", async () => {
+  const { user, outlets } = await openFirstOutlet();
+  storeIn(outlets);
+  apiServer.use(http.post(OUTLETS, () => HttpResponse.error(), { once: true }));
+  await user.keyboard(`${firstName}{Enter}`);
+  await screen.findByRole("alert");
+
+  await user.type(field("Nama outlet"), " 2{Enter}");
+
   await findHome();
-  expect(outlets.map(({ name }) => name)).toEqual([firstName]);
+  expect(outlets.map(({ name }) => name)).toEqual([`${firstName} 2`]);
+});
+
+test("an outlet that somebody has changed since then is not passed over either", async () => {
+  const { user, untilIdle, outlets } = await openFirstOutlet();
+  apiServer.use(
+    http.post(OUTLETS, () => {
+      outlets.push(kemang);
+      return fail(409, "E-100009");
+    }),
+  );
+
+  await user.keyboard(`${firstName}{Enter}`);
+
+  await screen.findByRole("link", { name: "Buka Outlet" });
+  await untilIdle();
+  expect(field("Nama outlet")).toHaveValue(firstName);
 });
 
 test("while it is sent a second press sends nothing, and nothing leads away", async () => {
@@ -455,6 +509,19 @@ test("an outlet that was made elsewhere opens Beranda without a question", async
 
   await findHome();
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+});
+
+test("an outlet that was made elsewhere opens Beranda also after a refused try", async () => {
+  const { user, comeBackAt, outlets } = await openFirstOutlet();
+  apiServer.use(http.post(OUTLETS, () => fail(403, "E-110007")));
+  await user.keyboard(`${firstName}{Enter}`);
+  await screen.findByRole("alert");
+  await user.type(field("Nama outlet"), " 2");
+  outlets.push(kemang);
+
+  await comeBackAt(now.toISOString());
+
+  await findHome();
 });
 
 test("a sign-out leaves the page, and one that failed says so", async () => {

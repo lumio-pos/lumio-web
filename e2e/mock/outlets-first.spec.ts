@@ -107,6 +107,47 @@ test("the keyboard alone leads a new owner from the sign-in page over the first 
   expect(more).toEqual([]);
 });
 
+test("a correction after a lost answer stays, and the page leads to the outlets", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  api.answer("createOutlet", [noConnection, fail(409, "E-100009")]);
+  api.answer("listOutlets", ok([made], { total: 1 }));
+  await page.goto("/");
+  await expect(nameField(page)).toBeFocused();
+  await page.keyboard.type(made.name);
+  api.answer("getSession", noConnection);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toContainText(
+    "Tidak bisa terhubung ke Lumio.",
+  );
+
+  api.answer("getSession", owner({ outletIds: [made.id] }));
+  const sessionRead = page.waitForResponse("**/api/auth/get-session");
+  await page.keyboard.type(" 2");
+  await page.keyboard.press("Enter");
+  await sessionRead;
+
+  const wayOn = page.getByRole("link", { name: "Buka Outlet" });
+  await expect(wayOn).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("alert")).toContainText(
+    "Outlet ini sudah tersimpan dengan isian sebelumnya. Ubah dari halaman Outlet.",
+  );
+  await checkPage();
+  await expect(nameField(page)).toHaveValue(`${made.name} 2`);
+
+  await wayOn.click();
+  await page
+    .getByRole("alertdialog", { name: "Buang perubahan?" })
+    .getByRole("button", { name: "Buang" })
+    .click();
+  await expect(page).toHaveURL("/outlets");
+  await expect(title(page)).toHaveText("Outlet");
+  await expect(page.getByRole("rowheader", { name: made.name })).toBeVisible();
+});
+
 test("Back asks before it takes what is typed, and then leaves", async ({
   page,
 }) => {
