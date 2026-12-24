@@ -14,6 +14,7 @@ import { Dialog } from "../../components/ui/dialog/dialog.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { SelectField } from "../../components/ui/select-field/select-field.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
+import { useToast } from "../../components/ui/toast/toast.tsx";
 import { createEnrolmentCode } from "../../lib/api/generated/endpoints.ts";
 import type {
   Device,
@@ -25,6 +26,7 @@ import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { ApiError } from "../../lib/api/request.ts";
 import { useCountdown } from "../../lib/use-countdown.ts";
 import { CodeBox } from "./code-box.tsx";
+import { revokedMessage } from "./revoke-device.tsx";
 
 const messages = defineMessages({
   title: { id: "devices.connect.title", defaultMessage: "Hubungkan perangkat" },
@@ -146,6 +148,7 @@ export function ConnectDevice({
   ...layerProps
 }: ConnectDeviceProps) {
   const intl = useIntl();
+  const showToast = useToast();
   const queryClient = useQueryClient();
   const [code, setCode] = useState<Code>();
   const [failure, setFailure] = useState<Error | null>(null);
@@ -183,9 +186,11 @@ export function ConnectDevice({
         setCode({ text, until, outletName: outlet?.name ?? "" });
       } catch (error) {
         void invalidateReads(queryClient, "/api/devices", "/api/outlets");
-        // Somebody else has revoked the device, which the page shows now.
-        if (error instanceof ApiError && error.hasCode("E-170005")) {
-          return layerProps.onClose();
+        // Somebody else has revoked the device. With a filter its row goes too.
+        if (device && error instanceof ApiError && error.hasCode("E-170005")) {
+          layerProps.onClose();
+          const { name } = device;
+          return showToast(intl.formatMessage(revokedMessage, { name }));
         }
         // The field can only take the error once it is back.
         flushSync(() => setCode(undefined));

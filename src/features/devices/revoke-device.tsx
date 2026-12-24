@@ -1,5 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  useIntl,
+} from "react-intl";
 import { SaveFailed } from "../../components/save-failed.tsx";
 import { ConfirmDialog } from "../../components/ui/dialog/confirm-dialog.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
@@ -28,11 +33,13 @@ const messages = defineMessages({
     defaultMessage: "Akses belum dicabut",
   },
 });
-const messagesWithName = defineMessages<
-  Record<"title" | "done", { name: string }>
->({
-  title: { id: "devices.revoke.title", defaultMessage: "Cabut akses {name}?" },
-  done: { id: "devices.revoke.done", defaultMessage: "Akses {name} dicabut" },
+const titleMessage = defineMessage<{ name: string }>({
+  id: "devices.revoke.title",
+  defaultMessage: "Cabut akses {name}?",
+});
+export const revokedMessage = defineMessage<{ name: string }>({
+  id: "devices.revoke.done",
+  defaultMessage: "Akses {name} dicabut",
 });
 
 type RevokeDeviceProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
@@ -58,7 +65,7 @@ export function RevokeDevice({
       onSuccess: (answer) => {
         queryClient.setQueryData(getGetDeviceQueryKey(id), answer);
         onClose();
-        showToast(intl.formatMessage(messagesWithName.done, { name }));
+        showToast(intl.formatMessage(revokedMessage, { name }));
       },
       onSettled: () => void invalidateReads(queryClient, "/api/devices"),
     },
@@ -66,7 +73,7 @@ export function RevokeDevice({
 
   return (
     <ConfirmDialog
-      title={intl.formatMessage(messagesWithName.title, { name })}
+      title={intl.formatMessage(titleMessage, { name })}
       confirmLabel={intl.formatMessage(messages.confirm)}
       tone="danger"
       isPending={isPending}

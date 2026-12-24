@@ -369,6 +369,7 @@ test("closes when somebody else has revoked the device", async () => {
   await user.click(await findButton("Buat kode hubungkan ulang"));
   await user.click(await findButton("Buat kode"));
 
+  expect(await screen.findByText("Akses Kasir bar dicabut")).toBeVisible();
   const drawer = within(await findDialog("Kasir bar"));
   await drawer.findByRole("heading", { name: "Akses dicabut" });
   expect(
