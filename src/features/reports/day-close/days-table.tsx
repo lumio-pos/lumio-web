@@ -61,14 +61,14 @@ const reasonMessages = defineMessages<{
 });
 
 // With these widths the table fits a window of 1280.
-const dateWidth = 160;
-const statusWidth = 150;
+const dateWidth = 144;
+const statusWidth = 170;
 const arrowWidth = 72;
 const columns = [
-  { id: "cash", width: 130 },
-  { id: "nonCash", width: 130 },
-  { id: "net", width: 140 },
-  { id: "difference", width: 120 },
+  { id: "cash", width: 140 },
+  { id: "nonCash", width: 140 },
+  { id: "net", width: 150 },
+  { id: "difference", width: 130 },
 ] as const;
 
 type DaysTableProps = {
