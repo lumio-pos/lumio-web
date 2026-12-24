@@ -245,6 +245,20 @@ test("a drawer that is opened again after a lost answer knows of the refund", as
   });
 });
 
+test("a return to the tab after a lost answer pays nothing on top", async () => {
+  const page = await openDrawer();
+  await fillOneCoffee(page);
+  loseNextAnswer(page);
+  await page.user.click(submit());
+  await noAnswer();
+
+  await page.comeBackAt("2026-12-20T08:32:00.000Z");
+  await page.user.click(submit());
+
+  await findToast(/tersimpan$/);
+  expect(page.stored.size).toBe(1);
+});
+
 test("other values after a lost answer pay nothing on top", async () => {
   const page = await openDrawer();
   await fillOneCoffee(page);
@@ -497,6 +511,14 @@ test("when the shift of the sale is over, the person chooses among several", asy
 
   await findToast(/tersimpan$/);
   expect(page.sent[0].shiftId).toBe(nameless.id);
+});
+
+test("only the open shifts of the outlet are asked for", async () => {
+  const { asked } = await openDrawer();
+
+  expect(asked).toContain(
+    `/api/shifts?outletId=${bintaro.id}&status=open&limit=200`,
+  );
 });
 
 test("the only open shift is chosen", async () => {
