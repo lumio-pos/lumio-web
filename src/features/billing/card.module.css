@@ -40,7 +40,7 @@
   color: var(--lumio-color-text-secondary);
 }
 
-/* As high as the card of the state, so what stands under it stays in place. */
+/* As high as the card of a running period. An open invoice needs more room. */
 .skeleton {
   min-height: 301px;
 }

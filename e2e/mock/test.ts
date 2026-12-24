@@ -111,7 +111,7 @@ export const test = base.extend<{
       answer("listDevices", ok([], { total: 0 }));
       answer("listStockAlerts", ok([], { total: 0 }));
       answer("listItemSalesReport", ok([], { total: 0 }));
-      // The banner of the subscription asks on every page whether one is open.
+      // The banner of a late business asks on every page whether one is open.
       answer("listInvoices", ok([], { total: 0 }));
 
       const sent: { operationId: string; request: unknown }[] = [];
