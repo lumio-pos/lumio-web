@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../../testing/api-server.ts";
@@ -697,6 +697,43 @@ test("the form stays when the outlets of the person change", async () => {
 
   expect(input).toBeInTheDocument();
   expect(input).toHaveValue("771188");
+});
+
+test("after a refund Beranda reads the sales, the shifts and the stock again", async () => {
+  apiServer.use(http.get("/api/stock-alerts", () => ok([], { total: 0 })));
+  const page = openReceipt({ url: "/" });
+  const { user, router, asked, untilIdle } = page;
+  const untilAllIsRead = async () => {
+    await waitFor(() =>
+      expect(asked.map((address) => address.split("?")[0])).toEqual(
+        expect.arrayContaining([
+          "/api/reports/sales-summary",
+          "/api/reports/item-sales",
+          "/api/shifts",
+          "/api/stock-alerts",
+        ]),
+      ),
+    );
+    await untilIdle();
+  };
+  await untilAllIsRead();
+  await act(() =>
+    router.navigate({
+      to: "/reports/transactions/$saleId",
+      params: { saleId: sale().id },
+    }),
+  );
+  await openAgain(page);
+  await fillOneCoffee(page);
+  await user.click(submit());
+  await isClosed();
+  await untilIdle();
+  asked.length = 0;
+
+  await user.click(screen.getByRole("link", { name: "Beranda" }));
+
+  // They are less than a minute old, so only the refund has them read again.
+  await untilAllIsRead();
 });
 
 test("the form waits for what it chooses from, and can ask again", async () => {
