@@ -1,18 +1,26 @@
-import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+} from "@tanstack/react-query";
 import { pageSize } from "../../components/ui/pagination/pagination.tsx";
 import { type List, readAllPages } from "../../lib/api/all-pages.ts";
 import {
   getGetItemQueryKey,
+  getGetStockLevelQueryKey,
   getItem,
   getListCategoriesQueryKey,
   getListItemsQueryKey,
   getListItemsQueryOptions,
   getListModifierGroupsQueryKey,
   getListModifierGroupsQueryOptions,
+  getListRecipeVersionsQueryKey,
   getListRecipeVersionsQueryOptions,
+  getStockLevel,
   listCategories,
   listItems,
   listModifierGroups,
+  listRecipeVersions,
 } from "../../lib/api/generated/endpoints.ts";
 import type { Item } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError } from "../../lib/api/request.ts";
@@ -28,15 +36,25 @@ export type ProductFilters = {
 };
 
 /** One page of the products by name. The ingredients have a list of their own. */
-export function productsQuery({
-  search,
-  categoryId,
-  status,
-  page = 1,
-}: ProductFilters) {
+export function productsQuery(filters: ProductFilters) {
+  return itemsQuery(false, filters);
+}
+
+/** Those of the address of the ingredients. */
+export type IngredientFilters = Pick<ProductFilters, "status" | "page">;
+
+/** One page of the ingredients by name. */
+export function ingredientPageQuery(filters: IngredientFilters) {
+  return itemsQuery(true, filters);
+}
+
+function itemsQuery(
+  isIngredient: boolean,
+  { search, categoryId, status, page = 1 }: ProductFilters,
+) {
   return getListItemsQueryOptions(
     {
-      isIngredient: false,
+      isIngredient,
       search,
       categoryId,
       isActive: status === undefined ? undefined : status === "active",
@@ -68,16 +86,72 @@ export function itemQuery(itemId: string) {
   });
 }
 
-/** The recipe that a sale uses now. Without lines the product has none any more. */
+/**
+ * The recipe that a sale uses now. Without lines the product has none any more,
+ * and null stands for one that never had any.
+ */
 export function currentRecipeQuery(itemId: string) {
   return getListRecipeVersionsQueryOptions(
     itemId,
     { pageSize: 1 },
     {
-      query: { staleTime: 60 * 1000, select: ({ result }) => result.at(0) },
+      query: {
+        staleTime: 60 * 1000,
+        select: ({ result }) => result.at(0) ?? null,
+      },
     },
   );
 }
+
+/** What an outlet has of an item, or null before its first goods came in. */
+export function stockLevelQuery(outletId: string, itemId: string) {
+  return queryOptions({
+    // Not the key of the generated query, which holds another answer.
+    queryKey: [...getGetStockLevelQueryKey(outletId, itemId), "or null"],
+    queryFn: async ({ signal }) => {
+      try {
+        return (await getStockLevel(outletId, itemId, { signal })).result;
+      } catch (error) {
+        // An error would be gone for as long as the page asks again.
+        if (error instanceof ApiError && error.hasCode("E-220001")) return null;
+        throw error;
+      }
+    },
+    staleTime: 60 * 1000,
+  });
+}
+
+const versionsPageSize = 20;
+
+/** Every version of a recipe, the newest first. */
+export function recipeVersionsQuery(itemId: string) {
+  return infiniteQueryOptions({
+    // Not the key of a single page, which holds another answer.
+    queryKey: [...getListRecipeVersionsQueryKey(itemId), "parts"],
+    queryFn: ({ pageParam: page, signal }) =>
+      listRecipeVersions(
+        itemId,
+        { page, pageSize: versionsPageSize },
+        { signal },
+      ),
+    initialPageParam: 1,
+    getNextPageParam: ({ meta }, _, page) =>
+      page * versionsPageSize < (meta.total ?? 0) ? page + 1 : undefined,
+  });
+}
+
+const allIngredients = { isIngredient: true, sort: "name" } as const;
+
+/** Every ingredient by name, the archived ones included. */
+export const ingredientsQuery = queryOptions({
+  queryKey: [...getListItemsQueryKey(allIngredients), "all"],
+  queryFn: ({ signal }) =>
+    readAllPages((page) =>
+      listItems({ ...allIngredients, ...page }, { signal }),
+    ),
+  select: ({ rows }) => rows,
+  staleTime: 5 * 60 * 1000,
+});
 
 /** Every category in the order of the till, the archived ones included. */
 export const categoriesQuery = queryOptions({

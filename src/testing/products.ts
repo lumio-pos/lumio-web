@@ -272,7 +272,7 @@ export function replaceOptionGroup(
 }
 
 /** One page of what a list has for its address. */
-function toPage<Row>(rows: Row[], { searchParams }: URL) {
+export function toPage<Row>(rows: Row[], { searchParams }: URL) {
   const page = Number(searchParams.get("page") ?? 1);
   const pageSize = Number(searchParams.get("pageSize") ?? 50);
   return {

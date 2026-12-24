@@ -5,6 +5,7 @@ import {
   updateModifierGroup,
 } from "../../lib/api/generated/endpoints.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
+import { hasSameLines } from "./ingredient-lines.ts";
 import { type OptionGroupChanges, optionGroupInput } from "./inputs.ts";
 import {
   type OptionGroupFields,
@@ -18,11 +19,7 @@ export function useCreateOptionGroup() {
       createModifierGroup({
         ...group,
         isActive: true,
-        options: options.map((option) => ({
-          ...option,
-          isActive: true,
-          ingredientDeltas: [],
-        })),
+        options: options.map((option) => ({ ...option, isActive: true })),
       }),
     // After a failure too: the group can exist although its answer got lost.
     onSettled: () => void invalidateReads(queryClient, "/api/modifier-groups"),
@@ -63,10 +60,19 @@ export function useChangeOptionGroup() {
   });
 }
 
-/** The form does not know the id of an option that it has added itself. */
 function isSame(known: Options, stored: Options): boolean {
-  const options = stored.map((option, index) =>
-    known[index]?.id === null ? { ...option, id: null } : option,
+  return (
+    known.length === stored.length &&
+    known.every((option, index) => {
+      const other = stored[index];
+      return (
+        // The form does not know the id of an option that it has added itself.
+        (option.id === null || option.id === other.id) &&
+        option.name === other.name &&
+        option.priceDelta === other.priceDelta &&
+        // The API sorts them, and can write an amount in another way.
+        hasSameLines(option.ingredientDeltas, other.ingredientDeltas)
+      );
+    })
   );
-  return JSON.stringify(options) === JSON.stringify(known);
 }

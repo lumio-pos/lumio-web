@@ -1,5 +1,6 @@
 import { PlusIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   defineMessage,
@@ -14,6 +15,7 @@ import {
   refusedTextMessage,
   showRefusal,
 } from "../../components/form/show-refusal.ts";
+import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { SaveFailed } from "../../components/save-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { CloseButton } from "../../components/ui/dialog/close-button.tsx";
@@ -29,21 +31,28 @@ import type {
   ModifierGroup,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { sharedReason } from "./catalogue-access.ts";
+import { IngredientLineFields } from "./ingredient-line-fields.tsx";
+import { newLine, toRefusedLine } from "./ingredient-lines.ts";
 import { changedFields } from "./inputs.ts";
+import { OptionEffects } from "./option-effects.tsx";
 import styles from "./option-group-drawer.module.css";
 import {
+  effectsOf,
   newOption,
   type OptionGroupFields,
   optionGroupSchema,
   toFormValues,
   toOptionGroupFields,
+  withStoredEffects,
 } from "./option-group-fields.ts";
 import {
   OptionsChangedError,
   useChangeOptionGroup,
   useCreateOptionGroup,
 } from "./option-group-writes.ts";
+import { ingredientsQuery } from "./queries.ts";
 
 const messages = defineMessages({
   add: {
@@ -100,6 +109,15 @@ const messages = defineMessages({
     id: "products.optionGroupForm.optionsNote",
     defaultMessage:
       "Harga tambahan boleh Rp 0. Pilihan yang dihapus tetap ada di riwayat penjualan.",
+  },
+  effectsNote: {
+    id: "products.optionGroupForm.effectsNote",
+    defaultMessage:
+      "Efek stok ditambahkan ke resep produk. Angka minus mengurangi bahan, misalnya Tanpa gula −30 ml Gula aren cair.",
+  },
+  effectsFailed: {
+    id: "products.optionGroupForm.effectsFailed",
+    defaultMessage: "Efek stok belum bisa dibuka",
   },
   cancel: { id: "products.optionGroupForm.cancel", defaultMessage: "Batal" },
   saveNew: {
@@ -176,7 +194,11 @@ export function OptionGroupDrawer({
   // lost never makes a second group.
   const [id] = useState(() => crypto.randomUUID());
   const [stored] = useState(() => group && toOptionGroupFields(group));
-  const [defaultValues] = useState(() => toFormValues(stored));
+  const [defaultValues] = useState(() => toFormValues(intl, stored));
+  const ingredients = useQuery(ingredientsQuery);
+  const { titleRef: optionsTitleRef, retry } = useRetry([ingredients]);
+  // A shop without ingredients has nothing to do here.
+  const hasIngredients = ingredients.data && ingredients.data.length > 0;
 
   const schema = optionGroupSchema(intl);
   const form = useForm({
@@ -201,19 +223,23 @@ export function OptionGroupDrawer({
   const order = useStore(form.store, ({ values }) =>
     values.options.map(({ key }) => key).join(),
   );
+  const hasEffects = useStore(form.store, ({ values }) =>
+    values.options.some(({ ingredientDeltas }) => ingredientDeltas.length > 0),
+  );
 
   useEffect(() => {
     // TanStack Form forgets the error of a field that gets another place.
     void form.validateField("options", "change");
   }, [form, order]);
 
-  async function save(input: OptionGroupFields) {
+  async function save(typed: OptionGroupFields) {
     if (!group || !stored) {
-      await create.mutateAsync({ id, ...input });
+      await create.mutateAsync({ id, ...typed });
       showToast(intl.formatMessage(messages.added));
       onAdded();
       return;
     }
+    const input = withStoredEffects(stored, typed);
     // A try that was refused here has sent nothing.
     const failedTry =
       change.isError && !(change.error instanceof OptionsChangedError)
@@ -232,11 +258,12 @@ export function OptionGroupDrawer({
     showToast(intl.formatMessage(messages.changed));
   }
 
-  function toRefusedField({ code, field }: ErrorDetail) {
-    if (code !== "E-100005") return undefined;
+  function toRefusedField(detail: ErrorDetail) {
+    const { code, field } = detail;
+    if (code !== "E-100005") return toRefusedLine(intl, detail);
     return {
       // The form writes "options.0.name" in its own way.
-      name: field.replace(/\.(\d+)/, "[$1]"),
+      name: field.replaceAll(/\.(\d+)/g, "[$1]"),
       message: intl.formatMessage(refusedTextMessage),
     };
   }
@@ -345,7 +372,9 @@ export function OptionGroupDrawer({
               className={styles.options}
             >
               <h3
+                ref={optionsTitleRef}
                 id={optionsTitleId}
+                tabIndex={-1}
                 className={`lumio-text-label ${styles.title}`}
               >
                 <FormattedMessage {...messages.options} />
@@ -391,8 +420,19 @@ export function OptionGroupDrawer({
                 </p>
               )}
               <p className={`lumio-text-caption ${styles.note}`}>
-                <FormattedMessage {...messages.optionsNote} />
+                <FormattedMessage
+                  {...(hasIngredients && hasEffects
+                    ? messages.effectsNote
+                    : messages.optionsNote)}
+                />
               </p>
+              {hasFailed(ingredients) && (
+                <LoadFailed
+                  title={intl.formatMessage(messages.effectsFailed)}
+                  isRetrying={ingredients.isFetching}
+                  onRetry={() => void retry()}
+                />
+              )}
             </section>
           );
         }}
@@ -470,9 +510,55 @@ export function OptionGroupDrawer({
                   {intl.formatMessage(removeMessage, { name })}
                 </Button>
               </div>
+              {hasIngredients && (
+                <div className={styles.effects}>
+                  {renderEffects(key, index, name)}
+                </div>
+              )}
             </>
           );
         }}
+      </form.Field>
+    );
+  }
+
+  function renderEffects(key: string, option: number, optionName: string) {
+    const name = `options[${option}].ingredientDeltas` as const;
+    return (
+      <form.Field name={name}>
+        {(list) => (
+          <OptionEffects
+            optionName={optionName}
+            stored={effectsOf(stored?.options.find(({ id }) => id === key))}
+            ingredients={ingredients.data ?? []}
+            count={list.state.value.length}
+            isDisabled={isPending}
+            onAdd={() => list.pushValue(newLine)}
+            onRemove={(index) => void list.removeValue(index)}
+          >
+            {(index, onRemove) => (
+              <form.Field name={`${name}[${index}].ingredientId`}>
+                {(ingredient) => (
+                  <form.Field name={`${name}[${index}].quantity`}>
+                    {(quantity) => (
+                      <IngredientLineFields
+                        ingredient={fieldProps(ingredient)}
+                        quantity={fieldProps(quantity)}
+                        ingredients={ingredients.data ?? []}
+                        taken={list.state.value.map(
+                          (line) => line.ingredientId,
+                        )}
+                        isEffect
+                        isReadOnly={isPending}
+                        onRemove={onRemove}
+                      />
+                    )}
+                  </form.Field>
+                )}
+              </form.Field>
+            )}
+          </OptionEffects>
+        )}
       </form.Field>
     );
   }

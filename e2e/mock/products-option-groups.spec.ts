@@ -54,6 +54,7 @@ test.beforeEach(({ api }) => {
   api.answer("getBillSettings", ok(billSettings()));
   api.answer("listItems", listOf(products));
   api.answer("listModifierGroups", groupsOf(optionGroups));
+  api.answer("listRecipeVersions", ok([], { total: 0 }));
   api.answer("getItem", (url) => {
     const found = products.find(({ id }) => url.pathname.endsWith(id));
     return found ? ok(found) : fail(404, "E-210009");

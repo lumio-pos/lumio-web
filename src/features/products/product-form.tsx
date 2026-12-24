@@ -41,7 +41,9 @@ import {
 } from "./product-fields.ts";
 import styles from "./product-form.module.css";
 import { describeRefusals, GroupsChangedError } from "./product-writes.ts";
+import { RecipeCard } from "./recipe-card.tsx";
 import { SoldAtCard } from "./sold-at-card.tsx";
+import type { RecipeForm } from "./use-recipe-form.ts";
 
 const messages = defineMessages({
   info: { id: "products.form.info", defaultMessage: "Info produk" },
@@ -119,6 +121,8 @@ type ProductFormProps = {
   /** As the product is stored, or what a new one starts with. */
   stored: ProductFields;
   hasRecipe?: boolean;
+  /** Is saved after the product. Undefined for a new one. */
+  recipe?: RecipeForm;
   canManage: boolean;
   /** While a save runs, and when nothing can be saved. */
   isReadOnly: boolean;
@@ -144,6 +148,7 @@ export function ProductForm({
   categories,
   stored,
   hasRecipe = false,
+  recipe,
   canManage,
   isReadOnly,
   isPriceFirst = false,
@@ -165,6 +170,7 @@ export function ProductForm({
     onSubmitInvalid: ({ formApi }) =>
       focusFirstInvalidField(formRef.current, formApi),
     onSubmit: async ({ value, formApi }) => {
+      if (recipe && !recipe.form.state.isValid) return;
       try {
         const saved = await onSave(v.parse(schema, value), base);
         // Left while the request was open.
@@ -187,6 +193,7 @@ export function ProductForm({
   const isSaving = useStore(form.store, (state) => state.isSubmitting);
   const price = useStore(form.store, (state) => state.values.price);
   const isTaxed = useStore(form.store, (state) => state.values.isTaxed);
+  const unit = useStore(form.store, (state) => state.values.unit);
   const taxHint = useTaxHint(session);
 
   useEffect(() => {
@@ -205,10 +212,20 @@ export function ProductForm({
     return message === undefined ? undefined : { name: field, message };
   }
 
+  async function submit() {
+    setFailure(null);
+    // Before the fields, so that a wrong one above the recipe gets the focus.
+    await recipe?.check();
+    await form.handleSubmit();
+  }
+
   const isPriceChanged = base.price !== null && price !== base.price;
   return (
     <>
-      <DiscardGuard isDirty={isDirty || hasUnsavedPhoto} isBusy={isSaving} />
+      <DiscardGuard
+        isDirty={isDirty || hasUnsavedPhoto || recipe?.isDirty === true}
+        isBusy={isSaving}
+      />
       <form
         id={id}
         ref={formRef}
@@ -216,9 +233,7 @@ export function ProductForm({
         className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
-          if (form.state.isSubmitting) return;
-          setFailure(null);
-          void form.handleSubmit();
+          if (!form.state.isSubmitting) void submit();
         }}
       >
         {failure instanceof GroupsChangedError ? (
@@ -336,6 +351,16 @@ export function ProductForm({
                 />
               )}
             </form.Field>
+            {recipe && (
+              <RecipeCard
+                session={session}
+                recipe={recipe}
+                name={base.name}
+                unit={unit.trim() || base.unit}
+                price={price}
+                isSaving={isSaving}
+              />
+            )}
           </div>
           <div className={styles.column}>
             {photoCard}

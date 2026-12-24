@@ -24,6 +24,16 @@ const textsOf = {
       defaultMessage: "Produk belum diaktifkan",
     },
   }),
+  ingredients: defineMessages({
+    consequences: {
+      id: "products.turnOn.ingredient",
+      defaultMessage: "Bahan ini bisa dipilih lagi di resep produk.",
+    },
+    failed: {
+      id: "products.turnOn.ingredientFailed",
+      defaultMessage: "Bahan baku belum diaktifkan",
+    },
+  }),
   categories: defineMessages({
     consequences: {
       id: "products.turnOn.category",

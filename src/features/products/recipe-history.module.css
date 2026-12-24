@@ -1,0 +1,49 @@
+.intro,
+.lines,
+.time,
+.changes {
+  margin: 0;
+}
+
+.intro,
+.time,
+.changes {
+  color: var(--lumio-color-text-secondary);
+}
+
+.versions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.version {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  align-items: start;
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-16) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  /* Names can have no place to break. */
+  overflow-wrap: anywhere;
+}
+
+.current {
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-4) var(--lumio-space-8);
+}
+
+.title {
+  margin: 0;
+}

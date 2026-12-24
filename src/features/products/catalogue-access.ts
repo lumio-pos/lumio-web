@@ -6,6 +6,10 @@ import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 /** The parts of the catalogue, each with a tab of its own. */
 export const partNames = defineMessages({
   products: { id: "products.part.products", defaultMessage: "Produk" },
+  ingredients: {
+    id: "products.part.ingredients",
+    defaultMessage: "Bahan baku",
+  },
   categories: { id: "products.part.categories", defaultMessage: "Kategori" },
   optionGroups: {
     id: "products.part.optionGroups",
@@ -39,8 +43,11 @@ export function useCatalogueAccess(session: Session) {
  * The same as the page of a form knew it first. A refused save reads the rights
  * again, and with the new ones the form would go away with all that is typed.
  */
-export function useAccessAtOpening(session: Session) {
-  const [mayManage] = useState(() => isManager(session));
+export function useAccessAtOpening(
+  session: Session,
+  permission: ManagePermission = "catalogue.manage",
+) {
+  const [mayManage] = useState(() => isManager(session, permission));
   const worksInAllOutlets = useWorksInAllOutlets(session);
   const [firstAnswer, setFirstAnswer] = useState(worksInAllOutlets);
   if (firstAnswer === undefined && worksInAllOutlets !== undefined) {
@@ -49,8 +56,14 @@ export function useAccessAtOpening(session: Session) {
   return toAccess(mayManage, firstAnswer);
 }
 
-function isManager({ permissions }: Session): boolean {
-  return permissions.includes("catalogue.manage");
+/** Recipes have one of their own. A role can have either without the other. */
+type ManagePermission = "catalogue.manage" | "recipes.manage";
+
+function isManager(
+  { permissions }: Session,
+  permission: ManagePermission = "catalogue.manage",
+): boolean {
+  return permissions.includes(permission);
 }
 
 function toAccess(mayManage: boolean, worksInAllOutlets: boolean | undefined) {

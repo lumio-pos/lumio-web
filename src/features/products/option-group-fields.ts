@@ -1,6 +1,15 @@
 import { defineMessage, defineMessages, type IntlShape } from "react-intl";
 import * as v from "valibot";
-import type { ModifierGroup } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  ModifierGroup,
+  ModifierOption,
+} from "../../lib/api/generated/model/index.valibot.ts";
+import {
+  hasSameLines,
+  type IngredientLine,
+  lineSchema,
+  toFormLines,
+} from "./ingredient-lines.ts";
 
 const messages = defineMessages({
   nameEmpty: {
@@ -40,10 +49,30 @@ type OptionRow = {
   id: string | null;
   name: string;
   priceDelta: number | null;
+  /** What it adds to a recipe and takes away from it. */
+  ingredientDeltas: IngredientLine[];
 };
 
+/** The amounts have a sign: "+50", "-30". */
+const effectKind = { hasSign: true };
+
 export function newOption(): OptionRow {
-  return { key: crypto.randomUUID(), id: null, name: "", priceDelta: null };
+  return {
+    key: crypto.randomUUID(),
+    id: null,
+    name: "",
+    priceDelta: null,
+    ingredientDeltas: [],
+  };
+}
+
+/** What an option does to the stock. A 0 does nothing, and no field takes it. */
+export function effectsOf(
+  option: Pick<ModifierOption, "ingredientDeltas"> | undefined,
+) {
+  return (option?.ingredientDeltas ?? []).filter(
+    ({ quantity }) => Number(quantity) !== 0,
+  );
 }
 
 /** What the drawer changes of a group, as it is stored. */
@@ -59,12 +88,20 @@ export function toOptionGroupFields({
     maxChoices,
     options: options
       .filter(({ isActive }) => isActive)
-      .map(({ id, name, priceDelta }) => ({ id, name, priceDelta })),
+      .map(({ id, name, priceDelta, ingredientDeltas }) => ({
+        id,
+        name,
+        priceDelta,
+        ingredientDeltas,
+      })),
   };
 }
 
 /** What the fields hold. A new group starts as the most common one: pick one. */
-export function toFormValues(stored: OptionGroupFields | undefined) {
+export function toFormValues(
+  intl: IntlShape,
+  stored: OptionGroupFields | undefined,
+) {
   return {
     name: stored?.name ?? "",
     minChoices: String(stored?.minChoices ?? 1),
@@ -72,6 +109,7 @@ export function toFormValues(stored: OptionGroupFields | undefined) {
     options: stored?.options.map((option): OptionRow => ({
       ...option,
       key: option.id ?? crypto.randomUUID(),
+      ingredientDeltas: toFormLines(intl, effectsOf(option), effectKind),
     })) ?? [newOption()],
   };
 }
@@ -104,6 +142,7 @@ export function optionGroupSchema(intl: IntlShape) {
             id: v.nullable(v.string()),
             name: nameOr(intl.formatMessage(messages.optionEmpty)),
             priceDelta: v.nullable(v.number(), 0),
+            ingredientDeltas: v.array(lineSchema(intl, effectKind)),
           }),
           v.transform(({ key: _key, ...option }) => option),
         ),
@@ -140,3 +179,22 @@ function leastOptions(minChoices: number) {
 export type OptionGroupFields = v.InferOutput<
   ReturnType<typeof optionGroupSchema>
 >;
+
+/**
+ * Gives the effects that nobody has changed as they are stored. The fields show
+ * no 0, and write an amount in their own way.
+ */
+export function withStoredEffects(
+  stored: OptionGroupFields,
+  { options, ...fields }: OptionGroupFields,
+): OptionGroupFields {
+  return {
+    ...fields,
+    options: options.map((option) => {
+      const before = stored.options.find(({ id }) => id === option.id);
+      return before && hasSameLines(option.ingredientDeltas, effectsOf(before))
+        ? { ...option, ingredientDeltas: before.ingredientDeltas }
+        : option;
+    }),
+  };
+}

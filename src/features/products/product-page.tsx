@@ -39,8 +39,9 @@ import type { ProductFields, ProductInput } from "./product-fields.ts";
 import { ProductForm, ProductSkeleton } from "./product-form.tsx";
 import styles from "./product-page.module.css";
 import { GroupsChangedError, useChangeProduct } from "./product-writes.ts";
-import { categoriesQuery, currentRecipeQuery, itemQuery } from "./queries.ts";
+import { categoriesQuery, itemQuery } from "./queries.ts";
 import { StatusBadge } from "./status.tsx";
+import { useRecipeForm } from "./use-recipe-form.ts";
 
 const messages = defineMessages({
   failed: {
@@ -106,10 +107,11 @@ export function ProductPage({
   // Read again, or the field is blank for a category that is new elsewhere.
   const categories = useQuery({ ...categoriesQuery, staleTime: 0 });
   const { titleRef, retry } = useRetry([item, categories]);
-  const hasRecipe = useHasRecipe(item.data);
   const itemPhoto = useItemPhoto(itemId);
   usePhotoWait(item.data?.photo, item.refetch);
+  const recipe = useRecipeForm(session, itemId);
   const change = useChangeProduct();
+  const isSaving = change.isPending || recipe.isSaving;
   const [isArchiving, setIsArchiving] = useState(false);
   const { turnOn, isTurningOn, failureDialog } = useTurnOnProduct({
     session,
@@ -125,7 +127,9 @@ export function ProductPage({
     <Page
       documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
     >
-      <PendingStatus isPending={!item.data || !categories.data} />
+      <PendingStatus
+        isPending={!item.data || !categories.data || recipe.isLoading}
+      />
       <BackLink to="/products">
         {intl.formatMessage(partNames.products)}
       </BackLink>
@@ -137,7 +141,11 @@ export function ProductPage({
         }
         subtitle={renderSubtitle()}
         actions={
-          canManage && item.data && categories.data && renderActions(item.data)
+          (canManage || recipe.canManage) &&
+          item.data &&
+          categories.data &&
+          !recipe.isLoading &&
+          renderActions(item.data)
         }
       />
       {renderContent()}
@@ -154,7 +162,9 @@ export function ProductPage({
   );
 
   function renderSubtitle() {
-    if (lacksOutlets) return sharedReason(intl, "products");
+    if (lacksOutlets || recipe.lacksOutlets) {
+      return sharedReason(intl, "products");
+    }
     if (hasFailed(item)) return undefined;
     if (!item.data) return <SkeletonBar width={200} />;
     return intl.formatMessage(changedAtMessage, {
@@ -168,22 +178,24 @@ export function ProductPage({
     return (
       <div className={styles.actions}>
         {/* One button, so that it keeps the focus when its label changes. */}
-        <Button
-          variant="secondary"
-          isPending={isTurningOn}
-          unavailableReason={locked}
-          onPress={() =>
-            product.isActive ? setIsArchiving(true) : turnOn(product)
-          }
-        >
-          <FormattedMessage
-            {...(product.isActive ? messages.archive : messages.turnOn)}
-          />
-        </Button>
+        {canManage && (
+          <Button
+            variant="secondary"
+            isPending={isTurningOn}
+            unavailableReason={locked}
+            onPress={() =>
+              product.isActive ? setIsArchiving(true) : turnOn(product)
+            }
+          >
+            <FormattedMessage
+              {...(product.isActive ? messages.archive : messages.turnOn)}
+            />
+          </Button>
+        )}
         <Button
           type="submit"
           form={formId}
-          isPending={change.isPending}
+          isPending={isSaving}
           unavailableReason={locked}
         >
           <FormattedMessage {...messages.save} />
@@ -206,7 +218,9 @@ export function ProductPage({
         />
       );
     }
-    if (!item.data || !categories.data) return <ProductSkeleton />;
+    if (!item.data || !categories.data || recipe.isLoading) {
+      return <ProductSkeleton />;
+    }
     return renderForm(item.data, categories.data);
   }
 
@@ -217,9 +231,15 @@ export function ProductPage({
         session={session}
         categories={allCategories}
         stored={product}
-        hasRecipe={hasRecipe}
+        hasRecipe={
+          // The product tells it as well, for when its recipe did not come.
+          recipe.hasFailed
+            ? product.currentRecipeVersionId !== null
+            : recipe.lines.length > 0
+        }
+        recipe={recipe}
         canManage={canManage}
-        isReadOnly={!canManage || locked !== undefined || change.isPending}
+        isReadOnly={!canManage || locked !== undefined || isSaving}
         isPriceFirst={isPriceFirst}
         photoCard={
           <ItemPhotoCard
@@ -254,22 +274,10 @@ export function ProductPage({
         ...(failedTry?.knownGroupIds ?? []),
       ],
     });
-    showToast(intl.formatMessage(messages.done));
+    // Second, so that a refused recipe leaves the product saved.
+    if (await recipe.save()) showToast(intl.formatMessage(messages.done));
     return result;
   }
-}
-
-/**
- * Whether a sale of the product uses up ingredients. A recipe is taken off by a
- * version without lines. Until that one is read, there is a recipe.
- */
-function useHasRecipe(item: Item | null | undefined): boolean {
-  const hasVersion = typeof item?.currentRecipeVersionId === "string";
-  const recipe = useQuery({
-    ...currentRecipeQuery(item?.id ?? ""),
-    enabled: hasVersion,
-  });
-  return hasVersion && recipe.data?.lines.length !== 0;
 }
 
 /** For an address without a product behind it. */

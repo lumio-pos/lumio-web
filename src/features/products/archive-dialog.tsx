@@ -23,6 +23,17 @@ const textsOf = {
       defaultMessage: "Produk belum diarsipkan",
     },
   }),
+  ingredients: defineMessages({
+    consequences: {
+      id: "products.archive.ingredient",
+      defaultMessage:
+        "Bahan ini tidak bisa dipilih lagi. Resep yang memakainya tetap berjalan.",
+    },
+    failed: {
+      id: "products.archive.ingredientFailed",
+      defaultMessage: "Bahan baku belum diarsipkan",
+    },
+  }),
   categories: defineMessages({
     consequences: {
       id: "products.archive.category",

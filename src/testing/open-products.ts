@@ -13,7 +13,10 @@ import type {
   ModifierGroupCreate,
   ModifierGroupInput,
   Outlet,
+  RecipeVersion,
+  RecipeVersionCreate,
   Session,
+  StockLevel,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "./api-server.ts";
 import { textOf } from "./open-home.tsx";
@@ -32,6 +35,7 @@ import {
   products,
   replaceItem,
   replaceOptionGroup,
+  toPage,
 } from "./products.ts";
 import { session } from "./session.ts";
 import { staff } from "./staff.ts";
@@ -41,6 +45,10 @@ type Catalogue = {
   categories?: Category[];
   optionGroups?: ModifierGroup[];
   outlets?: Outlet[];
+  /** Of every product, the newest first. */
+  versions?: RecipeVersion[];
+  /** Of the one outlet of the person. */
+  stockLevels?: StockLevel[];
   user?: Partial<Session>;
   /** Whether the person works in every outlet. */
   hasAllOutlets?: boolean;
@@ -59,6 +67,8 @@ export function openProducts(
     categories: firstCategories = categories,
     optionGroups: firstGroups = optionGroups,
     outlets: allOutlets = outlets,
+    versions: firstVersions = [],
+    stockLevels = [],
     user,
     hasAllOutlets = true,
     isReadOnly = false,
@@ -67,6 +77,7 @@ export function openProducts(
   let stored = firstProducts;
   let storedCategories = firstCategories;
   let storedGroups = firstGroups;
+  let versions = firstVersions;
   /** The bodies of the writes that were stored, oldest first. */
   const sent: (
     | ItemCreate
@@ -75,12 +86,21 @@ export function openProducts(
     | CategoryInput
     | ModifierGroupCreate
     | ModifierGroupInput
+    | RecipeVersionCreate
   )[] = [];
   /** The type of each photo that was stored, and null for a removal. */
   const sentPhotos: (string | null)[] = [];
   /** Somebody else changes a product. */
   const changeElsewhere = (changed: Item) => {
     stored = stored.map((item) => (item.id === changed.id ? changed : item));
+  };
+  /** The next version of a recipe, by whoever saves it. */
+  const saveVersion = (
+    version: Pick<RecipeVersion, "id" | "itemId" | "lines">,
+  ) => {
+    const versionNumber = (versions.at(0)?.versionNumber ?? 0) + 1;
+    const validFrom = "2026-12-20T07:32:00.000Z";
+    versions = [{ ...version, versionNumber, validFrom }, ...versions];
   };
   apiServer.use(
     http.get("/api/staff/:staffId", () => ok(staff({ hasAllOutlets }))),
@@ -197,6 +217,24 @@ export function openProducts(
       changeElsewhere({ ...found, photo: null });
       return ok(null);
     }),
+    http.get("/api/items/:itemId/recipe-versions", ({ request }) => {
+      const { result, meta } = toPage(versions, new URL(request.url));
+      return ok(result, meta);
+    }),
+    http.post<{ itemId: string }, RecipeVersionCreate>(
+      "/api/items/:itemId/recipe-versions",
+      async ({ request, params }) => {
+        const body = await request.json();
+        sent.push(body);
+        const isStored = versions.some(({ id }) => id === body.id);
+        if (!isStored) saveVersion({ ...body, itemId: params.itemId });
+        return ok(versions.find(({ id }) => id === body.id) ?? null);
+      },
+    ),
+    http.get("/api/outlets/:outletId/stock-levels/:itemId", ({ params }) => {
+      const found = stockLevels.find(({ itemId }) => itemId === params.itemId);
+      return found ? ok(found) : fail(404, "E-220001");
+    }),
   );
   const page = openPage(url, {
     outletIds: allOutlets.map(({ id }) => id),
@@ -206,7 +244,7 @@ export function openProducts(
     },
     ...user,
   });
-  return { ...page, sent, sentPhotos, changeElsewhere };
+  return { ...page, sent, sentPhotos, changeElsewhere, saveVersion };
 }
 
 /** How the API lists the categories. */
