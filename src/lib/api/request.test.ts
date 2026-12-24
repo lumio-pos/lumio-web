@@ -508,10 +508,13 @@ test("a file has 90 seconds to begin, and then all the time it needs", async () 
   const fetchMock = vi.spyOn(globalThis, "fetch");
   onTestFinished(() => fetchMock.mockRestore());
   /** Answers after 89 seconds and sends the file for an hour after that. */
-  fetchMock.mockImplementationOnce(async () => {
+  fetchMock.mockImplementationOnce(async (_url, init) => {
     await new Promise((done) => setTimeout(done, 89_000));
     const body = new ReadableStream({
       start(controller) {
+        init?.signal?.addEventListener("abort", () =>
+          controller.error(init.signal?.reason),
+        );
         setTimeout(() => {
           controller.enqueue(new TextEncoder().encode(table));
           controller.close();

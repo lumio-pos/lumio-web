@@ -6,7 +6,7 @@ import { hold } from "../../testing/hold.ts";
 import { textOf } from "../../testing/open-home.tsx";
 import { openReport } from "../../testing/open-report.ts";
 import { bintaro, denpasar } from "../../testing/outlets.ts";
-import { weekRows } from "../../testing/reports.ts";
+import { salesReportFor, weekRows } from "../../testing/reports.ts";
 import { salesRow, salesSummary } from "../../testing/sales.ts";
 
 const findTable = () => screen.findByRole("table", { name: "Laporan" });
@@ -272,6 +272,21 @@ test.each([
     );
   },
 );
+
+test("today is the one of the server when the browser is a day ahead", async () => {
+  openReport("/reports?from=2026-12-19&to=2026-12-20", {
+    time: new Date("2026-12-21T07:32:00.000Z"),
+  });
+  apiServer.use(
+    http.get("/api/reports/sales-summary", ({ request }) =>
+      ok(salesReportFor(new URL(request.url))),
+    ),
+  );
+
+  const [[sunday]] = await findRows();
+
+  expect(sunday).toBe("Min, 20 DesHari ini, masih berjalan");
+});
 
 test("another range shows no figure of the one before", async () => {
   const { user, router } = openReport("/reports");
