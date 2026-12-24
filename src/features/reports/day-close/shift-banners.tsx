@@ -11,6 +11,11 @@ const messages = defineMessages({
     id: "reports.shiftBanners.closeOnTill",
     defaultMessage: "Tutup shift di tablet kalau masih bisa.",
   },
+  closeHere: {
+    id: "reports.shiftBanners.closeHere",
+    defaultMessage:
+      "Tutup shift di tablet kalau masih bisa. Tutup dari sini hanya kalau tablet hilang atau rusak.",
+  },
   oddTitle: {
     id: "reports.shiftBanners.oddTitle",
     defaultMessage: "Perlu dicek",
@@ -27,10 +32,17 @@ const messages = defineMessages({
   },
 });
 
-type ShiftBannersProps = { shift: Shift };
+type ShiftBannersProps = {
+  shift: Shift;
+  /** The role may close it from here. */
+  canClose: boolean;
+};
 
 /** What to do about a shift that is open, or that the server finds odd. */
-export function ShiftBanners({ shift: { status, flags } }: ShiftBannersProps) {
+export function ShiftBanners({
+  shift: { status, flags },
+  canClose,
+}: ShiftBannersProps) {
   const intl = useIntl();
   const findings: string[] = [];
   if (flags.includes("ops_after_close")) {
@@ -47,7 +59,9 @@ export function ShiftBanners({ shift: { status, flags } }: ShiftBannersProps) {
           tone="warning"
           title={intl.formatMessage(messages.openTitle)}
         >
-          {intl.formatMessage(messages.closeOnTill)}
+          {intl.formatMessage(
+            canClose ? messages.closeHere : messages.closeOnTill,
+          )}
         </StatusBanner>
       )}
       {findings.length > 0 && (

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -14,7 +15,9 @@ import { Page } from "../../../components/layout/page.tsx";
 import { StateCard } from "../../../components/layout/state-card.tsx";
 import { PendingStatus } from "../../../components/pending-status.tsx";
 import { ButtonLink } from "../../../components/ui/button/button-link.tsx";
+import { Button } from "../../../components/ui/button/button.tsx";
 import { SkeletonBar } from "../../../components/ui/skeleton-bar/skeleton-bar.tsx";
+import { readOnlyReason } from "../../../lib/access.ts";
 import { useGetDevice } from "../../../lib/api/generated/endpoints.ts";
 import type {
   Session,
@@ -25,6 +28,7 @@ import { formatOutletTime, formatWeekdayDate } from "../../../lib/format.ts";
 import { hasFailed, useRetry } from "../../../lib/query-state.ts";
 import styles from "./cards.module.css";
 import { CashMovementsCard } from "./cash-movements-card.tsx";
+import { CloseShiftDialog } from "./close-shift-dialog.tsx";
 import { formatShortDate } from "./moments.ts";
 import { ShiftBanners } from "./shift-banners.tsx";
 import { ShiftCashCard } from "./shift-cash-card.tsx";
@@ -44,6 +48,7 @@ const messages = defineMessages({
     id: "reports.shift.closedHere",
     defaultMessage: "ditutup dari back office",
   },
+  close: { id: "reports.shift.close", defaultMessage: "Tutup shift dari sini" },
   failed: {
     id: "reports.shift.failed",
     defaultMessage: "Shift belum bisa dibuka",
@@ -89,11 +94,12 @@ const syncedMessage = defineMessage<{ time: string }>({
 
 type ShiftPageProps = { session: Session; shiftId: string };
 
-/** What one shift took in, and whether its cash is right. */
+/** The report of one shift, which the office can close when its till is lost. */
 export function ShiftPage({ session, shiftId }: ShiftPageProps) {
   const intl = useIntl();
   const query = useQuery(shiftQuery(shiftId));
   const { titleRef, retry } = useRetry([query]);
+  const [isClosing, setIsClosing] = useState(false);
   const report = query.data ?? undefined;
   const shift = report?.shift;
   const isOpen = shift?.status === "open";
@@ -105,6 +111,7 @@ export function ShiftPage({ session, shiftId }: ShiftPageProps) {
   });
   if (query.data === null) return <ShiftNotFoundPage session={session} />;
 
+  const canClose = session.permissions.includes("shifts.force-close");
   const title = shift
     ? nameShift(intl, shift)
     : intl.formatMessage(messages.shift);
@@ -121,6 +128,18 @@ export function ShiftPage({ session, shiftId }: ShiftPageProps) {
             ? describe(intl, report, till.data?.result.lastSyncAt)
             : !hasFailed(query) && <SkeletonBar width={320} />
         }
+        actions={
+          isOpen &&
+          canClose && (
+            <Button
+              variant="danger"
+              unavailableReason={readOnlyReason(intl, session)}
+              onPress={() => setIsClosing(true)}
+            >
+              <FormattedMessage {...messages.close} />
+            </Button>
+          )
+        }
       />
       {hasFailed(query) ? (
         <LoadFailedPage
@@ -132,7 +151,7 @@ export function ShiftPage({ session, shiftId }: ShiftPageProps) {
       ) : (
         <>
           <PendingStatus isPending={!report} />
-          {shift && <ShiftBanners shift={shift} />}
+          {shift && <ShiftBanners shift={shift} canClose={canClose} />}
           <div className={styles.cards}>
             <TenderTotalsCard totals={report?.tenderTotals} />
             <ShiftCashCard report={report} />
@@ -140,6 +159,16 @@ export function ShiftPage({ session, shiftId }: ShiftPageProps) {
             <ShiftSummaryCard report={report} />
           </div>
         </>
+      )}
+      {/* Not only while the shift is open: it can be closed on its till in the
+          meantime, and what was typed must not go without a word. */}
+      {isClosing && shift && (
+        <CloseShiftDialog
+          session={session}
+          shift={shift}
+          onClose={() => setIsClosing(false)}
+          returnFocusTo={titleRef}
+        />
       )}
     </Page>
   );

@@ -86,6 +86,9 @@ test("shows a closed shift with what it took and what is missing", async () => {
   ).toBeInTheDocument();
   expect(document.title).toBe("Shift Budi Santoso · Lumio");
   expect(screen.queryByText("Shift masih buka")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Tutup shift dari sini" }),
+  ).not.toBeInTheDocument();
   await untilIdle();
   // The last sync says nothing about a shift that is over.
   expect(requestsIn(asked)).toEqual([report]);
@@ -120,7 +123,9 @@ test("an open shift says what is not known yet, and when its till synced", async
     "—",
   ]);
   expect(
-    screen.getByText("Tutup shift di tablet kalau masih bisa."),
+    screen.getByText(
+      "Tutup shift di tablet kalau masih bisa. Tutup dari sini hanya kalau tablet hilang atau rusak.",
+    ),
   ).toBeInTheDocument();
 });
 
