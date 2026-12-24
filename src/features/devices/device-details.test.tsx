@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { http } from "msw";
+import { delay, http } from "msw";
 import { expect, test, vi } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import {
@@ -240,6 +240,24 @@ test("a device that is gone leads back to the list, which is read again", async 
   );
   await waitFor(() => expect(router.state.location.search).toEqual({}));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("a device stays gone while the page asks for it again", async () => {
+  const { asked } = openDevices({ url: addressOf(barTill), devices: [] });
+  const gone = "Perangkat ini tidak ditemukan";
+  await findDrawer(gone);
+  apiServer.use(http.get(DEVICE, () => delay("infinite")));
+
+  // The person comes back to the tab.
+  vi.setSystemTime("2026-12-20T07:34:00.000Z");
+  window.dispatchEvent(new Event("visibilitychange"));
+
+  await waitFor(() =>
+    expect(
+      asked.filter((address) => address === `${DEVICES}/${barTill.id}`),
+    ).toHaveLength(2),
+  );
+  expect(await findDrawer(gone)).toBeVisible();
 });
 
 test("the next device takes the place of the one before", async () => {

@@ -20,7 +20,6 @@ import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import { Pagination } from "../../components/ui/pagination/pagination.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
-import { ApiError } from "../../lib/api/request.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import emptyDevices from "./assets/empty-devices.svg";
@@ -147,13 +146,13 @@ export function DevicesPage({
 
   // The session can be older than what the person may see now.
   const isRefused =
-    list.error instanceof ApiError && list.error.hasCode("E-180002");
+    isForeign || (list.data === null && !list.isPlaceholderData);
   const devices = list.data?.result ?? [];
   const total = list.data?.meta.total ?? 0;
   // No row at all, and not only on this page or with the filter of before.
   const isEmpty = list.isSuccess && !list.isPlaceholderData && total === 0;
   const isWaiting = isLoading(outlets) || (devices.length === 0 && !isEmpty);
-  const hasList = !isForeign && !hasFailed(list);
+  const hasList = !isRefused && !hasFailed(list);
 
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
@@ -230,7 +229,7 @@ export function DevicesPage({
   }
 
   function renderList() {
-    if (isForeign || isRefused) {
+    if (isRefused) {
       return <NoOutletAccess hasOtherOutlets={hasOutletSelect} />;
     }
     const isRetrying = failed.some(({ isFetching }) => isFetching);

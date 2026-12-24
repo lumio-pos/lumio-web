@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { http } from "msw";
+import { delay, http } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { barTill, device, frontTill } from "../../testing/devices.ts";
@@ -236,12 +236,24 @@ test("asks nothing about an outlet of others", async () => {
 });
 
 test("says the same when only the API knows that the outlet is one of others", async () => {
-  openDevices({ url: `/devices?outletId=${kemang.id}` });
+  const { user, asked } = openDevices({
+    url: `/devices?outletId=${kemang.id}`,
+  });
   apiServer.use(http.get(DEVICES, () => fail(403, "E-180002")));
 
-  await screen.findByRole("heading", {
+  const noAccess = await screen.findByRole("heading", {
     name: "Kamu tidak punya akses ke outlet ini",
   });
+
+  // It stays while the page asks again for a person who comes back to the tab.
+  apiServer.use(http.get(DEVICES, () => delay("infinite")));
+  window.dispatchEvent(new Event("visibilitychange"));
+  await waitFor(() => expect(listRequests(asked)).toHaveLength(2));
+  expect(noAccess).toBeVisible();
+
+  apiServer.use(http.get(DEVICES, () => ok([frontTill], { total: 1 })));
+  await choose(user, "Outlet", sudirman.name);
+  await findRow("Kasir depan");
 });
 
 test("an archived outlet in the address is no filter", async () => {

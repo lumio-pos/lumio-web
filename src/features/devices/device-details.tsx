@@ -11,15 +11,11 @@ import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { Drawer } from "../../components/ui/drawer/drawer.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
-import {
-  getListDevicesQueryKey,
-  useGetDevice,
-} from "../../lib/api/generated/endpoints.ts";
+import { getListDevicesQueryKey } from "../../lib/api/generated/endpoints.ts";
 import type {
   Device,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { ApiError } from "../../lib/api/request.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
@@ -27,6 +23,7 @@ import { DetailsSection, DetailsText } from "./details-section.tsx";
 import { DeviceBadge } from "./device-badge.tsx";
 import styles from "./device-details.module.css";
 import { formatPlace } from "./device-place.ts";
+import { deviceQuery } from "./device-queries.ts";
 import {
   formatAge,
   formatLastDayForSales,
@@ -138,11 +135,10 @@ export function DeviceDetails({
 }: DeviceDetailsProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
-  const details = useGetDevice(deviceId, { query: { staleTime: 60_000 } });
+  const details = useQuery(deviceQuery(deviceId));
   const outlets = useQuery(outletsQuery(session));
 
-  const isGone =
-    details.error instanceof ApiError && details.error.hasCode("E-170001");
+  const isGone = details.data === null;
   useEffect(() => {
     if (!isGone) return;
     // The list can still show what the API no longer finds.
