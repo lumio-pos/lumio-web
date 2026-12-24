@@ -38,6 +38,7 @@ import { Route as SignedInRolesRoleIdRouteImport } from './routes/_signed-in/rol
 import { Route as SignedInSettingsIndexRouteImport } from './routes/_signed-in/settings.index'
 import { Route as SignedInSettingsBusinessRouteImport } from './routes/_signed-in/settings.business'
 import { Route as SignedInSettingsPaymentsRouteImport } from './routes/_signed-in/settings.payments'
+import { Route as SignedInSettingsReceiptRouteImport } from './routes/_signed-in/settings.receipt'
 import { Route as SignedInSettingsTaxRouteImport } from './routes/_signed-in/settings.tax'
 import { Route as SignedInStockIndexRouteImport } from './routes/_signed-in/stock.index'
 import { Route as SignedInStockGoodsInRouteImport } from './routes/_signed-in/stock.goods-in'
@@ -192,6 +193,11 @@ const SignedInSettingsPaymentsRoute =
     path: '/settings/payments',
     getParentRoute: () => SignedInRoute,
   } as any)
+const SignedInSettingsReceiptRoute = SignedInSettingsReceiptRouteImport.update({
+  id: '/settings/receipt',
+  path: '/settings/receipt',
+  getParentRoute: () => SignedInRoute,
+} as any)
 const SignedInSettingsTaxRoute = SignedInSettingsTaxRouteImport.update({
   id: '/settings/tax',
   path: '/settings/tax',
@@ -250,6 +256,7 @@ export interface FileRoutesByFullPath {
   '/roles/$roleId': typeof SignedInRolesRoleIdRoute
   '/settings/business': typeof SignedInSettingsBusinessRoute
   '/settings/payments': typeof SignedInSettingsPaymentsRoute
+  '/settings/receipt': typeof SignedInSettingsReceiptRoute
   '/settings/tax': typeof SignedInSettingsTaxRoute
   '/stock/goods-in': typeof SignedInStockGoodsInRoute
   '/stock/history': typeof SignedInStockHistoryRoute
@@ -284,6 +291,7 @@ export interface FileRoutesByTo {
   '/roles/$roleId': typeof SignedInRolesRoleIdRoute
   '/settings/business': typeof SignedInSettingsBusinessRoute
   '/settings/payments': typeof SignedInSettingsPaymentsRoute
+  '/settings/receipt': typeof SignedInSettingsReceiptRoute
   '/settings/tax': typeof SignedInSettingsTaxRoute
   '/stock/goods-in': typeof SignedInStockGoodsInRoute
   '/stock/history': typeof SignedInStockHistoryRoute
@@ -322,6 +330,7 @@ export interface FileRoutesById {
   '/_signed-in/roles/$roleId': typeof SignedInRolesRoleIdRoute
   '/_signed-in/settings/business': typeof SignedInSettingsBusinessRoute
   '/_signed-in/settings/payments': typeof SignedInSettingsPaymentsRoute
+  '/_signed-in/settings/receipt': typeof SignedInSettingsReceiptRoute
   '/_signed-in/settings/tax': typeof SignedInSettingsTaxRoute
   '/_signed-in/stock/goods-in': typeof SignedInStockGoodsInRoute
   '/_signed-in/stock/history': typeof SignedInStockHistoryRoute
@@ -360,6 +369,7 @@ export interface FileRouteTypes {
     | '/roles/$roleId'
     | '/settings/business'
     | '/settings/payments'
+    | '/settings/receipt'
     | '/settings/tax'
     | '/stock/goods-in'
     | '/stock/history'
@@ -394,6 +404,7 @@ export interface FileRouteTypes {
     | '/roles/$roleId'
     | '/settings/business'
     | '/settings/payments'
+    | '/settings/receipt'
     | '/settings/tax'
     | '/stock/goods-in'
     | '/stock/history'
@@ -431,6 +442,7 @@ export interface FileRouteTypes {
     | '/_signed-in/roles/$roleId'
     | '/_signed-in/settings/business'
     | '/_signed-in/settings/payments'
+    | '/_signed-in/settings/receipt'
     | '/_signed-in/settings/tax'
     | '/_signed-in/stock/goods-in'
     | '/_signed-in/stock/history'
@@ -657,6 +669,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInSettingsPaymentsRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/settings/receipt': {
+      id: '/_signed-in/settings/receipt'
+      path: '/settings/receipt'
+      fullPath: '/settings/receipt'
+      preLoaderRoute: typeof SignedInSettingsReceiptRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signed-in/settings/tax': {
       id: '/_signed-in/settings/tax'
       path: '/settings/tax'
@@ -718,6 +737,7 @@ interface SignedInRouteChildren {
   SignedInRolesRoleIdRoute: typeof SignedInRolesRoleIdRoute
   SignedInSettingsBusinessRoute: typeof SignedInSettingsBusinessRoute
   SignedInSettingsPaymentsRoute: typeof SignedInSettingsPaymentsRoute
+  SignedInSettingsReceiptRoute: typeof SignedInSettingsReceiptRoute
   SignedInSettingsTaxRoute: typeof SignedInSettingsTaxRoute
   SignedInStockGoodsInRoute: typeof SignedInStockGoodsInRoute
   SignedInStockHistoryRoute: typeof SignedInStockHistoryRoute
@@ -746,6 +766,7 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInRolesRoleIdRoute: SignedInRolesRoleIdRoute,
   SignedInSettingsBusinessRoute: SignedInSettingsBusinessRoute,
   SignedInSettingsPaymentsRoute: SignedInSettingsPaymentsRoute,
+  SignedInSettingsReceiptRoute: SignedInSettingsReceiptRoute,
   SignedInSettingsTaxRoute: SignedInSettingsTaxRoute,
   SignedInStockGoodsInRoute: SignedInStockGoodsInRoute,
   SignedInStockHistoryRoute: SignedInStockHistoryRoute,

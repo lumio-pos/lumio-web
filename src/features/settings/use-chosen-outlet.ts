@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type {
   Outlet,
   Session,
@@ -16,7 +16,12 @@ export function useChosenOutlet(
   /** The one whose changes are not saved yet. */
   changed: Outlet | undefined,
 ) {
-  const outletList = useQuery(outletsQuery(session));
+  const outletList = useQuery({
+    ...outletsQuery(session),
+    // The list has another key as soon as the session names other outlets. What
+    // is typed for one of them stays while it is read.
+    placeholderData: keepPreviousData,
+  });
   const outlets = outletList.data?.filter(
     ({ id, isActive }) => isActive || id === changed?.id,
   );

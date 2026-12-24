@@ -5,6 +5,8 @@ import type {
   Outlet,
   OutletBillSettingsUpdate,
   OutletTenderSelection,
+  ReceiptSettings,
+  ReceiptSettingsUpdate,
   Session,
   Tender,
   TenderCreate,
@@ -14,6 +16,7 @@ import { apiServer, fail, ok } from "./api-server.ts";
 import { billSettings, outletBillSettings } from "./bill-settings.ts";
 import { openPage } from "./open-page.tsx";
 import { sudirman } from "./outlets.ts";
+import { receiptSettings } from "./receipt-settings.ts";
 import { staff } from "./staff.ts";
 import { cash, tender, tenders } from "./tenders.ts";
 
@@ -189,5 +192,56 @@ export function openTax({
     meanwhile: (changes: Partial<BillSettings>) => {
       saved = { ...saved, ...changes };
     },
+  };
+}
+
+type ReceiptOptions = Partial<Session> & {
+  url?: string;
+  /** The outlets of the person, and what each has other than the design. */
+  settings?: [Outlet, Partial<ReceiptSettings>][];
+};
+
+/** Opens the receipt, with an API that keeps what it is sent. */
+export function openReceipt({
+  url = "/settings/receipt",
+  settings = [[sudirman, {}]],
+  ...user
+}: ReceiptOptions = {}) {
+  const saved = new Map(
+    settings.map(([{ id }, changes]) => [id, receiptSettings(id, changes)]),
+  );
+  const change = (outletId: string, changes: Partial<ReceiptSettings>) => {
+    const next = { ...receiptSettings(outletId), ...saved.get(outletId) };
+    saved.set(outletId, { ...next, ...changes });
+  };
+  const sent: [outletId: string, ReceiptSettingsUpdate][] = [];
+  apiServer.use(
+    http.get("/api/outlets", () =>
+      listOutlets(settings.map(([outlet]) => outlet)),
+    ),
+    http.get<{ outletId: string }>(
+      "/api/outlets/:outletId/receipt-settings",
+      ({ params: { outletId } }) => ok(saved.get(outletId) ?? null),
+    ),
+    http.put<{ outletId: string }, ReceiptSettingsUpdate>(
+      "/api/outlets/:outletId/receipt-settings",
+      async ({ params: { outletId }, request }) => {
+        const body = await request.json();
+        sent.push([outletId, body]);
+        change(outletId, body);
+        return ok(saved.get(outletId) ?? null);
+      },
+    ),
+  );
+  const page = openPage(url, {
+    outletIds: settings.map(([{ id }]) => id),
+    ...user,
+  });
+  return {
+    ...page,
+    sent,
+    /** What somebody else does while the page is open. */
+    meanwhile: ({ id }: Outlet, changes: Partial<ReceiptSettings>) =>
+      change(id, changes),
   };
 }

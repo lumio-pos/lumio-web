@@ -18,6 +18,7 @@ test("opens with the first part, and Back does not lead into a circle", async ()
     "Usaha",
     "Pembayaran",
     "Pajak",
+    "Struk",
   ]);
   expect(screen.getByRole("link", { name: "Usaha" })).toHaveAttribute(
     "aria-current",
@@ -45,12 +46,16 @@ test("the menu keeps Pengaturan lit on every part", async () => {
   ).toHaveAttribute("aria-current", "page");
 });
 
-test.each<[Permission, string[]]>([
-  ["outlets.manage", ["Usaha"]],
-  ["audit.view", ["Usaha"]],
-  ["selling-settings.view", ["Usaha", "Pembayaran", "Pajak"]],
-])("%s alone opens %j", async (permission, names) => {
-  openPage("/settings", { permissions: [permission] });
+test.each<[Permission[], string[]]>([
+  [["outlets.manage"], ["Usaha"]],
+  [["audit.view"], ["Usaha"]],
+  [["selling-settings.view"], ["Usaha", "Pembayaran", "Pajak"]],
+  [
+    ["selling-settings.view", "outlets.view"],
+    ["Usaha", "Pembayaran", "Pajak", "Struk"],
+  ],
+])("%j opens %j and nothing else", async (permissions, names) => {
+  openPage("/settings", { permissions });
 
   expect((await parts()).map(({ textContent }) => textContent)).toEqual(names);
 });
