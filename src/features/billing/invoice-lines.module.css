@@ -1,0 +1,33 @@
+.lines {
+  width: 100%;
+  /* An outline, as in Table: it lies over the cells and takes no room. */
+  outline: 1px solid var(--lumio-color-border-default);
+  outline-offset: -1px;
+  border-radius: var(--lumio-radius-12);
+  border-spacing: 0;
+}
+
+.cell {
+  height: var(--lumio-space-64);
+  padding: var(--lumio-space-8) var(--lumio-space-16);
+  text-align: left;
+}
+
+.lines tr + tr > .cell {
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.text {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  padding-left: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.secondary {
+  color: var(--lumio-color-text-secondary);
+}

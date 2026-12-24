@@ -15,6 +15,7 @@ import { PagePending } from "../components/page-pending.tsx";
 import { SessionCheckFailed } from "../features/auth/session-check.tsx";
 import { requireSession, useSession } from "../features/auth/session.ts";
 import { useSignOut } from "../features/auth/use-sign-out.ts";
+import { SubscriptionBanner } from "../features/billing/subscription-banner.tsx";
 import type { Session } from "../lib/api/generated/model/index.valibot.ts";
 import { useBusinessName, useDisplayName } from "../lib/display-name.ts";
 import { canOpen, navigation, pageAt } from "./-navigation.ts";
@@ -61,6 +62,7 @@ function Shell({ session }: { session: Session }) {
   const match = useMatches({ select: (matches) => matches.at(-1) });
   const items = navigation.filter((item) => canOpen(item, session));
   const page = match && pageAt(match.pathname);
+  const isRefused = page !== undefined && !items.includes(page);
   return (
     <AppShell
       sidebar={
@@ -75,9 +77,17 @@ function Shell({ session }: { session: Session }) {
           onSignOut={signOut}
         />
       }
-      banner={<FailureBanner error={error} />}
+      banner={
+        <>
+          <FailureBanner error={error} />
+          {/* The page Langganan says it itself, in more words. */}
+          {(isRefused || page?.to !== "/billing") && (
+            <SubscriptionBanner session={session} />
+          )}
+        </>
+      }
     >
-      {page && !items.includes(page) ? (
+      {isRefused ? (
         <NoAccessPage name={page.name} />
       ) : (
         <CatchBoundary

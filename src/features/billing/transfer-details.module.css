@@ -1,0 +1,12 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  padding: var(--lumio-space-16);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.title {
+  margin: 0;
+}

@@ -1,4 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
+import { useRef } from "react";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -21,8 +22,16 @@ export const opensRecord = {
  */
 export function useCloseRecord(takeOff: () => void): () => void {
   const router = useRouter();
+  // A step back takes a moment. A second press meanwhile would leave the list.
+  const isGoingBack = useRef(false);
   return () => {
+    if (isGoingBack.current) return;
     if (router.state.location.state.isFromList) {
+      isGoingBack.current = true;
+      const stop = router.history.subscribe(() => {
+        stop();
+        isGoingBack.current = false;
+      });
       // The record has asked about unsaved input already.
       router.history.back({ ignoreBlocker: true });
     } else {

@@ -8,7 +8,7 @@ import {
   useNavigate,
   useSearch,
 } from "@tanstack/react-router";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { renderPart } from "../testing/render-part.tsx";
 import { opensRecord, useCloseRecord } from "./record-in-address.ts";
@@ -65,6 +65,29 @@ test("a record that its list opened closes with a step back", async () => {
   ).toBeInTheDocument();
   expect(history.location.href).toBe("/");
   expect(history.canGoBack()).toBe(false);
+});
+
+test("a record that is closed twice at once goes one step back", async () => {
+  const { user, history } = openList("/");
+  // jsdom makes one step of two at once. A browser takes both.
+  const back = vi.spyOn(window.history, "back");
+  const closeTwice = async () => {
+    const close = await screen.findByRole("button", { name: "Tutup" });
+    act(() => {
+      close.click();
+      close.click();
+    });
+    await screen.findByRole("link", { name: "Kemang" });
+  };
+
+  await user.click(await screen.findByRole("link", { name: "Kemang" }));
+  await closeTwice();
+  expect(back).toHaveBeenCalledTimes(1);
+
+  // The same entry once more, by the button of the browser.
+  act(() => history.forward());
+  await closeTwice();
+  expect(back).toHaveBeenCalledTimes(2);
 });
 
 test("a record that was opened by its address leaves no entry behind", async () => {

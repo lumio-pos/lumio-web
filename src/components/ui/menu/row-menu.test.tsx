@@ -59,6 +59,25 @@ test("Escape closes the menu and gives the focus back", async () => {
   await waitFor(() => expect(button).toHaveFocus());
 });
 
+test("the button has the focus again before the next frame", async () => {
+  const { user } = await renderInRouter(
+    <RowMenu
+      name="Kemang"
+      actions={[{ id: "open", label: "Lihat", link: { to: "/sign-in" } }]}
+    />,
+  );
+  const button = screen.getByRole("button", { name: "Aksi untuk Kemang" });
+  await user.click(button);
+  const menu = screen.getByRole("menu");
+  await waitFor(() => expect(button).not.toHaveFocus());
+
+  vi.stubGlobal("requestAnimationFrame", vi.fn());
+  await user.click(screen.getByRole("menuitem", { name: "Lihat" }));
+
+  expect(menu).not.toBeInTheDocument();
+  await waitFor(() => expect(button).toHaveFocus());
+});
+
 test("a link opens its page through the router", async () => {
   const { user, router } = await renderInRouter(
     <RowMenu

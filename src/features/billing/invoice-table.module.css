@@ -1,0 +1,20 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+}
+
+.title {
+  margin: 0;
+}
+
+/* A period from one year into the next takes two lines. */
+.period {
+  white-space: normal;
+}
+
+.message {
+  height: var(--lumio-space-64);
+  padding: 0 var(--lumio-space-16);
+  color: var(--lumio-color-text-secondary);
+}

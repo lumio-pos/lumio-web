@@ -1,0 +1,30 @@
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  margin: 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--lumio-space-16);
+}
+
+.boxed {
+  gap: var(--lumio-space-8);
+}
+
+/* Narrower by the padding of the box, so the values of both lists line up. */
+.boxed .item {
+  grid-template-columns: 104px minmax(0, 1fr);
+}
+
+.item > * {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  color: var(--lumio-color-text-secondary);
+}
