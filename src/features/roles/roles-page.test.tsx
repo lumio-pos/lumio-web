@@ -92,7 +92,19 @@ test("shows how much each role may do and who holds it, the owner first", async 
 test("says in which areas a role may do something", async () => {
   answerLists([
     role({ id: "all", name: "Admin", permissions: without("roles.manage") }),
+    role({
+      id: "period",
+      name: "Keuangan",
+      permissions: without("roles.manage", "billing.view"),
+    }),
     role({ id: "none", name: "Baru", permissions: [] }),
+    role({
+      id: "newer",
+      name: "Loyalti",
+      // Newer than the web app.
+      permissions: ["loyalty.view"] as unknown as Role["permissions"],
+    }),
+    role({ id: "one", name: "Admin toko", permissions: ["staff.view"] }),
     role({
       id: "some",
       name: "Gudang",
@@ -104,7 +116,10 @@ test("says in which areas a role may do something", async () => {
   const rows = await findRows();
   expect(rows.map(([name, permissions]) => [name, permissions])).toEqual([
     ["AdminSemua area", "34 izin"],
+    ["KeuanganSemua area", "33 izin"],
     ["BaruBelum ada izin", "0 izin"],
+    ["LoyaltiBelum ada izin", "1 izin"],
+    ["Admin tokoStaf dan perangkat", "1 izin"],
     ["GudangProduk dan stok, outlet dan usaha", "3 izin"],
   ]);
 });

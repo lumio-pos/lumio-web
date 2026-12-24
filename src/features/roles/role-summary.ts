@@ -19,11 +19,10 @@ const messages = defineMessages({
 /** Where a role may do something, for the line under its name. */
 export function summarize(intl: IntlShape, role: Role): string {
   if (role.isOwner) return intl.formatMessage(messages.owner);
-  if (role.permissions.length === 0)
-    return intl.formatMessage(messages.nothing);
 
   const areas = areasOf(role);
   const open = areas.filter(({ held }) => held.length > 0);
+  if (open.length === 0) return intl.formatMessage(messages.nothing);
   if (open.length === areas.length) {
     const seesBilling = role.permissions.some(
       (permission) =>
