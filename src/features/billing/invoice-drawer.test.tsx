@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import type { Invoice } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { invoice, openInvoice, subscriptions } from "../../testing/billing.ts";
+import { hold } from "../../testing/hold.ts";
 import { openBilling } from "../../testing/open-billing.ts";
 import { textOf } from "../../testing/open-home.tsx";
 
@@ -211,6 +212,8 @@ test("closes an invoice that was opened by its address", async () => {
 
   await waitFor(() => expect(drawer).not.toBeInTheDocument());
   expect(router.state.location.href).toBe("/billing");
+  // Back leads out of the page, not to the invoice again.
+  expect(router.history.length).toBe(1);
   await waitFor(() =>
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus(),
   );
@@ -238,4 +241,24 @@ test("opens the invoice of the address once the list can be read", async () => {
   await user.click(retry);
 
   expect(await findDrawer("LUM-2026-00118")).toBeInTheDocument();
+});
+
+test("waits for the new list before it takes an invoice off the address", async () => {
+  const { router } = openBilling({ invoices: [paid] });
+  await screen.findByRole("rowheader", { name: /LUM-2026-00118/ });
+  router.history.push("/nowhere");
+  await screen.findByRole("heading", { name: "Halaman tidak ditemukan" });
+  const { released, release } = hold();
+  apiServer.use(
+    http.get("/api/invoices", async () => {
+      await released;
+      return ok([openInvoice, paid], { total: 2 });
+    }),
+  );
+
+  router.history.push(addressOf(openInvoice));
+  await screen.findByRole("rowheader", { name: /LUM-2026-00118/ });
+  release();
+
+  expect(await findDrawer("LUM-2026-00142")).toBeInTheDocument();
 });
