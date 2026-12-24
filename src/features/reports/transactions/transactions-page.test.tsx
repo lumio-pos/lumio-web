@@ -462,6 +462,23 @@ test("a shift that nobody knows has no name and no sale", async () => {
   await untilIdle();
 });
 
+test("nothing is asked about a shift in an outlet of others", async () => {
+  const { asked, untilIdle } = openTransactions(
+    `${ofShift}&outletId=${denpasar.id}`,
+    { outlets: [bintaro, kemang] },
+  );
+  answerShift();
+
+  expect(
+    await screen.findByRole("heading", {
+      name: "Kamu tidak punya akses ke outlet ini",
+    }),
+  ).toBeInTheDocument();
+  await untilIdle();
+  expect(salesIn(asked)).toEqual([]);
+  expect(asked.join()).not.toContain("/api/shifts");
+});
+
 test("the sales of a shift wait for the outlets and their clocks", async () => {
   const { released, release } = hold();
   const { asked, queryClient } = openTransactions(ofShift);

@@ -117,7 +117,7 @@ export function TransactionsPage({
     : undefined;
   const shift = useGetShift(shiftId ?? "", {
     query: {
-      enabled: shiftId !== undefined,
+      enabled: shiftId !== undefined && !view.isForeign,
       staleTime: 60 * 1000,
       select: ({ result }) => result.shift,
     },
