@@ -19,7 +19,7 @@ for (const size of sizes) {
     await page.setViewportSize(size);
     await page.goto("/tidak-ada");
 
-    await expectSignedIn(page, session().email);
+    await expectSignedIn(page);
     await expect(
       page.getByRole("heading", { level: 1, name: "Halaman tidak ditemukan" }),
     ).toBeVisible();

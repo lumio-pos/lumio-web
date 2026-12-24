@@ -37,6 +37,8 @@ type UserMenuProps = {
   isNameLoading: boolean;
   email: string;
   roleName: string;
+  /** An item with a page was chosen. */
+  onNavigate?: () => void;
   onSignOut: () => void;
 };
 
@@ -46,6 +48,7 @@ export function UserMenu({
   isNameLoading,
   email,
   roleName,
+  onNavigate,
   onSignOut,
 }: UserMenuProps) {
   const intl = useIntl();
@@ -96,7 +99,11 @@ export function UserMenu({
                 {email}
               </div>
             </Header>
-            <LinkItem to="/account" className={itemClassName}>
+            <LinkItem
+              to="/account"
+              onAction={onNavigate}
+              className={itemClassName}
+            >
               {intl.formatMessage(messages.account)}
             </LinkItem>
             <LinkItem
@@ -104,6 +111,7 @@ export function UserMenu({
               search={{ dialog: "change-password" }}
               // Closing the dialog then leads back to this entry.
               {...(isAccountOpen && opensRecord)}
+              onAction={onNavigate}
               className={itemClassName}
             >
               {intl.formatMessage(messages.changePassword)}
