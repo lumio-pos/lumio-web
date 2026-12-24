@@ -479,6 +479,27 @@ test("a refused delete offers something else, and one that works takes the perso
   expect(profileReads()).toHaveLength(readsBefore);
 });
 
+test("after the profile form a delete leads to the title, not to the row that goes", async ({
+  page,
+  api,
+}) => {
+  api.answer("deleteStaff", ok(null));
+  await page.goto("/staff");
+  await page.getByRole("link", { name: dewi.name }).press("Enter");
+  await page.getByRole("button", { name: "Ubah profil" }).click();
+  await expect(nameField(page)).toBeFocused();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Hapus staf" }).click();
+  people = people.filter((each) => each !== dewi);
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Hapus" })
+    .click();
+  await expect(row(page, dewi.name)).toBeHidden();
+  await expect(title(page)).toBeFocused();
+});
+
 test("a person who is gone is not found, and what says so takes the focus", async ({
   page,
   api,

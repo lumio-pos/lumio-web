@@ -293,7 +293,11 @@ export function StaffDetails({
         <DeleteQuestion
           profile={started.profile}
           session={session}
-          onDeleted={layerProps.onClose}
+          onDeleted={() => {
+            // The row is still there now, and goes a moment later.
+            setWasInForm(false);
+            layerProps.onClose();
+          }}
           onClose={onClose}
           returnFocusTo={statusTitleRef}
         />
