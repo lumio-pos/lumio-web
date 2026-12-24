@@ -166,6 +166,8 @@ test("a business that no longer pays sees the order, and why it cannot change it
   await checkPage();
 
   await page.getByRole("checkbox", { name: "Transfer BCA" }).focus();
+  // Safari scrolls to it a moment later, which would undo the next line.
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
   await page.evaluate(() => scrollTo(0, 0));
   await expect(button(page, "Simpan")).not.toBeInViewport();
   await page.keyboard.press(tab);
