@@ -361,6 +361,18 @@ test("an item without a change still shows its name", async () => {
   expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
 });
 
+test("an item keeps its name in an outlet that never had it", async () => {
+  const { user } = openHistory(`${atKemang}&itemId=${milk.id}`);
+  await findRows();
+  expect(itemFilter()).toHaveValue(milk.name);
+
+  await user.click(screen.getByRole("button", { name: /Outlet$/ }));
+  await user.click(await screen.findByRole("option", { name: bintaro.name }));
+
+  await screen.findByText("Perubahan stok tidak ditemukan");
+  expect(itemFilter()).toHaveValue(milk.name);
+});
+
 test("days without a change say so", async () => {
   openHistory(`${atKemang}&from=2026-12-01&to=2026-12-05`);
 

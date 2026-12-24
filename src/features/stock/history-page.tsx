@@ -1,6 +1,6 @@
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { defineMessages, useIntl } from "react-intl";
 import { LoadFailedPage } from "../../components/layout/load-failed-page.tsx";
 import { NoOutletAccess } from "../../components/layout/no-outlet-access.tsx";
@@ -113,6 +113,11 @@ export function HistoryPage({
       ? undefined
       : (levels.data?.get(itemId) ??
         rows?.find((movement) => movement.itemId === itemId));
+  // Another outlet can have neither a level nor a change of the item.
+  const [lastKnown, setLastKnown] = useState(known);
+  if (known && known !== lastKnown) setLastKnown(known);
+  const itemName =
+    lastKnown?.itemId === itemId ? lastKnown?.itemName : undefined;
 
   return (
     <Page documentTitle={intl.formatMessage(messages.documentTitle)}>
@@ -162,7 +167,7 @@ export function HistoryPage({
           item={
             itemId === undefined
               ? null
-              : { id: itemId, name: known?.itemName ?? "", secondary: "" }
+              : { id: itemId, name: itemName ?? "", secondary: "" }
           }
           type={type}
           onFilterChange={onFilterChange}
