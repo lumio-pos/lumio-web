@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { delay, http } from "msw";
 import { expect, test, vi } from "vitest";
+import type { AuditEvent } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import {
   barTill,
@@ -12,10 +13,13 @@ import { hold } from "../../testing/hold.ts";
 import { minutesAgo } from "../../testing/now.ts";
 import { openDevices } from "../../testing/open-devices.ts";
 import { denpasar, kemang, sudirman } from "../../testing/outlets.ts";
+import { budi } from "../../testing/people.ts";
+import { without } from "../../testing/permissions.ts";
 
 const DEVICES = "/api/devices";
 const DEVICE = `${DEVICES}/:id`;
 const OUTLETS = "/api/outlets";
+const LOG = "/api/audit-events";
 
 const addressOf = ({ id }: { id: string }) => `/devices?deviceId=${id}`;
 const findDrawer = (name: string) => screen.findByRole("dialog", { name });
@@ -166,6 +170,66 @@ test("says nothing about sales once they can no longer come in", async () => {
   expect(drawer.queryByText(lateSales)).not.toBeInTheDocument();
   expect(drawer.queryByText(allIn)).not.toBeInTheDocument();
 });
+
+const revocation: AuditEvent = {
+  id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8e99",
+  at: "2026-12-03T14:20:00.000Z",
+  actorStaffId: budi.id,
+  actorDeviceId: null,
+  action: "device.revoke",
+  entityType: "device",
+  entityId: revokedTill.id,
+  before: { state: "active" },
+  after: { state: "revoked" },
+};
+
+test("names who cut off a device", async () => {
+  const { asked } = openDevices({ url: addressOf(revokedTill) });
+  apiServer.use(
+    http.get(LOG, () => ok([revocation], { hasMore: true })),
+    http.get(`/api/staff/${budi.id}`, () => ok(budi)),
+  );
+
+  await screen.findByText(
+    "Dicabut 3 Des 2026, 21.20 oleh Budi Santoso. Perangkat ini tidak bisa dihubungkan ulang; hubungkan sebagai perangkat baru.",
+  );
+  expect(asked).toContain(
+    `${LOG}?entityType=device&entityId=${revokedTill.id}&action=device.revoke&limit=1`,
+  );
+});
+
+test.each([
+  { why: "may not see the profile", answer: () => ok([revocation]) },
+  {
+    why: "finds a till in the log",
+    answer: () => ok([{ ...revocation, actorStaffId: null }]),
+  },
+  { why: "may no longer read the log", answer: () => fail(403, "E-110011") },
+])("names nobody to a person who $why", async ({ answer }) => {
+  const { untilIdle } = openDevices({ url: addressOf(revokedTill) });
+  apiServer.use(
+    http.get(LOG, answer),
+    http.get("/api/staff/:id", () => fail(404, "E-160001")),
+  );
+
+  await screen.findByText(/^Dicabut 3 Des 2026, 21\.20\./);
+  await untilIdle();
+  expect(screen.getByText(/^Dicabut 3 Des 2026, 21\.20\./)).toBeVisible();
+});
+
+test.each(["audit.view", "staff.view"] as const)(
+  "reads nothing from the log without the right %s",
+  async (permission) => {
+    const { asked, untilIdle } = openDevices({
+      url: addressOf(revokedTill),
+      user: { permissions: without(permission) },
+    });
+
+    await screen.findByText(/^Dicabut 3 Des 2026, 21\.20\./);
+    await untilIdle();
+    expect(asked.join()).not.toContain(LOG);
+  },
+);
 
 test("opens by its address and closes to the list", async () => {
   const answer = hold();

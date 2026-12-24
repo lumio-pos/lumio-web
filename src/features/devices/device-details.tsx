@@ -1,6 +1,7 @@
 import { DeviceTabletIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { LoadFailed } from "../../components/layout/load-failed.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
@@ -14,6 +15,7 @@ import { StatusBanner } from "../../components/ui/status-banner/status-banner.ts
 import { getListDevicesQueryKey } from "../../lib/api/generated/endpoints.ts";
 import type {
   Device,
+  DevicePrinter,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatDateTime } from "../../lib/format.ts";
@@ -33,7 +35,11 @@ import {
   zoneAt,
 } from "./device-times.ts";
 import { OutletsFailed } from "./outlets-failed.tsx";
+import { PrinterForm } from "./printer-form.tsx";
+import { PrintersSection } from "./printers-section.tsx";
 import { type DeviceAction, useDeviceDialogs } from "./use-device-dialogs.tsx";
+import { usePrinters } from "./use-printers.ts";
+import { useRevokerName } from "./use-revoker-name.ts";
 
 const messages = defineMessages({
   title: { id: "devices.details.title", defaultMessage: "Perangkat" },
@@ -102,6 +108,7 @@ const messagesWithValues = defineMessages<{
   letterValue: { letter: string };
   salesUntil: { date: string };
   revoked: { time: string };
+  revokedBy: { time: string; name: string };
 }>({
   letterValue: {
     id: "devices.details.letterValue",
@@ -116,6 +123,11 @@ const messagesWithValues = defineMessages<{
     id: "devices.details.revoked",
     defaultMessage:
       "Dicabut {time}. Perangkat ini tidak bisa dihubungkan ulang; hubungkan sebagai perangkat baru.",
+  },
+  revokedBy: {
+    id: "devices.details.revokedBy",
+    defaultMessage:
+      "Dicabut {time} oleh {name}. Perangkat ini tidak bisa dihubungkan ulang; hubungkan sebagai perangkat baru.",
   },
 });
 
@@ -163,6 +175,31 @@ export function DeviceDetails({
   });
   const actions = device && toActions(device);
   const hasSentAll = useHasSentAll(device);
+  const revokerName = useRevokerName(device, session);
+  const printers = usePrinters(deviceId, device, session);
+  const [printerForm, setPrinterForm] = useState<{
+    device: Device;
+    printer?: DevicePrinter;
+  }>();
+  // What opened the details. After the form they come back as a new drawer, which
+  // takes the form for its opener.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  const [wasInForm, setWasInForm] = useState(false);
+  const openerOrTitle = {
+    get current() {
+      // Opened by their address they have none, and a row can be gone by now.
+      const isThere = opener?.isConnected && opener !== document.body;
+      return isThere ? opener : (layerProps.returnFocusTo?.current ?? null);
+    },
+  };
+  const closePrinterForm = () => {
+    flushSync(() => {
+      setPrinterForm(undefined);
+      setWasInForm(true);
+    });
+    // The details come back as a new drawer, which would start at its top.
+    printers.titleRef.current?.focus();
+  };
 
   if (isGone) {
     return (
@@ -182,10 +219,23 @@ export function DeviceDetails({
       </Drawer>
     );
   }
+  if (printerForm) {
+    return (
+      <PrinterForm
+        session={session}
+        device={printerForm.device}
+        outlet={outlet}
+        printer={printerForm.printer}
+        printers={printers}
+        onClose={closePrinterForm}
+      />
+    );
+  }
 
   return (
     <Drawer
       {...layerProps}
+      returnFocusTo={wasInForm ? openerOrTitle : layerProps.returnFocusTo}
       title={device?.name ?? intl.formatMessage(messages.title)}
       subtitle={device && formatPlace(intl, device, outlet)}
       icon={
@@ -194,7 +244,9 @@ export function DeviceDetails({
         </span>
       }
     >
-      <PendingStatus isPending={!device && !isUnknown} />
+      <PendingStatus
+        isPending={(!device && !isUnknown) || printers.isLoading}
+      />
       <div className={styles.sections}>
         {device?.state === "locked" && (
           <StatusBanner
@@ -232,6 +284,14 @@ export function DeviceDetails({
             {renderSales(device)}
           </DetailsSection>
         )}
+        {device && printers.isShown && (
+          <PrintersSection
+            session={session}
+            printers={printers}
+            onAdd={() => setPrinterForm({ device })}
+            onChange={(printer) => setPrinterForm({ device, printer })}
+          />
+        )}
         {actions && (
           <>
             <DetailsSection
@@ -255,10 +315,7 @@ export function DeviceDetails({
         {device?.revokedAt != null && (
           <DetailsSection title={intl.formatMessage(messages.revokedTitle)}>
             <DetailsText>
-              <FormattedMessage
-                {...messagesWithValues.revoked}
-                values={{ time: formatFullTime(device.revokedAt) }}
-              />
+              {formatRevocation(formatFullTime(device.revokedAt))}
             </DetailsText>
           </DetailsSection>
         )}
@@ -285,6 +342,15 @@ export function DeviceDetails({
 
   function formatFullTime(instant: string) {
     return formatDateTime(intl, instant, zoneAt(intl, instant, outlet));
+  }
+
+  function formatRevocation(time: string) {
+    return revokerName
+      ? intl.formatMessage(messagesWithValues.revokedBy, {
+          time,
+          name: revokerName,
+        })
+      : intl.formatMessage(messagesWithValues.revoked, { time });
   }
 
   function renderFacts() {

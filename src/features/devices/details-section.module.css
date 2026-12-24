@@ -4,6 +4,13 @@
   gap: var(--lumio-space-12);
 }
 
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--lumio-space-12);
+}
+
 .title,
 .text {
   margin: 0;

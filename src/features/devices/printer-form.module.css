@@ -1,0 +1,11 @@
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lumio-space-24);
+}
+
+.address {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lumio-space-8);
+}

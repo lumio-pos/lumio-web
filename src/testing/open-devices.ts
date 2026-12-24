@@ -2,6 +2,7 @@ import { http } from "msw";
 import { onTestFinished, vi } from "vitest";
 import type {
   Device,
+  DevicePrinter,
   Outlet,
   Session,
 } from "../lib/api/generated/model/index.valibot.ts";
@@ -10,6 +11,7 @@ import { tills } from "./devices.ts";
 import { now } from "./now.ts";
 import { openPage } from "./open-page.tsx";
 import { kemang, sudirman } from "./outlets.ts";
+import { mainPrinter, receiptSettings, sparePrinter } from "./printers.ts";
 import { session } from "./session.ts";
 
 /** The session of a business that stopped paying. */
@@ -26,6 +28,8 @@ type Devices = {
   /** Those of the outlets of the person, by name. */
   devices?: Device[];
   outlets?: Outlet[];
+  /** Those of every device, the oldest first. */
+  printers?: DevicePrinter[];
   user?: Partial<Session>;
 };
 
@@ -34,6 +38,7 @@ export function openDevices({
   url = "/devices",
   devices = tills,
   outlets = [kemang, sudirman],
+  printers = [mainPrinter, sparePrinter],
   user,
 }: Devices = {}) {
   vi.useFakeTimers({ toFake: ["Date"], now });
@@ -60,7 +65,12 @@ export function openDevices({
       const found = devices.find((device) => device.id === id);
       return found ? ok(found) : fail(404, "E-170001");
     }),
+    http.get("/api/devices/:id/printers", () =>
+      ok(printers, { total: printers.length }),
+    ),
     http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
+    http.get("/api/outlets/:id/receipt-settings", () => ok(receiptSettings)),
+    http.get("/api/audit-events", () => ok([], { hasMore: false })),
   );
   return openPage(url, { outletIds: outlets.map(({ id }) => id), ...user });
 }

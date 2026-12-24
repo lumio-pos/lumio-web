@@ -1,0 +1,74 @@
+.none,
+.list {
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+}
+
+.none {
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-24) - 1px) calc(var(--lumio-space-16) - 1px);
+}
+
+.fromHere {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+  text-align: center;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-8) var(--lumio-space-12);
+  padding: var(--lumio-space-12);
+  padding-left: var(--lumio-space-16);
+}
+
+.row + .row {
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+/* At the end of its own line in a narrow window. */
+.row > button {
+  margin-left: auto;
+}
+
+.tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--lumio-control-40);
+  height: var(--lumio-control-40);
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.tileIcon {
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.facts {
+  display: flex;
+  /* The button goes below a text that would get narrower than this. */
+  flex: 1 1 160px;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+  color: var(--lumio-color-text-secondary);
+}
+
+.nameLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-4) var(--lumio-space-8);
+  color: var(--lumio-color-text-primary);
+}
