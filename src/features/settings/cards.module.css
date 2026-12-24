@@ -11,12 +11,19 @@
     align-items: start;
   }
 
+  .hasOutlet > .banner {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}
+
+/* The example is narrower, and a person looks at it while typing. */
+@media (min-width: 1280px) {
   .hasSample {
     grid-template-columns: minmax(0, 1fr) 300px;
     align-items: start;
   }
 
-  .hasOutlet > .banner,
   .hasSample > .banner {
     grid-column: 1 / -1;
     order: -1;
