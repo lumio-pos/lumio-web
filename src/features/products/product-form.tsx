@@ -355,6 +355,7 @@ export function ProductForm({
               <RecipeCard
                 session={session}
                 recipe={recipe}
+                name={base.name}
                 unit={unit.trim() || base.unit}
                 price={price}
                 isSaving={isSaving}

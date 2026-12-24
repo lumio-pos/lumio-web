@@ -1,5 +1,5 @@
-import { PlusIcon } from "@phosphor-icons/react";
-import { useRef } from "react";
+import { ClockCounterClockwiseIcon, PlusIcon } from "@phosphor-icons/react";
+import { useRef, useState } from "react";
 import { VisuallyHidden } from "react-aria-components";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { fieldProps } from "../../components/form/field-props.ts";
@@ -21,11 +21,13 @@ import { IngredientLineFields } from "./ingredient-line-fields.tsx";
 import { newLine } from "./ingredient-lines.ts";
 import styles from "./recipe-card.module.css";
 import { toRupiah } from "./recipe-cost.ts";
+import { RecipeHistory } from "./recipe-history.tsx";
 import { type Cost, useRecipeCost } from "./use-recipe-cost.ts";
 import type { RecipeForm } from "./use-recipe-form.ts";
 
 const messages = defineMessages({
   title: { id: "products.recipe.title", defaultMessage: "Resep" },
+  history: { id: "products.recipe.history", defaultMessage: "Riwayat versi" },
   none: {
     id: "products.recipe.none",
     defaultMessage:
@@ -110,6 +112,8 @@ const maxLines = 100;
 type RecipeCardProps = {
   session: Session;
   recipe: RecipeForm;
+  /** Of the product. */
+  name: string;
   /** As it stands in the form by now. */
   unit: string;
   price: number | null;
@@ -121,12 +125,14 @@ type RecipeCardProps = {
 export function RecipeCard({
   session,
   recipe,
+  name,
   unit,
   price,
   isSaving,
 }: RecipeCardProps) {
   const intl = useIntl();
   const addRef = useRef<HTMLButtonElement>(null);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const { form, version, lines, ingredients, canManage } = recipe;
   const isReadOnly = !canManage || recipe.isLocked || isSaving;
   const cost = useRecipeCost(session, lines, ingredients);
@@ -157,6 +163,18 @@ export function RecipeCard({
               version: version.versionNumber,
             })}
           </Badge>
+        )
+      }
+      action={
+        version && (
+          <Button
+            variant="ghost"
+            size="small"
+            icon={<ClockCounterClockwiseIcon />}
+            onPress={() => setIsHistoryOpen(true)}
+          >
+            <FormattedMessage {...messages.history} />
+          </Button>
         )
       }
     >
@@ -199,6 +217,16 @@ export function RecipeCard({
               })
             : intl.formatMessage(messages.savingMakesFirst)}
         </p>
+      )}
+      {isHistoryOpen && (
+        <RecipeHistory
+          session={session}
+          product={{ id: recipe.itemId, name }}
+          ingredients={ingredients}
+          isChanged={recipe.isDirty}
+          canReuse={!isReadOnly}
+          onClose={() => setIsHistoryOpen(false)}
+        />
       )}
     </Card>
   );

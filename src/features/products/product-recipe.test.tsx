@@ -398,6 +398,7 @@ test("a recipe without lines is a version too", async () => {
   expect(sent).toEqual([{ id: anyId, lines: [] }]);
   expect(card()).toHaveTextContent("Belum ada resep.");
   expect(inCard().queryByText(/^Versi/)).not.toBeInTheDocument();
+  expect(button("Riwayat versi")).toBeInTheDocument();
 });
 
 test("the first recipe of a product is version 1", async () => {
@@ -408,6 +409,9 @@ test("the first recipe of a product is version 1", async () => {
   expect(card()).toHaveTextContent(
     "Belum ada resep. Tambahkan bahan kalau produk ini dibuat dari bahan baku.",
   );
+  expect(
+    screen.queryByRole("button", { name: "Riwayat versi" }),
+  ).not.toBeInTheDocument();
 
   await addLine(user, beans);
   await user.keyboard("18");
@@ -668,6 +672,7 @@ test.each([
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   }
   expect(card()).not.toHaveTextContent("Menyimpan");
+  expect(button("Riwayat versi")).toBeInTheDocument();
 });
 
 test("in a business that does not pay the recipe is locked", async () => {

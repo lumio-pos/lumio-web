@@ -167,3 +167,26 @@ export function toFormLines(
 export function nameOf(intl: IntlShape, ingredient: Item | undefined): string {
   return ingredient?.name ?? intl.formatMessage(messages.unknown);
 }
+
+/** "18 g" */
+export function formatQuantity(
+  intl: IntlShape,
+  quantity: string,
+  ingredient: Item | undefined,
+  kind: LineKind = {},
+): string {
+  const amount = formatDecimal(intl, quantity, kind);
+  return ingredient ? `${amount}\u00a0${ingredient.unit}` : amount;
+}
+
+/** "Biji kopi house blend 18 g" */
+export function describeLine(
+  intl: IntlShape,
+  { ingredientId, quantity }: IngredientQuantity,
+  ingredients: Item[],
+  kind: LineKind = {},
+): string {
+  const ingredient = ingredients.find(({ id }) => id === ingredientId);
+  const amount = formatQuantity(intl, quantity, ingredient, kind);
+  return `${nameOf(intl, ingredient)} ${amount}`;
+}

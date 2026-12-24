@@ -119,6 +119,7 @@ export function useRecipeForm(session: Session, itemId: string) {
 
   return {
     form,
+    itemId,
     /** The one that the lines started from. */
     version: start.version,
     lines,

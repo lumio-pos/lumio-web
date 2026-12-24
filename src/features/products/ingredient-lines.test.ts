@@ -1,9 +1,15 @@
 import { createIntl } from "react-intl";
 import * as v from "valibot";
 import { expect, test } from "vitest";
-import { ice, milk } from "../../testing/ingredients.ts";
-import { quantity } from "../../testing/recipes.ts";
-import { lineSchema, newLine, toFormLines } from "./ingredient-lines.ts";
+import { beans, ice, ingredients, milk } from "../../testing/ingredients.ts";
+import { quantity, recipe } from "../../testing/recipes.ts";
+import {
+  describeLine,
+  lineSchema,
+  newLine,
+  sortLines,
+  toFormLines,
+} from "./ingredient-lines.ts";
 
 const intl = createIntl({ locale: "id", defaultLocale: "id" });
 
@@ -52,6 +58,21 @@ test("asks for the ingredient of a new line", () => {
 
   expect(issues).toMatchObject([
     { message: "Pilih bahan.", path: [{ key: "ingredientId" }] },
+  ]);
+});
+
+test("puts the lines in the order of the names, and what it does not know first", () => {
+  const unknown = { ...quantity(beans, "2"), ingredientId: "unknown" };
+
+  const lines = sortLines([...recipe, unknown], ingredients);
+
+  expect(lines.map((line) => describeLine(intl, line, ingredients))).toEqual([
+    "Bahan tidak dikenal 2",
+    "Biji kopi house blend 18\u00a0g",
+    "Cup plastik 16 oz 1\u00a0pcs",
+    "Es batu 120\u00a0g",
+    "Gula aren cair 30\u00a0ml",
+    "Susu UHT full cream 150\u00a0ml",
   ]);
 });
 

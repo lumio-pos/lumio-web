@@ -1,4 +1,8 @@
-import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+} from "@tanstack/react-query";
 import { pageSize } from "../../components/ui/pagination/pagination.tsx";
 import { type List, readAllPages } from "../../lib/api/all-pages.ts";
 import {
@@ -10,11 +14,13 @@ import {
   getListItemsQueryOptions,
   getListModifierGroupsQueryKey,
   getListModifierGroupsQueryOptions,
+  getListRecipeVersionsQueryKey,
   getListRecipeVersionsQueryOptions,
   getStockLevel,
   listCategories,
   listItems,
   listModifierGroups,
+  listRecipeVersions,
 } from "../../lib/api/generated/endpoints.ts";
 import type { Item } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError } from "../../lib/api/request.ts";
@@ -112,6 +118,25 @@ export function stockLevelQuery(outletId: string, itemId: string) {
       }
     },
     staleTime: 60 * 1000,
+  });
+}
+
+const versionsPageSize = 20;
+
+/** Every version of a recipe, the newest first. */
+export function recipeVersionsQuery(itemId: string) {
+  return infiniteQueryOptions({
+    // Not the key of a single page, which holds another answer.
+    queryKey: [...getListRecipeVersionsQueryKey(itemId), "parts"],
+    queryFn: ({ pageParam: page, signal }) =>
+      listRecipeVersions(
+        itemId,
+        { page, pageSize: versionsPageSize },
+        { signal },
+      ),
+    initialPageParam: 1,
+    getNextPageParam: ({ meta }, _, page) =>
+      page * versionsPageSize < (meta.total ?? 0) ? page + 1 : undefined,
   });
 }
 
