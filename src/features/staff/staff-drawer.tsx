@@ -72,6 +72,8 @@ type StaffDrawerProps = Pick<
   isSaving: boolean;
   /** Rejects with the error of the API, and the form shows it. */
   onSave: (values: StaffValues) => Promise<void>;
+  /** The text under the role, when a refusal for the outlets is about it. */
+  roleRefusal?: (values: StaffValues) => string | undefined;
   /** The text for a code that says something else here. */
   failureMessages: Partial<Record<ErrorCode, string>>;
 };
@@ -86,6 +88,7 @@ export function StaffDrawer({
   note,
   isSaving,
   onSave,
+  roleRefusal,
   failureMessages,
   ...layerProps
 }: StaffDrawerProps) {
@@ -100,11 +103,12 @@ export function StaffDrawer({
     onSubmitInvalid: ({ formApi }) =>
       focusFirstInvalidField(formRef.current, formApi),
     onSubmit: async ({ value, formApi }) => {
+      const values = v.parse(schema, value);
       try {
-        await onSave(v.parse(schema, value));
+        await onSave(values);
       } catch (error) {
-        if (showRefusal(formRef.current, formApi, error, toRefusedField))
-          return;
+        const toField = (detail: ErrorDetail) => toRefusedField(detail, values);
+        if (showRefusal(formRef.current, formApi, error, toField)) return;
         if (error instanceof ApiError && error.hasCode("E-130007")) {
           // From now on the field is locked, and nobody could change it back.
           formApi.setFieldValue("roleId", defaultValues.roleId);
@@ -115,13 +119,15 @@ export function StaffDrawer({
   });
   const isDirty = useStore(form.store, (state) => !state.isDefaultValue);
 
-  function toRefusedField({ code, field }: ErrorDetail) {
+  function toRefusedField({ code, field }: ErrorDetail, values: StaffValues) {
     const isRefused = (name: string) =>
       code === "E-100005" && field.startsWith(name);
     if (isRefused("name")) return refusal("name", refusedTextMessage);
     if (code === "E-130003" || isRefused("roleId")) {
       return refusal("roleId", messages.roleGone);
     }
+    const roleText = code === "E-180002" ? roleRefusal?.(values) : undefined;
+    if (roleText) return { name: "roleId", message: roleText };
     if (code === "E-180002" || isRefused("outletIds")) {
       return refusal("outlets", messages.foreignOutlet);
     }
