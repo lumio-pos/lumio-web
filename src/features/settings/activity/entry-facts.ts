@@ -52,17 +52,14 @@ export function describeFacts(
   const isUnknown = dataOf(action) === undefined;
   return [
     ...(subject ? [subject.fact] : []),
-    ...factsOf(entry, valueContext(entry, context))
-      // Whether the API took the lock over. On the tablet it holds in any case.
-      .filter(({ field }) => action !== "staff.lock" || field !== "applied")
-      .filter(
-        ({ field, label, value }) =>
-          // The line of the record says it already.
-          !subject ||
-          (values[field] !== subject.id &&
-            label !== subject.fact.label &&
-            !(field === "name" && value[0] === subject.fact.value[0])),
-      ),
+    ...factsOf(entry, valueContext(entry, context)).filter(
+      ({ field, label, value }) =>
+        // The line of the record says it already.
+        !subject ||
+        (values[field] !== subject.id &&
+          label !== subject.fact.label &&
+          !(field === "name" && value[0] === subject.fact.value[0])),
+    ),
     {
       label: intl.formatMessage(
         before && after ? messages.changedBy : messages.loggedBy,

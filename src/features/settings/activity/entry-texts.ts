@@ -140,9 +140,17 @@ const titles: Record<string, MessageDescriptor> = defineMessages({
   },
 });
 
+const ignoredLockTitle = defineMessage({
+  id: "settings.activity.lock.ignored.title",
+  defaultMessage: "PIN staf salah 10 kali",
+});
 const lockSentence = defineMessage<{ name: string; device: string }>({
   id: "settings.activity.lock.sentence",
   defaultMessage: "PIN {name} terkunci di {device}",
+});
+const ignoredLockSentence = defineMessage<{ name: string; device: string }>({
+  id: "settings.activity.lock.ignored.sentence",
+  defaultMessage: "PIN {name} salah 10 kali di {device}",
 });
 const lockDetails = defineMessages({
   hard_lock: {
@@ -152,6 +160,10 @@ const lockDetails = defineMessages({
   timed_lock: {
     id: "settings.activity.lock.timed.detail",
     defaultMessage: "5 kali salah PIN",
+  },
+  ignored_lock: {
+    id: "settings.activity.lock.ignored.detail",
+    defaultMessage: "Tidak ada yang berubah",
   },
 });
 
@@ -201,6 +213,9 @@ export function entryTitle(
   context: EntryContext,
 ): string {
   const { intl, lookUp } = context;
+  if (lockOf(entry) === "ignored_lock") {
+    return intl.formatMessage(ignoredLockTitle);
+  }
   const subject = subjectOf(entry);
   const [field, ...others] = new Set(changes.map((change) => change.field));
   const isOneField = field && others.length === 0 && isKnownField(field);
@@ -264,7 +279,10 @@ export function describeEntry(
   const lock = lockOf(entry);
   if (lock) {
     return {
-      sentence: intl.formatMessage(lockSentence, namesOfLock(entry, context)),
+      sentence: intl.formatMessage(
+        lock === "ignored_lock" ? ignoredLockSentence : lockSentence,
+        namesOfLock(entry, context),
+      ),
       detail: intl.formatMessage(lockDetails[lock]),
     };
   }
