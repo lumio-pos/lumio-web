@@ -223,9 +223,11 @@ test("a refused service leaves the stock that somebody turned on", async () => {
   const { user, sent, changeElsewhere } = await openProduct();
   changeElsewhere({ ...milkCoffee, isStocked: true });
   apiServer.use(
-    http.put("/api/items/:itemId", () => fail(409, "E-210006"), {
-      once: true,
-    }),
+    http.put(
+      "/api/items/:itemId",
+      () => fail(409, "E-210006", { field: "barcode" }),
+      { once: true },
+    ),
   );
   await user.click(kind("Titipan"));
   await user.type(field("Barcode (opsional)"), "1");
