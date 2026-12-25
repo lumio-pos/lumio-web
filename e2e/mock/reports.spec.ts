@@ -16,7 +16,7 @@ import {
 import { salesRow, salesSummary } from "../../src/testing/sales.ts";
 import { session } from "../../src/testing/session.ts";
 import { fail, ok } from "./answers.ts";
-import { expect, test } from "./test.ts";
+import { cutTexts, expect, test } from "./test.ts";
 
 const outlets = [bintaro, denpasar, kemang, sudirman];
 const foreignId = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cff";
@@ -46,21 +46,6 @@ const datesField = (page: Page) =>
   page.getByRole("button", { name: /Tanggal$/ });
 const downloadButton = (page: Page) =>
   page.getByRole("button", { name: /Unduh CSV$/ });
-
-/** What a line of a table or a tile shows with an ellipsis. */
-const cutTexts = (page: Page) =>
-  page
-    .getByRole("main")
-    .locator("*")
-    .evaluateAll((elements) =>
-      elements
-        .filter(
-          (element) =>
-            getComputedStyle(element).textOverflow === "ellipsis" &&
-            element.scrollWidth > element.clientWidth,
-        )
-        .map(({ textContent }) => textContent),
-    );
 
 test("shows the figures of the design", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -212,12 +197,10 @@ test("amounts of eleven digits stay whole on a phone", async ({
 
   await page.goto("/reports");
   await expect(page.getByRole("cell", { name: whole })).toHaveCount(8);
-  await page.evaluate(() => document.fonts.ready);
   expect(await cutTexts(page)).toEqual([]);
 
   await page.goto("/reports/items");
   await expect(page.getByRole("rowheader", { name })).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
   // Only the name goes on outside its column. The mouse shows all of it.
   expect(await cutTexts(page)).toEqual([name]);
 });
@@ -302,7 +285,6 @@ test("a day with more digits than the total stays whole", async ({
 
   const net = page.getByRole("cell", { name: "-Rp 9.876.543.210.000" });
   await expect(net).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
   expect(await cutTexts(page)).toEqual([]);
 });
 

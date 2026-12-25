@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import {
   cashRecord,
   cashRecordsFor,
@@ -9,7 +8,7 @@ import { now } from "../../src/testing/now.ts";
 import { bintaro, denpasar } from "../../src/testing/outlets.ts";
 import { session } from "../../src/testing/session.ts";
 import { ok } from "./answers.ts";
-import { expect, test } from "./test.ts";
+import { cutTexts, expect, test } from "./test.ts";
 
 const outlets = [bintaro, denpasar];
 const summary = "/reports/cash";
@@ -46,21 +45,6 @@ test.beforeEach(async ({ page, api }) => {
     return ok(rows, { total });
   });
 });
-
-/** What the page shows with an ellipsis. */
-const cutTexts = (page: Page) =>
-  page
-    .getByRole("main")
-    .locator("*")
-    .evaluateAll((elements) =>
-      elements
-        .filter(
-          (element) =>
-            getComputedStyle(element).textOverflow === "ellipsis" &&
-            element.scrollWidth > element.clientWidth,
-        )
-        .map(({ textContent }) => textContent),
-    );
 
 test("leads from the reports to the records of a reason and back", async ({
   page,
@@ -118,5 +102,30 @@ test("a time of last year with its zone is not cut", async ({ page }) => {
   await expect(page.getByRole("rowheader").nth(2)).toHaveText(
     "19 Des 2026, 00.30 WITAHari bisnis 18 Des",
   );
+  expect(await cutTexts(page)).toEqual([]);
+});
+
+test("amounts of eleven digits stay whole on a phone", async ({
+  page,
+  api,
+}) => {
+  const [amount, whole] = [98_765_432_100, "Rp 98.765.432.100"];
+  const day = { businessDate: "2026-12-20", amount };
+  const rows = [
+    cashRecord(1, day),
+    cashRecord(2, { ...day, kind: "pay_in", reason: "float_added" }),
+    cashRecord(3, { ...day, reason: "bank_deposit" }),
+  ];
+  api.answer("getCashSummaryReport", (url) => ok(cashSummaryFor(url, rows)));
+  api.answer("listCashMovementReport", ok(rows, { total: rows.length }));
+  await page.setViewportSize({ width: 320, height: 640 });
+
+  await page.goto(summary);
+  // Of two reasons and of the total.
+  await expect(page.getByRole("cell", { name: `-${whole}` })).toHaveCount(3);
+  expect(await cutTexts(page)).toEqual([]);
+
+  await page.goto(records);
+  await expect(page.getByRole("cell", { name: `+${whole}` })).toBeVisible();
   expect(await cutTexts(page)).toEqual([]);
 });
