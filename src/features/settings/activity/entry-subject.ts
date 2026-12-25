@@ -18,12 +18,14 @@ export type EntrySubject = {
   isGuess: boolean;
 };
 
-type Lock = "hard_lock" | "timed_lock";
+/** An ignored one is a lock for good that did not lock the profile. */
+export type Lock = "hard_lock" | "timed_lock" | "ignored_lock";
 
 /** What a tablet reported about the PIN of a person. */
 export function lockOf({ entityType, after }: AuditEvent): Lock | undefined {
   if (entityType !== "staff") return undefined;
   const event = after?.event;
+  if (event === "hard_lock" && after?.applied === false) return "ignored_lock";
   return event === "hard_lock" || event === "timed_lock" ? event : undefined;
 }
 

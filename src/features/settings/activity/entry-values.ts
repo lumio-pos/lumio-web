@@ -27,6 +27,10 @@ const messages = defineMessages({
     defaultMessage: "Tidak ditampilkan",
   },
 });
+const differenceMessage = defineMessage<{ quantity: string }>({
+  id: "settings.activity.value.difference",
+  defaultMessage: "selisih\u00a0{quantity}",
+});
 const optionOffMessage = defineMessage({
   id: "settings.activity.value.optionOff",
   defaultMessage: "nonaktif",
@@ -125,12 +129,16 @@ function describeLine(line: unknown, context: ValueContext): string {
   const name =
     typeof ownName === "string" ? ownName : titleOf("item", id, context);
   const { priceDelta, ingredientDeltas } = fields;
+  const difference = change(fields.difference, { ...context, itemId });
   return [
     name ?? hidden(intl),
     formatQuantity(fields.countedQuantity ?? fields.quantity, {
       ...context,
       itemId,
     }),
+    typeof difference === "string"
+      ? intl.formatMessage(differenceMessage, { quantity: difference })
+      : undefined,
     money(fields.amount ?? fields.totalAmount, context),
     typeof priceDelta === "number" && priceDelta !== 0
       ? formatRupiah(intl, priceDelta, { hasSign: true })

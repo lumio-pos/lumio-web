@@ -260,6 +260,15 @@ test("a lock of 15 minutes is not one that waits for a new PIN", () => {
   ]);
 });
 
+test("a lock that changed nothing does not say that the PIN was locked", () => {
+  const entry = { ...pinLock, after: { event: "hard_lock", applied: false } };
+
+  expect(tell(entry)).toEqual([
+    "PIN Andi Pratama salah 10 kali di tablet Kasir bar",
+    "Tidak ada yang berubah",
+  ]);
+});
+
 test("the account, the business and the costs say what happened", () => {
   const rent = { kind: "rent", amount: 2_000_000, note: null };
 

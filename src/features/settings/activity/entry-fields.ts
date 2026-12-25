@@ -1,4 +1,5 @@
 import {
+  defineMessage,
   defineMessages,
   type IntlShape,
   type MessageDescriptor,
@@ -6,6 +7,7 @@ import {
 import type { AuditEvent } from "../../../lib/api/generated/model/index.valibot.ts";
 import { permissionTexts } from "../../../lib/permissions.ts";
 import { type Watched, watched } from "./entry-records.ts";
+import { lockOf, valuesOf } from "./entry-subject.ts";
 import {
   change,
   choice,
@@ -46,6 +48,10 @@ const otherMessages = defineMessages<
  */
 const labels = defineMessages({
   price: { id: "settings.activity.field.price", defaultMessage: "Harga jual" },
+  isCostChanged: {
+    id: "settings.activity.field.isCostChanged",
+    defaultMessage: "Harga modal",
+  },
   name: { id: "settings.activity.field.name", defaultMessage: "Nama" },
   roleId: { id: "settings.activity.field.roleId", defaultMessage: "Peran" },
   hasAllOutlets: {
@@ -71,6 +77,10 @@ const labels = defineMessages({
   categoryId: {
     id: "settings.activity.field.categoryId",
     defaultMessage: "Kategori",
+  },
+  saleKind: {
+    id: "settings.activity.field.saleKind",
+    defaultMessage: "Jenis",
   },
   unit: { id: "settings.activity.field.unit", defaultMessage: "Satuan" },
   barcode: { id: "settings.activity.field.barcode", defaultMessage: "Barcode" },
@@ -114,9 +124,29 @@ const labels = defineMessages({
   kind: { id: "settings.activity.field.kind", defaultMessage: "Jenis" },
   percent: { id: "settings.activity.field.percent", defaultMessage: "Persen" },
   amount: { id: "settings.activity.field.amount", defaultMessage: "Nominal" },
+  buyQuantity: {
+    id: "settings.activity.field.buyQuantity",
+    defaultMessage: "Jumlah beli",
+  },
+  getQuantity: {
+    id: "settings.activity.field.getQuantity",
+    defaultMessage: "Jumlah gratis",
+  },
+  itemIds: {
+    id: "settings.activity.field.itemIds",
+    defaultMessage: "Produk",
+  },
   scope: {
     id: "settings.activity.field.scope",
     defaultMessage: "Berlaku untuk",
+  },
+  startsOn: {
+    id: "settings.activity.field.startsOn",
+    defaultMessage: "Tanggal mulai",
+  },
+  endsOn: {
+    id: "settings.activity.field.endsOn",
+    defaultMessage: "Tanggal akhir",
   },
   requiresBeneficiary: {
     id: "settings.activity.field.requiresBeneficiary",
@@ -135,6 +165,10 @@ const labels = defineMessages({
     defaultMessage: "Batas menipis",
   },
   lines: { id: "settings.activity.field.lines", defaultMessage: "Rincian" },
+  pendingDeviceCount: {
+    id: "settings.activity.field.pendingDeviceCount",
+    defaultMessage: "Tablet belum sinkron",
+  },
   versionNumber: {
     id: "settings.activity.field.versionNumber",
     defaultMessage: "Versi",
@@ -196,6 +230,14 @@ const labels = defineMessages({
     id: "settings.activity.field.referenceNumber",
     defaultMessage: "No. referensi",
   },
+  refundedAt: {
+    id: "settings.activity.field.refundedAt",
+    defaultMessage: "Waktu refund",
+  },
+  "refund.create.applied": {
+    id: "settings.activity.field.refund.create.applied",
+    defaultMessage: "Refund tersimpan",
+  },
   openingFloat: {
     id: "settings.activity.field.openingFloat",
     defaultMessage: "Modal awal",
@@ -203,6 +245,10 @@ const labels = defineMessages({
   countedCash: {
     id: "settings.activity.field.countedCash",
     defaultMessage: "Kas dihitung",
+  },
+  "shift.close.applied": {
+    id: "settings.activity.field.shift.close.applied",
+    defaultMessage: "Hitungan kas dipakai",
   },
   openedAt: {
     id: "settings.activity.field.openedAt",
@@ -212,11 +258,23 @@ const labels = defineMessages({
     id: "settings.activity.field.closedAt",
     defaultMessage: "Waktu tutup",
   },
+  closeSource: {
+    id: "settings.activity.field.closeSource",
+    defaultMessage: "Ditutup lewat",
+  },
+  forceCloseNote: {
+    id: "settings.activity.field.forceCloseNote",
+    defaultMessage: "Alasan",
+  },
   countedAt: {
     id: "settings.activity.field.countedAt",
     defaultMessage: "Waktu hitung",
   },
   note: { id: "settings.activity.field.note", defaultMessage: "Catatan" },
+  flags: {
+    id: "settings.activity.field.flags",
+    defaultMessage: "Perlu dicek",
+  },
   deviceLetter: {
     id: "settings.activity.field.deviceLetter",
     defaultMessage: "Huruf nota",
@@ -315,6 +373,10 @@ const labels = defineMessages({
     defaultMessage: "Kunci PIN",
   },
   event: { id: "settings.activity.field.event", defaultMessage: "Kejadian" },
+  "staff.lock.applied": {
+    id: "settings.activity.field.staff.lock.applied",
+    defaultMessage: "PIN dikunci",
+  },
   failedAttempts: {
     id: "settings.activity.field.failedAttempts",
     defaultMessage: "Salah PIN",
@@ -324,6 +386,10 @@ const labels = defineMessages({
 /** For a sentence that says what changed: "mengubah harga Es Kopi Susu". */
 const words = defineMessages({
   price: { id: "settings.activity.word.price", defaultMessage: "harga" },
+  isCostChanged: {
+    id: "settings.activity.word.isCostChanged",
+    defaultMessage: "harga modal",
+  },
   name: { id: "settings.activity.word.name", defaultMessage: "nama" },
   roleId: { id: "settings.activity.word.roleId", defaultMessage: "peran" },
   hasAllOutlets: {
@@ -342,6 +408,10 @@ const words = defineMessages({
     id: "settings.activity.word.categoryId",
     defaultMessage: "kategori",
   },
+  saleKind: {
+    id: "settings.activity.word.saleKind",
+    defaultMessage: "jenis",
+  },
   unit: { id: "settings.activity.word.unit", defaultMessage: "satuan" },
   barcode: { id: "settings.activity.word.barcode", defaultMessage: "barcode" },
   isActive: { id: "settings.activity.word.isActive", defaultMessage: "status" },
@@ -350,6 +420,14 @@ const words = defineMessages({
     defaultMessage: "grup pilihan",
   },
   options: { id: "settings.activity.word.options", defaultMessage: "pilihan" },
+  startsOn: {
+    id: "settings.activity.word.startsOn",
+    defaultMessage: "tanggal mulai",
+  },
+  endsOn: {
+    id: "settings.activity.word.endsOn",
+    defaultMessage: "tanggal akhir",
+  },
   address: { id: "settings.activity.word.address", defaultMessage: "alamat" },
   phone: {
     id: "settings.activity.word.phone",
@@ -378,11 +456,34 @@ const activeStates = defineMessages({
   false: { id: "settings.activity.active.false", defaultMessage: "Nonaktif" },
 });
 
+const saleKinds = defineMessages({
+  goods: {
+    id: "settings.activity.saleKind.goods",
+    defaultMessage: "Barang",
+  },
+  open_price: {
+    id: "settings.activity.saleKind.open_price",
+    defaultMessage: "Harga diketik",
+  },
+  pass_through: {
+    id: "settings.activity.saleKind.pass_through",
+    defaultMessage: "Titipan",
+  },
+  cash_withdrawal: {
+    id: "settings.activity.saleKind.cash_withdrawal",
+    defaultMessage: "Tarik tunai",
+  },
+});
+
 const kinds = defineMessages({
   percent: { id: "settings.activity.kind.percent", defaultMessage: "Persen" },
   amount: {
     id: "settings.activity.kind.amount",
     defaultMessage: "Potongan harga",
+  },
+  buy_get: {
+    id: "settings.activity.kind.buy_get",
+    defaultMessage: "Beli X gratis Y",
   },
   cash: { id: "settings.activity.kind.cash", defaultMessage: "Tunai" },
   edc_card: {
@@ -470,7 +571,86 @@ const reasons = defineMessages({
     id: "settings.activity.reason.cashier_error",
     defaultMessage: "Salah input kasir",
   },
+  stock_purchase: {
+    id: "settings.activity.reason.stock_purchase",
+    defaultMessage: "Belanja stok",
+  },
+  expense: {
+    id: "settings.activity.reason.expense",
+    defaultMessage: "Biaya toko",
+  },
+  bank_deposit: {
+    id: "settings.activity.reason.bank_deposit",
+    defaultMessage: "Setor ke bank",
+  },
+  owner_withdrawal: {
+    id: "settings.activity.reason.owner_withdrawal",
+    defaultMessage: "Diambil pemilik",
+  },
+  float_added: {
+    id: "settings.activity.reason.float_added",
+    defaultMessage: "Tambah uang kembalian",
+  },
+  cash_withdrawal: {
+    id: "settings.activity.reason.cash_withdrawal",
+    defaultMessage: "Tarik tunai",
+  },
   other: { id: "settings.activity.reason.other", defaultMessage: "Lainnya" },
+});
+
+/** What is odd about a sale, a refund or the data of a shift. */
+const flags = defineMessages({
+  totals_mismatch: {
+    id: "settings.activity.flag.totals_mismatch",
+    defaultMessage: "Total tidak cocok",
+  },
+  receipt_number_reused: {
+    id: "settings.activity.flag.receipt_number_reused",
+    defaultMessage: "Nomor struk dipakai dua kali",
+  },
+  staff_lacked_permission: {
+    id: "settings.activity.flag.staff_lacked_permission",
+    defaultMessage: "Kasir tidak punya izin",
+  },
+  clock_out_of_range: {
+    id: "settings.activity.flag.clock_out_of_range",
+    defaultMessage: "Jam tablet tidak cocok",
+  },
+  unknown_reference: {
+    id: "settings.activity.flag.unknown_reference",
+    defaultMessage: "Data tidak dikenal",
+  },
+  quantity_exceeded: {
+    id: "settings.activity.flag.quantity_exceeded",
+    defaultMessage: "Jumlah item melebihi sisanya",
+  },
+  ops_after_close: {
+    id: "settings.activity.flag.ops_after_close",
+    defaultMessage: "Masuk setelah shift ditutup",
+  },
+  second_open_on_device: {
+    id: "settings.activity.flag.second_open_on_device",
+    defaultMessage: "Shift lain di tablet ini masih buka",
+  },
+  value_out_of_range: {
+    id: "settings.activity.flag.value_out_of_range",
+    defaultMessage: "Angka atau catatan tidak wajar",
+  },
+});
+const otherFlagMessage = defineMessage({
+  id: "settings.activity.flag.other",
+  defaultMessage: "Masalah lain",
+});
+
+const closeSources = defineMessages({
+  device: {
+    id: "settings.activity.closeSource.device",
+    defaultMessage: "Tablet",
+  },
+  back_office: {
+    id: "settings.activity.closeSource.back_office",
+    defaultMessage: "Back office",
+  },
 });
 
 const deviceStates = defineMessages({
@@ -585,6 +765,32 @@ const lockEvents = defineMessages({
     id: "settings.activity.lockEvent.timed_lock",
     defaultMessage: "Terkunci 15 menit",
   },
+  ignored_lock: {
+    id: "settings.activity.lockEvent.ignored_lock",
+    defaultMessage: "10 kali salah PIN",
+  },
+});
+
+const lockResults = defineMessages({
+  true: {
+    id: "settings.activity.lockResult.true",
+    defaultMessage: "Ya",
+  },
+  false: {
+    id: "settings.activity.lockResult.false",
+    defaultMessage: "Tidak, tidak ada yang berubah",
+  },
+});
+
+const refundResults = defineMessages({
+  true: {
+    id: "settings.activity.refundResult.true",
+    defaultMessage: "Ya",
+  },
+  false: {
+    id: "settings.activity.refundResult.false",
+    defaultMessage: "Tidak, hanya kasnya yang dihitung",
+  },
 });
 
 const permissionNames: Format = (value, { intl }) =>
@@ -602,15 +808,26 @@ function permissionName(intl: IntlShape, permission: string): string {
     : intl.formatMessage(otherMessages.permission, { name: permission });
 }
 
+/** A newer API can add a flag. */
+const flagNames: Format = (value, { intl }) =>
+  Array.isArray(value)
+    ? value.map((flag) =>
+        intl.formatMessage(readOwn(flags, String(flag)) ?? otherFlagMessage),
+      )
+    : undefined;
+
 /** How a value is written that is more than a text, a number, or yes or no. */
 const formats: Record<string, Format> = {
   price: money,
+  // The log says that the cost changed and never holds the amount.
+  isCostChanged: (_, { intl }) => intl.formatMessage(emptyTexts.isCostChanged),
   roleId: recordOf("role"),
   hasAllOutlets: choice(scopes),
   outletIds: recordsOf("outlet"),
   permissions: permissionNames,
   sourceRoleId: recordOf("role"),
   categoryId: recordOf("category"),
+  saleKind: choice(saleKinds),
   isActive: choice(activeStates),
   modifierGroupIds: recordsOf("optionGroup"),
   unavailableOutletIds: recordsOf("outlet"),
@@ -618,7 +835,10 @@ const formats: Record<string, Format> = {
   kind: choice(kinds),
   percent,
   amount: money,
+  itemIds: recordsOf("product"),
   scope: choice(discountScopes),
+  startsOn: day,
+  endsOn: day,
   quantity,
   quantityDelta: change,
   lowStockThreshold: quantity,
@@ -633,11 +853,15 @@ const formats: Record<string, Format> = {
   tenders: lines,
   changeAmount: money,
   soldAt: moment,
+  refundedAt: moment,
+  "refund.create.applied": choice(refundResults),
   openingFloat: money,
   countedCash: money,
   openedAt: moment,
   closedAt: moment,
+  closeSource: choice(closeSources),
   countedAt: moment,
+  flags: flagNames,
   state: choice(deviceStates),
   connection: choice(connections),
   paperWidth: choice(papers),
@@ -660,6 +884,7 @@ const formats: Record<string, Format> = {
   // An event of a newer API is a code, which nobody should have to read.
   event: (value, context) =>
     choice(lockEvents)(value, context) ?? hidden(context.intl),
+  "staff.lock.applied": choice(lockResults),
 };
 
 /** What it means when there is no value. */
@@ -671,6 +896,18 @@ const emptyTexts: Record<string, MessageDescriptor> = defineMessages({
   pbjtRate: {
     id: "settings.activity.empty.pbjtRate",
     defaultMessage: "Ikut tarif usaha",
+  },
+  isCostChanged: {
+    id: "settings.activity.empty.isCostChanged",
+    defaultMessage: "Tidak dicatat",
+  },
+  startsOn: {
+    id: "settings.activity.empty.startsOn",
+    defaultMessage: "Tidak dibatasi",
+  },
+  endsOn: {
+    id: "settings.activity.empty.endsOn",
+    defaultMessage: "Tidak dibatasi",
   },
 });
 
@@ -688,6 +925,8 @@ const silentFields = [
   "saleId",
   "shiftId",
   "movementId",
+  "cashMovementId",
+  "payload",
   "currentRecipeVersionId",
   "createdByStaffId",
   "openedByStaffId",
@@ -791,11 +1030,9 @@ function permissionChanges(
 type Fact = { field: string; label: string } & Watched<string[]>;
 
 /** What the entry holds besides its changes. */
-export function factsOf(
-  { before, after }: AuditEvent,
-  context: ValueContext,
-): Fact[] {
-  const values = { ...before, ...after };
+export function factsOf(entry: AuditEvent, context: ValueContext): Fact[] {
+  const { before, after } = entry;
+  const values = valuesToTell(entry);
   return (
     fieldsOf(values)
       .filter(
@@ -809,6 +1046,19 @@ export function factsOf(
         ...describeValue(field, values[field], context),
       }))
   );
+}
+
+/** What "applied" and a lock mean depends on the rest of the entry. */
+function valuesToTell(entry: AuditEvent): Record<string, unknown> {
+  const { applied, ...values } = valuesOf(entry);
+  const lock = lockOf(entry);
+  if (lock) values.event = lock;
+  // Only a lock for good can lock the profile. The others always say false.
+  const isOtherLock =
+    entry.action === "staff.lock" && (!lock || lock === "timed_lock");
+  if (applied === undefined || isOtherLock) return values;
+  const field = `${entry.action}.applied`;
+  return { ...values, [isKnownField(field) ? field : "applied"]: applied };
 }
 
 /** Those with a label in the order of the labels, and then the others. */

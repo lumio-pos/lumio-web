@@ -159,8 +159,9 @@ export function RecordSection({
   );
 
   function describeNext(): string {
+    const lock = lockOf(entry);
     const isStillLocked =
-      lockOf(entry) === "hard_lock" && found?.lockState === "hard";
+      lock && lock !== "timed_lock" && found?.lockState === "hard";
     if (isStillLocked && canDo("staff.manage")) {
       return intl.formatMessage(templates.setPin, { name: shortName(name) });
     }

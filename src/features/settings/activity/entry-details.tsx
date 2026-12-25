@@ -27,7 +27,7 @@ import styles from "./entry-details.module.css";
 import { describeFacts } from "./entry-facts.ts";
 import { type Change, changesOf } from "./entry-fields.ts";
 import { type Watched, watched } from "./entry-records.ts";
-import { lockOf } from "./entry-subject.ts";
+import { type Lock, lockOf } from "./entry-subject.ts";
 import {
   type Actor,
   describeActor,
@@ -73,9 +73,7 @@ const subtitleMessage = defineMessage<{ actor: string; time: string }>({
   id: "settings.activity.entry.subtitle",
   defaultMessage: "{actor} · {time}",
 });
-const stories = defineMessages<
-  Record<"hard_lock" | "timed_lock", { name: string; device: string }>
->({
+const stories = defineMessages<Record<Lock, { name: string; device: string }>>({
   hard_lock: {
     id: "settings.activity.lock.hard.story",
     defaultMessage:
@@ -85,6 +83,11 @@ const stories = defineMessages<
     id: "settings.activity.lock.timed.story",
     defaultMessage:
       "PIN {name} salah 5 kali di {device}, jadi PIN itu dikunci 15 menit. Tablet mencatatnya sendiri, tanpa nama orang yang menekan PIN.",
+  },
+  ignored_lock: {
+    id: "settings.activity.lock.ignored.story",
+    defaultMessage:
+      "PIN {name} salah 10 kali di {device}. Tidak ada yang berubah. Tablet mencatatnya sendiri, tanpa nama orang yang menekan PIN.",
   },
 });
 

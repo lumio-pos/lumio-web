@@ -4,6 +4,7 @@ import { expect, onTestFinished, test, vi } from "vitest";
 import type { AuditEvent } from "../../../lib/api/generated/model/index.valibot.ts";
 import { auditEvent, pinLock, priceChange } from "../../../testing/activity.ts";
 import { apiServer, ok } from "../../../testing/api-server.ts";
+import { happyHour } from "../../../testing/discounts.ts";
 import { hold } from "../../../testing/hold.ts";
 import { now } from "../../../testing/now.ts";
 import { openActivity } from "../../../testing/open-activity.ts";
@@ -91,6 +92,7 @@ test("a lock that a tablet reported tells what happened", async () => {
   expect(readFacts()).toEqual([
     ["Staf", "Andi Pratama"],
     ["Kejadian", "Terkunci sampai PIN diganti"],
+    ["PIN dikunci", "Ya"],
     ["Dicatat oleh", "Tablet Kasir bar"],
     ["Waktu", "20 Des 2026, 13.47.05"],
   ]);
@@ -103,6 +105,43 @@ test("a lock that a tablet reported tells what happened", async () => {
     "href",
     `/staff?staffId=${andi.id}`,
   );
+});
+
+test("a lock that changed nothing does not say that the PIN was locked", async () => {
+  const { drawer, readFacts } = await openEntry({
+    ...pinLock,
+    after: { event: "hard_lock", applied: false },
+  });
+
+  expect(
+    drawer.getByRole("heading", { name: "PIN staf salah 10 kali" }),
+  ).toBeVisible();
+  expect(
+    drawer.getByText(
+      "PIN Andi Pratama salah 10 kali di tablet Kasir bar. Tidak ada yang berubah. Tablet mencatatnya sendiri, tanpa nama orang yang menekan PIN.",
+    ),
+  ).toBeVisible();
+  expect(readFacts().slice(0, 3)).toEqual([
+    ["Staf", "Andi Pratama"],
+    ["Kejadian", "10 kali salah PIN"],
+    ["PIN dikunci", "Tidak, tidak ada yang berubah"],
+  ]);
+});
+
+test("a lock of 15 minutes does not say whether it locked the profile", async () => {
+  const { drawer, readFacts } = await openEntry({
+    ...pinLock,
+    after: { event: "timed_lock", applied: false },
+  });
+
+  expect(
+    drawer.getByRole("heading", { name: "PIN staf terkunci" }),
+  ).toBeVisible();
+  expect(readFacts().slice(0, 3)).toEqual([
+    ["Staf", "Andi Pratama"],
+    ["Kejadian", "Terkunci 15 menit"],
+    ["Dicatat oleh", "Tablet Kasir bar"],
+  ]);
 });
 
 test("a lock of an unknown event shows no code", async () => {
@@ -198,6 +237,183 @@ test("nobody is sent to change a price that he cannot change now", async () => {
       "Lihat siapa saja yang pernah mengubah Es Kopi Susu Gula Aren.",
     ),
   ).toBeVisible();
+});
+
+const shiftId = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b98aa";
+
+test.each([
+  ["goods", "Barang"],
+  ["open_price", "Harga diketik"],
+  ["pass_through", "Titipan"],
+  ["cash_withdrawal", "Tarik tunai"],
+])("a product of the kind %s has its word", async (saleKind, name) => {
+  const { readFacts } = await openEntry(
+    auditEvent("item.create", {
+      entityId: milkCoffee.id,
+      after: { saleKind },
+    }),
+  );
+
+  expect(readFacts()[1]).toEqual(["Jenis", name]);
+});
+
+test.each([{ before: { isCostChanged: false } }, { before: {} }])(
+  "another cost shows that it changed, but no amount",
+  async ({ before }) => {
+    const { drawer, readChanges } = await openEntry(
+      auditEvent("item.update", {
+        entityId: milkCoffee.id,
+        before,
+        after: { isCostChanged: true },
+      }),
+    );
+
+    expect(
+      drawer.getByRole("heading", { name: "Harga modal diubah" }),
+    ).toBeVisible();
+    expect(readChanges()).toEqual([
+      ["Harga modal", "Tidak dicatat", "Tidak dicatat"],
+    ]);
+  },
+);
+
+const readHappyHour = http.get("*/api/discounts/:discountId", () =>
+  ok(happyHour),
+);
+
+test("an offer of free units shows its numbers, products and days", async () => {
+  apiServer.use(readHappyHour);
+  const { readFacts } = await openEntry(
+    auditEvent("discount.create", {
+      entityId: happyHour.id,
+      after: {
+        kind: "buy_get",
+        startsOn: "2026-12-20",
+        endsOn: "2026-12-31",
+        buyQuantity: 2,
+        getQuantity: 1,
+        itemIds: [milkCoffee.id],
+      },
+    }),
+  );
+
+  expect(readFacts()).toEqual(
+    expect.arrayContaining([
+      ["Jenis", "Beli X gratis Y"],
+      ["Jumlah beli", "2"],
+      ["Jumlah gratis", "1"],
+      ["Produk", "Es Kopi Susu Gula Aren"],
+      ["Tanggal mulai", "20 Des 2026"],
+      ["Tanggal akhir", "31 Des 2026"],
+    ]),
+  );
+});
+
+test("a discount without a first or a last day has no limit", async () => {
+  apiServer.use(readHappyHour);
+  const { readChanges } = await openEntry(
+    auditEvent("discount.update", {
+      entityId: happyHour.id,
+      before: { startsOn: null, endsOn: "2026-12-31" },
+      after: { startsOn: "2026-12-20", endsOn: null },
+    }),
+  );
+
+  expect(readChanges()).toEqual([
+    ["Tanggal mulai", "Tidak dibatasi", "20 Des 2026"],
+    ["Tanggal akhir", "31 Des 2026", "Tidak dibatasi"],
+  ]);
+});
+
+test.each([
+  ["stock_purchase", "Belanja stok"],
+  ["expense", "Biaya toko"],
+  ["bank_deposit", "Setor ke bank"],
+  ["owner_withdrawal", "Diambil pemilik"],
+  ["float_added", "Tambah uang kembalian"],
+  ["cash_withdrawal", "Tarik tunai"],
+])("cash that moved because of %s has its word", async (reason, name) => {
+  const { readFacts } = await openEntry(
+    auditEvent("cash_movement.create", { after: { shiftId, reason } }),
+  );
+
+  expect(readFacts()[0]).toEqual(["Alasan", name]);
+});
+
+test("a count shows the differences and the tablets that were behind", async () => {
+  const { readFacts } = await openEntry(
+    auditEvent("stock_count.create", {
+      after: {
+        pendingDeviceCount: 1,
+        lines: [
+          { itemId: milk.id, countedQuantity: "11500", difference: "-500" },
+          { itemId: beans.id, countedQuantity: "2000", difference: "0" },
+        ],
+      },
+    }),
+  );
+
+  expect(readFacts().slice(0, 2)).toEqual([
+    [
+      "Rincian",
+      "Susu UHT full cream · 11.500 ml · selisih -500 ml\nBiji kopi house blend · 2.000 g · selisih 0 g",
+    ],
+    ["Tablet belum sinkron", "1"],
+  ]);
+});
+
+test("what is odd about a sale or a shift has its words", async () => {
+  const { readFacts } = await openEntry(
+    auditEvent("shift.close", {
+      after: {
+        shiftId,
+        countedCash: 1_250_000,
+        applied: false,
+        flags: ["ops_after_close", "staff_lacked_permission", "new_flag"],
+      },
+    }),
+  );
+
+  expect(readFacts().slice(0, 3)).toEqual([
+    ["Kas dihitung", "Rp 1.250.000"],
+    ["Hitungan kas dipakai", "Tidak"],
+    [
+      "Perlu dicek",
+      "Masuk setelah shift ditutup\nKasir tidak punya izin\nMasalah lain",
+    ],
+  ]);
+});
+
+test("a refund of which only the cash counts says so", async () => {
+  const { readFacts } = await openEntry(
+    auditEvent("refund.create", {
+      after: {
+        applied: false,
+        payload: { saleId: shiftId },
+        refundedAt: "2026-12-20T07:28:00.000Z",
+        flags: ["unknown_reference"],
+      },
+    }),
+  );
+
+  expect(readFacts().slice(0, 3)).toEqual([
+    ["Waktu refund", "20 Des 2026, 14.28"],
+    ["Refund tersimpan", "Tidak, hanya kasnya yang dihitung"],
+    ["Perlu dicek", "Data tidak dikenal"],
+  ]);
+});
+
+test("a shift that was closed from the back office shows why", async () => {
+  const { readFacts } = await openEntry(
+    auditEvent("shift.force_close", {
+      after: { forceCloseNote: "Tablet rusak", closeSource: "back_office" },
+    }),
+  );
+
+  expect(readFacts().slice(0, 2)).toEqual([
+    ["Ditutup lewat", "Back office"],
+    ["Alasan", "Tablet rusak"],
+  ]);
 });
 
 test("what the web app does not know shows without an id or a secret", async () => {
