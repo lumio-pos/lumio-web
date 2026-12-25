@@ -13,6 +13,7 @@ import { openDayClose } from "../../../testing/open-day-close.ts";
 import { textOf } from "../../../testing/open-home.tsx";
 import { bintaro, denpasar, kemang } from "../../../testing/outlets.ts";
 import { without } from "../../../testing/permissions.ts";
+import { salesRow } from "../../../testing/sales.ts";
 
 const address = `/reports/day-close/${bintaro.id}/2026-12-19`;
 const report = `/api/outlets/${bintaro.id}/day-close-reports/2026-12-19`;
@@ -484,4 +485,72 @@ test.each([
 
   await findCard("Kas");
   expect(await findTitle()).toHaveFocus();
+});
+
+const withServices = [
+  salesRow(bintaro, "2026-12-19", {
+    totalAmount: 3_638_571,
+    passThroughAmount: 6_469_431,
+  }),
+  // Of another outlet and of another day.
+  salesRow(kemang, "2026-12-19", { passThroughAmount: 1 }),
+  salesRow(bintaro, "2026-12-18", { passThroughAmount: 2 }),
+];
+
+test("says why more was received than sold", async () => {
+  openDayClose(address, { sales: withServices });
+  await findTitle();
+
+  const card = within(
+    await screen.findByRole("region", { name: "Diterima dan penjualan" }),
+  );
+
+  expect(linesIn(card)).toEqual([
+    ["Penjualan kotor", "Rp 3.638.571"],
+    ["Uang titipan", "Rp 6.469.431"],
+  ]);
+  expect(
+    card.getByText(/^Diterima juga berisi uang titipan/),
+  ).toBeInTheDocument();
+});
+
+test("a day without services has no word about them", async () => {
+  const { untilIdle } = openDayClose(address);
+  await findCard("Shift");
+  await untilIdle();
+
+  expect(screen.queryByText(/titipan/i)).not.toBeInTheDocument();
+});
+
+test("a role without the sales reports is not asked for them", async () => {
+  const { asked, untilIdle } = openDayClose(address, {
+    sales: withServices,
+    user: { permissions: without("reports.view") },
+  });
+  await findCard("Shift");
+  await untilIdle();
+
+  expect(asked.filter((each) => each.includes("sales-summary"))).toEqual([]);
+  expect(screen.queryByText(/titipan/i)).not.toBeInTheDocument();
+});
+
+test("when only the sales fail, the day stays and they can be asked again", async () => {
+  let isBroken = true;
+  const { user } = openDayClose(address, { sales: withServices });
+  apiServer.use(
+    http.get("/api/reports/sales-summary", () =>
+      isBroken ? fail(400, "E-100008") : undefined,
+    ),
+  );
+  await findCard("Per metode pembayaran");
+  const retry = await screen.findByRole("button", { name: "Coba lagi" });
+  expect(
+    screen.getByText("Penjualan hari ini belum bisa dibuka"),
+  ).toBeInTheDocument();
+
+  isBroken = false;
+  await user.click(retry);
+
+  expect(await screen.findByText("Rp 6.469.431")).toBeInTheDocument();
+  await waitFor(async () => expect(await findTitle()).toHaveFocus());
 });

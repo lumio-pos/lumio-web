@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
   defineMessage,
   defineMessages,
@@ -13,11 +14,13 @@ import type {
   Session,
 } from "../../../lib/api/generated/model/index.valibot.ts";
 import { formatTime, formatWeekdayDate } from "../../../lib/format.ts";
-import { useRetry } from "../../../lib/query-state.ts";
+import { hasFailed, useRetry } from "../../../lib/query-state.ts";
+import { salesSummaryQuery } from "../sales-summary.ts";
 import styles from "./cards.module.css";
 import { CashCard } from "./cash-card.tsx";
 import { DayFrame } from "./day-frame.tsx";
 import { type DayAddress, useDay } from "./day-query.ts";
+import { DayReceivedCard } from "./day-received-card.tsx";
 import { LeftOutCard } from "./left-out-card.tsx";
 import { formatMoment, formatShortDate } from "./moments.ts";
 import { NotFinalBanner } from "./not-final-banner.tsx";
@@ -58,8 +61,23 @@ export function DayPage({ session, address }: DayPageProps) {
   const intl = useIntl();
   const view = useDay(session, address);
   const { day, outlet } = view;
-  const { titleRef, retry } = useRetry(view.failed);
   const { outletId, businessDate } = address;
+  const canSeeSales =
+    !view.isForeign && session.permissions.includes("reports.view");
+  const sales = useQuery(
+    salesSummaryQuery(session, {
+      params: canSeeSales
+        ? {
+            businessDateFrom: businessDate,
+            businessDateTo: businessDate,
+            outletId,
+          }
+        : undefined,
+    }),
+  );
+  const { titleRef, retry } = useRetry(
+    hasFailed(sales) ? [...view.failed, sales] : view.failed,
+  );
 
   return (
     <DayFrame
@@ -101,7 +119,12 @@ export function DayPage({ session, address }: DayPageProps) {
       {day && <NotFinalBanner day={day} />}
       {day && <LeftOutCard day={day} />}
       <div className={styles.cards}>
-        <TenderTotalsCard totals={day?.tenderTotals} />
+        <div className={styles.stack}>
+          <TenderTotalsCard totals={day?.tenderTotals} />
+          {day && (
+            <DayReceivedCard sales={sales} onRetry={() => void retry()} />
+          )}
+        </div>
         <CashCard cash={day?.cash} note={day && explainCount(intl, day)} />
         <ShiftsCard
           day={day}

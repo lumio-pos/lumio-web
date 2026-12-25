@@ -315,3 +315,42 @@ test("another range shows no figure of the one before", async () => {
   release();
   await findRows();
 });
+
+test("money that only passes through stands beside the sales", async () => {
+  openReport("/reports?from=2026-12-19&to=2026-12-20", {
+    sales: [
+      salesRow(bintaro, "2026-12-19", {
+        salesCount: 2,
+        totalAmount: 5_000,
+        passThroughAmount: 200_000,
+      }),
+      salesRow(denpasar, "2026-12-19", { passThroughAmount: 100_000 }),
+      salesRow(bintaro, "2026-12-20", { passThroughAmount: -50_000 }),
+    ],
+  });
+
+  const rows = await findRows();
+
+  expect(screen.getAllByRole("columnheader").at(-1)).toHaveTextContent(
+    "Uang titipan",
+  );
+  // The net sales, then what is in none of them.
+  expect(rows.map((cells) => cells.slice(-2))).toEqual([
+    ["Rp 0", "-Rp 50.000"],
+    ["Rp 5.000", "Rp 300.000"],
+    ["Rp 5.000", "Rp 250.000"],
+  ]);
+  expect(tileTexts().at(-1)).toEqual([
+    "Uang titipan",
+    "Rp 250.000",
+    "Hanya lewat di toko, tidak termasuk penjualan",
+  ]);
+});
+
+test("a shop without services sees nothing of money that passes through", async () => {
+  openReport("/reports");
+
+  await findRows();
+
+  expect(screen.queryByText(/titipan/i)).not.toBeInTheDocument();
+});

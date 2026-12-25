@@ -14,6 +14,7 @@ test("adds up the outlets of each date, the latest first", () => {
         discountAmount: 1_000,
         refundAmount: 5_000,
         taxAmount: 4_500,
+        passThroughAmount: 200_000,
       }),
       salesRow(kemang, "2027-01-01", { salesCount: 1, totalAmount: 10_000 }),
       salesRow(kemang, "2026-12-30", {
@@ -22,6 +23,7 @@ test("adds up the outlets of each date, the latest first", () => {
         discountAmount: 2_000,
         refundAmount: 6_000,
         taxAmount: 6_400,
+        passThroughAmount: -50_000,
       }),
     ],
   });
@@ -39,6 +41,7 @@ test("adds up the outlets of each date, the latest first", () => {
     discountAmount: 0,
     refundAmount: 0,
     taxAmount: 0,
+    passThroughAmount: 0,
   });
   expect(days[2].figures).toEqual({
     salesCount: 5,
@@ -46,6 +49,7 @@ test("adds up the outlets of each date, the latest first", () => {
     discountAmount: 3_000,
     refundAmount: 11_000,
     taxAmount: 10_900,
+    passThroughAmount: 150_000,
   });
 });
 

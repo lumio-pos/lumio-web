@@ -14,7 +14,9 @@ import {
 import { device } from "../../src/testing/devices.ts";
 import { now } from "../../src/testing/now.ts";
 import { bintaro, denpasar } from "../../src/testing/outlets.ts";
+import { salesRow } from "../../src/testing/sales.ts";
 import { session } from "../../src/testing/session.ts";
+import { salesReportFor } from "../../src/testing/reports.ts";
 import { saleSummary, saturdaySales } from "../../src/testing/transactions.ts";
 import { fail, ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
@@ -191,6 +193,35 @@ for (const { name, path, last } of pages) {
     }
   });
 }
+
+test("a day and a shift say why more was received than sold", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const passThroughAmount = 98_765_432_100;
+  api.answer("getSalesSummaryReport", (url) =>
+    ok(
+      salesReportFor(url, [
+        salesRow(bintaro, "2026-12-19", {
+          totalAmount: 1_207_000,
+          passThroughAmount,
+        }),
+      ]),
+    ),
+  );
+  api.answer("getShiftReport", ok(shiftReport({ passThroughAmount })));
+  for (const width of [320, 768, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of [dayPath, `/reports/shifts/${budisShift.id}`]) {
+      await page.goto(path);
+      const card = page.getByRole("region", { name: "Diterima dan penjualan" });
+      await expect(card).toContainText("Rp 98.765.432.100");
+      await checkPage();
+      expect(await cutTexts(page), `cut at ${width}`).toEqual([]);
+    }
+  }
+});
 
 test("the days and the payments show every column in a window of 1280", async ({
   page,

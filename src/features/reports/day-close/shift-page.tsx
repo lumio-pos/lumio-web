@@ -30,6 +30,7 @@ import styles from "./cards.module.css";
 import { CashMovementsCard } from "./cash-movements-card.tsx";
 import { CloseShiftDialog } from "./close-shift-dialog.tsx";
 import { formatShortDate } from "./moments.ts";
+import { ReceivedCard } from "./received-card.tsx";
 import { ShiftBanners } from "./shift-banners.tsx";
 import { ShiftCashCard } from "./shift-cash-card.tsx";
 import pageStyles from "./shift-page.module.css";
@@ -169,7 +170,16 @@ export function ShiftPage({ session, shiftId }: ShiftPageProps) {
           <PendingStatus isPending={!report} />
           {shift && <ShiftBanners shift={shift} canClose={canClose} />}
           <div className={styles.cards}>
-            <TenderTotalsCard totals={report?.tenderTotals} />
+            <div className={styles.stack}>
+              <TenderTotalsCard totals={report?.tenderTotals} />
+              {report && (
+                <ReceivedCard
+                  isShift
+                  grossAmount={report.totalAmount}
+                  passThroughAmount={report.passThroughAmount}
+                />
+              )}
+            </div>
             <ShiftCashCard report={report} />
             <CashMovementsCard report={report} />
             <ShiftSummaryCard report={report} />

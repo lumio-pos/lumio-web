@@ -13,6 +13,7 @@ import { formatOutletTime } from "../../lib/format.ts";
 import { itemSalesQuery } from "./item-sales.ts";
 import { ItemSalesTable } from "./item-sales-table.tsx";
 import { ChangeDatesButton, NoSales } from "./no-sales.tsx";
+import { PassThroughDaysCard } from "./pass-through-days-card.tsx";
 import { ReportDates } from "./report-dates.tsx";
 import { ReportFrame } from "./report-frame.tsx";
 import { type ReportFilters, useReportView } from "./report-view.ts";
@@ -27,6 +28,11 @@ const messages = defineMessages({
     id: "reports.items.note",
     defaultMessage:
       "harga sesuai yang tercatat di kasir, refund belum dikurangi",
+  },
+  noteWithPassThrough: {
+    id: "reports.items.noteWithPassThrough",
+    defaultMessage:
+      "harga sesuai yang tercatat di kasir, refund hanya dikurangi dari uang titipan",
   },
   tooMuch: {
     id: "reports.items.tooMuch.title",
@@ -64,7 +70,9 @@ export function ItemSalesPage({
   const view = useReportView(session, filters);
   const { outlets = [] } = view;
   const sales = useQuery(itemSalesQuery(session, view));
-  const { products, isComplete } = sales.data ?? {};
+  const { products, passThroughDays = [], isComplete } = sales.data ?? {};
+  const hasPassThrough = passThroughDays.length > 0;
+  const { range } = view;
   const { page = 1 } = filters;
   const shown = products?.slice((page - 1) * pageSize, page * pageSize);
   // The pager leaves a page after the last one by itself.
@@ -92,6 +100,7 @@ export function ItemSalesPage({
       <ItemSalesTable
         aria-labelledby={titleId}
         products={isPastEnd ? undefined : shown}
+        hasPassThrough={hasPassThrough}
       >
         {isComplete ? (
           <NoSales isAboutSeveral={outlets.length > 1} datesRef={datesRef} />
@@ -104,8 +113,18 @@ export function ItemSalesPage({
           page={page}
           total={products.length}
           noun={intl.formatMessage(messages.noun)}
-          note={intl.formatMessage(messages.note)}
+          note={intl.formatMessage(
+            hasPassThrough ? messages.noteWithPassThrough : messages.note,
+          )}
           onChange={(next) => onFilterChange({ page: next })}
+        />
+      )}
+      {/* The table above has the figures of a single day already. */}
+      {range && range.from !== range.to && hasPassThrough && (
+        <PassThroughDaysCard
+          // Another range starts at its first page.
+          key={`${view.outletId} ${range.from} ${range.to}`}
+          days={passThroughDays}
         />
       )}
     </ReportFrame>

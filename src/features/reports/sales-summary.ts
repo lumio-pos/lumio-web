@@ -13,7 +13,10 @@ import { addDays } from "../../lib/business-date.ts";
 import { outletScope } from "../../lib/outlets.ts";
 import type { ReportView } from "./report-view.ts";
 
-export function salesSummaryQuery(session: Session, { params }: ReportView) {
+export function salesSummaryQuery(
+  session: Session,
+  { params }: Pick<ReportView, "params">,
+) {
   return queryOptions({
     queryKey: [
       ...getGetSalesSummaryReportQueryKey(params),
@@ -30,7 +33,12 @@ export function salesSummaryQuery(session: Session, { params }: ReportView) {
 /** The figures of the report that the page shows. */
 export type SalesFigures = Pick<
   SalesTotals,
-  "salesCount" | "totalAmount" | "discountAmount" | "refundAmount" | "taxAmount"
+  | "salesCount"
+  | "totalAmount"
+  | "discountAmount"
+  | "refundAmount"
+  | "taxAmount"
+  | "passThroughAmount"
 >;
 
 export const figureNames = defineMessages({
@@ -40,6 +48,10 @@ export const figureNames = defineMessages({
   refund: { id: "reports.sales.refund", defaultMessage: "Refund" },
   tax: { id: "reports.sales.tax", defaultMessage: "PBJT" },
   net: { id: "reports.sales.net", defaultMessage: "Penjualan bersih" },
+  passThrough: {
+    id: "reports.sales.passThrough",
+    defaultMessage: "Uang titipan",
+  },
 });
 
 /** Below zero when more was paid back than sold. */
@@ -69,6 +81,7 @@ export function sumByDate(report: SalesSummaryReport): SalesDay[] {
       discountAmount: 0,
       refundAmount: 0,
       taxAmount: 0,
+      passThroughAmount: 0,
     };
     for (const { businessDate, totals } of rows) {
       if (businessDate !== date) continue;
@@ -77,6 +90,7 @@ export function sumByDate(report: SalesSummaryReport): SalesDay[] {
       figures.discountAmount += totals.discountAmount;
       figures.refundAmount += totals.refundAmount;
       figures.taxAmount += totals.taxAmount;
+      figures.passThroughAmount += totals.passThroughAmount;
     }
     days.push({ date, figures });
   }

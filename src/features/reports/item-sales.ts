@@ -30,6 +30,8 @@ type ItemSales = {
   isComplete: boolean;
   /** None without every line, because a sum of some would rank them wrongly. */
   products: ProductSales[];
+  /** None without every line either. */
+  passThroughDays: PassThroughDay[];
 };
 
 /** The report has a line for each product, outlet and date. */
@@ -46,7 +48,12 @@ async function readProducts(
       ),
     { needsAll: true, maxPages: 20 },
   );
-  return { isComplete, products: isComplete ? sumByProduct(rows) : [] };
+  if (!isComplete) return { isComplete, products: [], passThroughDays: [] };
+  return {
+    isComplete,
+    products: sumByProduct(rows),
+    passThroughDays: sumPassThroughByDay(rows),
+  };
 }
 
 export type ProductSales = {
@@ -57,6 +64,8 @@ export type ProductSales = {
   /** Before discounts, and refunds are not taken off. */
   itemsAmount: number;
   discountAmount: number;
+  /** What the shop only hands on for a service, less what came back. */
+  passThroughAmount: number;
 };
 
 /**
@@ -65,16 +74,8 @@ export type ProductSales = {
  * last name that a till sent.
  */
 export function sumByProduct(rows: ItemSalesRow[]): ProductSales[] {
-  // A sale during the read can push a line on to the next page, where it comes
-  // a second time.
-  const lines = new Map(
-    rows.map((row) => [
-      `${row.businessDate} ${row.outletId} ${row.itemId}`,
-      row,
-    ]),
-  );
   const products = new Map<string, ProductSales>();
-  for (const line of lines.values()) {
+  for (const line of dropRepeated(rows)) {
     const sum = products.get(line.itemId);
     products.set(line.itemId, {
       itemId: line.itemId,
@@ -82,10 +83,55 @@ export function sumByProduct(rows: ItemSalesRow[]): ProductSales[] {
       quantity: (sum?.quantity ?? 0) + line.quantity,
       itemsAmount: (sum?.itemsAmount ?? 0) + line.itemsAmount,
       discountAmount: (sum?.discountAmount ?? 0) + line.discountAmount,
+      passThroughAmount: (sum?.passThroughAmount ?? 0) + line.passThroughAmount,
     });
   }
   return [...products.values()].sort(
     (a, b) =>
       b.itemsAmount - a.itemsAmount || a.name.localeCompare(b.name, "id"),
   );
+}
+
+export type PassThroughDay = {
+  date: string;
+  itemId: string;
+  /** Empty when no till sent a name. */
+  name: string;
+  /** Below zero when more came back than was handed on. */
+  amount: number;
+};
+
+/**
+ * One line for each service and date with such money, over all outlets. The
+ * latest date stands first, and on a date the highest amount.
+ */
+export function sumPassThroughByDay(rows: ItemSalesRow[]): PassThroughDay[] {
+  const days = new Map<string, PassThroughDay>();
+  for (const line of dropRepeated(rows)) {
+    const { businessDate: date, itemId } = line;
+    const key = `${date} ${itemId}`;
+    const sum = days.get(key);
+    days.set(key, {
+      date,
+      itemId,
+      name: line.itemName.trim() || (sum?.name ?? ""),
+      amount: (sum?.amount ?? 0) + line.passThroughAmount,
+    });
+  }
+  return [...days.values()]
+    .filter(({ amount }) => amount !== 0)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount);
+}
+
+/**
+ * A sale during the read can push a line on to the next page, where it comes a
+ * second time.
+ */
+function dropRepeated(rows: ItemSalesRow[]): Iterable<ItemSalesRow> {
+  return new Map(
+    rows.map((row) => [
+      `${row.businessDate} ${row.outletId} ${row.itemId}`,
+      row,
+    ]),
+  ).values();
 }

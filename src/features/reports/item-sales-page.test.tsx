@@ -269,3 +269,80 @@ test("a product without a name says so", async () => {
     "Rp 5.000",
   ]);
 });
+
+const services = [
+  itemSales(bintaro, "Isi saldo", 1, 2_000, {
+    businessDate: "2026-12-19",
+    passThroughAmount: 100_000,
+  }),
+  itemSales(bintaro, "Isi saldo", 2, 4_000, { passThroughAmount: 250_000 }),
+  itemSales(bintaro, "Americano", 3, 54_000),
+];
+
+test("a service shows the money it only handed on, for the range and per day", async () => {
+  openReport("/reports/items", { items: services });
+
+  await findRows();
+  const [table, days] = screen.getAllByRole("table");
+  const cellsIn = (each: HTMLElement) =>
+    within(each)
+      .getAllByRole("row")
+      .map(({ children }) => [...children].map(textOf));
+
+  expect(cellsIn(table).map((cells) => [cells[0], cells.at(-1)])).toEqual([
+    ["Produk", "Uang titipan"],
+    ["Americano", "Rp 0"],
+    ["Isi saldo", "Rp 350.000"],
+  ]);
+  expect(days).toHaveAccessibleName("Uang titipan per hari");
+  expect(cellsIn(days)).toEqual([
+    ["Layanan", "Uang titipan"],
+    ["Isi saldoMin, 20 Des", "Rp 250.000"],
+    ["Isi saldoSab, 19 Des", "Rp 100.000"],
+  ]);
+  expect(
+    screen.getByText(/refund hanya dikurangi dari uang titipan$/),
+  ).toBeInTheDocument();
+});
+
+test("a single day has its money of the services in one table", async () => {
+  openReport("/reports/items?from=2026-12-20&to=2026-12-20", {
+    items: services,
+  });
+
+  expect((await findRows()).map((cells) => cells.at(-1))).toEqual([
+    "Rp 0",
+    "Rp 250.000",
+  ]);
+  expect(screen.getAllByRole("table")).toHaveLength(1);
+});
+
+test("fifty lines of services stand on a page", async () => {
+  const { user } = openReport("/reports/items", {
+    items: Array.from({ length: 60 }, (_, index) =>
+      itemSales(bintaro, `Layanan ${index + 1}`, 1, 1_000, {
+        passThroughAmount: 1_000_000 - index,
+      }),
+    ),
+  });
+  const card = within(
+    (
+      await screen.findAllByRole("region", { name: "Uang titipan per hari" })
+    )[0],
+  );
+  expect(card.getAllByRole("rowheader")).toHaveLength(50);
+
+  await user.click(card.getByRole("button", { name: "Halaman berikutnya" }));
+
+  expect(card.getAllByRole("rowheader")).toHaveLength(10);
+  expect(card.getByText("Layanan 60")).toBeInTheDocument();
+});
+
+test("a shop without services sees nothing of money that passes through", async () => {
+  openReport("/reports/items");
+
+  await findRows();
+
+  expect(screen.queryByText(/titipan/i)).not.toBeInTheDocument();
+  expect(screen.getAllByRole("table")).toHaveLength(1);
+});
