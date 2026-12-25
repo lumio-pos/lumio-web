@@ -10,6 +10,7 @@ import type {
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { outletScope } from "../../lib/outlets.ts";
+import { addProfit, type GrossProfit, readProfit } from "./gross-profit.ts";
 import type { ReportView } from "./report-view.ts";
 
 export function itemSalesQuery(session: Session, { params }: ReportView) {
@@ -67,6 +68,8 @@ export type ProductSales = {
   discountAmount: number;
   /** What the shop only hands on for a service, less what came back. */
   passThroughAmount: number;
+  /** After refunds. Undefined for a role that does not see costs. */
+  profit: GrossProfit | undefined;
 };
 
 /**
@@ -85,6 +88,7 @@ export function sumByProduct(lines: ItemSalesRow[]): ProductSales[] {
       itemsAmount: (sum?.itemsAmount ?? 0) + line.itemsAmount,
       discountAmount: (sum?.discountAmount ?? 0) + line.discountAmount,
       passThroughAmount: (sum?.passThroughAmount ?? 0) + line.passThroughAmount,
+      profit: addProfit(sum?.profit, readProfit(line)),
     });
   }
   return [...products.values()].sort(

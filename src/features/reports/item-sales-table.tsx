@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import {
+  defineMessages,
+  FormattedMessage,
+  type IntlShape,
+  useIntl,
+} from "react-intl";
 import {
   Table,
   TableCell,
@@ -9,6 +14,7 @@ import {
 } from "../../components/ui/table/table.tsx";
 import { formatRupiah } from "../../lib/format.ts";
 import { columnWidth } from "./column-width.ts";
+import { noProfit, profitNames, roundProfit } from "./gross-profit.ts";
 import type { ProductSales } from "./item-sales.ts";
 import { figureNames } from "./sales-summary.ts";
 
@@ -21,12 +27,40 @@ export const messages = defineMessages({
   noName: { id: "reports.items.noName", defaultMessage: "Produk tanpa nama" },
 });
 
+const extraNames = { ...profitNames, passThrough: figureNames.passThrough };
+type ExtraColumn = keyof typeof extraNames;
+
+/** The columns that not every shop and role has. */
+export function extraColumnsFor(products: ProductSales[]): ExtraColumn[] {
+  const columns: ExtraColumn[] = [];
+  if (products.some(({ profit }) => profit && profit.uncosted !== 0)) {
+    columns.push("uncosted");
+  }
+  if (products.some(({ profit }) => profit)) columns.push("cost", "profit");
+  if (products.some(({ passThroughAmount }) => passThroughAmount !== 0)) {
+    columns.push("passThrough");
+  }
+  return columns;
+}
+
+function formatExtra(
+  intl: IntlShape,
+  { passThroughAmount, profit = noProfit }: ProductSales,
+  column: ExtraColumn,
+): string {
+  const amounts = {
+    ...roundProfit(profit),
+    passThrough: passThroughAmount,
+  };
+  return formatRupiah(intl, amounts[column]);
+}
+
 type ItemSalesTableProps = {
   "aria-labelledby": string;
   /** Of one page. Undefined while they load. */
   products: ProductSales[] | undefined;
-  /** Some product of the report, on this page or not, is a service. */
-  hasPassThrough: boolean;
+  /** Those that the report has something for, on this page or not. */
+  extraColumns: ExtraColumn[];
   /** Shown in place of the products when there is none. */
   children: ReactNode;
 };
@@ -34,20 +68,25 @@ type ItemSalesTableProps = {
 export function ItemSalesTable({
   "aria-labelledby": labelledBy,
   products,
-  hasPassThrough,
+  extraColumns,
   children,
 }: ItemSalesTableProps) {
   const intl = useIntl();
-  const passThroughWidth = columnWidth(
-    150,
-    products?.map(({ passThroughAmount }) =>
-      formatRupiah(intl, passThroughAmount),
-    ) ?? [],
-    32,
-  );
-  // Names get less room, so that the table still fits a window of 1280.
-  const minWidth = hasPassThrough ? 800 + passThroughWidth : 860;
-  const columnCount = hasPassThrough ? 6 : 5;
+  const extras = extraColumns.map((id) => ({
+    id,
+    width: columnWidth(
+      150,
+      products?.map((product) => formatExtra(intl, product, id)) ?? [],
+      32,
+    ),
+  }));
+  // With one more column names get less room, and the table still fits a window
+  // of 1280.
+  const minWidth =
+    extras.length === 0
+      ? 860
+      : extras.reduce((sum, { width }) => sum + width, 800);
+  const columnCount = 5 + extras.length;
   return (
     <Table aria-labelledby={labelledBy} minWidth={minWidth} isBusy={!products}>
       <thead>
@@ -67,11 +106,11 @@ export function ItemSalesTable({
           <TableHeaderCell align="right" width={180}>
             <FormattedMessage {...messages.net} />
           </TableHeaderCell>
-          {hasPassThrough && (
-            <TableHeaderCell align="right" width={passThroughWidth}>
-              <FormattedMessage {...figureNames.passThrough} />
+          {extras.map(({ id, width }) => (
+            <TableHeaderCell key={id} align="right" width={width}>
+              <FormattedMessage {...extraNames[id]} />
             </TableHeaderCell>
-          )}
+          ))}
         </tr>
       </thead>
       <tbody>
@@ -80,7 +119,7 @@ export function ItemSalesTable({
             <ProductRow
               key={product.itemId}
               product={product}
-              hasPassThrough={hasPassThrough}
+              extraColumns={extraColumns}
             />
           ))
         ) : (
@@ -94,9 +133,12 @@ export function ItemSalesTable({
   );
 }
 
-type ProductRowProps = { product: ProductSales; hasPassThrough: boolean };
+type ProductRowProps = {
+  product: ProductSales;
+  extraColumns: ExtraColumn[];
+};
 
-function ProductRow({ product, hasPassThrough }: ProductRowProps) {
+function ProductRow({ product, extraColumns }: ProductRowProps) {
   const intl = useIntl();
   const { name, quantity, itemsAmount, discountAmount } = product;
   return (
@@ -110,11 +152,11 @@ function ProductRow({ product, hasPassThrough }: ProductRowProps) {
       <TableCell align="right">
         {formatRupiah(intl, itemsAmount - discountAmount)}
       </TableCell>
-      {hasPassThrough && (
-        <TableCell align="right">
-          {formatRupiah(intl, product.passThroughAmount)}
+      {extraColumns.map((id) => (
+        <TableCell key={id} align="right">
+          {formatExtra(intl, product, id)}
         </TableCell>
-      )}
+      ))}
     </tr>
   );
 }

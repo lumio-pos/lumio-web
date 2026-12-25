@@ -260,6 +260,31 @@ test("money that only passes through fits every window", async ({
   }
 });
 
+test("the gross profit fits every window", async ({ page, api, checkPage }) => {
+  const profit = {
+    costAmount: "98765432100.5",
+    grossProfitAmount: "-98765432100.5",
+    uncostedAmount: 98_765_432_100,
+  };
+  api.answer("getSalesSummaryReport", (url) =>
+    ok(salesReportFor(url, [salesRow(kemang, "2026-12-19", profit)])),
+  );
+  api.answer(
+    "listItemSalesReport",
+    ok([itemSales(kemang, "Americano", 2, 5_000, profit)], { total: 1 }),
+  );
+  for (const width of [320, 768, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ["/reports", "/reports/items"]) {
+      await page.goto(path);
+      const header = page.getByRole("columnheader", { name: "Laba kotor" });
+      await expect(header).toBeVisible();
+      await checkPage();
+      expect(await cutTexts(page), `cut at ${width}`).toEqual([]);
+    }
+  }
+});
+
 test("a day with more digits than the total stays whole", async ({
   page,
   api,

@@ -30,6 +30,7 @@ test("adds up a product over its outlets and dates", () => {
       itemsAmount: 200_000,
       discountAmount: 3_000,
       passThroughAmount: 0,
+      profit: undefined,
     },
   ]);
 });

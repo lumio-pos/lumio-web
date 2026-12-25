@@ -11,7 +11,7 @@ import {
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatOutletTime } from "../../lib/format.ts";
 import { itemSalesQuery } from "./item-sales.ts";
-import { ItemSalesTable } from "./item-sales-table.tsx";
+import { extraColumnsFor, ItemSalesTable } from "./item-sales-table.tsx";
 import { ChangeDatesButton, NoSales } from "./no-sales.tsx";
 import { PassThroughDaysCard } from "./pass-through-days-card.tsx";
 import { ReportDates } from "./report-dates.tsx";
@@ -24,20 +24,15 @@ const messages = defineMessages({
     defaultMessage: "Laporan produk belum bisa dibuka",
   },
   noun: { id: "reports.items.noun", defaultMessage: "produk" },
-  note: {
-    id: "reports.items.note",
-    defaultMessage:
-      "harga sesuai yang tercatat di kasir, refund belum dikurangi",
-  },
-  noteWithPassThrough: {
-    id: "reports.items.noteWithPassThrough",
-    defaultMessage:
-      "harga sesuai yang tercatat di kasir, refund hanya dikurangi dari uang titipan",
-  },
   tooMuch: {
     id: "reports.items.tooMuch.title",
     defaultMessage: "Rentang ini terlalu besar",
   },
+});
+const noteMessage = defineMessage<{ afterRefunds: string }>({
+  id: "reports.items.note",
+  defaultMessage:
+    "harga sesuai yang tercatat di kasir, {afterRefunds, select, profit {refund hanya dikurangi dari modal dan laba} passThrough {refund hanya dikurangi dari uang titipan} both {refund hanya dikurangi dari modal, laba, dan uang titipan} other {refund belum dikurangi}}",
 });
 const dataAsOfMessage = defineMessage<{ time: string }>({
   id: "reports.items.dataAsOf",
@@ -71,7 +66,7 @@ export function ItemSalesPage({
   const { outlets = [] } = view;
   const sales = useQuery(itemSalesQuery(session, view));
   const { products, passThroughDays = [], isComplete } = sales.data ?? {};
-  const hasPassThrough = passThroughDays.length > 0;
+  const extraColumns = extraColumnsFor(products ?? []);
   const { range } = view;
   const { page = 1 } = filters;
   const shown = products?.slice((page - 1) * pageSize, page * pageSize);
@@ -100,7 +95,7 @@ export function ItemSalesPage({
       <ItemSalesTable
         aria-labelledby={titleId}
         products={isPastEnd ? undefined : shown}
-        hasPassThrough={hasPassThrough}
+        extraColumns={extraColumns}
       >
         {isComplete ? (
           <NoSales isAboutSeveral={outlets.length > 1} datesRef={datesRef} />
@@ -113,14 +108,14 @@ export function ItemSalesPage({
           page={page}
           total={products.length}
           noun={intl.formatMessage(messages.noun)}
-          note={intl.formatMessage(
-            hasPassThrough ? messages.noteWithPassThrough : messages.note,
-          )}
+          note={intl.formatMessage(noteMessage, {
+            afterRefunds: nameAfterRefunds(),
+          })}
           onChange={(next) => onFilterChange({ page: next })}
         />
       )}
       {/* The table above has the figures of a single day already. */}
-      {range && range.from !== range.to && hasPassThrough && (
+      {range && range.from !== range.to && passThroughDays.length > 0 && (
         <PassThroughDaysCard
           // Another range starts at its first page.
           key={`${view.outletId} ${range.from} ${range.to}`}
@@ -129,6 +124,15 @@ export function ItemSalesPage({
       )}
     </ReportFrame>
   );
+
+  /** Which columns have the refunds taken off. */
+  function nameAfterRefunds() {
+    const hasProfit = extraColumns.includes("profit");
+    if (!extraColumns.includes("passThrough")) {
+      return hasProfit ? "profit" : "none";
+    }
+    return hasProfit ? "both" : "passThrough";
+  }
 
   /** This report does not tell when its figures were read. */
   function describeData() {

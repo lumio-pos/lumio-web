@@ -52,7 +52,19 @@ function addUp(rows: SalesSummaryRow[]): SalesTotals {
       sum[key] += totals[key];
     }
   }
-  return { ...noSales, ...sum };
+  const decimals = (key: "costAmount" | "grossProfitAmount") =>
+    rows.some(({ totals }) => totals[key] !== null)
+      ? String(rows.reduce((all, { totals }) => all + Number(totals[key]), 0))
+      : null;
+  return {
+    ...noSales,
+    ...sum,
+    costAmount: decimals("costAmount"),
+    grossProfitAmount: decimals("grossProfitAmount"),
+    uncostedAmount: rows.some(({ totals }) => totals.uncostedAmount !== null)
+      ? rows.reduce((all, { totals }) => all + (totals.uncostedAmount ?? 0), 0)
+      : null,
+  };
 }
 
 const monday = { businessDate: "2026-12-14" };

@@ -3,6 +3,7 @@ import { useId, useRef } from "react";
 import { defineMessage, defineMessages, useIntl } from "react-intl";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { formatOutletTime } from "../../lib/format.ts";
+import { readProfit } from "./gross-profit.ts";
 import { NoSales } from "./no-sales.tsx";
 import { ReportDates } from "./report-dates.tsx";
 import { ReportFrame, type ReportPageProps } from "./report-frame.tsx";
@@ -44,6 +45,7 @@ export function SalesPage({
   const report = sales.data;
   // The clock of the server, because the one of a laptop can be wrong.
   const todays = report ? datesAt(new Date(report.dataAsOf), outlets) : [];
+  const profit = report && readProfit(report.grandTotals);
   const isEmpty = report?.rows.length === 0;
   const days = report && (isEmpty ? [] : sumByDate(report));
 
@@ -67,13 +69,18 @@ export function SalesPage({
       }
     >
       {!isEmpty && (
-        <SalesTiles total={report?.grandTotals} dayCount={days?.length ?? 0} />
+        <SalesTiles
+          total={report?.grandTotals}
+          profit={profit}
+          dayCount={days?.length ?? 0}
+        />
       )}
       <SalesTable
         aria-labelledby={titleId}
         days={days}
         todays={todays}
         total={report?.grandTotals}
+        totalProfit={profit}
       >
         <NoSales isAboutSeveral={outlets.length > 1} datesRef={datesRef} />
       </SalesTable>
