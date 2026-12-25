@@ -1,12 +1,17 @@
 import { expect, test } from "vitest";
 import * as v from "valibot";
-import { RefundCreate } from "../../../lib/api/generated/model/index.valibot.ts";
+import {
+  RefundCreate,
+  type Sale,
+} from "../../../lib/api/generated/model/index.valibot.ts";
 import {
   coffee,
   croissant,
   refund,
   sale,
   saleLine,
+  serviceLines,
+  topUp,
 } from "../../../testing/transactions.ts";
 import {
   includedTax,
@@ -14,6 +19,7 @@ import {
   quantityLeft,
   refundableAmount,
   refundAmount,
+  refundLines,
 } from "./refund-rules.ts";
 
 test.each([
@@ -117,4 +123,55 @@ test("the same refund of the same receipt keeps its id", () => {
   expect(nextRefundId(other)).not.toBe(id);
   expect(nextRefundId(refunded)).not.toBe(id);
   expect(v.is(RefundCreate.pipe[0].entries.id, id)).toBe(true);
+});
+
+test("a service is its amount and the fee directly after it", () => {
+  const [amount, fee] = topUp;
+  const parts = (lines: Sale["lines"]) =>
+    refundLines(sale({ lines }), {}).map(({ part }) => part);
+
+  expect(parts([coffee, amount, fee, croissant])).toEqual([
+    "goods",
+    "amount",
+    "fee",
+    "goods",
+  ]);
+  expect(parts([amount, fee, amount, fee])).toEqual([
+    "amount",
+    "fee",
+    "amount",
+    "fee",
+  ]);
+  // Not the line before the first one.
+  expect(parts([fee, amount])).toEqual(["goods", "amount"]);
+  expect(parts([amount, coffee])).toEqual(["amount", "goods"]);
+});
+
+test.each([
+  { saleKind: "pass_through", left: 1, refusal: null },
+  { saleKind: "cash_withdrawal", left: 0, refusal: "cashWithdrawal" },
+  { saleKind: "goods", left: 0, refusal: "unknownService" },
+  { saleKind: undefined, left: 0, refusal: "unknownService" },
+] as const)(
+  "both lines of a service sold as $saleKind have $left to pay back here",
+  ({ saleKind, left, refusal }) => {
+    const [amount, fee] = serviceLines(1, "Layanan", 100_000, 5_000);
+    const receipt = sale({ lines: [amount, fee, croissant] });
+
+    expect(refundLines(receipt, { [amount.itemId]: saleKind })).toEqual([
+      { line: amount, part: "amount", left, refusal },
+      { line: fee, part: "fee", left, refusal },
+      { line: croissant, part: "goods", left: 1, refusal: null },
+    ]);
+  },
+);
+
+test("a line that is paid back already is not one for the till", () => {
+  const [amount, fee] = topUp;
+  const paid = { ...amount, refundedQuantity: 1, refundedAmount: 100_000 };
+
+  expect(refundLines(sale({ lines: [paid, fee] }), {})).toMatchObject([
+    { left: 0, refusal: null },
+    { left: 0, refusal: "unknownService" },
+  ]);
 });

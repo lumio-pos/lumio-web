@@ -1,4 +1,5 @@
 import type {
+  Item,
   Sale,
   SaleLineDetail,
 } from "../../../lib/api/generated/model/index.valibot.ts";
@@ -9,6 +10,58 @@ export function quantityLeft({
   refundedQuantity,
 }: SaleLineDetail): number {
   return Math.max(0, quantity - refundedQuantity);
+}
+
+/** What a line stands for. The amount and the fee are the two of a service. */
+export type LinePart = "goods" | "amount" | "fee";
+
+/** What the item of each service was sold as. Without the unknown ones. */
+export type SaleKinds = Partial<Record<string, Item["saleKind"]>>;
+
+export type LineToRefund = {
+  line: SaleLineDetail;
+  part: LinePart;
+  /** How many units can be paid back here. */
+  left: number;
+  /** Why none of the units that are left can be paid back here. */
+  refusal: "cashWithdrawal" | "unknownService" | null;
+};
+
+/** The lines of the receipt in its order, with what can be done with each. */
+export function refundLines(
+  { lines }: Sale,
+  saleKinds: SaleKinds,
+): LineToRefund[] {
+  return lines.map((line, index) => {
+    const part = linePart(line, lines[index - 1]);
+    const left = quantityLeft(line);
+    const refusal =
+      part === "goods" || left === 0
+        ? null
+        : serviceRefusal(saleKinds[line.itemId]);
+    return { line, part, left: refusal ? 0 : left, refusal };
+  });
+}
+
+/** The till sends the fee of a service directly after its amount. */
+function linePart(
+  { isPassThrough, itemId }: SaleLineDetail,
+  before: SaleLineDetail | undefined,
+): LinePart {
+  if (isPassThrough) return "amount";
+  return before?.isPassThrough && before.itemId === itemId ? "fee" : "goods";
+}
+
+/**
+ * A cash withdrawal also changes the cash in the drawer, and only the till
+ * records that. The receipt does not tell it from another service, so one whose
+ * item does not say what it is stays with the till too.
+ */
+function serviceRefusal(
+  saleKind: Item["saleKind"] | undefined,
+): LineToRefund["refusal"] {
+  if (saleKind === "pass_through") return null;
+  return saleKind === "cash_withdrawal" ? "cashWithdrawal" : "unknownService";
 }
 
 /**

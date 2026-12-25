@@ -7,6 +7,7 @@ import { textOf } from "../../../testing/open-home.tsx";
 import { openReceipt } from "../../../testing/open-receipt.ts";
 import { bintaro } from "../../../testing/outlets.ts";
 import { allPermissions, without } from "../../../testing/permissions.ts";
+import { product } from "../../../testing/products.ts";
 import { session } from "../../../testing/session.ts";
 import { openShift } from "../../../testing/shifts.ts";
 import {
@@ -20,6 +21,8 @@ import {
   saleLine,
   saleShift,
   saleShiftId,
+  serviceLines,
+  topUp,
   transfer,
 } from "../../../testing/transactions.ts";
 
@@ -782,4 +785,206 @@ test("the form waits for what it chooses from, and can ask again", async () => {
   await user.click(drawer.getByRole("button", { name: "Coba lagi" }));
 
   expect(await drawer.findByText("Total refund")).toBeInTheDocument();
+});
+
+const [topUpAmount, topUpFee] = topUp;
+const topUpItem = product("0001", "Isi saldo", {
+  id: topUpAmount.itemId,
+  saleKind: "pass_through",
+  updatedAt: "2026-12-19T03:00:00.000Z",
+});
+const [withdrawalAmount, withdrawalFee] = serviceLines(
+  5,
+  "Tarik tunai",
+  200_000,
+  5_000,
+);
+const withdrawalItem = product("0002", "Tarik tunai", {
+  id: withdrawalAmount.itemId,
+  saleKind: "cash_withdrawal",
+  updatedAt: "2026-12-19T03:00:00.000Z",
+});
+const withTopUp = sale({ lines: [croissant, topUpAmount, topUpFee] });
+
+/** Of one line, because each has a field like it. */
+async function chooseFor(
+  { user }: Page,
+  name: string,
+  label: string,
+  option: string,
+) {
+  const fields = within(screen.getByRole("group", { name }));
+  await user.click(
+    fields.getByRole("button", { name: new RegExp(`${label}$`) }),
+  );
+  await user.click(await screen.findByRole("option", { name: option }));
+}
+
+test("a failed top-up asks where the money went, and only its fee was a sale", async () => {
+  const page = await openDrawer({
+    sale: sale({ lines: [topUpAmount, topUpFee] }),
+    catalogue: [topUpItem],
+  });
+  expect(item(/uang titipan/)).toHaveAccessibleName(
+    "Isi saldo, uang titipan · Rp\u00a0100.000",
+  );
+  expect(item(/biaya/)).toHaveAccessibleName(
+    "Isi saldo, biaya · Rp\u00a02.500",
+  );
+  await page.user.click(item(/uang titipan/));
+  await page.user.click(item(/biaya/));
+  expect(screen.queryByRole("button", { name: /Stok$/ })).toBeNull();
+  await choose(page, "Alasan", "Salah input kasir");
+  await page.user.click(submit());
+  expect(field("Uang titipan")).toHaveAccessibleDescription(
+    "Pilih ke mana uangnya.",
+  );
+  expect(field("Potongan supplier")).toHaveAccessibleDescription(
+    "Pilih potongannya.",
+  );
+
+  await chooseFor(
+    page,
+    "Isi saldo, uang titipan",
+    "Uang titipan",
+    "Kembali ke toko",
+  );
+  await chooseFor(page, "Isi saldo, biaya", "Potongan supplier", "Tidak ada");
+  await page.user.click(submit());
+
+  await findToast(/^Refund\sRp\s102\.500\stersimpan$/);
+  expect(page.sent[0].lines).toEqual([
+    {
+      saleLineId: topUpAmount.id,
+      quantity: 1,
+      stockAction: "return_to_stock",
+    },
+    { saleLineId: topUpFee.id, quantity: 1, stockAction: "return_to_stock" },
+  ]);
+});
+
+test("money that is gone and a fee that was charged are sent as waste", async () => {
+  const page = await openDrawer({ sale: withTopUp, catalogue: [topUpItem] });
+  await page.user.click(item(/uang titipan/));
+  await page.user.click(item(/biaya/));
+  await choose(page, "Uang titipan", "Sudah hilang");
+  await choose(page, "Potongan supplier", "Tetap kena");
+  await choose(page, "Alasan", "Salah input kasir");
+  await page.user.click(submit());
+
+  await findToast(/tersimpan$/);
+  expect(page.sent[0].lines).toEqual([
+    { saleLineId: topUpAmount.id, quantity: 1, stockAction: "waste" },
+    { saleLineId: topUpFee.id, quantity: 1, stockAction: "waste" },
+  ]);
+});
+
+const onTill = "Refund tarik tunai di kasir, karena uang di laci ikut berubah.";
+const notKnown =
+  "Jenis layanan ini tidak bisa dicek dari sini. Refund di kasir.";
+
+test("a cash withdrawal is for the till, and the rest of the receipt is not", async () => {
+  const page = await openDrawer({
+    sale: sale({ lines: [withdrawalAmount, withdrawalFee, croissant] }),
+    catalogue: [withdrawalItem],
+  });
+  for (const name of [/uang titipan/, /biaya/]) {
+    expect(item(name)).toHaveAccessibleDescription(onTill);
+    await page.user.click(item(name));
+    expect(item(name)).not.toBeChecked();
+  }
+  // The only one that is left here.
+  expect(item(/^Croissant/)).toBeChecked();
+  await choose(page, "Stok", "Kembali ke stok");
+  await choose(page, "Alasan", "Item salah");
+  await page.user.click(submit());
+
+  await findToast(/^Refund\sRp\s28\.000\stersimpan$/);
+  expect(page.sent[0].lines).toEqual([
+    { saleLineId: croissant.id, quantity: 1, stockAction: "return_to_stock" },
+  ]);
+});
+
+test("a receipt of a cash withdrawal alone cannot be paid back here", async () => {
+  const page = await openDrawer({
+    sale: sale({ lines: [withdrawalAmount, withdrawalFee] }),
+    catalogue: [withdrawalItem],
+  });
+
+  expect(submit()).toHaveAttribute("aria-disabled", "true");
+  expect(submit()).toHaveAccessibleDescription(
+    "Tidak ada item yang bisa direfund di sini.",
+  );
+  await page.user.click(submit());
+  expect(page.sent).toEqual([]);
+});
+
+test("without the right to see the catalogue a service is for the till", async () => {
+  const page = await openDrawer({
+    sale: withTopUp,
+    catalogue: [topUpItem],
+    user: { permissions: without("catalogue.view") },
+  });
+
+  expect(item(/uang titipan/)).toHaveAccessibleDescription(notKnown);
+  expect(item(/biaya/)).toHaveAccessibleDescription(notKnown);
+  expect(item(/^Croissant/)).toBeChecked();
+  expect(page.asked.join()).not.toContain("/api/items");
+});
+
+test.each([
+  { name: "is gone", status: 404, code: "E-210009" as const },
+  { name: "may no longer be seen", status: 403, code: "E-110011" as const },
+])("a service whose item $name is for the till", async ({ status, code }) => {
+  const page = openReceipt({ sale: withTopUp });
+  apiServer.use(http.get("/api/items/:itemId", () => fail(status, code)));
+  await openAgain(page);
+
+  expect(item(/uang titipan/)).toHaveAccessibleDescription(notKnown);
+  expect(item(/biaya/)).toHaveAccessibleDescription(notKnown);
+});
+
+test("a service whose item changed after the sale is for the till", async () => {
+  const page = await openDrawer({
+    sale: withTopUp,
+    // It can have been a cash withdrawal when it was sold.
+    catalogue: [{ ...topUpItem, updatedAt: "2026-12-19T12:42:01.000Z" }],
+  });
+
+  expect(item(/uang titipan/)).toHaveAccessibleDescription(notKnown);
+  await page.user.click(item(/uang titipan/));
+  expect(item(/uang titipan/)).not.toBeChecked();
+});
+
+test("the form waits for what the service is, and can ask again", async () => {
+  let isBroken = true;
+  const { released, release } = hold();
+  const { user } = openReceipt({ sale: withTopUp, catalogue: [topUpItem] });
+  apiServer.use(
+    http.get("/api/items/:itemId", async () => {
+      await released;
+      return isBroken ? fail(400, "E-100008") : undefined;
+    }),
+  );
+  await user.click(await refundButton());
+  const drawer = within(await findDrawer());
+  expect(drawer.getByText("Memuat")).toBeInTheDocument();
+  expect(drawer.queryByRole("checkbox")).toBeNull();
+  release();
+
+  expect(
+    await drawer.findByRole("heading", { name: "Refund belum bisa dibuat" }),
+  ).toBeInTheDocument();
+  expect(drawer.queryByRole("checkbox")).toBeNull();
+  isBroken = false;
+  await user.click(drawer.getByRole("button", { name: "Coba lagi" }));
+
+  expect(await drawer.findByText("Total refund")).toBeInTheDocument();
+  expect(item(/uang titipan/)).toHaveAccessibleDescription("");
+});
+
+test("a receipt without a service asks for no item", async () => {
+  const { asked } = await openDrawer();
+
+  expect(asked.join()).not.toContain("/api/items");
 });

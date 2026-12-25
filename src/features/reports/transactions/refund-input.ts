@@ -4,22 +4,17 @@ import type {
   RefundCreate,
   RefundLineCreate,
   Sale,
-  SaleLineDetail,
   Shift,
   Tender,
 } from "../../../lib/api/generated/model/index.valibot.ts";
 import { parseDecimal } from "../../../lib/decimal.ts";
-import { refundReasons, stockActions } from "./labels.ts";
-import { quantityLeft, refundAmount } from "./refund-rules.ts";
+import { refundReasons, stockActions, stockQuestions } from "./labels.ts";
+import { type LineToRefund, refundAmount } from "./refund-rules.ts";
 
 const messages = defineMessages({
   noLine: {
     id: "reports.refund.input.noLine",
     defaultMessage: "Pilih item yang direfund.",
-  },
-  noStockAction: {
-    id: "reports.refund.input.noStockAction",
-    defaultMessage: "Pilih stoknya.",
   },
   noReason: {
     id: "reports.refund.input.noReason",
@@ -57,6 +52,8 @@ export const noteMissingMessage = defineMessage({
 /** What the person may choose from. The lists can change while the form is open. */
 export type RefundChoices = {
   sale: Sale;
+  /** Those of the receipt, in its order. */
+  lines: LineToRefund[];
   tenders: Pick<Tender, "id" | "kind" | "name">[];
   /** The open ones of the outlet. */
   shifts: Shift[];
@@ -80,10 +77,11 @@ export type RefundInput = {
 
 export function newRefundInput({
   sale,
+  lines,
   tenders,
   shifts,
 }: RefundChoices): RefundInput {
-  const refundable = sale.lines.filter((line) => quantityLeft(line) > 0);
+  const refundable = lines.filter(({ left }) => left > 0);
   const paidWith = sale.tenders.find(({ tenderId }) =>
     tenders.some(({ id }) => id === tenderId),
   );
@@ -91,9 +89,9 @@ export function newRefundInput({
     shifts.find(({ id }) => id === sale.shiftId) ??
     (shifts.length === 1 ? shifts[0] : undefined);
   return {
-    lines: sale.lines.map((line) => ({
+    lines: lines.map((line) => ({
       isChosen: refundable.length === 1 && refundable[0] === line,
-      quantity: String(quantityLeft(line)),
+      quantity: String(line.left),
       stockAction: null,
     })),
     reason: null,
@@ -107,14 +105,14 @@ export function newRefundInput({
 /** Turns the input into what the API takes. Its id comes from the receipt. */
 export function refundSchema(
   intl: IntlShape,
-  { sale, tenders, shifts }: RefundChoices,
+  { lines, tenders, shifts }: RefundChoices,
 ) {
   const isCash = (tenderId: string) =>
     tenders.some(({ id, kind }) => id === tenderId && kind === "cash");
   return v.pipe(
     v.object({
       lines: v.pipe(
-        v.tuple(sale.lines.map((line) => lineSchema(intl, line))),
+        v.tuple(lines.map((line) => lineSchema(intl, line))),
         v.transform((lines) => lines.filter((line) => line !== null)),
         v.minLength(1, intl.formatMessage(messages.noLine)),
       ),
@@ -170,10 +168,10 @@ export function refundSchema(
 }
 
 /** Gives a line of the refund, or null for one that is not paid back. */
-function lineSchema(intl: IntlShape, line: SaleLineDetail) {
-  const left = quantityLeft(line);
+function lineSchema(intl: IntlShape, { line, part, left }: LineToRefund) {
   const unused = { quantity: v.string(), stockAction: v.nullable(v.string()) };
-  // It was chosen before somebody else paid the rest of it back.
+  // It was chosen before somebody else paid the rest of it back, or it is one
+  // for the till.
   if (left === 0) {
     return v.pipe(
       v.object({ isChosen: v.boolean(), ...unused }),
@@ -195,7 +193,7 @@ function lineSchema(intl: IntlShape, line: SaleLineDetail) {
         ),
         stockAction: v.picklist(
           stockActions,
-          intl.formatMessage(messages.noStockAction),
+          intl.formatMessage(stockQuestions[part].missing),
         ),
       }),
       v.transform(({ quantity, stockAction }): RefundLineCreate => ({
@@ -230,10 +228,10 @@ const fits = (text: string | null, length: number) =>
  * What is paid back for each line that is chosen. One with a wrong quantity
  * does not count yet.
  */
-export function chosenAmounts({ lines }: RefundInput, sale: Sale) {
-  return sale.lines.flatMap((line, index) => {
-    const { isChosen, quantity } = lines[index];
-    const units = isChosen ? toUnits(quantity, quantityLeft(line)) : null;
+export function chosenAmounts(input: RefundInput, lines: LineToRefund[]) {
+  return lines.flatMap(({ line, left }, index) => {
+    const { isChosen, quantity } = input.lines[index];
+    const units = isChosen ? toUnits(quantity, left) : null;
     return units === null ? [] : [{ line, amount: refundAmount(line, units) }];
   });
 }

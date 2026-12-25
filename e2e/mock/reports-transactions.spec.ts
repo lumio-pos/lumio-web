@@ -17,8 +17,11 @@ import {
   saleLine,
   saleShift,
   saturdaySales,
+  serviceLines,
   till,
+  topUp,
 } from "../../src/testing/transactions.ts";
+import { product } from "../../src/testing/products.ts";
 import { noConnection, ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
 
@@ -190,6 +193,44 @@ test("no amount is out of sight in a window of 1280", async ({ page }) => {
   await expect(page.getByText("Ref. 771188")).toBeVisible();
   await expect(amounts).toHaveCount(6);
   expect(await hiddenAmounts(amounts)).toEqual([]);
+});
+
+test("a top-up asks where the money went, and a cash withdrawal is for the till", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const withdrawal = serviceLines(5, "Tarik tunai", 200_000, 5_000);
+  api.answer("getSale", ok(sale({ lines: [...topUp, ...withdrawal] })));
+  api.answer("getItem", ({ pathname }) => {
+    const isTopUp = pathname.endsWith(topUp[0].itemId);
+    return ok(
+      product("0001", isTopUp ? "Isi saldo" : "Tarik tunai", {
+        id: (isTopUp ? topUp : withdrawal)[0].itemId,
+        saleKind: isTopUp ? "pass_through" : "cash_withdrawal",
+        updatedAt: "2026-12-19T03:00:00.000Z",
+      }),
+    );
+  });
+  await page.goto(receiptPath);
+  await page.getByRole("button", { name: "Refund" }).click();
+
+  const onTill = drawer(page).getByText(/^Refund tarik tunai di kasir/);
+  await expect(onTill).toHaveCount(2);
+  await drawer(page).getByText("Isi saldo, uang titipan").click();
+  await choose(page, "Uang titipan", "Kembali ke toko");
+  await drawer(page).getByText("Isi saldo, biaya").click();
+  await choose(page, "Potongan supplier", "Tidak ada");
+  const withdrawalFee = drawer(page).getByRole("checkbox", {
+    name: /^Tarik tunai, biaya/,
+  });
+  // Without force the click waits until the checkbox is enabled.
+  await drawer(page).getByText("Tarik tunai, biaya").click({ force: true });
+  await expect(withdrawalFee).not.toBeChecked();
+
+  await expect(submit(page)).toHaveText(/^Refund\sRp\s102\.500$/);
+  expect(await cutTexts(drawer(page))).toEqual([]);
+  await checkPage();
 });
 
 test("a long receipt shows that no item is chosen", async ({ page, api }) => {

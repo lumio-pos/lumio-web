@@ -1,5 +1,6 @@
 import { http } from "msw";
 import type {
+  Item,
   Refund,
   RefundCreate,
   Sale,
@@ -23,6 +24,8 @@ type Receipt = {
   tenders?: Tender[];
   /** The open ones of the outlet. */
   shifts?: Shift[];
+  /** The items that the services of the receipt are sold as. */
+  catalogue?: Item[];
 };
 
 /**
@@ -35,6 +38,7 @@ export function openReceipt({
   refunds = [],
   tenders = outletTenders,
   shifts = [saleShift],
+  catalogue = [],
   url = `/reports/transactions/${soldAs.id}`,
   ...answers
 }: Receipt & { url?: string } & Parameters<typeof openTransactions>[1] = {}) {
@@ -129,6 +133,10 @@ export function openReceipt({
     http.get(`/api/outlets/${sale.outletId}/tenders`, () =>
       ok(offered.tenders, { total: offered.tenders.length }),
     ),
+    http.get("/api/items/:itemId", ({ params }) => {
+      const item = catalogue.find(({ id }) => id === params.itemId);
+      return item ? ok(item) : fail(404, "E-210009");
+    }),
     http.get("/api/shifts", () => ok(offered.shifts, { hasMore: false })),
     http.post("/api/sales/:saleId/refunds", ({ request }) => pay(request)),
   );
