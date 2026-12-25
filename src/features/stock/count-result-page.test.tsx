@@ -81,7 +81,7 @@ test("the result shows what is missing first, then what is too much", async () =
     "Item dihitung6 itemItem lain tidak diubah",
   );
   expect(tile("Selisih nilai")).toBe(
-    "Selisih nilai-Rp 41.350Dari biaya rata-rata saat opname",
+    "Selisih nilai-Rp 41.350Dari biaya per satuan saat opname",
   );
 });
 

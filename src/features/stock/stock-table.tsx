@@ -24,9 +24,9 @@ const messages = defineMessages({
   item: { id: "stock.table.item", defaultMessage: "Item" },
   onHand: { id: "stock.table.onHand", defaultMessage: "Di tangan" },
   threshold: { id: "stock.table.threshold", defaultMessage: "Batas menipis" },
-  averageCost: {
-    id: "stock.table.averageCost",
-    defaultMessage: "Biaya rata-rata",
+  unitCost: {
+    id: "stock.table.unitCost",
+    defaultMessage: "Biaya per satuan",
   },
   status: { id: "stock.table.status", defaultMessage: "Status" },
   actions: { id: "stock.table.actions", defaultMessage: "Aksi" },
@@ -74,7 +74,7 @@ export function StockTable({
           </TableHeaderCell>
           {canViewCosts && (
             <TableHeaderCell align="right" width={160}>
-              <FormattedMessage {...messages.averageCost} />
+              <FormattedMessage {...messages.unitCost} />
             </TableHeaderCell>
           )}
           <TableHeaderCell width={130}>
@@ -118,8 +118,7 @@ function LevelRow({
   actions,
 }: LevelRowProps) {
   const intl = useIntl();
-  const { itemName, unit, onHand, lowStockThreshold, averageCostAmount } =
-    level;
+  const { itemName, unit, onHand, lowStockThreshold, unitCostAmount } = level;
   return (
     <TableRow>
       <TableCell
@@ -137,10 +136,9 @@ function LevelRow({
       </TableCell>
       {canViewCosts && (
         <TableCell align="right">
-          {/* 0 means that nothing was bought yet, not that it is free. */}
-          {averageCostAmount === null || Number(averageCostAmount) === 0
+          {unitCostAmount === null
             ? "—"
-            : formatUnitCost(intl, averageCostAmount, unit)}
+            : formatUnitCost(intl, unitCostAmount, unit)}
         </TableCell>
       )}
       <TableCell>

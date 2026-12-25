@@ -9,6 +9,8 @@ import { bintaro, kemang, outlet, sudirman } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
 import { product } from "../../testing/products.ts";
 import {
+  bottledTea,
+  ice,
   items,
   level,
   levels,
@@ -115,7 +117,7 @@ test("shows what an outlet has and what runs low", async () => {
   expect(readTiles()).toEqual([
     "Menipis | 2 item | Di bawah batas menipis",
     "Minus | 1 item | Terjual melebihi stok tercatat",
-    "Nilai stok | Rp 1.554.250 | Dari biaya rata-rata",
+    "Nilai stok | Rp 1.574.650 | Dari biaya per satuan",
   ]);
   expect(screen.getByText("7 item")).toBeInTheDocument();
   expect(document.title).toBe("Stok · Lumio");
@@ -302,27 +304,60 @@ test("an ingredient whose stock is no longer tracked says so", async () => {
   );
 });
 
-test("an item that was never bought has no cost", async () => {
+test("the typed cost counts until goods come in with a price", async () => {
   openStock(atKemang, {
     levels: [
-      level(palmSugar, "10.5", { averageCostAmount: "0" }),
-      level(milk, "1800", { averageCostAmount: "17.8564" }),
+      level(palmSugar, "10.5"),
+      level({ ...water, costAmount: "0" }, "3"),
+      level({ ...bottledTea, costAmount: "2800" }, "12"),
+      level({ ...milk, costAmount: "20" }, "1800", {
+        averageCostAmount: "17.8564",
+      }),
     ],
   });
 
   const rows = await findRows();
   expect(rows.map(([, ...values]) => values)).toEqual([
     ["10,5 ml", "—", "—", "Aman"],
+    ["3 botol", "—", "Rp 0 / botol", "Aman"],
+    ["12 botol", "—", "Rp 2.800 / botol", "Aman"],
     ["1.800 ml", "—", "Rp 17,86 / ml", "Aman"],
   ]);
+  // 33.600 and 32.141,52.
+  await waitFor(() =>
+    expect(readTiles()).toContain(
+      "Nilai stok | Rp 65.742 | Dari biaya per satuan",
+    ),
+  );
 });
 
-test("figures of more items than are read are not shown", async () => {
+test("the value is that of the goods that are there", async () => {
   openStock(atKemang, {
-    levels: Array.from({ length: 1_001 }, (_, index) =>
-      level(product(`x${index}`, `Sirup ${index + 1}`), "-10", {
-        averageCostAmount: "100",
-      }),
+    levels: [
+      level({ ...water, costAmount: "2800" }, "10"),
+      level({ ...bottledTea, costAmount: "3000" }, "-500"),
+      level({ ...ice, costAmount: "5" }, "1000"),
+    ],
+  });
+
+  await waitFor(() =>
+    expect(readTiles()).toContain(
+      "Nilai stok | Rp 28.000 | Dari biaya per satuan",
+    ),
+  );
+});
+
+test("the value covers every item, and more alerts than are read have no figure", async () => {
+  openStock(atKemang, {
+    levels: Array.from({ length: 1_200 }, (_, index) =>
+      level(
+        product(`x${index}`, `Sirup ${index + 1}`, {
+          isStocked: true,
+          costAmount: "100",
+        }),
+        "10",
+        { lowStockThreshold: "10" },
+      ),
     ),
   });
   await findRows();
@@ -331,7 +366,7 @@ test("figures of more items than are read are not shown", async () => {
     expect(readTiles()).toEqual([
       "Menipis | – | Di bawah batas menipis",
       "Minus | – | Terjual melebihi stok tercatat",
-      "Nilai stok | – | Dari biaya rata-rata",
+      "Nilai stok | Rp 1.200.000 | Dari biaya per satuan",
     ]),
   );
 });
@@ -439,7 +474,7 @@ test("the figures are complete although the value of the stock did not come", as
   await findRows();
 
   await waitFor(() =>
-    expect(readTiles()).toContain("Nilai stok | – | Dari biaya rata-rata"),
+    expect(readTiles()).toContain("Nilai stok | – | Dari biaya per satuan"),
   );
   expect(screen.getByText("Nilai stok").closest("dl")).not.toHaveAttribute(
     "aria-busy",

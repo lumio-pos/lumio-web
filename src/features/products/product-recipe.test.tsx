@@ -595,6 +595,35 @@ test("counts only the ingredients that have a cost, and names the others", async
   );
 });
 
+test("the typed cost counts for an ingredient before its first goods", async () => {
+  const typed = new Map([
+    [beans.id, "200"],
+    [cup.id, "850"],
+    [milk.id, "0"],
+  ]);
+  const typedIngredients = ingredients.map((item) => ({
+    ...item,
+    costAmount: typed.get(item.id) ?? null,
+  }));
+  await openRecipe({
+    products: [coffeeWithRecipe, ...typedIngredients],
+    // The cup and the milk have no level yet.
+    stockLevels: [level({ ...beans, costAmount: "200" }, "0")],
+  });
+  await findShare();
+
+  expect(lines().map((line) => line.at(-1))).toEqual([
+    "g Rp 3.600",
+    "pcs Rp 850",
+    "g —",
+    "ml —",
+    "ml Rp 0",
+  ]);
+  expect(card()).toHaveTextContent(
+    "Gula aren cair belum punya harga beli, jadi tidak dihitung.Rp 4.450",
+  );
+});
+
 const noSum =
   "Biaya bahan per gelasEs batu tidak dilacak, jadi tidak dihitung.–";
 

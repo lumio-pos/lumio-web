@@ -77,16 +77,16 @@ export function levelQuery(outletId: string, itemId: string) {
   });
 }
 
-/** All of the stock of an outlet, up to 1,000 items or `maxPages` of 200. */
-export function allLevelsQuery(outletId: string, maxPages = 5) {
+/** All of the stock of an outlet, however many items it has. */
+export function allLevelsQuery(outletId: string) {
   return queryOptions({
     // Not the key of a single page, which holds another answer.
-    queryKey: [...getListStockLevelsQueryKey(outletId), "all", maxPages],
+    queryKey: [...getListStockLevelsQueryKey(outletId), "all"],
     queryFn: ({ signal }) =>
       readAllPages(
         (page) =>
           listStockLevels(outletId, { ...page, sort: "itemName" }, { signal }),
-        { maxPages },
+        { maxPages: Infinity },
       ),
     staleTime: 60 * 1000,
   });
@@ -215,7 +215,10 @@ export const catalogueQuery = queryOptions({
 });
 
 /** An item to choose. `secondary` is its unit. */
-export type StockItem = Required<ComboBoxOption>;
+export type StockItem = Required<ComboBoxOption> & {
+  /** The typed cost, which counts while the outlet has no level of the item. */
+  costAmount?: Item["costAmount"];
+};
 
 const searchSize = 50;
 
@@ -264,7 +267,12 @@ export function itemSearchQuery(
         // The API has no filter for it.
         items: result
           .filter(({ isStocked }) => isStocked)
-          .map(({ id, name, unit }) => ({ id, name, secondary: unit })),
+          .map(({ id, name, unit, costAmount }) => ({
+            id,
+            name,
+            secondary: unit,
+            costAmount,
+          })),
         isCut: result.length === searchSize,
       };
     },

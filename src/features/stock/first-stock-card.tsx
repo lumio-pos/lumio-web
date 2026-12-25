@@ -150,7 +150,7 @@ export function FirstStockCard({ session, lines }: FirstStockCardProps) {
       ? outlets[0]
       : outlets?.find(({ id }) => id === chosenId);
   const levels = useQuery({
-    ...allLevelsQuery(outlet?.id ?? "", Infinity),
+    ...allLevelsQuery(outlet?.id ?? ""),
     enabled: outlet !== undefined,
     select: toLevelsByItem,
   });
@@ -164,7 +164,7 @@ export function FirstStockCard({ session, lines }: FirstStockCardProps) {
       // Read again: somebody can have counted there since, and a try before can
       // have stored what got no answer.
       const stored = await queryClient.query({
-        ...allLevelsQuery(outletId, Infinity),
+        ...allLevelsQuery(outletId),
         staleTime: 0,
       });
       const left = withoutStock(lines, toLevelsByItem(stored));

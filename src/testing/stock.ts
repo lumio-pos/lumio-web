@@ -203,7 +203,7 @@ export const movements = [
 
 /** What a count finds for one item, as the API works it out. */
 export function countLine(
-  { itemId, itemName, onHand, averageCostAmount }: StockLevel,
+  { itemId, itemName, onHand, averageCostAmount, unitCostAmount }: StockLevel,
   countedQuantity: string,
 ): StockCountLine {
   const difference = Number(countedQuantity) - Number(onHand);
@@ -213,8 +213,9 @@ export function countLine(
     expectedQuantity: onHand,
     countedQuantity,
     difference: String(difference),
+    // An unknown cost counts as 0. Without the right to costs there is none.
     differenceCostAmount:
-      averageCostAmount && String(difference * Number(averageCostAmount)),
+      averageCostAmount && String(difference * Number(unitCostAmount)),
     movementId: difference === 0 ? null : crypto.randomUUID(),
   };
 }
@@ -300,7 +301,13 @@ export function listAlerts(stored: StockLevel[], { searchParams }: URL) {
   const rows = stored
     .filter(({ isLow, isNegative }) => isLow || isNegative)
     .map(
-      ({ isStocked, averageCostAmount, updatedAt, ...level }): StockAlert => ({
+      ({
+        isStocked,
+        averageCostAmount,
+        unitCostAmount,
+        updatedAt,
+        ...level
+      }): StockAlert => ({
         ...level,
         isIngredient: items.some(
           ({ id, isIngredient }) => id === level.itemId && isIngredient,

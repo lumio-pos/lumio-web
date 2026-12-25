@@ -61,14 +61,19 @@ export function openStock(
     levels = allLevels,
     movements = allMovements,
     counts = allCounts,
-    items = allItems,
+    items: catalogue = allItems,
     user: { permissions = allPermissions, ...user } = {},
     isReadOnly = false,
   }: Stock = {},
 ) {
   const canViewCosts = permissions.includes("costs.view");
+  const items = canViewCosts
+    ? catalogue
+    : catalogue.map((item) => ({ ...item, costAmount: null }));
   let stored = levels.map((level) =>
-    canViewCosts ? level : { ...level, averageCostAmount: null },
+    canViewCosts
+      ? level
+      : { ...level, averageCostAmount: null, unitCostAmount: null },
   );
   const at = (outletId: unknown) =>
     stored.filter((level) => level.outletId === outletId);

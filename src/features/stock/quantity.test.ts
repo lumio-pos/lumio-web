@@ -76,7 +76,7 @@ test("writes a difference without a unit that nobody knows", () => {
   expect(formatDifference(intl, "0.5", undefined)).toBe("+0,5");
 });
 
-test("works out the value of the stock, and minus stock takes away from it", () => {
+test("works out what quantities are worth, and minus takes away from it", () => {
   const stock = (onHand: string, averageCostAmount: string) =>
     level(milk, onHand, { averageCostAmount });
 
@@ -91,6 +91,16 @@ test("works out the value of the stock, and minus stock takes away from it", () 
     ]),
   ).toBe(1_084_601);
   expect(stockValue([stock("-0.5", "1")])).toBe(-1);
+});
+
+test("rounds each line as the API does before it adds them up", () => {
+  // 0,49999995 is 0,5 with the 4 decimals of a cost, and Rp 1 after that.
+  const line = level(milk, "0.001", { averageCostAmount: "499.9999" });
+  expect(stockValue([line])).toBe(1);
+});
+
+test("a cost that nobody knows adds nothing", () => {
+  expect(stockValue([level(milk, "5")])).toBe(0);
 });
 
 test.each([

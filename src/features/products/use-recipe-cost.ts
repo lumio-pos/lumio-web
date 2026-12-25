@@ -20,9 +20,9 @@ export type Cost = bigint | "loading" | "unknown" | null;
 const permissions = ["outlets.view", "stock.view", "costs.view"] as const;
 
 /**
- * What the lines of a recipe cost at the average cost of their ingredients.
- * Every outlet has an average of its own, so there is one answer only for a
- * person with one outlet. Undefined for everybody else.
+ * What the lines of a recipe cost at the unit cost of their ingredients. Every
+ * outlet has costs of its own, so there is one answer only for a person with one
+ * outlet. Undefined for everybody else.
  */
 export function useRecipeCost(
   session: Session,
@@ -70,9 +70,8 @@ export function useRecipeCost(
     const level = levels[index];
     if (isLoading(level)) return "loading";
     if (hasFailed(level)) return "unknown";
-    const cost = level.data?.averageCostAmount ?? null;
-    // 0 until the first goods come in.
-    return Number(cost) > 0 ? cost : null;
+    // Without a level the typed cost counts.
+    return level.data ? level.data.unitCostAmount : tracked[index].costAmount;
   }
 }
 
