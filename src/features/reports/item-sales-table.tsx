@@ -14,7 +14,12 @@ import {
 } from "../../components/ui/table/table.tsx";
 import { formatRupiah } from "../../lib/format.ts";
 import { columnWidth } from "./column-width.ts";
-import { noProfit, profitNames, roundProfit } from "./gross-profit.ts";
+import {
+  isIncomplete,
+  noProfit,
+  profitNames,
+  roundProfit,
+} from "./gross-profit.ts";
 import type { ProductSales } from "./item-sales.ts";
 import { figureNames } from "./sales-summary.ts";
 
@@ -33,7 +38,7 @@ type ExtraColumn = keyof typeof extraNames;
 /** The columns that not every shop and role has. */
 export function extraColumnsFor(products: ProductSales[]): ExtraColumn[] {
   const columns: ExtraColumn[] = [];
-  if (products.some(({ profit }) => profit && profit.uncosted !== 0)) {
+  if (products.some(({ profit }) => isIncomplete(profit))) {
     columns.push("uncosted");
   }
   if (products.some(({ profit }) => profit)) columns.push("cost", "profit");
@@ -43,16 +48,19 @@ export function extraColumnsFor(products: ProductSales[]): ExtraColumn[] {
   return columns;
 }
 
-function formatExtra(
+type ExtraTexts = Record<ExtraColumn, string>;
+
+function toExtraTexts(
   intl: IntlShape,
   { passThroughAmount, profit = noProfit }: ProductSales,
-  column: ExtraColumn,
-): string {
-  const amounts = {
-    ...roundProfit(profit),
-    passThrough: passThroughAmount,
+): ExtraTexts {
+  const { uncosted, cost, profit: gross } = roundProfit(profit);
+  return {
+    uncosted: formatRupiah(intl, uncosted),
+    cost: formatRupiah(intl, cost),
+    profit: formatRupiah(intl, gross),
+    passThrough: formatRupiah(intl, passThroughAmount),
   };
-  return formatRupiah(intl, amounts[column]);
 }
 
 type ItemSalesTableProps = {
@@ -72,16 +80,15 @@ export function ItemSalesTable({
   children,
 }: ItemSalesTableProps) {
   const intl = useIntl();
+  const rows = products?.map((product) => ({
+    product,
+    texts: toExtraTexts(intl, product),
+  }));
   const extras = extraColumns.map((id) => ({
     id,
-    width: columnWidth(
-      150,
-      products?.map((product) => formatExtra(intl, product, id)) ?? [],
-      32,
-    ),
+    width: columnWidth(150, rows?.map(({ texts }) => texts[id]) ?? [], 32),
   }));
-  // With one more column names get less room, and the table still fits a window
-  // of 1280.
+  // Names get less room, so that one more column still fits a window of 1280.
   const minWidth =
     extras.length === 0
       ? 860
@@ -114,12 +121,12 @@ export function ItemSalesTable({
         </tr>
       </thead>
       <tbody>
-        {products ? (
-          products.map((product) => (
+        {rows ? (
+          rows.map(({ product, texts }) => (
             <ProductRow
               key={product.itemId}
               product={product}
-              extraColumns={extraColumns}
+              extras={extraColumns.map((id) => ({ id, text: texts[id] }))}
             />
           ))
         ) : (
@@ -135,10 +142,10 @@ export function ItemSalesTable({
 
 type ProductRowProps = {
   product: ProductSales;
-  extraColumns: ExtraColumn[];
+  extras: { id: ExtraColumn; text: string }[];
 };
 
-function ProductRow({ product, extraColumns }: ProductRowProps) {
+function ProductRow({ product, extras }: ProductRowProps) {
   const intl = useIntl();
   const { name, quantity, itemsAmount, discountAmount } = product;
   return (
@@ -152,9 +159,9 @@ function ProductRow({ product, extraColumns }: ProductRowProps) {
       <TableCell align="right">
         {formatRupiah(intl, itemsAmount - discountAmount)}
       </TableCell>
-      {extraColumns.map((id) => (
+      {extras.map(({ id, text }) => (
         <TableCell key={id} align="right">
-          {formatExtra(intl, product, id)}
+          {text}
         </TableCell>
       ))}
     </tr>

@@ -41,6 +41,11 @@ const captions = defineMessages<{
   },
 });
 const fixedCaptions = defineMessages({
+  // Refunds outweigh the sales, or the two are equal.
+  incompleteProfit: {
+    id: "reports.sales.tiles.incompleteProfit.noAmount",
+    defaultMessage: "Belum lengkap: ada transaksi tanpa data modal",
+  },
   tax: {
     id: "reports.sales.tiles.tax",
     defaultMessage: "Sudah termasuk di penjualan kotor",
@@ -56,10 +61,17 @@ type SalesTilesProps = {
   total: SalesFigures | undefined;
   /** Undefined for a role that does not see costs too. */
   profit: GrossProfit | undefined;
+  /** Some day has sales or refunds without a known cost. */
+  isProfitIncomplete: boolean;
   dayCount: number;
 };
 
-export function SalesTiles({ total, profit, dayCount }: SalesTilesProps) {
+export function SalesTiles({
+  total,
+  profit,
+  isProfitIncomplete,
+  dayCount,
+}: SalesTilesProps) {
   const intl = useIntl();
   const amount = (value: number) => formatRupiah(intl, value);
   const rounded = profit && roundProfit(profit);
@@ -102,15 +114,7 @@ export function SalesTiles({ total, profit, dayCount }: SalesTilesProps) {
         <MetricTile
           label={intl.formatMessage(profitNames.profit)}
           figure={amount(rounded.profit)}
-          caption={
-            rounded.uncosted > 0
-              ? intl.formatMessage(captions.incompleteProfit, {
-                  amount: amount(rounded.uncosted),
-                })
-              : intl.formatMessage(captions.profit, {
-                  cost: amount(rounded.cost),
-                })
-          }
+          caption={describeProfit(rounded)}
         />
       )}
       {total && total.passThroughAmount !== 0 && (
@@ -122,4 +126,15 @@ export function SalesTiles({ total, profit, dayCount }: SalesTilesProps) {
       )}
     </MetricTiles>
   );
+
+  function describeProfit({ cost, uncosted }: GrossProfit): string {
+    if (!isProfitIncomplete) {
+      return intl.formatMessage(captions.profit, { cost: amount(cost) });
+    }
+    return uncosted > 0
+      ? intl.formatMessage(captions.incompleteProfit, {
+          amount: amount(uncosted),
+        })
+      : intl.formatMessage(fixedCaptions.incompleteProfit);
+  }
 }

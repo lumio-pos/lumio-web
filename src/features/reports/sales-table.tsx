@@ -73,6 +73,8 @@ type SalesTableProps = {
   total: SalesFigures | undefined;
   /** Of all the days. Undefined for a role that does not see costs. */
   totalProfit: GrossProfit | undefined;
+  /** Some day has sales or refunds without a known cost. */
+  isProfitIncomplete: boolean;
   /** Shown in place of the days when there is no sale on any. */
   children: ReactNode;
 };
@@ -83,19 +85,16 @@ export function SalesTable({
   todays,
   total,
   totalProfit,
+  isProfitIncomplete,
   children,
 }: SalesTableProps) {
   const intl = useIntl();
   const hasPassThrough = days?.some(
     ({ figures }) => figures.passThroughAmount !== 0,
   );
-  // Also for a total of zero, which a later refund can bring about.
-  const hasUncosted = [totalProfit, ...(days ?? []).map((day) => day.profit)]
-    // A day without a sale has no profit.
-    .some((profit) => profit !== undefined && profit.uncosted !== 0);
   const columns = [
     ...salesColumns,
-    ...(hasUncosted ? [uncostedColumn] : []),
+    ...(isProfitIncomplete ? [uncostedColumn] : []),
     ...(totalProfit ? profitColumns : []),
     ...(hasPassThrough ? [passThroughColumn] : []),
   ];

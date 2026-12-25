@@ -1,5 +1,8 @@
 import { expect, test } from "vitest";
+import { session } from "../../testing/session.ts";
 import { addProfit, readProfit, roundProfit } from "./gross-profit.ts";
+import { itemSalesQuery } from "./item-sales.ts";
+import { salesSummaryQuery } from "./sales-summary.ts";
 
 test("a role that does not see costs gets no profit", () => {
   expect(
@@ -36,3 +39,15 @@ test.each([
     expect(rounded.cost + rounded.profit).toBe(income);
   },
 );
+
+test("an answer with costs is not kept for a role that lost them", () => {
+  const view = { params: undefined };
+  const manager = session({ permissions: ["reports.view", "costs.view"] });
+  const without = session({ permissions: ["reports.view"] });
+
+  for (const query of [salesSummaryQuery, itemSalesQuery]) {
+    expect(query(manager, view).queryKey).not.toEqual(
+      query(without, view).queryKey,
+    );
+  }
+});

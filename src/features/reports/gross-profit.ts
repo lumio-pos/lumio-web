@@ -1,5 +1,8 @@
 import { defineMessages } from "react-intl";
-import type { SalesTotals } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  SalesTotals,
+  Session,
+} from "../../lib/api/generated/model/index.valibot.ts";
 
 export const profitNames = defineMessages({
   uncosted: {
@@ -25,6 +28,14 @@ type ProfitFields = Pick<
   SalesTotals,
   "uncostedAmount" | "costAmount" | "grossProfitAmount"
 >;
+
+/**
+ * For the key of a report: the API leaves the costs out of its answer for a role
+ * that does not see them, and a role can change while an answer is kept.
+ */
+export function costScope({ permissions }: Session): string {
+  return permissions.includes("costs.view") ? "with costs" : "without costs";
+}
 
 /** Undefined for a role that does not see costs. */
 export function readProfit({
@@ -57,6 +68,14 @@ export function addProfit(
     cost: addDecimals(a.cost, b.cost),
     profit: addDecimals(a.profit, b.profit),
   };
+}
+
+/**
+ * Whether the profit leaves something out. Also below zero, after a refund of
+ * what has no known cost.
+ */
+export function isIncomplete(figures: GrossProfit | undefined): boolean {
+  return figures !== undefined && figures.uncosted !== 0;
 }
 
 /** Without the error that a sum of fractions gathers, such as 0.1 + 0.2. */

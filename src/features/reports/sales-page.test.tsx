@@ -424,3 +424,32 @@ test("a role that does not see costs sees no profit", async () => {
 
   expect(screen.queryByText(/modal|laba/i)).not.toBeInTheDocument();
 });
+
+test.each([
+  { of: "only a refund", amounts: [-50_000] },
+  { of: "two days that cancel each other out", amounts: [50_000, -50_000] },
+])(
+  "$of without a known cost makes the profit incomplete",
+  async ({ amounts }) => {
+    openReport(withCosts, {
+      sales: amounts.map((uncostedAmount, index) =>
+        salesRow(bintaro, `2026-12-1${8 + index}`, {
+          costAmount: "0",
+          grossProfitAmount: "0",
+          uncostedAmount,
+        }),
+      ),
+    });
+
+    await findRows();
+
+    expect(tileTexts().at(-1)).toEqual([
+      "Laba kotor",
+      "Rp 0",
+      "Belum lengkap: ada transaksi tanpa data modal",
+    ]);
+    expect(
+      screen.getByRole("columnheader", { name: "Tanpa data modal" }),
+    ).toBeInTheDocument();
+  },
+);

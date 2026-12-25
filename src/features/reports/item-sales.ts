@@ -10,16 +10,25 @@ import type {
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { outletScope } from "../../lib/outlets.ts";
-import { addProfit, type GrossProfit, readProfit } from "./gross-profit.ts";
+import {
+  addProfit,
+  costScope,
+  type GrossProfit,
+  readProfit,
+} from "./gross-profit.ts";
 import type { ReportView } from "./report-view.ts";
 
-export function itemSalesQuery(session: Session, { params }: ReportView) {
+export function itemSalesQuery(
+  session: Session,
+  { params }: Pick<ReportView, "params">,
+) {
   return queryOptions({
     // Not the key of a single page, which holds another answer.
     queryKey: [
       ...getListItemSalesReportQueryKey(params),
       "products",
       outletScope(session),
+      costScope(session),
     ],
     queryFn: params ? ({ signal }) => readProducts(params, signal) : skipToken,
     staleTime: 60 * 1000,

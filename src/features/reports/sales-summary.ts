@@ -11,7 +11,12 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { addDays } from "../../lib/business-date.ts";
 import { outletScope } from "../../lib/outlets.ts";
-import { addProfit, type GrossProfit, readProfit } from "./gross-profit.ts";
+import {
+  addProfit,
+  costScope,
+  type GrossProfit,
+  readProfit,
+} from "./gross-profit.ts";
 import type { ReportView } from "./report-view.ts";
 
 export function salesSummaryQuery(
@@ -22,6 +27,7 @@ export function salesSummaryQuery(
     queryKey: [
       ...getGetSalesSummaryReportQueryKey(params),
       outletScope(session),
+      costScope(session),
     ],
     queryFn: params
       ? async ({ signal }) =>

@@ -3,7 +3,7 @@ import { useId, useRef } from "react";
 import { defineMessage, defineMessages, useIntl } from "react-intl";
 import { Toolbar } from "../../components/layout/toolbar.tsx";
 import { formatOutletTime } from "../../lib/format.ts";
-import { readProfit } from "./gross-profit.ts";
+import { isIncomplete, readProfit } from "./gross-profit.ts";
 import { NoSales } from "./no-sales.tsx";
 import { ReportDates } from "./report-dates.tsx";
 import { ReportFrame, type ReportPageProps } from "./report-frame.tsx";
@@ -49,6 +49,11 @@ export function SalesPage({
   const isEmpty = report?.rows.length === 0;
   const days = report && (isEmpty ? [] : sumByDate(report));
 
+  // Two days can cancel each other out in the total.
+  const isProfitIncomplete =
+    isIncomplete(profit) ||
+    (days ?? []).some((day) => isIncomplete(day.profit));
+
   return (
     <ReportFrame
       session={session}
@@ -72,6 +77,7 @@ export function SalesPage({
         <SalesTiles
           total={report?.grandTotals}
           profit={profit}
+          isProfitIncomplete={isProfitIncomplete}
           dayCount={days?.length ?? 0}
         />
       )}
@@ -81,6 +87,7 @@ export function SalesPage({
         todays={todays}
         total={report?.grandTotals}
         totalProfit={profit}
+        isProfitIncomplete={isProfitIncomplete}
       >
         <NoSales isAboutSeveral={outlets.length > 1} datesRef={datesRef} />
       </SalesTable>
