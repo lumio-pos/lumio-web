@@ -351,8 +351,14 @@ test.describe("Sign-up page", () => {
       checkPage,
     }) => {
       api.answer("startRegistration", ok(null));
-      const script = "https://challenges.cloudflare.com/**";
-      await page.route(script, keepAway);
+      // Only the first script, and never unrouted: Playwright would then send a
+      // request that still hangs on to Cloudflare, whose script could come
+      // before the next one.
+      await page.route(
+        ({ host, searchParams }) =>
+          host === "challenges.cloudflare.com" && !searchParams.has("retry"),
+        keepAway,
+      );
       await page.clock.install();
       // The script that never comes keeps the page from counting as loaded.
       await page.goto("/sign-up", { waitUntil: "domcontentloaded" });
@@ -364,7 +370,6 @@ test.describe("Sign-up page", () => {
       // The browser logs the script that was blocked.
       await checkPage({ isBroken: true });
 
-      await page.unroute(script);
       await page.getByRole("button", { name: "Coba lagi" }).click();
       await expect(message(page)).toHaveCount(0);
       await expect(signUpHeading(page)).toBeFocused();
