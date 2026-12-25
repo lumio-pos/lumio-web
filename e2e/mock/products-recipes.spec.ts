@@ -76,7 +76,8 @@ test.beforeEach(({ api }) => {
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
-const field = (page: Page, name: string) => page.getByRole("textbox", { name });
+const field = (page: Page, name: string) =>
+  page.getByRole("textbox", { name, exact: true });
 const card = (page: Page) => page.getByRole("region", { name: "Resep" });
 const history = (page: Page) =>
   page.getByRole("dialog", { name: "Riwayat resep" });

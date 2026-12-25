@@ -13,6 +13,7 @@ import type {
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { ApiError, type ErrorCode } from "../../lib/api/request.ts";
 import { itemInput } from "./inputs.ts";
+import { isService } from "./product-fields.ts";
 import { itemQuery } from "./queries.ts";
 
 const messages = defineMessages({
@@ -88,6 +89,8 @@ export function useCreateProduct() {
 type ProductChange = {
   id: string;
   changes: Partial<ItemInput>;
+  /** As the form shows them, for a change of the kind. */
+  taxAndStock?: Pick<ItemInput, "isTaxed" | "isStocked">;
   /**
    * For a change of the option groups: every list of them that the form has
    * read or sent. The API holds one of these, unless somebody else has changed
@@ -107,13 +110,26 @@ export class GroupsChangedError extends Error {}
 export function useChangeProduct() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, changes, knownGroupIds = [] }: ProductChange) => {
+    mutationFn: async ({
+      id,
+      changes,
+      taxAndStock,
+      knownGroupIds = [],
+    }: ProductChange) => {
       const stored = await getItem(id);
       if (Object.keys(changes).length === 0) return stored;
       const groupIds = stored.result.modifierGroupIds.join();
       const isKnown = knownGroupIds.some((known) => known.join() === groupIds);
       if (changes.modifierGroupIds && !isKnown) throw new GroupsChangedError();
-      const input = itemInput(stored.result, changes);
+      // Only here is it known that a service becomes goods or the other way
+      // round. Its tax and its stock then no longer fit as they are stored.
+      const crossesOver =
+        changes.saleKind !== undefined &&
+        isService(changes.saleKind) !== isService(stored.result.saleKind);
+      const input = itemInput(stored.result, {
+        ...changes,
+        ...(crossesOver && taxAndStock),
+      });
       return namingWhoHas(input.barcode, updateItem(id, input));
     },
     // One after the other, or two of them read the same product, and the second

@@ -1,6 +1,7 @@
 import { defineMessages, type IntlShape } from "react-intl";
 import * as v from "valibot";
 import type { Item } from "../../lib/api/generated/model/index.valibot.ts";
+import { dotMessage, formatDecimal, parseDecimal } from "../../lib/decimal.ts";
 
 const messages = defineMessages({
   nameEmpty: {
@@ -22,6 +23,22 @@ const messages = defineMessages({
   priceEmpty: {
     id: "products.fields.priceEmpty",
     defaultMessage: "Tulis harga jual. Boleh Rp 0.",
+  },
+  feeEmpty: {
+    id: "products.fields.feeEmpty",
+    defaultMessage: "Tulis biaya admin. Boleh Rp 0.",
+  },
+  costMalformed: {
+    id: "products.fields.costMalformed",
+    defaultMessage: "Isi angkanya saja, misalnya 16.500.",
+  },
+  costDecimals: {
+    id: "products.fields.costDecimals",
+    defaultMessage: "Pakai maksimal 4 angka di belakang koma.",
+  },
+  costTooLarge: {
+    id: "products.fields.costTooLarge",
+    defaultMessage: "Harga modal terlalu besar.",
   },
   barcodeWrong: {
     id: "products.fields.barcodeWrong",
@@ -45,7 +62,9 @@ export type ProductFields = Pick<
   | "name"
   | "categoryId"
   | "unit"
+  | "saleKind"
   | "price"
+  | "costAmount"
   | "barcode"
   | "isTaxed"
   | "isStocked"
@@ -53,13 +72,29 @@ export type ProductFields = Pick<
   | "unavailableOutletIds"
 >;
 
+/** In the order of the form. */
+export const saleKinds = [
+  "goods",
+  "open_price",
+  "pass_through",
+  "cash_withdrawal",
+] as const satisfies Item["saleKind"][];
+export type SaleKind = Item["saleKind"];
+
+/** Money goes through the till to somebody else, and only the fee is sales. */
+export function isService(kind: SaleKind): boolean {
+  return kind === "pass_through" || kind === "cash_withdrawal";
+}
+
 /** What the form of a new product starts with. */
 export const newProduct: ProductFields = {
   name: "",
   categoryId: null,
   unit: "",
+  saleKind: "goods",
   // Not 0, which is a price as well.
   price: null,
+  costAmount: null,
   barcode: null,
   isTaxed: true,
   isStocked: false,
@@ -67,33 +102,55 @@ export const newProduct: ProductFields = {
   unavailableOutletIds: [],
 };
 
-/** What the fields hold. An empty barcode is an empty text there. */
-export function toFormValues({
-  name,
-  categoryId,
-  unit,
-  price,
-  barcode,
-  isTaxed,
-  isStocked,
-  modifierGroupIds,
-  unavailableOutletIds,
-}: ProductFields) {
+/** What the fields hold. An empty barcode or cost is an empty text there. */
+export function toFormValues(
+  intl: IntlShape,
+  {
+    name,
+    categoryId,
+    unit,
+    saleKind,
+    price,
+    costAmount,
+    barcode,
+    isTaxed,
+    isStocked,
+    modifierGroupIds,
+    unavailableOutletIds,
+  }: ProductFields,
+) {
   return {
     name,
     categoryId,
     unit,
+    saleKind,
     price,
+    cost: costAmount === null ? "" : formatDecimal(intl, costAmount),
     barcode: barcode ?? "",
-    isTaxed,
+    // A service that becomes goods is taxed, as a new product is.
+    isTaxed: isTaxed || isService(saleKind),
     isStocked,
     modifierGroupIds,
     unavailableOutletIds,
   };
 }
 
-/** Turns what the fields hold into what the API takes. */
-export function productSchema(intl: IntlShape) {
+type SchemaOptions = {
+  saleKind?: SaleKind;
+  /** Without the right the field is not there, and the cost is no input. */
+  canViewCosts?: boolean;
+};
+
+/** Checks what the fields hold. `toProductInput` makes the body out of it. */
+export function productSchema(
+  intl: IntlShape,
+  { saleKind = "goods", canViewCosts = false }: SchemaOptions = {},
+) {
+  const costProblems = {
+    malformed: intl.formatMessage(messages.costMalformed),
+    dot: intl.formatMessage(dotMessage),
+    decimals: intl.formatMessage(messages.costDecimals),
+  };
   return v.object({
     name: v.pipe(
       v.string(),
@@ -108,7 +165,30 @@ export function productSchema(intl: IntlShape) {
       v.nonEmpty(intl.formatMessage(messages.unitEmpty)),
       v.maxCodePoints(longest.unit, intl.formatMessage(messages.unitTooLong)),
     ),
-    price: v.number(intl.formatMessage(messages.priceEmpty)),
+    saleKind: v.picklist(saleKinds),
+    price: v.number(
+      intl.formatMessage(
+        isService(saleKind) ? messages.feeEmpty : messages.priceEmpty,
+      ),
+    ),
+    cost: v.pipe(
+      v.string(),
+      v.rawTransform(({ dataset, addIssue, NEVER }) => {
+        if (!canViewCosts) return undefined;
+        const parsed = parseDecimal(dataset.value, {
+          decimals: 4,
+          hasThousands: true,
+        });
+        if ("value" in parsed) return parsed.value;
+        if (parsed.problem === "empty") return null;
+        addIssue({ message: costProblems[parsed.problem] });
+        return NEVER;
+      }),
+      v.check(
+        (cost) => !/^\d{10}/.test(cost ?? ""),
+        intl.formatMessage(messages.costTooLarge),
+      ),
+    ),
     barcode: v.pipe(
       v.string(),
       v.trim(),
@@ -123,4 +203,18 @@ export function productSchema(intl: IntlShape) {
   });
 }
 
-export type ProductInput = v.InferOutput<ReturnType<typeof productSchema>>;
+/** What the API takes. A service has no tax and no stock of its own. */
+export function toProductInput({
+  cost,
+  ...fields
+}: v.InferOutput<ReturnType<typeof productSchema>>) {
+  const canHaveBoth = !isService(fields.saleKind);
+  return {
+    ...fields,
+    ...(cost !== undefined && { costAmount: cost }),
+    isTaxed: canHaveBoth && fields.isTaxed,
+    isStocked: canHaveBoth && fields.isStocked,
+  };
+}
+
+export type ProductInput = ReturnType<typeof toProductInput>;

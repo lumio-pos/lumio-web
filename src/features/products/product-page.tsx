@@ -268,6 +268,7 @@ export function ProductPage({
     const { result } = await change.mutateAsync({
       id: itemId,
       changes: changedFields(base, input, failedTry?.changes),
+      taxAndStock: { isTaxed: input.isTaxed, isStocked: input.isStocked },
       knownGroupIds: [
         base.modifierGroupIds,
         input.modifierGroupIds,

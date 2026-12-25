@@ -6,7 +6,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import {
+  defineMessages,
+  FormattedMessage,
+  type MessageDescriptor,
+  useIntl,
+} from "react-intl";
 import * as v from "valibot";
 import { DiscardGuard } from "../../components/discard-guard.tsx";
 import { fieldProps } from "../../components/form/field-props.ts";
@@ -18,6 +23,7 @@ import {
 import { SaveFailed } from "../../components/save-failed.tsx";
 import { Card } from "../../components/ui/card/card.tsx";
 import { Checkbox } from "../../components/ui/checkbox/checkbox.tsx";
+import { DecimalField } from "../../components/ui/decimal-field/decimal-field.tsx";
 import { MoneyField } from "../../components/ui/money-field/money-field.tsx";
 import { SelectField } from "../../components/ui/select-field/select-field.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
@@ -34,14 +40,17 @@ import { noCategoryMessage, toCategoryOptions } from "./category-names.ts";
 import { OptionGroupsCard } from "./option-groups-card.tsx";
 import { photoTitle } from "./photo-card.tsx";
 import {
+  isService,
   type ProductFields,
   type ProductInput,
   productSchema,
   toFormValues,
+  toProductInput,
 } from "./product-fields.ts";
 import styles from "./product-form.module.css";
 import { describeRefusals, GroupsChangedError } from "./product-writes.ts";
 import { RecipeCard } from "./recipe-card.tsx";
+import { SaleKindField } from "./sale-kind-field.tsx";
 import { SoldAtCard } from "./sold-at-card.tsx";
 import type { RecipeForm } from "./use-recipe-form.ts";
 
@@ -59,6 +68,39 @@ const messages = defineMessages({
     defaultMessage: "Contoh: pcs, gelas, porsi.",
   },
   price: { id: "products.form.price", defaultMessage: "Harga" },
+  fee: { id: "products.form.fee", defaultMessage: "Biaya admin" },
+  openPriceHelper: {
+    id: "products.form.openPriceHelper",
+    defaultMessage: "Saran untuk kasir. Isi 0 kalau tidak ada saran.",
+  },
+  feeHelper: {
+    id: "products.form.feeHelper",
+    defaultMessage: "Saran untuk kasir, bisa diganti saat menjual.",
+  },
+  cost: {
+    id: "products.form.cost",
+    defaultMessage: "Harga modal (opsional)",
+  },
+  costHelper: {
+    id: "products.form.costHelper",
+    defaultMessage:
+      "Modal untuk 1 satuan, dalam rupiah. Kosongkan kalau belum tahu.",
+  },
+  costOfStocked: {
+    id: "products.form.costOfStocked",
+    defaultMessage:
+      "Modal untuk 1 satuan, dalam rupiah. Dipakai sampai ada harga beli dari barang masuk.",
+  },
+  costOfRecipe: {
+    id: "products.form.costOfRecipe",
+    defaultMessage:
+      "Tidak dipakai selama produk ini punya resep. Modalnya dihitung dari bahan bakunya.",
+  },
+  costOfService: {
+    id: "products.form.costOfService",
+    defaultMessage:
+      "Yang ditagih pemasok untuk sekali layanan, di luar uang pelanggan. Isi 0 kalau tidak ada. Kalau kosong, labanya tidak dihitung.",
+  },
   taxInPrice: {
     id: "products.form.taxInPrice",
     defaultMessage: "Sudah termasuk PBJT, sesuai Pengaturan › Pajak.",
@@ -89,16 +131,34 @@ const messages = defineMessages({
     id: "products.form.isTaxedHelper",
     defaultMessage: "Matikan untuk barang yang tidak kena PBJT.",
   },
+  serviceUntaxed: {
+    id: "products.form.serviceUntaxed",
+    defaultMessage: "Titipan dan tarik tunai tidak kena PBJT.",
+  },
   isStocked: { id: "products.form.isStocked", defaultMessage: "Lacak stok" },
   isStockedHelper: {
     id: "products.form.isStockedHelper",
     defaultMessage:
       "Stok berkurang tiap produk ini terjual. Jumlahnya diatur di halaman Stok.",
   },
+  serviceUnstocked: {
+    id: "products.form.serviceUnstocked",
+    defaultMessage: "Titipan dan tarik tunai tidak punya stok.",
+  },
   hasRecipe: {
     id: "products.form.hasRecipe",
     defaultMessage:
       "Produk ini memakai resep, jadi stok bahan bakunya yang berkurang saat terjual.",
+  },
+  becameService: {
+    id: "products.form.becameService",
+    defaultMessage:
+      "Produk ini sudah diubah jadi titipan atau tarik tunai, yang tidak punya PBJT dan stok. Muat ulang halaman ini.",
+  },
+  missingCostRight: {
+    id: "products.form.missingCostRight",
+    defaultMessage:
+      "Peranmu tidak lagi bisa mengisi harga modal. Kosongkan harga modal untuk menyimpan isian lain, atau minta pemilik usaha mengubah peranmu.",
   },
   notSaved: {
     id: "products.form.notSaved",
@@ -162,21 +222,33 @@ export function ProductForm({
   const formRef = useRef<HTMLFormElement>(null);
   const [failure, setFailure] = useState<Error | null>(null);
   const [base, setBase] = useState(stored);
-  const schema = productSchema(intl);
+  const mayViewCosts = session.permissions.includes("costs.view");
+  // As at opening, or a refused save would take the typed cost away.
+  const [canViewCosts] = useState(mayViewCosts);
+  const lacksCostRightOnly =
+    canViewCosts &&
+    !mayViewCosts &&
+    session.permissions.includes("catalogue.manage");
+  const schemaFor = ({ saleKind }: Pick<ProductFields, "saleKind">) =>
+    productSchema(intl, { saleKind, canViewCosts });
   const form = useForm({
-    defaultValues: toFormValues(base),
+    defaultValues: toFormValues(intl, base),
     validationLogic: revalidateLogic(),
-    validators: { onDynamic: schema },
+    validators: {
+      onDynamic: ({ value, formApi }) =>
+        formApi.parseValuesWithSchema(schemaFor(value)),
+    },
     onSubmitInvalid: ({ formApi }) =>
       focusFirstInvalidField(formRef.current, formApi),
     onSubmit: async ({ value, formApi }) => {
       if (recipe && !recipe.form.state.isValid) return;
       try {
-        const saved = await onSave(v.parse(schema, value), base);
+        const input = toProductInput(v.parse(schemaFor(value), value));
+        const saved = await onSave(input, base);
         // Left while the request was open.
         if (!formRef.current) return;
         setBase(saved);
-        formApi.reset(toFormValues(saved));
+        formApi.reset(toFormValues(intl, saved));
         onSaved?.();
       } catch (error) {
         if (
@@ -193,6 +265,9 @@ export function ProductForm({
   const isSaving = useStore(form.store, (state) => state.isSubmitting);
   const price = useStore(form.store, (state) => state.values.price);
   const isTaxed = useStore(form.store, (state) => state.values.isTaxed);
+  const isStocked = useStore(form.store, (state) => state.values.isStocked);
+  const saleKind = useStore(form.store, (state) => state.values.saleKind);
+  const isForService = isService(saleKind);
   const unit = useStore(form.store, (state) => state.values.unit);
   const taxHint = useTaxHint(session);
 
@@ -200,15 +275,21 @@ export function ProductForm({
     // A newer answer never takes the place of what somebody has typed.
     if (!form.state.isDefaultValue) return;
     setBase(stored);
-    form.reset(toFormValues(stored));
-  }, [form, stored]);
+    form.reset(toFormValues(intl, stored));
+  }, [form, intl, stored]);
 
   function toRefusedField(error: unknown, { code, field }: ErrorDetail) {
-    const isText = field === "name" || field === "unit";
-    const message =
-      code === "E-100005" && isText
-        ? intl.formatMessage(refusedTextMessage)
-        : describeRefusals(intl, error)[code];
+    // Only a service refuses its tax and its stock.
+    const wrongFields: Partial<Record<string, MessageDescriptor>> = {
+      name: refusedTextMessage,
+      unit: refusedTextMessage,
+      isTaxed: messages.becameService,
+      isStocked: messages.becameService,
+    };
+    const wrong = code === "E-100005" ? wrongFields[field] : undefined;
+    const message = wrong
+      ? intl.formatMessage(wrong)
+      : describeRefusals(intl, error)[code];
     return message === undefined ? undefined : { name: field, message };
   }
 
@@ -219,7 +300,28 @@ export function ProductForm({
     await form.handleSubmit();
   }
 
-  const isPriceChanged = base.price !== null && price !== base.price;
+  function describePrice() {
+    if (base.price !== null && price !== base.price) {
+      return intl.formatMessage(messages.priceChanged);
+    }
+    if (isForService) return intl.formatMessage(messages.feeHelper);
+    if (saleKind === "open_price") {
+      return intl.formatMessage(messages.openPriceHelper);
+    }
+    return isTaxed && taxHint;
+  }
+
+  function describeStock() {
+    if (hasRecipe) return messages.hasRecipe;
+    return isForService ? messages.serviceUnstocked : messages.isStockedHelper;
+  }
+
+  function describeCost() {
+    if (hasRecipe) return messages.costOfRecipe;
+    if (isForService) return messages.costOfService;
+    return isStocked ? messages.costOfStocked : messages.costHelper;
+  }
+
   return (
     <>
       <DiscardGuard
@@ -248,7 +350,12 @@ export function ProductForm({
             error={failure}
             session={session}
             title={intl.formatMessage(messages.notSaved)}
-            messages={failureMessages}
+            messages={{
+              ...failureMessages,
+              ...(lacksCostRightOnly && {
+                "E-110011": intl.formatMessage(messages.missingCostRight),
+              }),
+            }}
           />
         )}
         <div className={styles.columns}>
@@ -308,22 +415,44 @@ export function ProductForm({
                   )}
                 </form.Field>
               </div>
+              <form.Field name="saleKind">
+                {(field) => (
+                  <SaleKindField
+                    {...fieldProps(field)}
+                    isChanged={
+                      base.price !== null && saleKind !== base.saleKind
+                    }
+                    isReadOnly={isReadOnly}
+                  />
+                )}
+              </form.Field>
               <div className={styles.pair}>
                 <form.Field name="price">
                   {(field) => (
                     <MoneyField
-                      label={intl.formatMessage(messages.price)}
-                      description={
-                        isPriceChanged
-                          ? intl.formatMessage(messages.priceChanged)
-                          : isTaxed && taxHint
-                      }
+                      label={intl.formatMessage(
+                        isForService ? messages.fee : messages.price,
+                      )}
+                      description={describePrice()}
                       autoFocus={isPriceFirst}
                       {...fieldProps(field)}
                       isReadOnly={isReadOnly}
                     />
                   )}
                 </form.Field>
+                {canViewCosts && (
+                  <form.Field name="cost">
+                    {(field) => (
+                      <DecimalField
+                        label={intl.formatMessage(messages.cost)}
+                        description={intl.formatMessage(describeCost())}
+                        hasThousands
+                        {...fieldProps(field)}
+                        isReadOnly={isReadOnly}
+                      />
+                    )}
+                  </form.Field>
+                )}
                 <form.Field name="barcode">
                   {(field) => (
                     <TextField
@@ -357,7 +486,8 @@ export function ProductForm({
                 recipe={recipe}
                 name={base.name}
                 unit={unit.trim() || base.unit}
-                price={price}
+                // A fee is no price that the ingredients are a share of.
+                price={isForService ? null : price}
                 isSaving={isSaving}
               />
             )}
@@ -369,9 +499,15 @@ export function ProductForm({
                 {(field) => (
                   <Checkbox
                     label={intl.formatMessage(messages.isTaxed)}
-                    description={intl.formatMessage(messages.isTaxedHelper)}
+                    description={intl.formatMessage(
+                      isForService
+                        ? messages.serviceUntaxed
+                        : messages.isTaxedHelper,
+                    )}
                     {...fieldProps(field)}
-                    isReadOnly={isReadOnly}
+                    // What was ticked counts again for another kind.
+                    value={!isForService && field.state.value}
+                    isReadOnly={isReadOnly || isForService}
                   />
                 )}
               </form.Field>
@@ -379,13 +515,11 @@ export function ProductForm({
                 {(field) => (
                   <Checkbox
                     label={intl.formatMessage(messages.isStocked)}
-                    description={intl.formatMessage(
-                      hasRecipe ? messages.hasRecipe : messages.isStockedHelper,
-                    )}
+                    description={intl.formatMessage(describeStock())}
                     {...fieldProps(field)}
                     // The stored value stays, and counts again without a recipe.
-                    value={!hasRecipe && field.state.value}
-                    isReadOnly={isReadOnly || hasRecipe}
+                    value={!hasRecipe && !isForService && field.state.value}
+                    isReadOnly={isReadOnly || hasRecipe || isForService}
                   />
                 )}
               </form.Field>
