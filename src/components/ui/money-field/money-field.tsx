@@ -7,10 +7,18 @@ import { TextField } from "../text-field/text-field.tsx";
 const maxDigits = 15;
 
 type Digits = { digits: string; isNegative: boolean };
-type Typed = Digits & {
+/** The fraction is a comma and up to two digits, shown and never counted. */
+type Shown = Digits & { fraction: string };
+type Typed = Shown & {
   digitsBehindCaret: number;
+  /** Null unless the caret is in the fraction. */
+  fractionBehindCaret: number | null;
   isForwardDelete: boolean;
 };
+
+function onlyDigits(text: string) {
+  return text.replaceAll(/\D/g, "");
+}
 
 function toAmount({ digits, isNegative }: Digits): number | null {
   if (digits === "") return null;
@@ -18,9 +26,12 @@ function toAmount({ digits, isNegative }: Digits): number | null {
   return isNegative ? 0 - Number(digits) : Number(digits);
 }
 
-function toDigits(amount: number | null): Digits {
-  if (amount === null) return { digits: "", isNegative: false };
-  return { digits: String(Math.abs(amount)), isNegative: amount < 0 };
+function toShown(amount: number | null): Shown {
+  if (amount === null) {
+    return { digits: "", isNegative: false, fraction: "" };
+  }
+  const digits = String(Math.abs(amount));
+  return { digits, isNegative: amount < 0, fraction: "" };
 }
 
 type MoneyFieldProps = FieldProps<number | null> &
@@ -49,8 +60,8 @@ export function MoneyField({
   const [typed, setTyped] = useState<Typed>();
   // While somebody types, the zeros in front stay: without the 2 of 20.000 the
   // field shows 0.000, and a 3 in its place makes 30.000 and not 3.
-  const { digits, isNegative } =
-    typed && toAmount(typed) === value ? typed : toDigits(value);
+  const { digits, isNegative, fraction } =
+    typed && toAmount(typed) === value ? typed : toShown(value);
 
   // The browser puts the caret at the end whenever the text is replaced. Its
   // place is the one with the same digits behind it.
@@ -60,33 +71,60 @@ export function MoneyField({
     // In front of a dot, or Backspace would take the same dot away for ever.
     // The Delete key comes from the other side.
     const dot = typed.isForwardDelete ? "" : "\\.?";
-    const place = input.value.search(
-      new RegExp(`${dot}(\\d\\.?){${typed.digitsBehindCaret}}$`),
-    );
+    const place =
+      typed.fractionBehindCaret === null
+        ? input.value.search(
+            new RegExp(
+              `${dot}(\\d\\.?){${typed.digitsBehindCaret}}(?=,\\d*$|$)`,
+            ),
+          )
+        : input.value.length - typed.fractionBehindCaret;
     input.setSelectionRange(place, place);
   }, [typed]);
 
   function handleChange(text: string) {
     // The field hands over the text alone.
     const caret = inputRef.current?.selectionStart ?? text.length;
-    const before = text
-      .slice(0, caret)
-      // The fraction of a pasted "22.000,00".
-      .replace(/,\d{0,2}$/, "")
-      .replaceAll(/\D/g, "")
-      .replace(/^0+(?=\d)/, "");
-    const behind = text.slice(caret).replaceAll(/\D/g, "");
+    const comma = text.lastIndexOf(",");
+    const head = onlyDigits(text.slice(0, comma));
+    const cents = onlyDigits(text.slice(comma + 1));
+    // A comma typed behind the whole amount starts a fraction. With a third
+    // digit it was a thousands separator.
+    const isFraction =
+      comma >= 0 &&
+      cents.length <= 2 &&
+      (fraction !== "" || (head !== "" && Number(head) === Number(digits)));
+    // Without its comma the fraction would count as whole rupiah.
+    const isCommaGone =
+      comma < 0 &&
+      fraction.length > 1 &&
+      onlyDigits(text) === digits + fraction.slice(1);
+    const end = isFraction ? comma : text.length;
+    const before = onlyDigits(
+      text
+        .slice(0, Math.min(caret, end))
+        // The fraction of a pasted "22.000,00".
+        .replace(/,\d{0,2}$/, ""),
+    ).replace(/^0+(?=\d)/, "");
+    const behind = isCommaGone ? "" : onlyDigits(text.slice(caret, end));
+    const entered = isCommaGone ? digits : before + behind;
+    const isTooLong = entered.length > maxDigits;
+    const keptFraction = isFraction && entered ? `,${cents}` : "";
     // The long minus comes from texts that somebody copies.
     const hasMinus = hasSign && /[-−]/.test(text);
     const next = {
-      digits:
-        before.length + behind.length > maxDigits ? digits : before + behind,
+      digits: isTooLong ? digits : entered,
       // One of two signs is the old one. The other was typed in its place.
       isNegative: hasMinus && !(isNegative && text.includes("+")),
+      fraction: isTooLong ? fraction : keptFraction,
     };
+    const isInFraction = next.fraction !== "" && comma >= 0 && caret > comma;
     setTyped({
       ...next,
       digitsBehindCaret: behind.length,
+      fractionBehindCaret: isInFraction
+        ? onlyDigits(text.slice(caret)).length
+        : null,
       isForwardDelete: isForwardDelete.current,
     });
     onChange(toAmount(next));
@@ -106,7 +144,7 @@ export function MoneyField({
       // The number pad of an iPhone has no minus.
       inputMode={hasSign ? undefined : "numeric"}
       autoComplete="off"
-      value={sign + amount}
+      value={sign + amount + fraction}
       onChange={handleChange}
       onKeyDown={({ key }) => {
         isForwardDelete.current = key === "Delete";
