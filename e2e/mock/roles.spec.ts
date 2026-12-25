@@ -309,12 +309,12 @@ test("the keyboard alone makes a role from a copy and changes it", async ({
   await expect(page).toHaveURL(`/roles/${made.id}`);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await permission(page, "Mengembalikan uang").focus();
+  await permission(page, "Mengatur printer").focus();
   await page.keyboard.press("Space");
-  await expect(permission(page, "Melihat transaksi")).toBeChecked();
-  await expect(
-    page.getByText("Melihat transaksi ikut dicentang"),
-  ).toBeInViewport({ ratio: 1 });
+  await expect(permission(page, "Melihat pengaturan jualan")).toBeChecked();
+  await expect(page.getByText("2 izin lain ikut dicentang")).toBeInViewport({
+    ratio: 1,
+  });
   await checkPage();
 
   await saveButton(page).focus();
@@ -326,7 +326,12 @@ test("the keyboard alone makes a role from a copy and changes it", async ({
   expect(api.requests("createRole")).toHaveLength(1);
   expect(api.requests("updateRole").map(({ body }) => body)).toEqual([
     {
-      permissions: [...cashierRole.permissions, "sales.refund", "sales.view"],
+      permissions: [
+        ...cashierRole.permissions,
+        "printers.manage",
+        "devices.view",
+        "selling-settings.view",
+      ],
     },
   ]);
 });

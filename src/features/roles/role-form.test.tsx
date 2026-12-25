@@ -112,17 +112,18 @@ test("starts from what is stored now when the list is older", async () => {
 test("a tick also ticks what it needs in another card, and the page says so", async () => {
   const { user } = await openForm(cashierRole);
 
-  await user.click(box("Mengembalikan uang"));
-  expect(box("Melihat transaksi")).toBeChecked();
+  await user.click(box("Melihat perangkat"));
+  await user.click(box("Mengatur printer"));
+  expect(box("Melihat pengaturan jualan")).toBeChecked();
   expect(
-    await screen.findByText("Melihat transaksi ikut dicentang"),
+    await screen.findByText("Melihat pengaturan jualan ikut dicentang"),
   ).toBeInTheDocument();
-  expect(total()).toBe("6 dari 36");
+  expect(total()).toBe("7 dari 36");
 
-  await user.click(box("Melihat transaksi"));
-  expect(box("Mengembalikan uang")).not.toBeChecked();
+  await user.click(box("Melihat pengaturan jualan"));
+  expect(box("Mengatur printer")).not.toBeChecked();
   expect(
-    await screen.findByText("Mengembalikan uang ikut dikosongkan"),
+    await screen.findByText("Mengatur printer ikut dikosongkan"),
   ).toBeInTheDocument();
 
   await user.click(box("Mengelola staf"));
@@ -134,26 +135,32 @@ test("a tick also ticks what it needs in another card, and the page says so", as
 });
 
 test("one button ticks a whole card and then clears it", async () => {
-  const { user } = await openForm(cashierRole);
-  const button = within(card("Di kasir")).getByRole("button");
+  const { user } = await openForm(role());
+  const staffCard = within(card("Staf dan perangkat"));
+  const button = staffCard.getByRole("button");
   expect(button).toHaveAccessibleName("Pilih semua");
   // Six buttons have the same name.
-  expect(button).toHaveAccessibleDescription("Di kasir");
+  expect(button).toHaveAccessibleDescription("Staf dan perangkat");
 
   await user.click(button);
+  expect(staffCard.getAllByRole("checkbox", { checked: true })).toHaveLength(6);
+  expect(box("Melihat pengaturan jualan")).toBeChecked();
   expect(
-    within(card("Di kasir")).getAllByRole("checkbox", { checked: true }),
-  ).toHaveLength(7);
-  expect(box("Melihat transaksi")).toBeChecked();
-  expect(
-    await screen.findByText("Melihat transaksi ikut dicentang"),
+    await screen.findByText("Melihat pengaturan jualan ikut dicentang"),
   ).toBeInTheDocument();
   expect(button).toHaveAccessibleName("Kosongkan");
   expect(button).toHaveFocus();
 
   await user.click(button);
-  expect(ticked()).toEqual(["Melihat transaksi"]);
+  expect(ticked()).toEqual(["Melayani penjualan", "Melihat pengaturan jualan"]);
   expect(button).toHaveAccessibleName("Pilih semua");
+});
+
+test("a role that refunds on a till only lacks nothing", async () => {
+  await openForm(role({ permissions: ["sales.sell", "sales.refund"] }));
+
+  expect(box("Melihat transaksi")).not.toBeChecked();
+  expect(screen.queryByText(/Belum dicentang/)).toBeNull();
 });
 
 test("a role that lacks what it needs is marked and not repaired", async () => {

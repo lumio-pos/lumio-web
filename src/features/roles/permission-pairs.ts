@@ -5,7 +5,6 @@ import type { Permission } from "../../lib/api/generated/model/index.valibot.ts"
  * it. The notes of the permissions name the pairs for the person.
  */
 const needs: Partial<Record<Permission, Permission[]>> = {
-  "sales.refund": ["sales.view"],
   "shifts.force-close": ["shifts.view"],
   "reports.export": ["reports.view"],
   "catalogue.manage": ["catalogue.view"],
