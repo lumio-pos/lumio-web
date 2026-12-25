@@ -69,6 +69,25 @@ export const croissant = saleLine(
   28_000,
 );
 
+/** The two lines of a service, as a till sends them: the amount and its fee. */
+export function serviceLines(
+  position: number,
+  itemName: string,
+  amount: number,
+  fee: number,
+): [SaleLineDetail, SaleLineDetail] {
+  const service = { itemId: id(`200${position}`), taxRatePercent: null };
+  return [
+    saleLine(position, itemName, 1, amount, {
+      ...service,
+      isPassThrough: true,
+    }),
+    saleLine(position + 1, itemName, 1, fee, service),
+  ];
+}
+
+export const topUp = serviceLines(3, "Isi saldo", 100_000, 2_500);
+
 export const cash = {
   tenderId: id("0401"),
   kind: "cash",

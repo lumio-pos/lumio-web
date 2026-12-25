@@ -9,6 +9,7 @@ import type {
   SaleSummary,
   Tender,
 } from "../../../lib/api/generated/model/index.valibot.ts";
+import type { LinePart } from "./refund-rules.ts";
 
 /** In the order of the choice, as are the lists below. */
 export const tenderKinds = [
@@ -124,16 +125,74 @@ export const reasonMessages: Record<Refund["reason"], MessageDescriptor> =
 
 export const stockActions = ["waste", "return_to_stock"] as const;
 
-export const stockActionMessages: Record<
-  RefundLine["stockAction"],
+type StockQuestion = Record<
+  "label" | "placeholder" | "missing" | RefundLine["stockAction"],
   MessageDescriptor
-> = defineMessages({
-  waste: {
-    id: "reports.refund.stock.waste",
-    defaultMessage: "Buang, sudah dibuat",
-  },
-  return_to_stock: {
-    id: "reports.refund.stock.returned",
-    defaultMessage: "Kembali ke stok",
-  },
-});
+>;
+
+/** What the API calls the stock is the money for a service. */
+export const stockQuestions: Record<LinePart, StockQuestion> = {
+  goods: defineMessages({
+    label: { id: "reports.refund.lines.stock", defaultMessage: "Stok" },
+    placeholder: {
+      id: "reports.refund.lines.chooseStock",
+      defaultMessage: "Pilih stoknya",
+    },
+    missing: {
+      id: "reports.refund.input.noStockAction",
+      defaultMessage: "Pilih stoknya.",
+    },
+    waste: {
+      id: "reports.refund.stock.waste",
+      defaultMessage: "Buang, sudah dibuat",
+    },
+    return_to_stock: {
+      id: "reports.refund.stock.returned",
+      defaultMessage: "Kembali ke stok",
+    },
+  }),
+  amount: defineMessages({
+    label: {
+      id: "reports.refund.amount.label",
+      defaultMessage: "Uang titipan",
+    },
+    placeholder: {
+      id: "reports.refund.amount.choose",
+      defaultMessage: "Pilih ke mana uangnya",
+    },
+    missing: {
+      id: "reports.refund.amount.missing",
+      defaultMessage: "Pilih ke mana uangnya.",
+    },
+    waste: {
+      id: "reports.refund.amount.gone",
+      defaultMessage: "Sudah hilang",
+    },
+    return_to_stock: {
+      id: "reports.refund.amount.returned",
+      defaultMessage: "Kembali ke toko",
+    },
+  }),
+  fee: defineMessages({
+    label: {
+      id: "reports.refund.fee.label",
+      defaultMessage: "Potongan supplier",
+    },
+    placeholder: {
+      id: "reports.refund.fee.choose",
+      defaultMessage: "Pilih potongannya",
+    },
+    missing: {
+      id: "reports.refund.fee.missing",
+      defaultMessage: "Pilih potongannya.",
+    },
+    waste: {
+      id: "reports.refund.fee.charged",
+      defaultMessage: "Tetap kena",
+    },
+    return_to_stock: {
+      id: "reports.refund.fee.notCharged",
+      defaultMessage: "Tidak ada",
+    },
+  }),
+};

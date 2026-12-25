@@ -33,7 +33,7 @@ import styles from "./refund-drawer.module.css";
 import { chosenAmounts, noteMissingMessage } from "./refund-input.ts";
 import { RefundLines } from "./refund-lines.tsx";
 import { RefundPayment } from "./refund-payment.tsx";
-import { includedTax, nextRefundId } from "./refund-rules.ts";
+import { includedTax, nextRefundId, refundLines } from "./refund-rules.ts";
 import { useRefundChoices, useRefundForm } from "./use-refund-form.ts";
 
 const messages = defineMessages({
@@ -65,6 +65,10 @@ const messages = defineMessages({
   otherTender: {
     id: "reports.refund.drawer.otherTender",
     defaultMessage: "Pilih metode selain tunai.",
+  },
+  onlyOnTill: {
+    id: "reports.refund.drawer.onlyOnTill",
+    defaultMessage: "Tidak ada item yang bisa direfund di sini.",
   },
   cancel: { id: "reports.refund.drawer.cancel", defaultMessage: "Batal" },
   notSaved: {
@@ -153,7 +157,8 @@ export function RefundDrawer({
     retry,
     readSaleAgain,
   } = useRefundChoices(session, shown);
-  const { sale, tenders, shifts } = choices;
+  const { sale, saleKinds, tenders, shifts } = choices;
+  const lines = refundLines(sale, saleKinds);
   const isReady = !isPending && !hasFailed;
 
   const create = useCreateRefund({
@@ -232,7 +237,7 @@ export function RefundDrawer({
     }
   }
 
-  const amounts = chosenAmounts(values, sale);
+  const amounts = chosenAmounts(values, lines);
   const total = amounts.reduce((sum, { amount }) => sum + amount, 0);
   const tax = includedTax(sale, amounts);
   const isCash =
@@ -241,6 +246,9 @@ export function RefundDrawer({
     isCash && shifts.length === 0
       ? intl.formatMessage(messages.otherTender)
       : undefined;
+  const isOnlyOnTill =
+    lines.every(({ left }) => left === 0) &&
+    lines.some(({ refusal }) => refusal !== null);
 
   return (
     <Drawer
@@ -282,7 +290,11 @@ export function RefundDrawer({
             <Button
               type="submit"
               isPending={isSaving}
-              unavailableReason={noCashReason}
+              unavailableReason={
+                isOnlyOnTill
+                  ? intl.formatMessage(messages.onlyOnTill)
+                  : noCashReason
+              }
             >
               {intl.formatMessage(amountMessages.submit, {
                 amount: formatRupiah(intl, total),
@@ -309,7 +321,7 @@ export function RefundDrawer({
       )}
       {isReady && (
         <>
-          <RefundLines form={form} sale={sale} isReadOnly={isSaving} />
+          <RefundLines form={form} lines={lines} isReadOnly={isSaving} />
           <form.Field name="reason">
             {(field) => (
               <SelectField

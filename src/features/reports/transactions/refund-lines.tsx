@@ -1,19 +1,24 @@
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useStore } from "@tanstack/react-form";
 import { useId } from "react";
-import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import {
+  defineMessages,
+  FormattedMessage,
+  type MessageDescriptor,
+  useIntl,
+} from "react-intl";
 import { fieldProps } from "../../../components/form/field-props.ts";
 import { Checkbox } from "../../../components/ui/checkbox/checkbox.tsx";
 import { SelectField } from "../../../components/ui/select-field/select-field.tsx";
 import { TextField } from "../../../components/ui/text-field/text-field.tsx";
-import type {
-  Sale,
-  SaleLineDetail,
-} from "../../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../../lib/format.ts";
-import { stockActionMessages, stockActions } from "./labels.ts";
+import { stockActions, stockQuestions } from "./labels.ts";
 import styles from "./refund-lines.module.css";
-import { quantityLeft, refundAmount } from "./refund-rules.ts";
+import {
+  type LinePart,
+  refundAmount,
+  type LineToRefund,
+} from "./refund-rules.ts";
 import type { RefundForm } from "./use-refund-form.ts";
 
 const messages = defineMessages({
@@ -25,11 +30,29 @@ const messages = defineMessages({
     id: "reports.refund.lines.refunded",
     defaultMessage: "Sudah direfund",
   },
-  stock: { id: "reports.refund.lines.stock", defaultMessage: "Stok" },
-  chooseStock: {
-    id: "reports.refund.lines.chooseStock",
-    defaultMessage: "Pilih stoknya",
+});
+const refusalMessages: Record<
+  NonNullable<LineToRefund["refusal"]>,
+  MessageDescriptor
+> = defineMessages({
+  cashWithdrawal: {
+    id: "reports.refund.lines.cashWithdrawal",
+    defaultMessage:
+      "Refund tarik tunai di kasir, karena uang di laci ikut berubah.",
   },
+  unknownService: {
+    id: "reports.refund.lines.unknownService",
+    defaultMessage:
+      "Jenis layanan ini tidak bisa dicek dari sini. Refund di kasir.",
+  },
+});
+const nameMessages = defineMessages<Record<LinePart, { item: string }>>({
+  goods: { id: "reports.refund.lines.goods", defaultMessage: "{item}" },
+  amount: {
+    id: "reports.refund.lines.amount",
+    defaultMessage: "{item}, uang titipan",
+  },
+  fee: { id: "reports.refund.lines.fee", defaultMessage: "{item}, biaya" },
 });
 const quantityMessages = defineMessages<{ quantity: { left: number } }>({
   quantity: {
@@ -40,15 +63,15 @@ const quantityMessages = defineMessages<{ quantity: { left: number } }>({
 
 type RefundLinesProps = {
   form: RefundForm;
-  sale: Sale;
+  lines: LineToRefund[];
   isReadOnly: boolean;
 };
 
 /** Which items are paid back, how many of each, and where they go. */
-export function RefundLines({ form, sale, isReadOnly }: RefundLinesProps) {
+export function RefundLines({ form, lines, isReadOnly }: RefundLinesProps) {
   const titleId = useId();
   const errorId = useId();
-  const first = sale.lines.findIndex((line) => quantityLeft(line) > 0);
+  const first = lines.findIndex(({ left }) => left > 0);
   return (
     <form.Field name="lines">
       {({ name, state }) => {
@@ -71,11 +94,11 @@ export function RefundLines({ form, sale, isReadOnly }: RefundLinesProps) {
                 {error}
               </p>
             )}
-            {sale.lines.map((line, index) => (
+            {lines.map((line, index) => (
               <RefundLine
-                key={line.id}
+                key={line.line.id}
                 form={form}
-                line={line}
+                {...line}
                 index={index}
                 autoFocus={index === first}
                 isReadOnly={isReadOnly}
@@ -88,9 +111,8 @@ export function RefundLines({ form, sale, isReadOnly }: RefundLinesProps) {
   );
 }
 
-type RefundLineProps = {
+type RefundLineProps = LineToRefund & {
   form: RefundForm;
-  line: SaleLineDetail;
   index: number;
   autoFocus: boolean;
   isReadOnly: boolean;
@@ -99,12 +121,16 @@ type RefundLineProps = {
 function RefundLine({
   form,
   line,
+  part,
+  left,
+  refusal,
   index,
   autoFocus,
   isReadOnly,
 }: RefundLineProps) {
   const intl = useIntl();
-  const left = quantityLeft(line);
+  const name = intl.formatMessage(nameMessages[part], { item: line.itemName });
+  const question = stockQuestions[part];
   const isChosen = useStore(
     form.store,
     ({ values }) => values.lines[index].isChosen && left > 0,
@@ -117,14 +143,19 @@ function RefundLine({
           {(field) => (
             <Checkbox
               {...fieldProps(field)}
-              label={[line.itemName, amount].filter(Boolean).join(" · ")}
+              label={[name, amount].filter(Boolean).join(" · ")}
+              description={
+                refusal
+                  ? intl.formatMessage(refusalMessages[refusal])
+                  : undefined
+              }
               value={isChosen}
               autoFocus={autoFocus}
               isReadOnly={isReadOnly || left === 0}
             />
           )}
         </form.Field>
-        {left === 0 && (
+        {left === 0 && !refusal && (
           <span className={`lumio-text-caption ${styles.refunded}`}>
             <FormattedMessage {...messages.refunded} />
           </span>
@@ -132,7 +163,7 @@ function RefundLine({
       </div>
       {isChosen && (
         // Several items have the same two fields.
-        <div role="group" aria-label={line.itemName} className={styles.fields}>
+        <div role="group" aria-label={name} className={styles.fields}>
           <div className={styles.quantity}>
             <form.Field name={`lines[${index}].quantity`}>
               {(field) => (
@@ -153,12 +184,12 @@ function RefundLine({
               {(field) => (
                 <SelectField
                   {...fieldProps(field)}
-                  label={intl.formatMessage(messages.stock)}
+                  label={intl.formatMessage(question.label)}
                   size="small"
-                  placeholder={intl.formatMessage(messages.chooseStock)}
+                  placeholder={intl.formatMessage(question.placeholder)}
                   options={stockActions.map((id) => ({
                     id,
-                    name: intl.formatMessage(stockActionMessages[id]),
+                    name: intl.formatMessage(question[id]),
                   }))}
                   isReadOnly={isReadOnly}
                 />
