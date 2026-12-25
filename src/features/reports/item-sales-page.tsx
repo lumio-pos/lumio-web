@@ -65,7 +65,7 @@ export function ItemSalesPage({
   const view = useReportView(session, filters);
   const { outlets = [] } = view;
   const sales = useQuery(itemSalesQuery(session, view));
-  const { products, passThroughDays = [], isComplete } = sales.data ?? {};
+  const { products, isComplete } = sales.data ?? {};
   const extraColumns = extraColumnsFor(products ?? []);
   const { range } = view;
   const { page = 1 } = filters;
@@ -100,7 +100,7 @@ export function ItemSalesPage({
         {isComplete ? (
           <NoSales isAboutSeveral={outlets.length > 1} datesRef={datesRef} />
         ) : (
-          renderTooMuch()
+          renderTooMuch(2)
         )}
       </ItemSalesTable>
       {products && (
@@ -115,13 +115,17 @@ export function ItemSalesPage({
         />
       )}
       {/* The table above has the figures of a single day already. */}
-      {range && range.from !== range.to && passThroughDays.length > 0 && (
-        <PassThroughDaysCard
-          // Another range starts at its first page.
-          key={`${view.outletId} ${range.from} ${range.to}`}
-          days={passThroughDays}
-        />
-      )}
+      {range &&
+        range.from !== range.to &&
+        extraColumns.includes("passThrough") && (
+          <PassThroughDaysCard
+            // Another range starts at its first page.
+            key={`${view.outletId} ${range.from} ${range.to}`}
+            session={session}
+            view={view}
+            tooMuch={renderTooMuch(3)}
+          />
+        )}
     </ReportFrame>
   );
 
@@ -142,12 +146,12 @@ export function ItemSalesPage({
     });
   }
 
-  function renderTooMuch() {
+  function renderTooMuch(headingLevel: 2 | 3) {
     return (
       <EmptyState
         icon={ChartBarIcon}
         title={intl.formatMessage(messages.tooMuch)}
-        headingLevel={2}
+        headingLevel={headingLevel}
         description={intl.formatMessage(tooMuchHint, {
           several: String(outlets.length > 1),
           canExport: String(session.permissions.includes("reports.export")),

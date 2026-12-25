@@ -1,5 +1,6 @@
 import type {
   ItemSalesRow,
+  ItemSalesTotal,
   Outlet,
   SalesSummaryReport,
   SalesSummaryRow,
@@ -124,6 +125,52 @@ export function itemSalesFor(
   const start = (page - 1) * pageSize;
   return { lines: lines.slice(start, start + pageSize), total: lines.length };
 }
+
+/** One page of what the lines add up to, by the ids of the items. */
+export function itemTotalsFor(
+  url: URL,
+  items = weekItems,
+): { totals: ItemSalesTotal[]; total: number } {
+  const { page, pageSize, isAsked } = readParams(url);
+  const totals = new Map<string, ItemSalesTotal>();
+  for (const line of items.filter(isAsked)) {
+    const { businessDate: _date, outletId: _outlet, ...figures } = line;
+    const sum = totals.get(line.itemId);
+    totals.set(
+      line.itemId,
+      sum
+        ? {
+            ...figures,
+            quantity: sum.quantity + line.quantity,
+            itemsAmount: sum.itemsAmount + line.itemsAmount,
+            discountAmount: sum.discountAmount + line.discountAmount,
+            passThroughAmount: sum.passThroughAmount + line.passThroughAmount,
+            costAmount: addDecimals(sum.costAmount, line.costAmount),
+            grossProfitAmount: addDecimals(
+              sum.grossProfitAmount,
+              line.grossProfitAmount,
+            ),
+            uncostedAmount:
+              sum.uncostedAmount === null || line.uncostedAmount === null
+                ? null
+                : sum.uncostedAmount + line.uncostedAmount,
+          }
+        : figures,
+    );
+  }
+  const start = (page - 1) * pageSize;
+  return {
+    totals: [...totals.values()]
+      .sort((a, b) => (a.itemId < b.itemId ? -1 : 1))
+      .slice(start, start + pageSize),
+    total: totals.size,
+  };
+}
+
+const addDecimals = (a: string | null, b: string | null) =>
+  a === null || b === null
+    ? null
+    : String(Math.round((Number(a) + Number(b)) * 10_000) / 10_000);
 
 function readParams({ searchParams }: URL) {
   const from = searchParams.get("businessDateFrom") ?? "";

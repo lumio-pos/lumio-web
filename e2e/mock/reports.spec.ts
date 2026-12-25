@@ -10,6 +10,7 @@ import {
 } from "../../src/testing/outlets.ts";
 import {
   itemSalesFor,
+  itemTotalsFor,
   salesReportFor,
   weekRows,
 } from "../../src/testing/reports.ts";
@@ -37,6 +38,10 @@ test.beforeEach(async ({ page, api }) => {
   api.answer("listItemSalesReport", (url) => {
     const { lines, total } = itemSalesFor(url);
     return ok(lines, { total });
+  });
+  api.answer("listItemSalesTotals", (url) => {
+    const { totals, total } = itemTotalsFor(url);
+    return ok(totals, { total });
   });
 });
 
@@ -189,10 +194,10 @@ test("amounts of eleven digits stay whole on a phone", async ({
       grandTotals: { ...salesSummary().grandTotals, ...totals },
     }),
   );
-  api.answer(
-    "listItemSalesReport",
-    ok([itemSales(kemang, name, 1_234_567, amount)], { total: 1 }),
-  );
+  api.answer("listItemSalesTotals", (url) => {
+    const items = [itemSales(kemang, name, 1_234_567, amount)];
+    return ok(itemTotalsFor(url, items).totals, { total: 1 });
+  });
   await page.setViewportSize({ width: 320, height: 640 });
 
   await page.goto("/reports");
@@ -219,11 +224,12 @@ test("money that only passes through fits every window", async ({
       ]),
     ),
   );
-  api.answer(
-    "listItemSalesReport",
-    ok([itemSales(kemang, "Isi saldo", 2, 5_000, { passThroughAmount })], {
-      total: 1,
-    }),
+  const items = [
+    itemSales(kemang, "Isi saldo", 2, 5_000, { passThroughAmount }),
+  ];
+  api.answer("listItemSalesReport", ok(items, { total: 1 }));
+  api.answer("listItemSalesTotals", (url) =>
+    ok(itemTotalsFor(url, items).totals, { total: 1 }),
   );
   for (const width of [320, 768, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -238,8 +244,37 @@ test("money that only passes through fits every window", async ({
       page.getByRole("heading", { name: "Uang titipan per hari" }),
     ).toBeVisible();
     await expect(header).toHaveCount(2);
+    await expect(page.getByRole("rowheader")).toHaveCount(2);
     await checkPage();
     expect(await cutTexts(page), `cut at ${width}`).toEqual([]);
+  }
+});
+
+test("a range with too many days of services keeps the table of its products", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const passThroughAmount = 100_000;
+  const items = [
+    itemSales(kemang, "Isi saldo", 2, 5_000, { passThroughAmount }),
+  ];
+  api.answer("listItemSalesTotals", (url) =>
+    ok(itemTotalsFor(url, items).totals, { total: 1 }),
+  );
+  api.answer("listItemSalesReport", ok(items, { total: 4_001 }));
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/reports/items");
+    await expect(
+      page
+        .getByRole("region", { name: "Uang titipan per hari" })
+        .getByRole("heading", { name: "Rentang ini terlalu besar" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("rowheader", { name: "Isi saldo" }),
+    ).toBeVisible();
+    await checkPage();
   }
 });
 
@@ -252,10 +287,10 @@ test("the gross profit fits every window", async ({ page, api, checkPage }) => {
   api.answer("getSalesSummaryReport", (url) =>
     ok(salesReportFor(url, [salesRow(kemang, "2026-12-19", profit)])),
   );
-  api.answer(
-    "listItemSalesReport",
-    ok([itemSales(kemang, "Americano", 2, 5_000, profit)], { total: 1 }),
-  );
+  api.answer("listItemSalesTotals", (url) => {
+    const items = [itemSales(kemang, "Americano", 2, 5_000, profit)];
+    return ok(itemTotalsFor(url, items).totals, { total: 1 });
+  });
   for (const width of [320, 768, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of ["/reports", "/reports/items"]) {
@@ -379,10 +414,10 @@ const states = [
     sales: ok(salesSummary()),
   },
   {
-    state: "too many lines for the browser",
+    state: "too many products for the browser",
     path: "/reports/items",
     heading: "Rentang ini terlalu besar",
-    items: ok([itemSales(kemang, "Americano", 1, 18_000)], { total: 4_001 }),
+    items: ok([], { total: 4_001 }),
   },
   {
     state: "a report that does not come",
@@ -403,7 +438,7 @@ for (const { state, path, heading, sales, items } of states) {
     checkPage,
   }) => {
     if (sales) api.answer("getSalesSummaryReport", sales);
-    if (items) api.answer("listItemSalesReport", items);
+    if (items) api.answer("listItemSalesTotals", items);
 
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
