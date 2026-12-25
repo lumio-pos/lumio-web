@@ -3,6 +3,7 @@ import { http } from "msw";
 import { expect, test } from "vitest";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
+import { openCash } from "../../testing/open-cash.ts";
 import { openDayClose } from "../../testing/open-day-close.ts";
 import { openReport } from "../../testing/open-report.ts";
 import { openTransactions } from "../../testing/open-transactions.ts";
@@ -231,6 +232,12 @@ test.each([
     open: () => openDayClose("/reports/day-close"),
     address: "/api/outlets/:outletId/day-close-reports",
     title: "Tutup hari belum bisa dibuka",
+  },
+  {
+    tab: "Kas",
+    open: () => openCash("/reports/cash"),
+    address: "/api/reports/cash-summary",
+    title: "Laporan kas belum bisa dibuka",
   },
 ])(
   "$tab reads other dates after it could not read the first ones",

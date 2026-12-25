@@ -292,6 +292,7 @@ test("the keyboard reaches the tabs, the outlet, the dates and the file", async 
   for (const next of [
     page.getByRole("link", { name: "Penjualan" }),
     page.getByRole("link", { name: "Per produk" }),
+    page.getByRole("link", { name: "Kas" }),
     outletField(page),
     datesField(page),
   ]) {
