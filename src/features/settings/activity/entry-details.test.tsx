@@ -105,6 +105,71 @@ test("a lock that a tablet reported tells what happened", async () => {
   );
 });
 
+test("a lock of an unknown event shows no code", async () => {
+  const { drawer, readFacts } = await openEntry({
+    ...pinLock,
+    after: { event: "soft_lock", applied: false },
+  });
+
+  expect(
+    drawer.getByRole("heading", { name: "PIN staf terkunci" }),
+  ).toBeVisible();
+  expect(readFacts()).toEqual([
+    ["Staf", "Andi Pratama"],
+    ["Kejadian", "Tidak ditampilkan"],
+    ["Dicatat oleh", "Tablet Kasir bar"],
+    ["Waktu", "20 Des 2026, 13.47.05"],
+  ]);
+});
+
+test("a deleted cost shows what it was", async () => {
+  const { drawer, readFacts } = await openEntry(
+    auditEvent("expense.delete", {
+      before: {
+        outletId: kemang.id,
+        businessDate: "2026-12-01",
+        kind: "wages",
+        amount: 1_500_000,
+        note: "Gaji Desember",
+      },
+    }),
+  );
+
+  expect(
+    drawer.getByRole("heading", { name: "Menghapus pengeluaran" }),
+  ).toBeVisible();
+  expect(readFacts()).toEqual(
+    expect.arrayContaining([
+      ["Jenis", "Gaji"],
+      ["Nominal", "Rp 1.500.000"],
+      ["Catatan", "Gaji Desember"],
+    ]),
+  );
+});
+
+test("a cancelled invitation shows whose it was", async () => {
+  const entityId = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8ce1";
+  const cancelled = auditEvent("invitation.cancel", {
+    entityId,
+    before: { status: "pending" },
+    after: { status: "cancelled" },
+  });
+  const invited = auditEvent("invitation.create", {
+    id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9520",
+    entityId,
+    after: { staffId: andi.id },
+  });
+  const { drawer, readFacts } = await openEntry(cancelled, {
+    events: [cancelled, invited],
+  });
+
+  expect(readFacts()[0]).toEqual(["Staf", "Andi Pratama"]);
+  expect(drawer.getByRole("link", { name: "Buka staf" })).toHaveAttribute(
+    "href",
+    `/staff?staffId=${andi.id}`,
+  );
+});
+
 const inPast = "Lihat siapa saja yang pernah mengubah Andi Pratama.";
 test("a lock asks for a new PIN only while that helps", async () => {
   const { drawer } = await openEntry(pinLock, {

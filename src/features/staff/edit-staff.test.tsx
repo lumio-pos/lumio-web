@@ -606,6 +606,49 @@ test("an outlet that the manager lost goes although the person holds it", async 
   ]);
 });
 
+test.each<[string, Partial<Staff>, string[]]>([
+  ["with the same outlets", {}, []],
+  [
+    "of somebody who works in all outlets",
+    { hasAllOutlets: true, outletIds: [] },
+    [sudirman.name],
+  ],
+])(
+  "a manager of some outlets reads why a new role %s is refused",
+  async (_, changes, boxes) => {
+    const { user, sent, answerSave } = await openEdit(sari, {
+      people: [budi, { ...sari, ...changes }],
+      user: manager,
+    });
+    answerSave(() => fail(403, "E-180002"));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("checkbox", { name: ALL_OUTLETS }),
+      ).not.toBeInTheDocument(),
+    );
+    for (const name of boxes) await user.click(box(name));
+    await user.click(roleField());
+    await user.click(screen.getByRole("option", { name: "Kasir senior" }));
+    await user.click(save());
+
+    await waitFor(() =>
+      expect(roleField()).toHaveAccessibleDescription(
+        "Hanya orang yang mengelola semua outlet Sari yang bisa mengganti perannya.",
+      ),
+    );
+    expect(
+      screen.getByRole("group", { name: "Outlet" }),
+    ).not.toHaveAccessibleDescription();
+
+    await user.click(roleField());
+    await user.click(screen.getByRole("option", { name: "Kasir" }));
+    await user.click(save());
+
+    await screen.findByText("Perubahan disimpan");
+    expect(sent[1]).toMatchObject({ roleId: cashierRole.id });
+  },
+);
+
 test("a role that lost the right to a list asks for it no more", async () => {
   const { user, asked, untilIdle, answerSave } = await openEdit(sari);
   const refuse = () => {

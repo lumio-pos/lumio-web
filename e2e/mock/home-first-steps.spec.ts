@@ -111,6 +111,7 @@ test("each button opens the page of its step, and after the last one the sales s
   const items: Item[] = [];
   const people = [staff()];
   const tenders = [cash];
+  const accepted = [cash];
   const devices: Device[] = [];
   api.answer("listOutlets", ({ searchParams }) => {
     const found = outlets.filter(
@@ -131,7 +132,9 @@ test("each button opens the page of its step, and after the last one the sales s
   api.answer("getBillSettings", ok(billSettings()));
   api.answer("listRoles", ok(roles, { total: roles.length }));
   api.answer("listInvitations", ok([], { total: 0 }));
-  api.answer("listOutletTenders", ok([cash], { total: 1 }));
+  api.answer("listOutletTenders", () =>
+    ok(accepted, { total: accepted.length }),
+  );
   await page.goto("/");
   await expect(card(page).getByText("0 dari 5 selesai")).toBeVisible();
   await checkPage();
@@ -159,7 +162,11 @@ test("each button opens the page of its step, and after the last one the sales s
       name: "Atur pembayaran",
       url: "/settings/payments",
       heading: "Pengaturan",
-      finish: () => tenders.push(bcaQris),
+      // A new tender counts once an outlet accepts it.
+      finish: () => {
+        tenders.push(bcaQris);
+        accepted.push(bcaQris);
+      },
     },
     {
       name: "Hubungkan perangkat",

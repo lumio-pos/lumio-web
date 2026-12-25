@@ -105,7 +105,7 @@ test("groups while typing, keeps digits only, and is null when it is empty", asy
   expect(field()).toHaveValue("");
   expect(field()).toHaveAttribute("inputmode", "numeric");
 
-  await user.keyboard("1a5-0,0.0 0");
+  await user.keyboard("1a5-0.0.0 0");
   expect(shown()).toBe("Rp 150.000|");
   expect(onChange).toHaveBeenLastCalledWith(150_000);
 
@@ -144,17 +144,176 @@ test("takes a pasted amount without its fraction", async () => {
   expect(onChange).toHaveBeenLastCalledWith(22_000);
 });
 
-test("takes no more digits than a number holds", async () => {
+test("keeps a typed fraction in view without counting it, until the field is left", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(<Price onChange={onChange} />);
+
+  await user.keyboard("15000,");
+  expect(shown()).toBe("Rp 15.000,|");
+  await user.keyboard("00");
+  expect(shown()).toBe("Rp 15.000,00|");
+  expect(onChange).toHaveBeenLastCalledWith(15_000);
+
+  await user.tab();
+  expect(field()).toHaveValue("Rp\u00a015.000");
+});
+
+test("a third digit makes a thousands separator of the comma", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(<Price onChange={onChange} />);
+
+  await user.keyboard("15,000");
+
+  expect(shown()).toBe("Rp 15.000|");
+  expect(onChange).toHaveBeenLastCalledWith(15_000);
+});
+
+test("Backspace goes through the fraction and the comma", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(<Price onChange={onChange} />);
+  await user.keyboard("15000,00");
+
+  await user.keyboard("{Backspace}");
+  expect(shown()).toBe("Rp 15.000,0|");
+  await user.keyboard("{Backspace}{Backspace}");
+  expect(shown()).toBe("Rp 15.000|");
+  expect(onChange).toHaveBeenLastCalledWith(15_000);
+  await user.keyboard("{Backspace}");
+  expect(shown()).toBe("Rp 1.500|");
+});
+
+test.each([
+  {
+    what: "in the fraction",
+    from: "Rp 15.000,4|5",
+    keys: "{Backspace}6",
+    to: "Rp 15.000,6|5",
+    amount: 15_000,
+  },
+  {
+    what: "in front of the comma",
+    from: "Rp 15.000|,45",
+    keys: "{Backspace}2",
+    to: "Rp 15.002|,45",
+    amount: 15_002,
+  },
+  {
+    what: "at a deleted comma, with the fraction gone",
+    from: "Rp 15.000,|45",
+    keys: "{Backspace}",
+    to: "Rp 15.000|",
+    amount: 15_000,
+  },
+])(
+  "the caret keeps its place beside a fraction: $what",
+  async ({ from, keys, to, amount }) => {
+    const onChange = vi.fn();
+    const { user } = renderPart(<Price onChange={onChange} />);
+    await user.keyboard("15000,45");
+    const caret = from.indexOf("|");
+    field().setSelectionRange(caret, caret);
+    expect(shown()).toBe(from);
+
+    await user.keyboard(keys);
+
+    expect(shown()).toBe(to);
+    expect(onChange).toHaveBeenLastCalledWith(amount);
+  },
+);
+
+test.each([
+  {
+    what: "the comma and a digit behind it",
+    from: 9,
+    to: 11,
+    left: "Rp 15.000|",
+  },
+  {
+    what: "the comma and a digit in front",
+    from: 8,
+    to: 10,
+    left: "Rp 1.500|",
+  },
+])(
+  "no digit of a fraction becomes rupiah without $what",
+  async ({ from, to, left }) => {
+    const { user } = renderPart(<Price />);
+    await user.keyboard("15000,45");
+    field().setSelectionRange(from, to);
+
+    await user.keyboard("{Backspace}");
+
+    expect(shown()).toBe(left);
+  },
+);
+
+test("a third digit inside a fraction loses none of the others", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(<Price onChange={onChange} />);
+  await user.keyboard("15000,45");
+  field().setSelectionRange(11, 11);
+
+  await user.keyboard("6");
+
+  expect(shown()).toBe("Rp 15.000.46|5");
+  expect(onChange).toHaveBeenLastCalledWith(15_000_465);
+});
+
+test("a minus typed behind a fraction comes first", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(<Price hasSign onChange={onChange} />);
+
+  await user.keyboard("6000,50-");
+
+  expect(shown()).toBe("-Rp 6.000,50|");
+  expect(onChange).toHaveBeenLastCalledWith(-6000);
+});
+
+test.each([
+  { what: "upwards", keys: "0", to: "+Rp 10.000.000.000.000|", sign: 1 },
+  { what: "downwards", keys: "0-", to: "-Rp 10.000.000.000.000|", sign: -1 },
+])("takes no amount beyond 10 trillion, $what", async ({ keys, to, sign }) => {
   const onChange = vi.fn();
   const { user } = renderPart(
-    <Price value={999_999_999_999_999} onChange={onChange} />,
+    <Price value={1_000_000_000_000} onChange={onChange} hasSign />,
   );
-  field().setSelectionRange(5, 5);
+
+  await user.keyboard(`{End}${keys}`);
+  expect(shown()).toBe(to);
+
+  await user.keyboard("0");
+
+  expect(shown()).toBe(to);
+  expect(onChange).toHaveBeenLastCalledWith(sign * 10_000_000_000_000);
+});
+
+test("shows a larger amount from outside, which can only be made smaller", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(
+    <Price value={500_000_000_000_000} onChange={onChange} />,
+  );
+  field().setSelectionRange(4, 4);
 
   await user.keyboard("1");
+  expect(shown()).toBe("Rp 5|00.000.000.000.000");
+  expect(onChange).toHaveBeenLastCalledWith(500_000_000_000_000);
 
-  expect(shown()).toBe("Rp 99|9.999.999.999.999");
-  expect(onChange).toHaveBeenLastCalledWith(999_999_999_999_999);
+  await user.keyboard("{End}{Backspace}");
+  expect(shown()).toBe("Rp 50.000.000.000.000|");
+  expect(onChange).toHaveBeenLastCalledWith(50_000_000_000_000);
+});
+
+test("a pasted amount that is too large changes nothing", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(
+    <Price value={5000} onChange={onChange} hasSign />,
+  );
+
+  field().select();
+  await user.paste("-Rp10.000.000.000.001");
+
+  expect(shown()).toBe("+Rp 5.000|");
+  expect(onChange).toHaveBeenLastCalledWith(5000);
 });
 
 test("leaves the currency to a label that has it", async () => {

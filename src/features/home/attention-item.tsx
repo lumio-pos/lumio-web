@@ -28,6 +28,7 @@ const messages = defineMessages<{
   shiftWithoutName: { outlet: string };
   cashDifferences: { count: string };
   outlets: { count: string };
+  outletAndOthers: { outlet: string; count: string };
 }>({
   lowStock: {
     id: "home.attention.lowStock",
@@ -76,6 +77,10 @@ const messages = defineMessages<{
   outlets: {
     id: "home.attention.outlets",
     defaultMessage: "{count} outlet",
+  },
+  outletAndOthers: {
+    id: "home.attention.outletAndOthers",
+    defaultMessage: "{outlet} dan {count} outlet lain",
   },
 });
 
@@ -157,6 +162,14 @@ function describe(
     ? outlet
     : intl.formatMessage(messages.outlets, { count: atLeast(outletIds.size) });
   const isOne = rows.length === 1 && isComplete;
+  // For a link that opens the first of the outlets, so the others are told too.
+  const whereOpened =
+    outletIds.size > 1
+      ? intl.formatMessage(messages.outletAndOthers, {
+          outlet,
+          count: atLeast(outletIds.size - 1),
+        })
+      : where;
 
   switch (finding.kind) {
     case "lowStock":
@@ -166,7 +179,7 @@ function describe(
         title: intl.formatMessage(messages[finding.kind], { count }),
         detail: isOne
           ? intl.formatMessage(messages.stockDetail, { item, outlet })
-          : where,
+          : whereOpened,
         // Stok shows one outlet at a time.
         target: linkOptions({
           to: "/stock",
@@ -206,21 +219,22 @@ function describe(
     }
     case "cashDifference": {
       if (!isOne) {
+        // One outlet at a time here too. The shifts are of its last two days.
+        const target =
+          canViewDays && firstOutlet
+            ? linkOptions({
+                to: "/reports/day-close",
+                search: {
+                  outletId,
+                  from: addDays(firstOutlet.today, -1),
+                  to: firstOutlet.today,
+                },
+              })
+            : undefined;
         return {
           title: intl.formatMessage(messages.cashDifferences, { count }),
-          detail: where,
-          // One outlet at a time here too. The shifts are of its last two days.
-          target:
-            canViewDays && firstOutlet
-              ? linkOptions({
-                  to: "/reports/day-close",
-                  search: {
-                    outletId,
-                    from: addDays(firstOutlet.today, -1),
-                    to: firstOutlet.today,
-                  },
-                })
-              : undefined,
+          detail: target ? whereOpened : where,
+          target,
         };
       }
       const [{ id: shiftId, cashDifference, openedBy }] = finding.rows;

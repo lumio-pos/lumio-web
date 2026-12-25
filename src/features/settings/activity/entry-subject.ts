@@ -31,9 +31,7 @@ export function lockOf({ entityType, after }: AuditEvent): Lock | undefined {
 export function subjectOf(entry: AuditEvent): EntrySubject | undefined {
   const { action, entityId } = entry;
   const data = dataOf(action);
-  const subject: Subject | undefined = lockOf(entry)
-    ? { kind: "staff" }
-    : data && dataGroups[data].subject;
+  const subject: Subject | undefined = data && dataGroups[data].subject;
   if (!subject) return undefined;
   const { kind, idField, hasNoOtherId } = subject;
   const values = valuesOf(entry);
@@ -56,6 +54,10 @@ export function subjectOf(entry: AuditEvent): EntrySubject | undefined {
       ? linesOf(entry).map(({ itemId }) => itemId)
       : [values[idField]];
   const ids = [...new Set(found.filter((id) => typeof id === "string"))];
+  // Such an entry holds the status alone. Its invitation says whom it was for.
+  if (action === "invitation.cancel" && ids.length === 0) {
+    return { kind: "invitee", ids: [entityId], isGuess: false };
+  }
   return ids.length === 0 && hasNoOtherId
     ? { kind, ids: [entityId], isGuess: true }
     : { kind, ids, isGuess: false };

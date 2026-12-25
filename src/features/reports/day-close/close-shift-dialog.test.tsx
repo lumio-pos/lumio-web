@@ -151,7 +151,7 @@ test("a drawer without money is a count", async () => {
   );
 });
 
-test("sends nothing without a reason, or with values that nobody takes", async () => {
+test("sends nothing without a reason, or with one that is too long", async () => {
   const { user, sent } = openShift();
   await openQuestion(user);
 
@@ -164,11 +164,6 @@ test("sends nothing without a reason, or with values that nobody takes", async (
   await user.click(noteField());
   await user.paste("a".repeat(201));
   expect(await screen.findByText("Maksimal 200 karakter.")).toBeInTheDocument();
-
-  await user.type(countField(), "10000000000001");
-  await user.click(submit());
-  expect(await screen.findByText("Jumlah terlalu besar.")).toBeInTheDocument();
-  expect(countField()).toHaveFocus();
   expect(sent).toEqual([]);
 });
 

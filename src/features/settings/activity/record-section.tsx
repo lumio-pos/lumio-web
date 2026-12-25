@@ -66,6 +66,7 @@ const templates = defineMessages<{
 /** The data that holds the entries of a record. A sale has only the one. */
 const historyOf: Partial<Record<RecordKind, DataName>> = {
   staff: "staff",
+  invitee: "staff",
   role: "role",
   product: "item",
   item: "item",
@@ -107,8 +108,10 @@ export function RecordSection({
   if (subject.isGuess && record.state === "unknown") return null;
 
   const { kind } = subject;
-  const [entityId] = subject.ids;
   const found = record.state === "found" ? record : undefined;
+  // The id of an invitation is not the one of its person.
+  const entityId = kind === "invitee" ? found?.id : subject.ids[0];
+  if (!entityId) return null;
   const isProduct = entityType === "item" && found && !found.isIngredient;
   const thisRecord = intl.formatMessage(templates.thisRecord, {
     noun: nounOf(intl, kind, record),

@@ -47,6 +47,7 @@ const names = defineMessages({
     id: "settings.activity.data.invitation",
     defaultMessage: "Undangan",
   },
+  account: { id: "settings.activity.data.account", defaultMessage: "Akun" },
   role: { id: "settings.activity.data.role", defaultMessage: "Peran" },
   item: { id: "settings.activity.data.item", defaultMessage: "Produk" },
   category: {
@@ -88,6 +89,10 @@ const names = defineMessages({
   cash_movement: {
     id: "settings.activity.data.cash_movement",
     defaultMessage: "Kas masuk dan keluar",
+  },
+  expense: {
+    id: "settings.activity.data.expense",
+    defaultMessage: "Pengeluaran",
   },
   device: { id: "settings.activity.data.device", defaultMessage: "Perangkat" },
   enrolment_code: {
@@ -165,6 +170,10 @@ const groups = {
         id: "settings.activity.staff.pin_set",
         defaultMessage: "mengatur PIN baru untuk {name}",
       },
+      "staff.lock": {
+        id: "settings.activity.staff.lock",
+        defaultMessage: "mencatat PIN {name} terkunci",
+      },
     }),
   },
   invitation: {
@@ -182,6 +191,19 @@ const groups = {
       "invitation.cancel": {
         id: "settings.activity.invitation.cancel",
         defaultMessage: "membatalkan undangan {subject}",
+      },
+    }),
+  },
+  account: {
+    name: names.account,
+    actions: defineMessages<ActionTexts>({
+      "account.password_change": {
+        id: "settings.activity.account.password_change",
+        defaultMessage: "mengganti kata sandi",
+      },
+      "account.password_reset": {
+        id: "settings.activity.account.password_reset",
+        defaultMessage: "membuat kata sandi baru lewat email",
       },
     }),
   },
@@ -372,6 +394,19 @@ const groups = {
       },
     }),
   },
+  expense: {
+    name: names.expense,
+    actions: defineMessages<ActionTexts>({
+      "expense.create": {
+        id: "settings.activity.expense.create",
+        defaultMessage: "mencatat pengeluaran",
+      },
+      "expense.delete": {
+        id: "settings.activity.expense.delete",
+        defaultMessage: "menghapus pengeluaran",
+      },
+    }),
+  },
   device: {
     name: names.device,
     subject: { kind: "device" },
@@ -457,6 +492,10 @@ const groups = {
   tenant: {
     name: names.tenant,
     actions: defineMessages<ActionTexts>({
+      "tenant.create": {
+        id: "settings.activity.tenant.create",
+        defaultMessage: "mendaftarkan usaha",
+      },
       "tenant.update": {
         id: "settings.activity.tenant.update",
         defaultMessage: "mengubah nama usaha",

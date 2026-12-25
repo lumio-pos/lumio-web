@@ -16,7 +16,7 @@ import { isLoading } from "../../lib/query-state.ts";
 import { allStaffQuery } from "../../lib/staff.ts";
 import { invitationOf, keepInvitation } from "./invitations.ts";
 import { StaffDrawer } from "./staff-drawer.tsx";
-import { changesTo, toStaffInput } from "./staff-input.ts";
+import { changesTo, type StaffValues, toStaffInput } from "./staff-input.ts";
 import { useShortName } from "./staff-names.ts";
 import {
   readStaffAgain,
@@ -46,6 +46,13 @@ const messages = defineMessages({
       "Peranmu tidak lagi bisa mengubah staf. Isianmu tetap ada di sini. Minta pemilik usaha mengubah peranmu, lalu tekan Simpan lagi.",
   },
   done: { id: "staff.edit.done", defaultMessage: "Perubahan disimpan" },
+});
+const roleMessages = defineMessages<{ elsewhere: { name: string } }>({
+  elsewhere: {
+    id: "staff.edit.roleElsewhere",
+    defaultMessage:
+      "Hanya orang yang mengelola semua outlet {name} yang bisa mengganti perannya.",
+  },
 });
 const invitationMessages = defineMessages<{
   title: { name: string };
@@ -135,6 +142,7 @@ export function EditStaff({
         showToast(intl.formatMessage(messages.done));
         onSaved(result);
       }}
+      roleRefusal={roleRefusal}
       failureMessages={{
         "E-110011": intl.formatMessage(messages.missingRight),
       }}
@@ -142,6 +150,18 @@ export function EditStaff({
       returnFocusTo={returnFocusTo}
     />
   );
+
+  function roleRefusal(values: StaffValues) {
+    const changes = changesTo(profile, values);
+    // The API shows a user of some outlets none of the others, so only the flag
+    // for all outlets tells that a new role is refused whatever the outlets are.
+    const isAboutRole =
+      "roleId" in changes &&
+      (!("outletIds" in changes) ||
+        (profile.hasAllOutlets && !choices.canGiveAll));
+    if (!isAboutRole) return undefined;
+    return intl.formatMessage(roleMessages.elsewhere, { name });
+  }
 
   function renderRoleNotice(roleId: string | null) {
     if (isLast) {

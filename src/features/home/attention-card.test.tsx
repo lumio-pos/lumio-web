@@ -152,7 +152,7 @@ test("counts the records of a kind and their outlets", async () => {
 
   expect(await findRows()).toEqual([
     ["1 stok menipis", "Gula aren di Kopi Senja · Bintaro"],
-    ["3 stok minus", "3 outlet"],
+    ["3 stok minus", "Kopi Senja · Bintaro dan 2 outlet lain"],
     ["2 perangkat belum sinkron", "Kopi Senja · Sudirman"],
     ["Selisih kas di 2 shift", "2 outlet"],
   ]);
@@ -200,22 +200,23 @@ test.each([
 test.each([
   {
     permissions: [...allThree, "day-close-reports.view"],
+    detail: "Kopi Senja · Denpasar dan 1 outlet lain",
     to: [
       `/reports/day-close?outletId=${denpasar.id}&from=2026-12-20&to=2026-12-21`,
     ],
   },
-  { permissions: allThree, to: [] },
-] satisfies { permissions: Permission[]; to: string[] }[])(
-  "with $permissions several shifts lead to $to",
-  async ({ permissions, to }) => {
+  { permissions: allThree, detail: "2 outlet", to: [] },
+] satisfies { permissions: Permission[]; detail: string; to: string[] }[])(
+  "with $permissions several shifts say $detail and lead to $to",
+  async ({ permissions, detail, to }) => {
     // The next day has started in Denpasar only.
     const ahead = { ...denpasar, today: "2026-12-21" };
     answerLists({
       shifts: [closedShift(ahead, 5_000), closedShift(kemang, -1_000)],
     });
     renderCard({ permissions, inView: [ahead, kemang] });
-    await findRows();
 
+    expect(await findRows()).toEqual([["Selisih kas di 2 shift", detail]]);
     expect(targets()).toEqual(to);
   },
 );
@@ -318,6 +319,28 @@ test("marks the count of a list that was not read to its end", async () => {
   ]);
   // Five pages of each list by page, one of the shifts.
   expect(asked).toHaveLength(11);
+});
+
+test("names the outlet that opens when more outlets can be on the list", async () => {
+  answerLists({
+    alerts: [
+      stockAlert(kemang, "Teh", negative),
+      stockAlert(bintaro, "Kopi", negative),
+    ],
+    shifts: [closedShift(kemang, -1_000), closedShift(bintaro, 5_000)],
+    isLong: true,
+  });
+  renderCard({ permissions: [...allThree, "day-close-reports.view"] });
+
+  const detail = "Kopi Senja · Kemang dan 1+ outlet lain";
+  expect(await findRows()).toEqual([
+    ["2+ stok minus", detail],
+    ["Selisih kas di 2+ shift", detail],
+  ]);
+  expect(targets()).toEqual([
+    `/stock?outletId=${kemang.id}&status=negative`,
+    `/reports/day-close?outletId=${kemang.id}&from=2026-12-19&to=2026-12-20`,
+  ]);
 });
 
 test("does not call it nothing when a list was not read to its end", async () => {

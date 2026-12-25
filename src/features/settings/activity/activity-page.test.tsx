@@ -225,6 +225,81 @@ test("a kind of data with a single activity leaves nothing to choose", async () 
   expect(field("Aktivitas")).toBeDisabled();
 });
 
+test("a locked PIN can be filtered among the entries of the staff", async () => {
+  const { user, asked } = openLog("?entityType=staff");
+  await findRows();
+
+  await choose(user, "Aktivitas", "PIN staf terkunci");
+
+  await waitFor(() =>
+    expect(lastAsked(asked)).toEqual({ action: "staff.lock" }),
+  );
+});
+
+test.each([
+  ["expense", "Pengeluaran"],
+  ["account", "Akun"],
+])("the filter has a name for the entries of %s", async (entityType, name) => {
+  const { asked } = openLog(`?entityType=${entityType}`);
+
+  await waitFor(() => expect(lastAsked(asked)).toEqual({ entityType }));
+  expect(field("Data")).toHaveTextContent(name);
+});
+
+const invitationId = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8ce1";
+const cancelled = auditEvent("invitation.cancel", {
+  entityId: invitationId,
+  before: { status: "pending" },
+  after: { status: "cancelled" },
+});
+const invited = auditEvent("invitation.create", {
+  id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9520",
+  entityId: invitationId,
+  after: { staffId: yoga.id },
+});
+const lookups = (asked: string[]) =>
+  asked.filter((url) => url.includes("action=invitation.create"));
+
+test("a cancelled invitation is looked up to name its person", async () => {
+  const { asked } = openLog("", { events: [cancelled, invited] });
+
+  expect((await findRows()).map(([, activity]) => activity)).toEqual([
+    "Rina Wijaya membatalkan undangan staf Yoga Saputra",
+    "Rina Wijaya mengundang staf Yoga Saputra",
+  ]);
+  expect(lookups(asked)).toEqual([
+    `/api/audit-events?entityId=${invitationId}&action=invitation.create&limit=1`,
+  ]);
+});
+
+test("a cancelled invitation without its first entry names nobody", async () => {
+  openLog("", { events: [cancelled] });
+
+  expect((await findRows())[0]?.[1]).toBe(
+    "Rina Wijaya membatalkan undangan staf",
+  );
+});
+
+test("a row of a cancelled invitation waits, and stays when the lookup fails", async () => {
+  const { released, release } = hold();
+  openLog("", { events: [cancelled] });
+  apiServer.use(
+    http.get("/api/audit-events", async ({ request }) => {
+      const asked = new URL(request.url).searchParams;
+      if (!asked.has("entityId")) return ok([cancelled], { hasMore: false });
+      await released;
+      return fail(400, "E-100008");
+    }),
+  );
+
+  const [row] = await screen.findAllByRole("rowheader");
+  expect(row).toHaveTextContent("");
+  release();
+  expect((await findRows())[0]?.[1]).toBe(
+    "Rina Wijaya membatalkan undangan staf",
+  );
+});
+
 test("all activities again keep the kind of data", async () => {
   const { user, router, asked } = openLog("?action=staff.pin_set");
   await findRows();
