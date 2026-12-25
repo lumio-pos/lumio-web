@@ -13,6 +13,7 @@ const messages = defineMessages({
     defaultMessage: "Transaksi",
   },
   days: { id: "reports.tabs.days", defaultMessage: "Tutup hari" },
+  cash: { id: "reports.tabs.cash", defaultMessage: "Kas" },
 });
 
 type ReportTab = {
@@ -47,6 +48,12 @@ export const reportTabs: ReportTab[] = [
     to: "/reports/day-close",
     name: messages.days,
     permission: "day-close-reports.view",
+  },
+  {
+    id: "cash",
+    to: "/reports/cash",
+    name: messages.cash,
+    permission: "reports.view",
   },
 ];
 
