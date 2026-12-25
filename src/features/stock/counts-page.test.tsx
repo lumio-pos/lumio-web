@@ -35,25 +35,25 @@ test("every count names its day, time, person and difference", async () => {
 
   expect(await findRows()).toEqual([
     [
-      "Opname mingguanDiterapkan 21.15",
+      "Opname mingguan6 item · diterapkan 21.15",
       "20 Des 2026",
       "Rina Wijaya",
       "-Rp 41.350",
     ],
     [
-      "Opname mingguanDiterapkan 21.40",
+      "Opname mingguan12 item · diterapkan 21.40",
       "13 Des 2026",
       "Budi Santoso",
       "-Rp 18.200",
     ],
     [
-      "Opname akhir bulanDiterapkan 22.05",
+      "Opname akhir bulan34 item · diterapkan 22.05",
       "30 Nov 2026",
       "Rina Wijaya",
       "+Rp 6.500",
     ],
     [
-      "Cek cup dan sedotanDiterapkan 15.10",
+      "Cek cup dan sedotan2 item · diterapkan 15.10",
       "27 Nov 2026",
       "Budi Santoso",
       "Rp 0",
@@ -83,7 +83,7 @@ test("nobody sees a cost or a person without the right to it", async () => {
   });
 
   expect((await findRows())[0]).toEqual([
-    "Opname mingguanDiterapkan 21.15",
+    "Opname mingguan6 item · diterapkan 21.15",
     "20 Des 2026",
   ]);
   await untilIdle();
@@ -98,7 +98,7 @@ test("the time is that of the outlet, and a count without a name still has a lin
     counts: [stockCount({ outletId: denpasar.id, name: null })],
   });
 
-  expect((await findRows())[0][0]).toBe("OpnameDiterapkan 22.15 WITA");
+  expect((await findRows())[0][0]).toBe("Opname1 item · diterapkan 22.15 WITA");
   const row = within(screen.getByRole("rowheader"));
   expect(row.getByRole("link", { name: "Opname" })).toBeInTheDocument();
 });

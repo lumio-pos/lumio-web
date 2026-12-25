@@ -221,6 +221,47 @@ test("says at the line what it lacks, and nothing about an empty one", async () 
   expect(asked).not.toContain(addressOf(kemang));
 });
 
+test("a line with a name that nobody chose is not dropped", async () => {
+  const { user, asked, written } = await openFilled();
+  await user.click(addLine());
+  expect(screen.getByText("1 item")).toBeInTheDocument();
+  await user.type(itemField(2), "sir");
+  expect(
+    screen.getByText("1 item · 1 baris belum lengkap"),
+  ).toBeInTheDocument();
+  await user.tab();
+  await user.click(save());
+
+  await waitFor(() => expect(itemField(2)).toHaveFocus());
+  expect(itemField(2)).toHaveValue("sir");
+  expect(itemField(2)).toHaveAccessibleDescription("Pilih item.");
+  expect(asked).not.toContain(addressOf(kemang));
+
+  // Without the name the line is empty again, and nothing asks for it.
+  await user.clear(itemField(2));
+  await user.tab();
+  expect(screen.getByText("1 item")).toBeInTheDocument();
+  await user.click(save());
+  await screen.findByText("Barang masuk tercatat");
+  expect(written).toMatchObject([{ body: { lines: [{ itemId: milk.id }] } }]);
+});
+
+test("a name that nobody chose is asked about before it is lost, and goes with its line", async () => {
+  const { user } = openStock(url);
+  await findSave();
+  await user.type(itemField(1), "sir");
+  await user.tab();
+  await user.click(screen.getByRole("link", { name: "Batal" }));
+  await user.click(
+    await screen.findByRole("button", { name: "Lanjut mengisi" }),
+  );
+  expect(itemField(1)).toHaveValue("sir");
+
+  await user.click(screen.getByRole("button", { name: "Hapus baris 1" }));
+  expect(itemField(1)).toHaveValue("");
+  expect(screen.getByText("0 item")).toBeInTheDocument();
+});
+
 test.each([
   {
     code: "E-220002",

@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import * as v from "valibot";
 import { milk } from "../../testing/stock.ts";
 import {
+  countUnfinished,
   type DeliveryLine,
   deliverySchema,
   describeUnitCost,
@@ -68,6 +69,25 @@ test("says at each field what is missing, and nothing about an empty line", () =
     "lines.2.quantity": "Isi jumlahnya.",
     "lines.3.total": "Isi total harga. Tulis 0 kalau gratis.",
   });
+});
+
+test("a name that is typed and not chosen is not an empty line", () => {
+  expect(read([milkLine, line({ itemText: "sir" })])).toMatchObject({
+    "lines.1.item": "Pilih item.",
+  });
+});
+
+test("counts the lines that have something in them and lack the rest", () => {
+  expect(
+    countUnfinished(intl, [
+      milkLine,
+      line({}),
+      line({ itemText: " " }),
+      line({ itemText: "sir" }),
+      { ...milkLine, quantity: "0" },
+      { ...milkLine, total: null },
+    ]),
+  ).toBe(3);
 });
 
 test("a delivery has at least one line", () => {

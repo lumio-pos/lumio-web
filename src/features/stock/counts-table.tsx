@@ -39,9 +39,9 @@ const messages = defineMessages({
     defaultMessage: "Selisih nilai",
   },
 });
-const appliedMessage = defineMessage<{ time: string }>({
+const appliedMessage = defineMessage<{ count: number; time: string }>({
   id: "stock.counts.applied",
-  defaultMessage: "Diterapkan {time}",
+  defaultMessage: "{count, number} item · diterapkan {time}",
 });
 
 type CountsTableProps = {
@@ -108,6 +108,7 @@ export function CountsTable({
           params={{ stockCountId: count.id }}
           search={{ outletId: outlet.id }}
           secondary={intl.formatMessage(appliedMessage, {
+            count: count.lineCount,
             time: formatOutletTime(intl, count.countedAt, [outlet]),
           })}
         >

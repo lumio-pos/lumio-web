@@ -40,6 +40,9 @@ type ItemPickerProps = FieldProps<StockItem | null> &
   CompactProps & {
     session: Session;
     outletId: string;
+    /** What is typed and not chosen, for a form that has to know it. */
+    text?: string;
+    onTextChange?: (text: string) => void;
     /** The ids of what the other lines are about. */
     taken?: string[];
     /**
@@ -59,11 +62,11 @@ export function ItemPicker({
   ...fieldProps
 }: ItemPickerProps) {
   const intl = useIntl();
-  const [text, setText] = useState("");
+  const [search, setSearch] = useState("");
   const canViewCatalogue = session.permissions.includes("catalogue.view");
   const source = isFilter || !canViewCatalogue ? "outlet" : "catalogue";
   const found = useQuery({
-    ...itemSearchQuery(source, outletId, text),
+    ...itemSearchQuery(source, outletId, search),
     placeholderData: keepPreviousData,
   });
   const { items = [], isCut = false } = found.data ?? {};
@@ -81,7 +84,7 @@ export function ItemPicker({
         onChange(free.find(({ id }) => id === option?.id) ?? null)
       }
       options={free}
-      onSearch={setText}
+      onSearch={setSearch}
       isLoading={found.isPending || found.isPlaceholderData}
       emptyText={intl.formatMessage(explainNone())}
       failure={

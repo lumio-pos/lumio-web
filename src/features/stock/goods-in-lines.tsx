@@ -14,7 +14,12 @@ import { DecimalField } from "../../components/ui/decimal-field/decimal-field.ts
 import { MoneyField } from "../../components/ui/money-field/money-field.tsx";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../lib/format.ts";
-import { describeUnitCost, maxLines, newLine } from "./delivery.ts";
+import {
+  countUnfinished,
+  describeUnitCost,
+  maxLines,
+  newLine,
+} from "./delivery.ts";
 import styles from "./goods-in.module.css";
 import { ItemPicker } from "./item-picker.tsx";
 import type { GoodsInFormApi } from "./use-goods-in-form.ts";
@@ -65,6 +70,10 @@ const countMessage = defineMessage<{ count: number }>({
   id: "stock.goods.count",
   defaultMessage: "{count, number} item",
 });
+const unfinishedMessage = defineMessage<{ count: number }>({
+  id: "stock.goods.unfinished",
+  defaultMessage: "{count, number} baris belum lengkap",
+});
 
 type GoodsInLinesProps = {
   form: GoodsInFormApi;
@@ -87,6 +96,9 @@ export function GoodsInLines({
   const count = useStore(
     form.store,
     ({ values }) => values.lines.filter(({ item }) => item).length,
+  );
+  const unfinished = useStore(form.store, ({ values }) =>
+    countUnfinished(intl, values.lines),
   );
   const sum = useStore(form.store, ({ values }) =>
     values.lines.reduce((all, { total }) => all + (total ?? 0), 0),
@@ -168,7 +180,13 @@ export function GoodsInLines({
       </form.Subscribe>
       <div className={styles.foot}>
         <span className="lumio-text-body-m">
-          {intl.formatMessage(countMessage, { count })}
+          {[
+            intl.formatMessage(countMessage, { count }),
+            unfinished > 0 &&
+              intl.formatMessage(unfinishedMessage, { count: unfinished }),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
         <span className={styles.sum}>
           <span className="lumio-text-label">
@@ -224,6 +242,10 @@ function Line({
               outletId={outletId}
               taken={itemIds.split(",").filter((_id, other) => other !== index)}
               autoFocus={autoFocus}
+              text={line.itemText}
+              onTextChange={(text) =>
+                form.setFieldValue(`lines[${index}].itemText`, text)
+              }
               {...fieldProps(field)}
               isReadOnly={isReadOnly}
             />
