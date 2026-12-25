@@ -14,6 +14,7 @@ import { formatRupiah, formatWeekdayDate } from "../../lib/format.ts";
 import { columnWidth } from "./column-width.ts";
 import type { PassThroughDay } from "./item-sales.ts";
 import { messages as itemMessages } from "./item-sales-table.tsx";
+import { figureNames } from "./sales-summary.ts";
 
 const messages = defineMessages({
   title: {
@@ -56,7 +57,7 @@ export function PassThroughDaysCard({ days }: { days: PassThroughDay[] }) {
               <FormattedMessage {...messages.service} />
             </TableHeaderCell>
             <TableHeaderCell align="right" width={amountWidth}>
-              <FormattedMessage {...itemMessages.passThrough} />
+              <FormattedMessage {...figureNames.passThrough} />
             </TableHeaderCell>
           </tr>
         </thead>

@@ -554,3 +554,13 @@ test("when only the sales fail, the day stays and they can be asked again", asyn
   expect(await screen.findByText("Rp 6.469.431")).toBeInTheDocument();
   await waitFor(async () => expect(await findTitle()).toHaveFocus());
 });
+
+test("a day on which more came back than went in says so", async () => {
+  openDayClose(address, {
+    sales: [salesRow(bintaro, "2026-12-19", { passThroughAmount: -500_000 })],
+  });
+
+  expect(await screen.findByText("-Rp 500.000")).toBeInTheDocument();
+  expect(screen.getByText(/^Uang titipan minus karena/)).toBeInTheDocument();
+  expect(screen.queryByText(/^Diterima juga berisi/)).not.toBeInTheDocument();
+});

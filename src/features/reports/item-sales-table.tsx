@@ -10,6 +10,7 @@ import {
 import { formatRupiah } from "../../lib/format.ts";
 import { columnWidth } from "./column-width.ts";
 import type { ProductSales } from "./item-sales.ts";
+import { figureNames } from "./sales-summary.ts";
 
 export const messages = defineMessages({
   product: { id: "reports.items.product", defaultMessage: "Produk" },
@@ -17,10 +18,6 @@ export const messages = defineMessages({
   amount: { id: "reports.items.amount", defaultMessage: "Penjualan" },
   discount: { id: "reports.items.discount", defaultMessage: "Diskon" },
   net: { id: "reports.items.net", defaultMessage: "Setelah diskon" },
-  passThrough: {
-    id: "reports.items.passThrough",
-    defaultMessage: "Uang titipan",
-  },
   noName: { id: "reports.items.noName", defaultMessage: "Produk tanpa nama" },
 });
 
@@ -72,7 +69,7 @@ export function ItemSalesTable({
           </TableHeaderCell>
           {hasPassThrough && (
             <TableHeaderCell align="right" width={passThroughWidth}>
-              <FormattedMessage {...messages.passThrough} />
+              <FormattedMessage {...figureNames.passThrough} />
             </TableHeaderCell>
           )}
         </tr>

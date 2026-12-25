@@ -49,10 +49,11 @@ async function readProducts(
     { needsAll: true, maxPages: 20 },
   );
   if (!isComplete) return { isComplete, products: [], passThroughDays: [] };
+  const lines = dropRepeated(rows);
   return {
     isComplete,
-    products: sumByProduct(rows),
-    passThroughDays: sumPassThroughByDay(rows),
+    products: sumByProduct(lines),
+    passThroughDays: sumPassThroughByDay(lines),
   };
 }
 
@@ -70,12 +71,12 @@ export type ProductSales = {
 
 /**
  * One line for each product, over all outlets and dates, the highest sales
- * first. The rows stand in the order of their dates, and a product takes the
+ * first. The lines stand in the order of their dates, and a product takes the
  * last name that a till sent.
  */
-export function sumByProduct(rows: ItemSalesRow[]): ProductSales[] {
+export function sumByProduct(lines: ItemSalesRow[]): ProductSales[] {
   const products = new Map<string, ProductSales>();
-  for (const line of dropRepeated(rows)) {
+  for (const line of lines) {
     const sum = products.get(line.itemId);
     products.set(line.itemId, {
       itemId: line.itemId,
@@ -105,9 +106,9 @@ export type PassThroughDay = {
  * One line for each service and date with such money, over all outlets. The
  * latest date stands first, and on a date the highest amount.
  */
-export function sumPassThroughByDay(rows: ItemSalesRow[]): PassThroughDay[] {
+export function sumPassThroughByDay(lines: ItemSalesRow[]): PassThroughDay[] {
   const days = new Map<string, PassThroughDay>();
-  for (const line of dropRepeated(rows)) {
+  for (const line of lines) {
     const { businessDate: date, itemId } = line;
     const key = `${date} ${itemId}`;
     const sum = days.get(key);
@@ -125,13 +126,14 @@ export function sumPassThroughByDay(rows: ItemSalesRow[]): PassThroughDay[] {
 
 /**
  * A sale during the read can push a line on to the next page, where it comes a
- * second time.
+ * second time. The last one stays.
  */
-function dropRepeated(rows: ItemSalesRow[]): Iterable<ItemSalesRow> {
-  return new Map(
+export function dropRepeated(rows: ItemSalesRow[]): ItemSalesRow[] {
+  const lines = new Map(
     rows.map((row) => [
       `${row.businessDate} ${row.outletId} ${row.itemId}`,
       row,
     ]),
-  ).values();
+  );
+  return [...lines.values()];
 }
