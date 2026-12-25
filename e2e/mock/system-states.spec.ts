@@ -1,3 +1,4 @@
+import { without } from "../../src/testing/permissions.ts";
 import { session } from "../../src/testing/session.ts";
 import { ok } from "./answers.ts";
 import { expect, expectSignedIn, test } from "./test.ts";
@@ -65,6 +66,34 @@ for (const size of sizes) {
     await expect(main.getByRole("link")).toHaveCount(0);
     await expect(page).toHaveTitle("Beranda · Lumio");
     await checkPage();
+  });
+
+  test(`a page that the role may not open leads to Beranda in a window ${size.width} wide`, async ({
+    page,
+    api,
+    checkPage,
+  }) => {
+    api.answer(
+      "getSession",
+      ok(session({ permissions: without("billing.view", "billing.manage") })),
+    );
+    await page.setViewportSize(size);
+    await page.goto("/billing");
+    await expect(
+      page.getByRole("heading", {
+        name: "Kamu tidak punya akses ke Langganan",
+      }),
+    ).toBeVisible();
+    await checkPage();
+
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Ke Beranda" })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^Selamat/ }),
+    ).toBeVisible();
+    await expect(page).toHaveURL("/");
   });
 }
 
