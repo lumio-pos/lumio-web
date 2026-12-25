@@ -84,7 +84,7 @@ test("the tax is a part of the amount when the prices hold it", () => {
   const receipt = sale();
 
   expect(includedTax(receipt, [{ line: coffee, amount: 54_000 }])).toBe(4_909);
-  // Rounded once, or the two would be 7.454.
+  // The two lines add up to the tax of the receipt.
   expect(
     includedTax(receipt, [
       { line: coffee, amount: 54_000 },
@@ -101,6 +101,47 @@ test("the tax is the share of the line when it was added on top", () => {
   expect(includedTax(receipt, [{ line, amount: 29_700 }])).toBe(2_700);
 });
 
+test("each line rounds its own share of a tax on top", () => {
+  // A half of 193 is 96,5.
+  const lines = [1, 2].map((position) =>
+    saleLine(position, "Teh", 2, 2_123, {
+      netAmount: 1_930,
+      totalAmount: 2_123,
+    }),
+  );
+  const receipt = sale({ lines, isTaxInclusive: false });
+  const amounts = lines.map((line) => ({ line, amount: 1_062 }));
+
+  expect(includedTax(receipt, amounts)).toBe(194);
+});
+
+test("the tax in the prices is split over the lines to the rupiah", () => {
+  // 11 / 3 for each, so the first two take the rupiah left over.
+  const lines = [1, 2, 3].map((position) => saleLine(position, "Teh", 1, 40));
+  const receipt = sale({ lines, taxAmount: 11 });
+
+  const taxes = lines.map((line) =>
+    includedTax(receipt, [{ line, amount: 40 }]),
+  );
+
+  expect(taxes).toEqual([4, 4, 3]);
+});
+
+test("the refunds of a line take out its tax exactly", () => {
+  const line = saleLine(1, "Teh", 3, 10_000);
+  const paid = [3_333, 3_334, 3_333];
+  let refundedAmount = 0;
+
+  const taxes = paid.map((amount) => {
+    const now = { ...line, refundedAmount };
+    refundedAmount += amount;
+    const receipt = sale({ lines: [now], taxAmount: 909 });
+    return includedTax(receipt, [{ line: now, amount }]);
+  });
+
+  expect(taxes).toEqual([303, 303, 303]);
+});
+
 test("a line without a tax and a free line hold none", () => {
   const untaxed = { ...coffee, taxRatePercent: null };
   const free = { ...croissant, netAmount: 0, totalAmount: 0 };
@@ -109,8 +150,9 @@ test("a line without a tax and a free line hold none", () => {
     { line: free, amount: 0 },
   ];
 
-  expect(includedTax(sale(), lines)).toBe(0);
-  expect(includedTax(sale({ isTaxInclusive: false }), lines)).toBe(0);
+  const receipt = sale({ lines: [untaxed, free] });
+  expect(includedTax(receipt, lines)).toBe(0);
+  expect(includedTax({ ...receipt, isTaxInclusive: false }, lines)).toBe(0);
 });
 
 test("the same refund of the same receipt keeps its id", () => {
