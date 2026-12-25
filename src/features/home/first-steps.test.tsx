@@ -40,6 +40,8 @@ type Business = {
   items?: Item[];
   people?: Staff[];
   tenders?: Tender[];
+  /** By the id of the outlet. Without it, each accepts every tender in use. */
+  accepted?: Record<string, Tender[]>;
   devices?: Device[];
 };
 
@@ -51,6 +53,7 @@ function answerBusiness({
   // Sign-up makes the profile of the owner and the tender for cash.
   people = [staff()],
   tenders = [cash],
+  accepted,
   devices = [],
 }: Business = {}) {
   apiServer.use(
@@ -60,6 +63,15 @@ function answerBusiness({
     http.get(STAFF, listOf(people)),
     http.get(`${STAFF}/:staffId`, () => ok(people[0])),
     http.get(TENDERS, listOf(tenders)),
+    http.get<{ outletId: string }>(
+      `${OUTLETS}/:outletId/tenders`,
+      ({ params }) =>
+        ok(
+          accepted
+            ? (accepted[params.outletId] ?? [cash])
+            : tenders.filter(({ isActive }) => isActive),
+        ),
+    ),
     http.get(DEVICES, listOf(devices)),
   );
 }
@@ -132,7 +144,7 @@ test("leads a new business through its five steps, with one to do next", async (
     "SelesaiBuat outletKopi Senja · Kemang sudah dibuat.",
     "2Tambah produkMinimal satu produk supaya kasir bisa jualan.Tambah produk",
     "3Tambah staf dan PINStaf masuk ke kasir dengan PIN.Tambah staf",
-    "4Atur pembayaranTunai selalu aktif. Tambah QRIS, kartu, atau transfer.Atur pembayaran",
+    "4Atur pembayaranTunai selalu aktif. Tambah QRIS, kartu, atau transfer, lalu centang di outlet.Atur pembayaran",
     "5Hubungkan perangkat kasirBuat kode di sini, lalu ketik di Lumio pada tablet atau komputer kasir.Hubungkan perangkat",
   ]);
   expect(
@@ -227,10 +239,14 @@ test.each<{ name: string; step: number; has: Business; detail: string }>([
     detail: "Selain tunai, ada 4 cara bayar.",
   },
   {
-    name: "more tenders than one page of the list has",
+    name: "a tender that only the second outlet accepts",
     step: 4,
-    has: { tenders: [cash, ...fullPageOf(bcaCard), bcaQris] },
-    detail: "Selain tunai, ada 201 cara bayar.",
+    has: {
+      outlets: [kemang, sudirman],
+      tenders: [cash, bcaQris, bcaCard],
+      accepted: { [sudirman.id]: [cash, bcaQris] },
+    },
+    detail: "Selain tunai, ada 1 cara bayar.",
   },
   {
     name: "a till, and a locked one",
@@ -277,6 +293,20 @@ test.each<{ name: string; step: number; has: Business }>([
     name: "a tender out of use besides cash",
     step: 4,
     has: { tenders: [cash, { ...bcaQris, isActive: false }] },
+  },
+  {
+    name: "a tender that no outlet accepts",
+    step: 4,
+    has: { tenders: [cash, bcaQris], accepted: {} },
+  },
+  {
+    name: "a tender that only an archived outlet accepts",
+    step: 4,
+    has: {
+      outlets: [kemang, { ...sudirman, isActive: false }],
+      tenders: [cash, bcaQris],
+      accepted: { [sudirman.id]: [cash, bcaQris] },
+    },
   },
   { name: "a revoked till", step: 5, has: { devices: [revokedTill] } },
 ])("$name: step $step is still open", async ({ step, has }) => {
@@ -351,6 +381,29 @@ test("asks for one row where the number of them is enough", async () => {
     `${STAFF}?page=1&pageSize=200&isActive=true`,
     `${TENDERS}?page=1&pageSize=200&isActive=true`,
   ]);
+});
+
+const outletTenders = (asked: string[]) =>
+  asked.filter((address) => /^\/api\/outlets\/[^/]+\/tenders/.test(address));
+
+test.each<{ name: string; business: Business; lists: string[] }>([
+  { name: "with cash only, no outlet", business: {}, lists: [] },
+  {
+    name: "with a tender besides cash, each outlet in use",
+    business: {
+      outlets: [kemang, sudirman],
+      tenders: [cash, bcaQris],
+    },
+    lists: [kemang, sudirman].map(
+      ({ id }) => `${OUTLETS}/${id}/tenders?pageSize=200`,
+    ),
+  },
+])("asks for the tenders of outlets: $name", async ({ business, lists }) => {
+  const { asked, untilIdle } = openNewHome(business);
+
+  await findSteps();
+  await untilIdle();
+  expect(outletTenders(asked).sort()).toEqual([...lists].sort());
 });
 
 test.each([

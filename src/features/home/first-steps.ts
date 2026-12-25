@@ -4,6 +4,7 @@ import {
   getListSalesQueryKey,
   listDevices,
   listItems,
+  listOutletTenders,
   listOutlets,
   listSales,
   listStaff,
@@ -67,7 +68,9 @@ async function readFirstSteps(
   if (sales.result.length > 0) return null;
 
   const [outlets, products, staff, tenders, devices] = await Promise.all([
-    listOutlets({ isActive: true, pageSize: 1 }, { signal }),
+    readAllPages((page) =>
+      listOutlets({ ...page, isActive: true }, { signal }),
+    ),
     listItems({ isActive: true, isIngredient: false, pageSize: 1 }, { signal }),
     readAllPages((page) => listStaff({ ...page, isActive: true }, { signal })),
     readAllPages((page) =>
@@ -80,19 +83,32 @@ async function readFirstSteps(
   // their profile can come later than the report.
   const me = staff.rows.find(({ id }) => id === staffId);
   if (!me?.hasAllOutlets) return null;
+  // A new tender is on at no outlet, and a till offers only those of its own.
+  // Without one besides cash, no outlet has to be asked.
+  const accepted = tenders.rows.some(({ kind }) => kind !== "cash")
+    ? await Promise.all(
+        outlets.rows.map(({ id }) =>
+          // One page. An outlet accepts 20 tenders at most.
+          listOutletTenders(id, { pageSize: 200 }, { signal }),
+        ),
+      )
+    : [];
+  const offered = accepted
+    .flatMap(({ result }) => result)
+    .filter(({ kind }) => kind !== "cash");
 
   const counts = {
     // Every list by page has a total. Its type is optional, because all answers
     // share one type of `meta`.
-    outlet: outlets.meta.total ?? 0,
+    outlet: outlets.rows.length,
     product: products.meta.total ?? 0,
     // Sign-up makes the profile of the owner, without a PIN, and the tender for
     // cash.
     staff: staff.rows.filter(({ isPinSet }) => isPinSet).length,
-    payment: tenders.rows.filter(({ kind }) => kind !== "cash").length,
+    payment: new Set(offered.map(({ id }) => id)).size,
     // A locked till still works, and a revoked one is out for good.
     device: devices.rows.filter(({ state }) => state !== "revoked").length,
   };
   const isDone = Object.values(counts).every((count) => count > 0);
-  return isDone ? null : { counts, outletName: outlets.result.at(0)?.name };
+  return isDone ? null : { counts, outletName: outlets.rows.at(0)?.name };
 }
