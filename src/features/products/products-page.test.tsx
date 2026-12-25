@@ -299,12 +299,16 @@ test("a business without products learns how to start", async () => {
     "2Tambah produkNama, harga, dan foto. Barcode untuk barang kemasan.",
     "3Pasang grup pilihanUntuk ukuran, suhu, atau level gula.",
   ]);
-  // No list, nothing to filter, and one button to add.
+  // No list, nothing to filter, and one button for each way to add.
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
   expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Tambah produk" })).toHaveAttribute(
     "href",
     "/products/new",
+  );
+  expect(screen.getByRole("link", { name: "Impor produk" })).toHaveAttribute(
+    "href",
+    "/products/import",
   );
 
   await user.click(screen.getByRole("link", { name: "Buat kategori dulu" }));
@@ -419,9 +423,11 @@ test("in a business that does not pay the actions say why", async () => {
   });
   const reason = "Langganan berhenti. Bayar tagihan untuk mengubah data.";
   await findRows();
-  const add = screen.getByRole("button", { name: "Tambah produk" });
-  expect(add).toHaveAccessibleDescription(reason);
-  await user.click(add);
+  for (const name of ["Impor produk", "Tambah produk"]) {
+    const add = screen.getByRole("button", { name });
+    expect(add).toHaveAccessibleDescription(reason);
+    await user.click(add);
+  }
 
   await openMenu(user, water.name);
   for (const name of ["Ubah produk", "Ubah harga", "Arsipkan"]) {
@@ -511,7 +517,9 @@ test("a role that only reads has no actions and hears nothing about outlets", as
     ),
   ).toBeInTheDocument();
   expect(screen.queryByRole("columnheader", { name: "Aksi" })).toBeNull();
-  expect(screen.queryByRole("link", { name: "Tambah produk" })).toBeNull();
+  expect(
+    screen.queryByRole("link", { name: /^(Impor|Tambah) produk$/ }),
+  ).toBeNull();
 });
 
 test("a role without catalogue.view does not get to the products", async () => {

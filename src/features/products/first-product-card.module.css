@@ -31,7 +31,8 @@
 }
 
 .title,
-.head > p {
+.head > p,
+.hint {
   margin: 0;
 }
 

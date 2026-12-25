@@ -23,7 +23,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { sharedReason } from "./catalogue-access.ts";
 import { changedFields } from "./inputs.ts";
-import { productSchema } from "./product-fields.ts";
+import { longest, productSchema } from "./product-fields.ts";
 import { useChangeProduct, useCreateProduct } from "./product-writes.ts";
 
 const messages = defineMessages({
@@ -115,7 +115,7 @@ export function IngredientDialog({
       v.string(),
       v.trim(),
       v.nonEmpty(intl.formatMessage(messages.nameEmpty)),
-      v.maxCodePoints(120, intl.formatMessage(messages.nameTooLong)),
+      v.maxCodePoints(longest.name, intl.formatMessage(messages.nameTooLong)),
     ),
     unit: productSchema(intl).entries.unit,
     isStocked: v.boolean(),

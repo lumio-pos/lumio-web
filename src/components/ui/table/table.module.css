@@ -118,6 +118,16 @@ tfoot .cell {
   white-space: nowrap;
 }
 
+/* The row grows with the text, which keeps clear of the lines of the table. */
+.wrapped {
+  padding-block: var(--lumio-space-12);
+  overflow-wrap: anywhere;
+}
+
+.wrapped > .line {
+  white-space: normal;
+}
+
 .secondary {
   color: var(--lumio-color-text-secondary);
 }

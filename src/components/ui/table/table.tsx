@@ -120,8 +120,9 @@ function CellContent({
   icon: CellIcon,
   avatar,
   secondary,
+  isWrapped = false,
   children,
-}: CellContentProps & { children: ReactNode }) {
+}: CellContentProps & { isWrapped?: boolean; children: ReactNode }) {
   return (
     <div className={styles.content}>
       {avatar && <span className={styles.avatar}>{avatar}</span>}
@@ -130,7 +131,7 @@ function CellContent({
           <CellIcon aria-hidden className={styles.icon} />
         </span>
       )}
-      <div className={styles.lines}>
+      <div className={`${styles.lines} ${isWrapped ? styles.wrapped : ""}`}>
         {children}
         {secondary && (
           <div
@@ -153,6 +154,8 @@ type TableCellProps = CellContentProps & {
   isMuted?: boolean;
   /** Of the row in a tfoot that adds up the others. */
   isTotal?: boolean;
+  /** A long text goes on in the next line instead of being cut. */
+  isWrapped?: boolean;
   children: ReactNode;
 };
 

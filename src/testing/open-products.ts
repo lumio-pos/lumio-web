@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { onTestFinished, vi } from "vitest";
 import type {
   Category,
@@ -8,6 +8,7 @@ import type {
   CategoryInput,
   Item,
   ItemCreate,
+  ItemImport,
   ItemInput,
   ModifierGroup,
   ModifierGroupCreate,
@@ -19,6 +20,7 @@ import type {
   StockLevel,
 } from "../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "./api-server.ts";
+import { importInto } from "./item-import.ts";
 import { textOf } from "./open-home.tsx";
 import { openPage } from "./open-page.tsx";
 import {
@@ -88,6 +90,9 @@ export function openProducts(
     | ModifierGroupInput
     | RecipeVersionCreate
   )[] = [];
+  /** The calls of an import, the dry runs included. */
+  const sentImports: ItemImport[] = [];
+  let isImportLost = false;
   /** The type of each photo that was stored, and null for a removal. */
   const sentPhotos: (string | null)[] = [];
   /** Somebody else changes a product. */
@@ -191,6 +196,20 @@ export function openProducts(
       stored = [...stored, created];
       return ok(created);
     }),
+    http.post<never, ItemImport>("/api/items/import", async ({ request }) => {
+      const body = await request.json();
+      sentImports.push(body);
+      const { outcome, ...after } = importInto(
+        { items: stored, categories: storedCategories },
+        body,
+      );
+      if (body.isDryRun) return ok(outcome);
+      stored = after.items;
+      storedCategories = after.categories;
+      if (!isImportLost) return ok(outcome);
+      isImportLost = false;
+      return HttpResponse.error();
+    }),
     http.put<{ itemId: string }, ItemInput>(
       "/api/items/:itemId",
       async ({ request, params }) => {
@@ -244,7 +263,18 @@ export function openProducts(
     },
     ...user,
   });
-  return { ...page, sent, sentPhotos, changeElsewhere, saveVersion };
+  return {
+    ...page,
+    sent,
+    sentImports,
+    /** The next rows are stored, and the page never learns of it. */
+    loseNextImport: () => {
+      isImportLost = true;
+    },
+    sentPhotos,
+    changeElsewhere,
+    saveVersion,
+  };
 }
 
 /** How the API lists the categories. */

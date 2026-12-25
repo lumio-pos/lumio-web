@@ -15,10 +15,18 @@ const messages = defineMessages({
     defaultMessage:
       "Produk yang kamu tambahkan muncul di kasir setiap outlet setelah tablet sinkron. Mulai dari tiga langkah ini.",
   },
+  import: {
+    id: "products.first.import",
+    defaultMessage: "Sudah punya daftarnya di file? Impor sekaligus.",
+  },
   add: { id: "products.first.add", defaultMessage: "Tambah produk" },
   categoryFirst: {
     id: "products.first.categoryFirst",
     defaultMessage: "Buat kategori dulu",
+  },
+  importFile: {
+    id: "products.first.importFile",
+    defaultMessage: "Impor produk",
   },
 });
 const steps = [
@@ -86,6 +94,9 @@ export function FirstProductCard({
             </li>
           ))}
         </ol>
+        <p className={`lumio-text-body-m ${styles.secondary} ${styles.hint}`}>
+          <FormattedMessage {...messages.import} />
+        </p>
         <div className={styles.actions}>
           <ButtonLink
             to="/products/new"
@@ -96,6 +107,13 @@ export function FirstProductCard({
           </ButtonLink>
           <ButtonLink to="/products/categories" variant="secondary">
             <FormattedMessage {...messages.categoryFirst} />
+          </ButtonLink>
+          <ButtonLink
+            to="/products/import"
+            variant="secondary"
+            unavailableReason={unavailableReason}
+          >
+            <FormattedMessage {...messages.importFile} />
           </ButtonLink>
         </div>
       </div>
