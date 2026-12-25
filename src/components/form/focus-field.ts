@@ -1,6 +1,9 @@
 import type { AnyFormApi } from "@tanstack/react-form";
 import { speak } from "../speak.ts";
 
+/** A part of a date. React Aria gives it the second role on an iPhone. */
+export const datePart = "[role=spinbutton], [role=textbox]";
+
 /** Finds a field by the `data-field` that every field part sets to its name. */
 export function focusFirstInvalidField(
   form: HTMLFormElement | null,
@@ -13,9 +16,11 @@ export function focusFirstInvalidField(
     const errors = fieldMeta[field.dataset.field ?? ""]?.errors ?? [];
     const [error] = errors as { message: string }[];
     if (!error) continue;
-    // A select is a button. What stands behind the input, such as the eye of a
-    // password, comes later in the page.
-    const control = field.querySelector<HTMLElement>("input, textarea, button");
+    // A select is a button and a date has parts. What stands behind the input,
+    // such as the eye of a password, comes later in the page.
+    const control = field.querySelector<HTMLElement>(
+      `input, textarea, button, ${datePart}`,
+    );
     // A screen reader reads the error when the focus arrives in the field. It
     // does not notice a focus that stays, nor one that leaves and comes back
     // at once.

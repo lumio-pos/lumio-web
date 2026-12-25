@@ -14,6 +14,8 @@ const messages = defineMessages({
   },
   days: { id: "reports.tabs.days", defaultMessage: "Tutup hari" },
   cash: { id: "reports.tabs.cash", defaultMessage: "Kas" },
+  expenses: { id: "reports.tabs.expenses", defaultMessage: "Biaya toko" },
+  profit: { id: "reports.tabs.profit", defaultMessage: "Laba" },
 });
 
 type ReportTab = {
@@ -21,9 +23,11 @@ type ReportTab = {
   to: LinkProps["to"];
   name: MessageDescriptor;
   permission: Permission;
+  /** The role needs these as well. */
+  alsoNeeds?: Permission[];
 };
 
-/** Every tab in its order. The role sees those that it has the permission for. */
+/** Every tab in its order. The role sees those that it has the permissions for. */
 export const reportTabs: ReportTab[] = [
   {
     id: "sales",
@@ -55,10 +59,23 @@ export const reportTabs: ReportTab[] = [
     name: messages.cash,
     permission: "reports.view",
   },
+  {
+    id: "expenses",
+    to: "/reports/expenses",
+    name: messages.expenses,
+    permission: "expenses.manage",
+  },
+  {
+    id: "profit",
+    to: "/reports/profit",
+    name: messages.profit,
+    permission: "reports.view",
+    alsoNeeds: ["costs.view", "expenses.manage"],
+  },
 ];
 
 export function tabsFor({ permissions }: Session): ReportTab[] {
-  return reportTabs.filter(({ permission }) =>
-    permissions.includes(permission),
+  return reportTabs.filter(({ permission, alsoNeeds = [] }) =>
+    [permission, ...alsoNeeds].every((each) => permissions.includes(each)),
   );
 }

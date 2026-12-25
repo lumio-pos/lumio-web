@@ -26,6 +26,12 @@ const recordsAsked = (asked: string[]) =>
       Object.fromEntries(new URL(address, "http://localhost").searchParams),
     );
 
+/** The reason, and not the tab of the same name. */
+const findExpenses = async () =>
+  within(await screen.findByRole("table")).findByRole("link", {
+    name: "Biaya toko",
+  });
+
 test("shows what went in and out for each reason, and the sums", async () => {
   openCash(url);
 
@@ -47,7 +53,7 @@ test("shows what went in and out for each reason, and the sums", async () => {
 test("a press on a reason shows its records, the newest first", async () => {
   const { user, router, asked } = openCash(url);
 
-  await user.click(await screen.findByRole("link", { name: "Biaya toko" }));
+  await user.click(await findExpenses());
 
   expect(await screen.findByText("5 catatan")).toBeInTheDocument();
   expect(await findRows()).toEqual([
@@ -114,9 +120,7 @@ test("the button of the reason leads back to all of them", async () => {
   expect(button).toHaveAccessibleDescription("Kembali ke semua alasan");
   await user.click(button);
 
-  expect(
-    await screen.findByRole("link", { name: "Biaya toko" }),
-  ).toBeInTheDocument();
+  expect(await findExpenses()).toBeInTheDocument();
   expect(router.state.location.search).toEqual({
     from: "2026-12-14",
     to: "2026-12-20",

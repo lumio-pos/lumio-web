@@ -37,7 +37,9 @@ import { Route as SignedInProductsNewRouteImport } from './routes/_signed-in/pro
 import { Route as SignedInProductsOptionGroupsRouteImport } from './routes/_signed-in/products.option-groups'
 import { Route as SignedInReportsIndexRouteImport } from './routes/_signed-in/reports.index'
 import { Route as SignedInReportsCashRouteImport } from './routes/_signed-in/reports.cash'
+import { Route as SignedInReportsExpensesRouteImport } from './routes/_signed-in/reports.expenses'
 import { Route as SignedInReportsItemsRouteImport } from './routes/_signed-in/reports.items'
+import { Route as SignedInReportsProfitRouteImport } from './routes/_signed-in/reports.profit'
 import { Route as SignedInRolesIndexRouteImport } from './routes/_signed-in/roles.index'
 import { Route as SignedInRolesRoleIdRouteImport } from './routes/_signed-in/roles.$roleId'
 import { Route as SignedInSettingsIndexRouteImport } from './routes/_signed-in/settings.index'
@@ -201,9 +203,19 @@ const SignedInReportsCashRoute = SignedInReportsCashRouteImport.update({
   path: '/reports/cash',
   getParentRoute: () => SignedInRoute,
 } as any)
+const SignedInReportsExpensesRoute = SignedInReportsExpensesRouteImport.update({
+  id: '/reports/expenses',
+  path: '/reports/expenses',
+  getParentRoute: () => SignedInRoute,
+} as any)
 const SignedInReportsItemsRoute = SignedInReportsItemsRouteImport.update({
   id: '/reports/items',
   path: '/reports/items',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInReportsProfitRoute = SignedInReportsProfitRouteImport.update({
+  id: '/reports/profit',
+  path: '/reports/profit',
   getParentRoute: () => SignedInRoute,
 } as any)
 const SignedInRolesIndexRoute = SignedInRolesIndexRouteImport.update({
@@ -344,7 +356,9 @@ export interface FileRoutesByFullPath {
   '/products/new': typeof SignedInProductsNewRoute
   '/products/option-groups': typeof SignedInProductsOptionGroupsRoute
   '/reports/cash': typeof SignedInReportsCashRoute
+  '/reports/expenses': typeof SignedInReportsExpensesRoute
   '/reports/items': typeof SignedInReportsItemsRoute
+  '/reports/profit': typeof SignedInReportsProfitRoute
   '/roles/$roleId': typeof SignedInRolesRoleIdRoute
   '/settings/activity': typeof SignedInSettingsActivityRoute
   '/settings/business': typeof SignedInSettingsBusinessRoute
@@ -392,7 +406,9 @@ export interface FileRoutesByTo {
   '/products/new': typeof SignedInProductsNewRoute
   '/products/option-groups': typeof SignedInProductsOptionGroupsRoute
   '/reports/cash': typeof SignedInReportsCashRoute
+  '/reports/expenses': typeof SignedInReportsExpensesRoute
   '/reports/items': typeof SignedInReportsItemsRoute
+  '/reports/profit': typeof SignedInReportsProfitRoute
   '/roles/$roleId': typeof SignedInRolesRoleIdRoute
   '/settings/activity': typeof SignedInSettingsActivityRoute
   '/settings/business': typeof SignedInSettingsBusinessRoute
@@ -444,7 +460,9 @@ export interface FileRoutesById {
   '/_signed-in/products/new': typeof SignedInProductsNewRoute
   '/_signed-in/products/option-groups': typeof SignedInProductsOptionGroupsRoute
   '/_signed-in/reports/cash': typeof SignedInReportsCashRoute
+  '/_signed-in/reports/expenses': typeof SignedInReportsExpensesRoute
   '/_signed-in/reports/items': typeof SignedInReportsItemsRoute
+  '/_signed-in/reports/profit': typeof SignedInReportsProfitRoute
   '/_signed-in/roles/$roleId': typeof SignedInRolesRoleIdRoute
   '/_signed-in/settings/activity': typeof SignedInSettingsActivityRoute
   '/_signed-in/settings/business': typeof SignedInSettingsBusinessRoute
@@ -496,7 +514,9 @@ export interface FileRouteTypes {
     | '/products/new'
     | '/products/option-groups'
     | '/reports/cash'
+    | '/reports/expenses'
     | '/reports/items'
+    | '/reports/profit'
     | '/roles/$roleId'
     | '/settings/activity'
     | '/settings/business'
@@ -544,7 +564,9 @@ export interface FileRouteTypes {
     | '/products/new'
     | '/products/option-groups'
     | '/reports/cash'
+    | '/reports/expenses'
     | '/reports/items'
+    | '/reports/profit'
     | '/roles/$roleId'
     | '/settings/activity'
     | '/settings/business'
@@ -595,7 +617,9 @@ export interface FileRouteTypes {
     | '/_signed-in/products/new'
     | '/_signed-in/products/option-groups'
     | '/_signed-in/reports/cash'
+    | '/_signed-in/reports/expenses'
     | '/_signed-in/reports/items'
+    | '/_signed-in/reports/profit'
     | '/_signed-in/roles/$roleId'
     | '/_signed-in/settings/activity'
     | '/_signed-in/settings/business'
@@ -827,11 +851,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInReportsCashRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/reports/expenses': {
+      id: '/_signed-in/reports/expenses'
+      path: '/reports/expenses'
+      fullPath: '/reports/expenses'
+      preLoaderRoute: typeof SignedInReportsExpensesRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signed-in/reports/items': {
       id: '/_signed-in/reports/items'
       path: '/reports/items'
       fullPath: '/reports/items'
       preLoaderRoute: typeof SignedInReportsItemsRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/reports/profit': {
+      id: '/_signed-in/reports/profit'
+      path: '/reports/profit'
+      fullPath: '/reports/profit'
+      preLoaderRoute: typeof SignedInReportsProfitRouteImport
       parentRoute: typeof SignedInRoute
     }
     '/_signed-in/roles/': {
@@ -994,7 +1032,9 @@ interface SignedInRouteChildren {
   SignedInProductsNewRoute: typeof SignedInProductsNewRoute
   SignedInProductsOptionGroupsRoute: typeof SignedInProductsOptionGroupsRoute
   SignedInReportsCashRoute: typeof SignedInReportsCashRoute
+  SignedInReportsExpensesRoute: typeof SignedInReportsExpensesRoute
   SignedInReportsItemsRoute: typeof SignedInReportsItemsRoute
+  SignedInReportsProfitRoute: typeof SignedInReportsProfitRoute
   SignedInRolesRoleIdRoute: typeof SignedInRolesRoleIdRoute
   SignedInSettingsActivityRoute: typeof SignedInSettingsActivityRoute
   SignedInSettingsBusinessRoute: typeof SignedInSettingsBusinessRoute
@@ -1036,7 +1076,9 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInProductsNewRoute: SignedInProductsNewRoute,
   SignedInProductsOptionGroupsRoute: SignedInProductsOptionGroupsRoute,
   SignedInReportsCashRoute: SignedInReportsCashRoute,
+  SignedInReportsExpensesRoute: SignedInReportsExpensesRoute,
   SignedInReportsItemsRoute: SignedInReportsItemsRoute,
+  SignedInReportsProfitRoute: SignedInReportsProfitRoute,
   SignedInRolesRoleIdRoute: SignedInRolesRoleIdRoute,
   SignedInSettingsActivityRoute: SignedInSettingsActivityRoute,
   SignedInSettingsBusinessRoute: SignedInSettingsBusinessRoute,

@@ -106,65 +106,6 @@
   border-top: 1px solid var(--lumio-color-border-default);
 }
 
-.dateField {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lumio-space-8);
-  color: var(--lumio-color-text-primary);
-}
-
-.dateInput {
-  display: flex;
-  align-items: center;
-  height: var(--lumio-control-40);
-  padding: 0 calc(var(--lumio-space-12) - 1px);
-  border: 1px solid var(--lumio-color-border-control);
-  border-radius: var(--lumio-radius-12);
-  background-color: var(--lumio-color-bg-surface);
-  cursor: text;
-}
-
-.dateInput[data-focus-within] {
-  outline: 2px solid var(--lumio-color-border-focus);
-  outline-offset: -2px;
-}
-
-.dateField[data-invalid] .dateInput {
-  outline: 2px solid var(--lumio-color-border-error);
-  outline-offset: -2px;
-}
-
-.segment {
-  border-radius: var(--lumio-space-4);
-  outline: 0;
-  /* The caret of the browser would blink in front of the part. */
-  caret-color: transparent;
-}
-
-.segment[data-placeholder] {
-  color: var(--lumio-color-text-secondary);
-}
-
-/* When Windows sets the colours it takes the background away and shows the
-   line. */
-.segment[data-focused] {
-  outline: 2px solid transparent;
-  background-color: var(--lumio-color-action-neutral-pressed);
-}
-
-.error {
-  display: flex;
-  gap: var(--lumio-space-4);
-  color: var(--lumio-color-status-error-fg);
-}
-
-.errorIcon {
-  flex: none;
-  width: var(--lumio-icon-16);
-  height: var(--lumio-icon-16);
-  margin-top: var(--lumio-space-2);
-}
-
 .hint {
   margin: 0;
   color: var(--lumio-color-text-secondary);
@@ -193,8 +134,7 @@
 }
 
 @media (pointer: coarse) {
-  .field,
-  .dateInput {
+  .field {
     height: var(--lumio-control-48);
   }
 }
