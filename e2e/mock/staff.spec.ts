@@ -401,12 +401,16 @@ test("an invitation that could not be replaced says so, and the next try goes on
     "cancelInvitation",
     ok({ ...budisInvitation, status: "cancelled" }),
   );
-  api.answer("createInvitation", [answer, ok(budisInvitation)]);
+  api.answer("createInvitation", [
+    fail(409, "E-110016"),
+    answer,
+    ok(budisInvitation),
+  ]);
   await page.goto("/staff");
   await page.getByRole("link", { name: budi.name }).click();
   const details = layer(page, budi.name);
   await details.getByRole("button", { name: "Kirim ulang" }).click();
-  await expect.poll(() => api.requests("createInvitation").length).toBe(1);
+  await expect.poll(() => api.requests("createInvitation").length).toBe(2);
 
   // Nobody leaves without the answer, or the invitation would be gone unseen.
   await page.goBack();
@@ -434,8 +438,9 @@ test("an invitation that could not be replaced says so, and the next try goes on
   ).toBeVisible();
   await expect(details.locator(":focus")).toHaveCount(1);
   expect(api.requests("cancelInvitation")).toHaveLength(1);
-  const [first, second] = api.requests("createInvitation");
+  const [first, second, third] = api.requests("createInvitation");
   expect(second?.body).toEqual(first?.body);
+  expect(third?.body).toEqual(first?.body);
 });
 
 test("a refused delete offers something else, and one that works takes the person away", async ({
