@@ -37,10 +37,6 @@ const messages = defineMessages({
     id: "reports.closeShift.countedCashHelper",
     defaultMessage: "Kosongkan kalau laci kas tidak bisa dihitung.",
   },
-  tooMuch: {
-    id: "reports.closeShift.tooMuch",
-    defaultMessage: "Jumlah terlalu besar.",
-  },
   note: { id: "reports.closeShift.note", defaultMessage: "Alasan" },
   noteHelper: {
     id: "reports.closeShift.noteHelper",
@@ -80,9 +76,6 @@ const subtitleMessage = defineMessage<{ till: string }>({
     "Penjualan yang masih di {till} tetap diterima kalau tablet itu sinkron nanti, dan shift ini akan ditandai.",
 });
 
-/** More the API does not take. */
-const maxCountedCash = 10_000_000_000_000;
-
 type CloseShiftDialogProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
   shift: Shift;
@@ -102,12 +95,7 @@ export function CloseShiftDialog({
   const [failure, setFailure] = useState<Error | null>(null);
 
   const schema = v.object({
-    countedCash: v.nullable(
-      v.pipe(
-        v.number(),
-        v.maxValue(maxCountedCash, intl.formatMessage(messages.tooMuch)),
-      ),
-    ),
+    countedCash: v.nullable(v.number()),
     note: v.pipe(
       v.string(),
       v.trim(),

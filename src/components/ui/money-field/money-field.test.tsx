@@ -231,17 +231,51 @@ test("a minus typed behind a fraction comes first", async () => {
   expect(onChange).toHaveBeenLastCalledWith(-6000);
 });
 
-test("takes no more digits than a number holds", async () => {
+test.each([
+  { what: "upwards", keys: "0", to: "+Rp 10.000.000.000.000|", sign: 1 },
+  { what: "downwards", keys: "0-", to: "-Rp 10.000.000.000.000|", sign: -1 },
+])("takes no amount beyond 10 trillion, $what", async ({ keys, to, sign }) => {
   const onChange = vi.fn();
   const { user } = renderPart(
-    <Price value={999_999_999_999_999} onChange={onChange} />,
+    <Price value={1_000_000_000_000} onChange={onChange} hasSign />,
   );
-  field().setSelectionRange(5, 5);
+
+  await user.keyboard(`{End}${keys}`);
+  expect(shown()).toBe(to);
+
+  await user.keyboard("0");
+
+  expect(shown()).toBe(to);
+  expect(onChange).toHaveBeenLastCalledWith(sign * 10_000_000_000_000);
+});
+
+test("shows a larger amount from outside, which can only be made smaller", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(
+    <Price value={500_000_000_000_000} onChange={onChange} />,
+  );
+  field().setSelectionRange(4, 4);
 
   await user.keyboard("1");
+  expect(shown()).toBe("Rp 5|00.000.000.000.000");
+  expect(onChange).toHaveBeenLastCalledWith(500_000_000_000_000);
 
-  expect(shown()).toBe("Rp 99|9.999.999.999.999");
-  expect(onChange).toHaveBeenLastCalledWith(999_999_999_999_999);
+  await user.keyboard("{End}{Backspace}");
+  expect(shown()).toBe("Rp 50.000.000.000.000|");
+  expect(onChange).toHaveBeenLastCalledWith(50_000_000_000_000);
+});
+
+test("a pasted amount that is too large changes nothing", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(
+    <Price value={5000} onChange={onChange} hasSign />,
+  );
+
+  field().select();
+  await user.paste("-Rp10.000.000.000.001");
+
+  expect(shown()).toBe("+Rp 5.000|");
+  expect(onChange).toHaveBeenLastCalledWith(5000);
 });
 
 test("leaves the currency to a label that has it", async () => {

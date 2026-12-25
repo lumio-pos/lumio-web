@@ -3,8 +3,8 @@ import { useIntl } from "react-intl";
 import type { CompactProps, FieldProps } from "../../form/field-props.ts";
 import { TextField } from "../text-field/text-field.tsx";
 
-/** As many as a number holds without rounding. */
-const maxDigits = 15;
+/** More the API does not take, in either direction. */
+const maxAmount = 10_000_000_000_000;
 
 type Digits = { digits: string; isNegative: boolean };
 /** The fraction is a comma and up to two digits, shown and never counted. */
@@ -108,15 +108,19 @@ export function MoneyField({
     ).replace(/^0+(?=\d)/, "");
     const behind = isCommaGone ? "" : onlyDigits(text.slice(caret, end));
     const entered = isCommaGone ? digits : before + behind;
-    const isTooLong = entered.length > maxDigits;
+    // A larger amount from outside can still be made smaller.
+    const isTooLarge =
+      Number(entered) > maxAmount && Number(entered) > Number(digits);
     const keptFraction = isFraction && entered ? `,${cents}` : "";
     // The long minus comes from texts that somebody copies.
     const hasMinus = hasSign && /[-−]/.test(text);
     const next = {
-      digits: isTooLong ? digits : entered,
+      digits: isTooLarge ? digits : entered,
       // One of two signs is the old one. The other was typed in its place.
-      isNegative: hasMinus && !(isNegative && text.includes("+")),
-      fraction: isTooLong ? fraction : keptFraction,
+      isNegative: isTooLarge
+        ? isNegative
+        : hasMinus && !(isNegative && text.includes("+")),
+      fraction: isTooLarge ? fraction : keptFraction,
     };
     const isInFraction = next.fraction !== "" && comma >= 0 && caret > comma;
     setTyped({
