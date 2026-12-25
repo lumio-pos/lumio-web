@@ -59,7 +59,7 @@ export function changeLevel(
 }
 
 export function level(
-  { id: itemId, name: itemName, unit }: Item,
+  { id: itemId, name: itemName, unit, isStocked }: Item,
   onHand: string,
   {
     outlet = kemang,
@@ -72,6 +72,7 @@ export function level(
       itemId,
       itemName,
       unit,
+      isStocked,
       onHand,
       lowStockThreshold: null,
       averageCostAmount: "0",
@@ -99,7 +100,7 @@ export const levels = [
 
 /** One line of the history: by default a correction that adds one. */
 export function movement(
-  { itemId, itemName, outletId }: StockLevel,
+  { itemId, itemName, outletId, unit }: StockLevel,
   changes: Partial<StockMovement> = {},
 ): StockMovement {
   return {
@@ -107,6 +108,8 @@ export function movement(
     outletId,
     itemId,
     itemName,
+    unit,
+    soldItemName: null,
     type: "adjustment",
     quantityDelta: "1",
     wastedQuantity: null,
@@ -225,6 +228,7 @@ export function stockCount(changes: Partial<StockCount> = {}): StockCount {
       : String(costs.reduce((sum, cost) => sum + Number(cost), 0)),
     pendingDeviceCount: 0,
     lines: [],
+    lineCount: changes.lines?.length || 1,
     ...changes,
   };
 }
@@ -290,7 +294,12 @@ export function listAlerts(stored: StockLevel[], { searchParams }: URL) {
   const rows = stored
     .filter(({ isLow, isNegative }) => isLow || isNegative)
     .map(
-      ({ unit, averageCostAmount, updatedAt, ...alert }): StockAlert => alert,
+      ({ isStocked, averageCostAmount, updatedAt, ...level }): StockAlert => ({
+        ...level,
+        isIngredient: items.some(
+          ({ id, isIngredient }) => id === level.itemId && isIngredient,
+        ),
+      }),
     );
   return pageOf(rows, searchParams);
 }

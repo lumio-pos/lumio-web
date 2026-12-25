@@ -26,6 +26,7 @@ export function openShift(
     closeReceivedAt: null,
     closedBy: null,
     closeSource: null,
+    forceCloseNote: null,
     countedCash: null,
     cashDifference: null,
     flags: [],

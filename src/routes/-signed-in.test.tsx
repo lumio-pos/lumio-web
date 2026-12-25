@@ -187,6 +187,7 @@ test("after a change of the account nothing of the last one shows, at any moment
   const next = session({
     accountId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c00",
     staffId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c01",
+    staffName: "Budi Santoso",
     email: "budi@warungbudi.example",
     role: { ...session().role, name: "Manager" },
   });

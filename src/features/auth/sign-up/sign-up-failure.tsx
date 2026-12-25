@@ -52,7 +52,6 @@ export function SignUpFailure({ error, onReload }: SignUpFailureProps) {
 
 function challengeFailureOf(error: Error | null) {
   if (error instanceof ChallengeError) return error.reason;
-  // @ts-expect-error The types get this code with the next API release.
   const isRefused = error instanceof ApiError && error.hasCode("E-110017");
   return isRefused ? "failed" : null;
 }

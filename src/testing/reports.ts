@@ -46,13 +46,13 @@ function day(outlet: Outlet, date: string, figures: Figures) {
 }
 
 function addUp(rows: SalesSummaryRow[]): SalesTotals {
-  const sum = { ...noSales };
+  const { costAmount, grossProfitAmount, uncostedAmount, ...sum } = noSales;
   for (const { totals } of rows) {
-    for (const key of Object.keys(sum) as (keyof SalesTotals)[]) {
+    for (const key of Object.keys(sum) as (keyof typeof sum)[]) {
       sum[key] += totals[key];
     }
   }
-  return sum;
+  return { ...noSales, ...sum };
 }
 
 const monday = { businessDate: "2026-12-14" };

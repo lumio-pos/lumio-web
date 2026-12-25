@@ -14,6 +14,10 @@ export const noSales: SalesTotals = {
   salesExcludingTaxAmount: 0,
   refundAmount: 0,
   refundTaxAmount: 0,
+  passThroughAmount: 0,
+  costAmount: null,
+  grossProfitAmount: null,
+  uncostedAmount: null,
 };
 
 export function salesRow(

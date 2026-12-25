@@ -84,6 +84,10 @@ const messages = defineMessages({
   },
   create: { id: "discounts.page.create", defaultMessage: "Buat diskon" },
   edit: { id: "discounts.page.edit", defaultMessage: "Ubah diskon" },
+  notEditable: {
+    id: "discounts.page.notEditable",
+    defaultMessage: "Diskon jenis ini belum bisa diubah.",
+  },
   turnOff: { id: "discounts.page.turnOff", defaultMessage: "Nonaktifkan" },
   turnOn: { id: "discounts.page.turnOn", defaultMessage: "Aktifkan lagi" },
 });
@@ -244,11 +248,14 @@ export function DiscountsPage({
   }
 
   function toActions(discount: Discount): MenuAction[] {
+    const hasForm = discount.kind === "percent" || discount.kind === "amount";
     return [
       {
         id: "edit",
         label: intl.formatMessage(messages.edit),
-        unavailableReason: locked,
+        unavailableReason: hasForm
+          ? locked
+          : intl.formatMessage(messages.notEditable),
         onAction: () => setLayer({ kind: "edit", discount }),
       },
       discount.isActive

@@ -366,6 +366,7 @@ test("a shift is closed from the office with the keyboard", async ({
     closeReceivedAt: "2026-12-20T07:32:00.000Z",
     closedBy: { id: person.staffId, name: "Rina Wijaya" },
     closeSource: "back_office" as const,
+    forceCloseNote: "Tablet Kasir B rusak",
     countedCash: 830_000,
     cashDifference: -5_000,
   };

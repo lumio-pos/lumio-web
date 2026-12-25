@@ -181,7 +181,14 @@ test("money in, money out and refunds have their direction and their date", asyn
     shift: shiftReport({
       cashMovements: [
         { ...out, id: "in", kind: "pay_in", amount: 100_000 },
-        { ...out, id: "refund", kind: "cash_refund", amount: 24_000, note: "" },
+        {
+          ...out,
+          id: "refund",
+          kind: "cash_refund",
+          amount: 24_000,
+          note: null,
+          reason: null,
+        },
         { ...out, createdAt: "2026-12-19T18:20:00.000Z" },
       ],
     }),
@@ -215,6 +222,7 @@ test("a shift over midnight, closed from the office, says so", async () => {
         ...budisShift,
         closedAt: "2026-12-20T02:30:00.000Z",
         closeSource: "back_office",
+        forceCloseNote: "Lupa ditutup",
       },
     }),
   });

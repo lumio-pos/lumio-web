@@ -56,6 +56,7 @@ export const budisShift: Shift = {
   closeReceivedAt: "2026-12-19T08:10:00.000Z",
   closedBy: budi,
   closeSource: "device",
+  forceCloseNote: null,
   countedCash: 850_000,
   cashDifference: -20_000,
   flags: [],
@@ -146,6 +147,7 @@ function summary(
     isComplete: true,
     openShiftCount: 0,
     pendingDeviceCount: 0,
+    pendingDeviceNames: [],
     cashDifference,
     tenderTotals: [
       tenderTotal("cash", 40, cash),
@@ -162,11 +164,13 @@ export const weekSummaries: DayCloseSummary[] = [
     isComplete: false,
     openShiftCount: 1,
     pendingDeviceCount: 2,
+    pendingDeviceNames: [kasirA.deviceName, kasirB.deviceName],
   }),
   summary(saturday, 1_240_000, 1_384_000, null, {
     isComplete: false,
     openShiftCount: 1,
     pendingDeviceCount: 1,
+    pendingDeviceNames: [kasirB.deviceName],
   }),
   summary("2026-12-18", 1_050_000, 1_260_000, 0),
   summary("2026-12-17", 905_000, 1_080_000, 5_000),
@@ -257,6 +261,7 @@ export function shiftReport(changes: Partial<ShiftReport> = {}): ShiftReport {
     totalAmount: 1_207_000,
     discountAmount: 22_000,
     taxAmount: 109_700,
+    passThroughAmount: 0,
     cashMovements: [
       {
         id: id("8c10"),
@@ -264,6 +269,7 @@ export function shiftReport(changes: Partial<ShiftReport> = {}): ShiftReport {
         kind: "pay_out",
         amount: 35_000,
         note: "Beli es batu 2 karung",
+        reason: "expense",
         createdBy: budi,
         createdAt: "2026-12-19T04:20:00.000Z",
         receivedAt: "2026-12-19T04:20:00.000Z",

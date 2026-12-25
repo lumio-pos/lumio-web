@@ -7,6 +7,7 @@ export function session(changes: Partial<Session> = {}): Session {
     accountId: id,
     tenantId: id,
     staffId: id,
+    staffName: "Rina Wijaya",
     email: "siti@warungsiti.example",
     csrfToken: "a".repeat(64),
     idleExpiresAt: "2026-12-19T09:30:00.000Z",
@@ -14,6 +15,7 @@ export function session(changes: Partial<Session> = {}): Session {
     role: { id, name: "Owner" },
     permissions: ["reports.view", "outlets.view", "staff.view"],
     outletIds: [id],
+    hasAllOutlets: true,
     subscriptionStatus: {
       state: "trial",
       sellingAllowed: true,

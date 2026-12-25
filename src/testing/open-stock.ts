@@ -131,7 +131,8 @@ export function openStock(
   /** Stores a write once, by the id that the page gave it. */
   const create = async <Body extends { id: string }>(
     request: Request,
-    store: (body: Body) => Result,
+    // Only a till says when it happened.
+    store: (body: Omit<Body, "occurredAt">) => Result,
   ) => {
     const { pathname: path } = new URL(request.url);
     const text = await request.text();

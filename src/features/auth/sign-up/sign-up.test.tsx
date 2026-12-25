@@ -64,9 +64,7 @@ const wrongCode = () => fail(400, "E-110004", { field: "code" });
 const outage = () => fail(503, "E-100004");
 const noAnswer = () => HttpResponse.error();
 const unreadable = () => new HttpResponse("<html></html>", { status: 200 });
-const refusedToken = () =>
-  // @ts-expect-error The types get this code with the next API release.
-  fail(400, "E-110017", { field: "turnstileToken" });
+const refusedToken = () => fail(400, "E-110017", { field: "turnstileToken" });
 
 const businessNameField = () =>
   screen.getByRole("textbox", { name: "Nama usaha" });

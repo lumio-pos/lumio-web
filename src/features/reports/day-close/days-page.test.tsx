@@ -230,8 +230,18 @@ test("a past day tells apart a shift and tablets", async () => {
   apiServer.use(
     http.get(daysOf(bintaro), () =>
       ok([
-        { ...saturday, openShiftCount: 2, pendingDeviceCount: 0 },
-        { ...friday, isComplete: false, pendingDeviceCount: 3 },
+        {
+          ...saturday,
+          openShiftCount: 2,
+          pendingDeviceCount: 0,
+          pendingDeviceNames: [],
+        },
+        {
+          ...friday,
+          isComplete: false,
+          pendingDeviceCount: 3,
+          pendingDeviceNames: ["Kasir A", "Kasir B", "Kasir C"],
+        },
       ]),
     ),
   );

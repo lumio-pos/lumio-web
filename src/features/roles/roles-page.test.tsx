@@ -51,7 +51,7 @@ test("shows how much each role may do and who holds it, the owner first", async 
 
   expect(await findRows()).toEqual([
     ["PemilikTidak bisa diubah", "Semua izin", "1 stafRina Wijaya"],
-    ["ManajerSemua area, kecuali langganan", "31 izin", "1 stafBudi Santoso"],
+    ["ManajerSemua area, kecuali langganan", "33 izin", "1 stafBudi Santoso"],
     [
       "KasirHanya di kasir",
       "4 izin",
@@ -99,8 +99,8 @@ test("says in which areas a role may do something", async () => {
 
   const rows = await findRows();
   expect(rows.map(([name, permissions]) => [name, permissions])).toEqual([
-    ["AdminSemua area", "34 izin"],
-    ["KeuanganSemua area", "33 izin"],
+    ["AdminSemua area", "36 izin"],
+    ["KeuanganSemua area", "35 izin"],
     ["BaruBelum ada izin", "0 izin"],
     ["LoyaltiBelum ada izin", "1 izin"],
     ["Admin tokoStaf dan perangkat", "1 izin"],

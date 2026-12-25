@@ -8,6 +8,7 @@ import { areasOf, permissionTexts } from "./permissions.ts";
 const names: Record<Permission, string> = {
   "sales.sell": "Melayani penjualan",
   "sales.manual-discount": "Memberi diskon manual",
+  "sales.manual-price": "Mengisi harga manual",
   "sales.refund": "Mengembalikan uang",
   "shifts.open": "Membuka shift",
   "shifts.close": "Menutup shift",
@@ -18,6 +19,7 @@ const names: Record<Permission, string> = {
   "day-close-reports.view": "Melihat tutup hari",
   "reports.view": "Melihat laporan penjualan",
   "reports.export": "Mengunduh laporan",
+  "expenses.manage": "Mengelola biaya toko",
   "catalogue.view": "Melihat produk",
   "catalogue.manage": "Mengubah produk",
   "recipes.manage": "Mengubah resep",
@@ -57,6 +59,15 @@ test("every permission of the API stands in one area", () => {
 
   expect(areas.flatMap(({ held }) => held).toSorted()).toEqual(
     allPermissions.toSorted(),
+  );
+});
+
+test("the owner lacks nothing when the API is older than the web app", () => {
+  const permissions = without("expenses.manage");
+  const areas = areasOf({ isOwner: true, permissions });
+
+  expect(areas.flatMap((area) => area.permissions).toSorted()).toEqual(
+    permissions.toSorted(),
   );
 });
 

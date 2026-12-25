@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  useIntl,
+} from "react-intl";
 import { Badge } from "../../components/ui/badge/badge.tsx";
 import {
   type MenuAction,
@@ -31,6 +36,12 @@ const messages = defineMessages({
   active: { id: "discounts.table.active", defaultMessage: "Aktif" },
   inactive: { id: "discounts.table.inactive", defaultMessage: "Nonaktif" },
   actions: { id: "discounts.table.actions", defaultMessage: "Aksi" },
+});
+const buyGetMessage = defineMessage<
+  Pick<Discount, "buyQuantity" | "getQuantity">
+>({
+  id: "discounts.table.buyGet",
+  defaultMessage: "Beli {buyQuantity, number} gratis {getQuantity, number}",
 });
 
 type DiscountsTableProps = {
@@ -115,9 +126,12 @@ function DiscountRow({ discount, actions }: DiscountRowProps) {
         <FormattedMessage {...messages[scope]} />
       </TableCell>
       <TableCell align="right">
-        {/* A discount has one of the two. */}
+        {/* A discount has a percent, an amount or the two quantities. */}
         {percent !== null && `${formatDecimal(intl, percent)}%`}
         {amount !== null && formatRupiah(intl, amount)}
+        {discount.kind === "buy_get" && (
+          <FormattedMessage {...buyGetMessage} values={discount} />
+        )}
       </TableCell>
       <TableCell>
         <Badge tone={isActive ? "success" : "neutral"}>
