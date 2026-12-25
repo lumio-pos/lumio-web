@@ -16,8 +16,8 @@ import { stockActions, stockQuestions } from "./labels.ts";
 import styles from "./refund-lines.module.css";
 import {
   type LinePart,
-  refundAmount,
   type LineToRefund,
+  refundAmount,
 } from "./refund-rules.ts";
 import type { RefundForm } from "./use-refund-form.ts";
 

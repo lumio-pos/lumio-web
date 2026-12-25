@@ -9,12 +9,7 @@ import type {
 } from "../../../lib/api/generated/model/index.valibot.ts";
 import { parseDecimal } from "../../../lib/decimal.ts";
 import { refundReasons, stockActions, stockQuestions } from "./labels.ts";
-import {
-  refundAmount,
-  type LineToRefund,
-  refundLines,
-  type SaleKinds,
-} from "./refund-rules.ts";
+import { type LineToRefund, refundAmount } from "./refund-rules.ts";
 
 const messages = defineMessages({
   noLine: {
@@ -57,7 +52,8 @@ export const noteMissingMessage = defineMessage({
 /** What the person may choose from. The lists can change while the form is open. */
 export type RefundChoices = {
   sale: Sale;
-  saleKinds: SaleKinds;
+  /** Those of the receipt, in its order. */
+  lines: LineToRefund[];
   tenders: Pick<Tender, "id" | "kind" | "name">[];
   /** The open ones of the outlet. */
   shifts: Shift[];
@@ -81,11 +77,10 @@ export type RefundInput = {
 
 export function newRefundInput({
   sale,
-  saleKinds,
+  lines,
   tenders,
   shifts,
 }: RefundChoices): RefundInput {
-  const lines = refundLines(sale, saleKinds);
   const refundable = lines.filter(({ left }) => left > 0);
   const paidWith = sale.tenders.find(({ tenderId }) =>
     tenders.some(({ id }) => id === tenderId),
@@ -110,16 +105,14 @@ export function newRefundInput({
 /** Turns the input into what the API takes. Its id comes from the receipt. */
 export function refundSchema(
   intl: IntlShape,
-  { sale, saleKinds, tenders, shifts }: RefundChoices,
+  { lines, tenders, shifts }: RefundChoices,
 ) {
   const isCash = (tenderId: string) =>
     tenders.some(({ id, kind }) => id === tenderId && kind === "cash");
   return v.pipe(
     v.object({
       lines: v.pipe(
-        v.tuple(
-          refundLines(sale, saleKinds).map((line) => lineSchema(intl, line)),
-        ),
+        v.tuple(lines.map((line) => lineSchema(intl, line))),
         v.transform((lines) => lines.filter((line) => line !== null)),
         v.minLength(1, intl.formatMessage(messages.noLine)),
       ),

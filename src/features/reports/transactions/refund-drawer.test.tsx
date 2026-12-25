@@ -791,6 +791,7 @@ const [topUpAmount, topUpFee] = topUp;
 const topUpItem = product("0001", "Isi saldo", {
   id: topUpAmount.itemId,
   saleKind: "pass_through",
+  updatedAt: "2026-12-19T03:00:00.000Z",
 });
 const [withdrawalAmount, withdrawalFee] = serviceLines(
   5,
@@ -801,6 +802,7 @@ const [withdrawalAmount, withdrawalFee] = serviceLines(
 const withdrawalItem = product("0002", "Tarik tunai", {
   id: withdrawalAmount.itemId,
   saleKind: "cash_withdrawal",
+  updatedAt: "2026-12-19T03:00:00.000Z",
 });
 const withTopUp = sale({ lines: [croissant, topUpAmount, topUpFee] });
 
@@ -940,6 +942,18 @@ test.each([
 
   expect(item(/uang titipan/)).toHaveAccessibleDescription(notKnown);
   expect(item(/biaya/)).toHaveAccessibleDescription(notKnown);
+});
+
+test("a service whose item changed after the sale is for the till", async () => {
+  const page = await openDrawer({
+    sale: withTopUp,
+    // It can have been a cash withdrawal when it was sold.
+    catalogue: [{ ...topUpItem, updatedAt: "2026-12-19T12:42:01.000Z" }],
+  });
+
+  expect(item(/uang titipan/)).toHaveAccessibleDescription(notKnown);
+  await page.user.click(item(/uang titipan/));
+  expect(item(/uang titipan/)).not.toBeChecked();
 });
 
 test("the form waits for what the service is, and can ask again", async () => {

@@ -33,7 +33,7 @@ import styles from "./refund-drawer.module.css";
 import { chosenAmounts, noteMissingMessage } from "./refund-input.ts";
 import { RefundLines } from "./refund-lines.tsx";
 import { RefundPayment } from "./refund-payment.tsx";
-import { includedTax, nextRefundId, refundLines } from "./refund-rules.ts";
+import { includedTax, nextRefundId } from "./refund-rules.ts";
 import { useRefundChoices, useRefundForm } from "./use-refund-form.ts";
 
 const messages = defineMessages({
@@ -157,8 +157,7 @@ export function RefundDrawer({
     retry,
     readSaleAgain,
   } = useRefundChoices(session, shown);
-  const { sale, saleKinds, tenders, shifts } = choices;
-  const lines = refundLines(sale, saleKinds);
+  const { sale, lines, tenders, shifts } = choices;
   const isReady = !isPending && !hasFailed;
 
   const create = useCreateRefund({

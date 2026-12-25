@@ -208,6 +208,7 @@ test("a top-up asks where the money went, and a cash withdrawal is for the till"
       product("0001", isTopUp ? "Isi saldo" : "Tarik tunai", {
         id: (isTopUp ? topUp : withdrawal)[0].itemId,
         saleKind: isTopUp ? "pass_through" : "cash_withdrawal",
+        updatedAt: "2026-12-19T03:00:00.000Z",
       }),
     );
   });
@@ -220,7 +221,12 @@ test("a top-up asks where the money went, and a cash withdrawal is for the till"
   await choose(page, "Uang titipan", "Kembali ke toko");
   await drawer(page).getByText("Isi saldo, biaya").click();
   await choose(page, "Potongan supplier", "Tidak ada");
-  await drawer(page).getByText("Tarik tunai, biaya").click();
+  const withdrawalFee = drawer(page).getByRole("checkbox", {
+    name: /^Tarik tunai, biaya/,
+  });
+  // Without force the click waits until the checkbox is enabled.
+  await drawer(page).getByText("Tarik tunai, biaya").click({ force: true });
+  await expect(withdrawalFee).not.toBeChecked();
 
   await expect(submit(page)).toHaveText(/^Refund\sRp\s102\.500$/);
   expect(await cutTexts(drawer(page))).toEqual([]);

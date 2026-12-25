@@ -22,11 +22,11 @@ import {
   type RefundChoices,
   refundSchema,
 } from "./refund-input.ts";
-import type { SaleKinds } from "./refund-rules.ts";
+import { refundLines, type SaleKinds } from "./refund-rules.ts";
 
 /** The receipt of the page and what a refund of it can choose from. */
 export function useRefundChoices(session: Session, shown: Sale) {
-  const { id, outletId } = shown;
+  const { id, outletId, soldAt } = shown;
   const serviceIds = [
     ...new Set(
       shown.lines
@@ -52,7 +52,7 @@ export function useRefundChoices(session: Session, shown: Sale) {
   // Not from the answers of the product pages, which can be old ones.
   const saleKinds = useQuery({
     queryKey: ["refund form", id, "sale kinds"],
-    queryFn: ({ signal }) => readSaleKinds(serviceIds, signal),
+    queryFn: ({ signal }) => readSaleKinds(serviceIds, soldAt, signal),
     enabled: needsSaleKinds,
     staleTime: Infinity,
     gcTime: 0,
@@ -86,9 +86,10 @@ export function useRefundChoices(session: Session, shown: Sale) {
     ...(canSeeShifts ? [shifts] : []),
   ];
   const { retry } = useRetry(queries);
+  const latest = sale.data ?? shown;
   const choices: RefundChoices = {
-    sale: sale.data ?? shown,
-    saleKinds: saleKinds.data ?? {},
+    sale: latest,
+    lines: refundLines(latest, saleKinds.data ?? {}),
     tenders: tenders.data ?? tendersOf(shown),
     shifts: shifts.data ?? [],
   };
@@ -104,9 +105,14 @@ export function useRefundChoices(session: Session, shown: Sale) {
   };
 }
 
-/** Leaves out an item that is gone or that the person may no longer see. */
+/**
+ * Leaves out an item that is gone or that the person may no longer see. One that
+ * changed after the sale too: it can have been a cash withdrawal at that time,
+ * and the item does not say what changed.
+ */
 async function readSaleKinds(
   itemIds: string[],
+  soldAt: string,
   signal: AbortSignal,
 ): Promise<SaleKinds> {
   const items = await Promise.all(
@@ -115,9 +121,10 @@ async function readSaleKinds(
     ),
   );
   return Object.fromEntries(
-    items.flatMap((item) =>
-      item ? [[item.result.id, item.result.saleKind]] : [],
-    ),
+    items
+      .flatMap((item) => (item ? [item.result] : []))
+      .filter(({ updatedAt }) => Date.parse(updatedAt) <= Date.parse(soldAt))
+      .map(({ id, saleKind }) => [id, saleKind]),
   );
 }
 

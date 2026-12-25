@@ -15,7 +15,7 @@ export function quantityLeft({
 /** What a line stands for. The amount and the fee are the two of a service. */
 export type LinePart = "goods" | "amount" | "fee";
 
-/** What the item of each service is sold as now. Without the unknown ones. */
+/** What the item of each service was sold as. Without the unknown ones. */
 export type SaleKinds = Partial<Record<string, Item["saleKind"]>>;
 
 export type LineToRefund = {
@@ -34,11 +34,12 @@ export function refundLines(
 ): LineToRefund[] {
   return lines.map((line, index) => {
     const part = linePart(line, lines[index - 1]);
+    const left = quantityLeft(line);
     const refusal =
-      part === "goods" || quantityLeft(line) === 0
+      part === "goods" || left === 0
         ? null
         : serviceRefusal(saleKinds[line.itemId]);
-    return { line, part, left: refusal ? 0 : quantityLeft(line), refusal };
+    return { line, part, left: refusal ? 0 : left, refusal };
   });
 }
 
