@@ -198,7 +198,8 @@ test("the keyboard alone makes a group that works and puts it on a product", asy
 });
 
 test("every button of a group shows in a window of 1280", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1000 });
+  // High enough for the whole form: only the width is in question here.
+  await page.setViewportSize({ width: 1280, height: 1600 });
   await page.goto(`/products/${milkCoffee.id}`);
   // What a scrollbar takes in Windows. The browsers of the tests show none.
   await page.addStyleTag({ content: "html { padding-right: 17px; }" });

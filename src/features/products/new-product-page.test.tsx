@@ -74,7 +74,9 @@ test("adds a product with all that the person chose, and shows the list", async 
       name: "Teh Kotak",
       categoryId: bottled.id,
       unit: "pcs",
+      saleKind: "goods",
       price: 5_000,
+      costAmount: null,
       barcode: "8998866200301",
       isTaxed: false,
       isStocked: true,
@@ -104,6 +106,59 @@ test("a product needs only a name, a unit and a price, which can be nothing", as
     categoryId: null,
     barcode: null,
     unavailableOutletIds: [],
+  });
+});
+
+test("adds a service with its fee and its cost, without a tax or a stock", async () => {
+  const { user, sent } = await openForm();
+  await user.click(box("Lacak stok"));
+
+  await user.click(screen.getByRole("radio", { name: "Titipan" }));
+  for (const [name, reason] of [
+    ["Kena PBJT", "Titipan dan tarik tunai tidak kena PBJT."],
+    ["Lacak stok", "Titipan dan tarik tunai tidak punya stok."],
+  ]) {
+    expect(box(name)).not.toBeChecked();
+    expect(box(name)).toHaveAttribute("aria-readonly", "true");
+    expect(box(name)).toHaveAccessibleDescription(reason);
+  }
+  await user.type(field("Nama produk"), "Isi pulsa");
+  await user.type(field("Satuan"), "kali");
+  await user.click(save());
+  expect(field("Biaya admin")).toHaveAccessibleDescription(
+    "Tulis biaya admin. Boleh Rp 0.",
+  );
+  expect(sent).toEqual([]);
+
+  await user.type(field("Biaya admin"), "2500");
+  await user.type(field("Harga modal (opsional)"), "1.000,5");
+  await user.click(save());
+
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({
+    saleKind: "pass_through",
+    price: 2_500,
+    costAmount: "1000.5",
+    isTaxed: false,
+    isStocked: false,
+    isIngredient: false,
+  });
+});
+
+test("the tax and the stock come back when a service was a mistake", async () => {
+  const { user, sent } = await openForm();
+  await fill(user);
+  await user.click(box("Lacak stok"));
+
+  await user.click(screen.getByRole("radio", { name: "Tarik tunai" }));
+  await user.click(screen.getByRole("radio", { name: "Harga diketik" }));
+  await user.click(save());
+
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({
+    saleKind: "open_price",
+    isTaxed: true,
+    isStocked: true,
   });
 });
 

@@ -35,7 +35,11 @@ import { categoriesFailedMessage } from "./category-names.ts";
 import { changedFields } from "./inputs.ts";
 import { useItemPhoto, usePhotoWait } from "./item-photo.ts";
 import { ItemPhotoCard } from "./photo-card.tsx";
-import type { ProductFields, ProductInput } from "./product-fields.ts";
+import {
+  isService,
+  type ProductFields,
+  type ProductInput,
+} from "./product-fields.ts";
 import { ProductForm, ProductSkeleton } from "./product-form.tsx";
 import styles from "./product-page.module.css";
 import { GroupsChangedError, useChangeProduct } from "./product-writes.ts";
@@ -265,9 +269,14 @@ export function ProductPage({
       change.isError && !(change.error instanceof GroupsChangedError)
         ? change.variables
         : undefined;
+    const { isTaxed, isStocked, ...others } = input;
+    // Nobody turned them off by hand for a service. As changes they would go out
+    // again after a refusal, also when the product stays goods.
+    const typed = isService(input.saleKind) ? others : input;
     const { result } = await change.mutateAsync({
       id: itemId,
-      changes: changedFields(base, input, failedTry?.changes),
+      changes: changedFields(base, typed, failedTry?.changes),
+      taxAndStock: { isTaxed, isStocked },
       knownGroupIds: [
         base.modifierGroupIds,
         input.modifierGroupIds,

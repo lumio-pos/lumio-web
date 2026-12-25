@@ -43,7 +43,8 @@ function png(width: number, height: number): Buffer {
 const card = (page: Page) => page.getByRole("region", { name: "Foto" });
 const button = (page: Page, name: string) =>
   card(page).getByRole("button", { name });
-const field = (page: Page, name: string) => page.getByRole("textbox", { name });
+const field = (page: Page, name: string) =>
+  page.getByRole("textbox", { name, exact: true });
 
 /** Chooses a file in the dialog of the browser, by keyboard. */
 async function choose(page: Page, label: string, buffer: Buffer) {

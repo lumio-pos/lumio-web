@@ -52,7 +52,8 @@ test.beforeEach(({ api }) => {
 });
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
-const field = (page: Page, name: string) => page.getByRole("textbox", { name });
+const field = (page: Page, name: string) =>
+  page.getByRole("textbox", { name, exact: true });
 const button = (page: Page, name: string) => page.getByRole("button", { name });
 const rowMenu = (page: Page, name: string) =>
   button(page, `Aksi untuk ${name}`);
@@ -182,8 +183,13 @@ test("the keyboard alone adds a product, once, although the first answer got los
   await page.keyboard.press(tabKey);
   await page.keyboard.type("pcs");
   await page.keyboard.press(tabKey);
+  await expect(page.getByRole("radio", { name: "Barang" })).toBeFocused();
+  await page.keyboard.press(tabKey);
   await page.keyboard.type("5000");
   await expect(field(page, "Harga")).toHaveValue("Rp\u00a05.000");
+  await page.keyboard.press(tabKey);
+  await page.keyboard.type("3500");
+  await expect(field(page, "Harga modal (opsional)")).toHaveValue("3500");
   await page.keyboard.press(tabKey);
   // As a scanner does it.
   await page.keyboard.type("8998866200301");
@@ -224,7 +230,9 @@ test("the keyboard alone adds a product, once, although the first answer got los
   expect(first.body).toMatchObject({
     name: boxedTea.name,
     unit: "pcs",
+    saleKind: "goods",
     price: 5_000,
+    costAmount: "3500",
     barcode: "8998866200301",
     isTaxed: false,
   });
@@ -233,6 +241,45 @@ test("the keyboard alone adds a product, once, although the first answer got los
   // Back does not lead to the form again.
   await page.goBack();
   await expect(page).toHaveURL("/products?status=active");
+});
+
+test("goods become a service, which keeps its kind and its cost", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  await page.goto(`/products/${water.id}`);
+  await expect(page.getByRole("radio", { name: "Barang" })).toBeChecked();
+
+  await page.getByText("Titipan", { exact: true }).click();
+  await field(page, "Biaya admin").fill("2500");
+  await field(page, "Harga modal (opsional)").fill("1.000,5");
+  for (const name of ["Kena PBJT", "Lacak stok"]) {
+    await expect(page.getByRole("checkbox", { name })).not.toBeChecked();
+  }
+  await checkPage();
+
+  const service: Item = {
+    ...water,
+    saleKind: "pass_through",
+    price: 2_500,
+    costAmount: "1000.5",
+    isTaxed: false,
+    isStocked: false,
+  };
+  api.answer("updateItem", ok(service));
+  await button(page, "Simpan perubahan").click();
+  await expect(page.getByText("Perubahan disimpan")).toBeVisible();
+  const { saleKind, price, costAmount, isTaxed, isStocked } = service;
+  expect(api.requests("updateItem").map(({ body }) => body)).toMatchObject([
+    { saleKind, price, costAmount, isTaxed, isStocked },
+  ]);
+
+  api.answer("getItem", ok(service));
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Titipan" })).toBeChecked();
+  await expect(field(page, "Harga modal (opsional)")).toHaveValue("1.000,5");
+  await checkPage();
 });
 
 test("Back asks before typed input is lost, and not after a save", async ({

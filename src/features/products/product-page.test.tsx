@@ -25,6 +25,8 @@ import { session } from "../../testing/session.ts";
 
 const field = (name: string) => screen.getByRole("textbox", { name });
 const box = (name: string) => screen.getByRole("checkbox", { name });
+const kind = (name: string) => screen.getByRole("radio", { name });
+const cost = () => field("Harga modal (opsional)");
 const button = (name: string) => screen.getByRole("button", { name });
 const save = () => button("Simpan perubahan");
 const title = () => screen.getByRole("heading", { level: 1 });
@@ -104,6 +106,203 @@ test("a new price clears nothing else and stays on the page", async () => {
   expect(sent).toEqual([{ ...coffeeBody, ...kept, price: 24_000 }]);
   expect(field("Harga")).toHaveValue("Rp\u00a024.000");
   expect(screen.getByText(/^Terakhir diubah 20 Des 2026/)).toBeInTheDocument();
+});
+
+test("changes the cost and the kind, and shows both as they are stored", async () => {
+  const { user, sent } = await openProduct({ ...water, costAmount: "4500.5" });
+  expect(cost()).toHaveValue("4.500,5");
+  expect(kind("Barang")).toBeChecked();
+
+  await retype(user, "Harga modal (opsional)", "0");
+  await user.click(kind("Tarik tunai"));
+  expect(screen.getByRole("radiogroup")).toHaveAccessibleDescription(
+    "Kasir pakai jenis lama sampai sinkron. Penjualan sebelumnya tidak berubah.",
+  );
+  await user.click(save());
+
+  await screen.findByText("Perubahan disimpan");
+  expect(sent).toMatchObject([
+    {
+      saleKind: "cash_withdrawal",
+      costAmount: "0",
+      price: water.price,
+      isTaxed: false,
+      isStocked: false,
+    },
+  ]);
+  expect(cost()).toHaveValue("0");
+  expect(kind("Tarik tunai")).toBeChecked();
+  expect(field("Biaya admin")).toHaveValue("Rp\u00a06.000");
+});
+
+test("an emptied cost is unknown, and a wrong one is not sent", async () => {
+  const { user, sent } = await openProduct({ ...water, costAmount: "4500" });
+
+  await retype(user, "Harga modal (opsional)", "mahal");
+  await user.click(save());
+  expect(cost()).toHaveAccessibleDescription(
+    "Isi angkanya saja, misalnya 16.500.",
+  );
+  expect(sent).toEqual([]);
+
+  await user.clear(cost());
+  await user.click(save());
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ costAmount: null });
+});
+
+test("without the right to see costs there is no field, and a save keeps the cost", async () => {
+  // The API hides the cost, and null keeps the stored one.
+  const { user, sent } = await openProduct(water, {
+    user: { permissions: without("costs.view") },
+  });
+  expect(
+    screen.queryByRole("textbox", { name: /modal/ }),
+  ).not.toBeInTheDocument();
+
+  await retype(user, "Harga", "7000");
+  await user.click(save());
+
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ price: 7_000, costAmount: null });
+});
+
+test("a cost that the session may not see yet is kept", async () => {
+  const { user, sent } = await openProduct(
+    { ...water, costAmount: "4500" },
+    { user: { permissions: without("costs.view") } },
+  );
+
+  await retype(user, "Harga", "7000");
+  await user.click(save());
+
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ price: 7_000, costAmount: "4500" });
+});
+
+test("a lost right to see costs keeps the typed cost and says what to do", async () => {
+  const { user, untilIdle } = await openProduct();
+  await user.type(cost(), "4500");
+  refuse(403, "E-110011");
+  apiServer.use(
+    http.get("/api/auth/get-session", () =>
+      ok(session({ permissions: without("costs.view") })),
+    ),
+  );
+
+  await user.click(save());
+
+  expect(
+    await screen.findByText(/^Peranmu tidak lagi bisa mengisi harga modal\./),
+  ).toBeInTheDocument();
+  await untilIdle();
+  expect(cost()).toHaveValue("4.500");
+});
+
+test("goods stay taxed and stocked although somebody made them a service", async () => {
+  const { user, sent, changeElsewhere } = await openProduct(water);
+  changeElsewhere({
+    ...water,
+    saleKind: "pass_through",
+    isTaxed: false,
+    isStocked: false,
+  });
+
+  await user.click(kind("Harga diketik"));
+  await user.click(save());
+
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({
+    saleKind: "open_price",
+    isTaxed: true,
+    isStocked: true,
+  });
+});
+
+test.each([
+  ["on", milkCoffee, true],
+  ["off", water, false],
+])(
+  "a refused service leaves the stock that somebody turned %s",
+  async (_, opened, isStocked) => {
+    const { user, sent, changeElsewhere } = await openProduct(opened);
+    changeElsewhere({ ...opened, isStocked });
+    apiServer.use(
+      http.put(
+        "/api/items/:itemId",
+        () => fail(409, "E-210006", { field: "barcode" }),
+        {
+          once: true,
+        },
+      ),
+    );
+    await user.click(kind("Titipan"));
+    await user.clear(field("Barcode (opsional)"));
+    await user.type(field("Barcode (opsional)"), "1");
+    await user.click(save());
+    await waitFor(() =>
+      expect(field("Barcode (opsional)")).toHaveAccessibleDescription(
+        /sudah dipakai/i,
+      ),
+    );
+
+    await user.click(kind("Barang"));
+    await user.clear(field("Barcode (opsional)"));
+    await user.click(save());
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ saleKind: "goods", isStocked });
+  },
+);
+
+test("a service that becomes goods is taxed again", async () => {
+  const { user, sent } = await openProduct({
+    ...water,
+    saleKind: "pass_through",
+    isTaxed: false,
+    isStocked: false,
+  });
+  expect(box("Kena PBJT")).not.toBeChecked();
+
+  await user.click(kind("Barang"));
+  expect(box("Kena PBJT")).toBeChecked();
+  await user.click(save());
+
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({
+    saleKind: "goods",
+    isTaxed: true,
+    isStocked: false,
+  });
+});
+
+test("a product becomes a service although somebody turned its stock on", async () => {
+  const { user, sent, changeElsewhere } = await openProduct();
+  await user.click(kind("Titipan"));
+  changeElsewhere({ ...milkCoffee, isStocked: true });
+
+  await user.click(save());
+
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({
+    saleKind: "pass_through",
+    isTaxed: false,
+    isStocked: false,
+  });
+});
+
+test("says at the stock that somebody else made the product a service", async () => {
+  const { user } = await openProduct();
+  refuse(400, "E-100005", "isStocked");
+
+  await user.click(box("Lacak stok"));
+  await user.click(save());
+
+  await waitFor(() =>
+    expect(box("Lacak stok")).toHaveAccessibleDescription(
+      "Produk ini sudah diubah jadi titipan atau tarik tunai, yang tidak punya PBJT dan stok. Muat ulang halaman ini.",
+    ),
+  );
 });
 
 test("sends every field that the person changed", async () => {

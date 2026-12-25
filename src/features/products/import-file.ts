@@ -1,5 +1,10 @@
 import type { ItemImportRow } from "../../lib/api/generated/model/index.valibot.ts";
-import { barcodePattern, longest as ofProduct } from "./product-fields.ts";
+import {
+  barcodePattern,
+  isService,
+  longest as ofProduct,
+  type SaleKind,
+} from "./product-fields.ts";
 
 const mostBytes = 5 * 1024 * 1024;
 /** The most characters that the API takes. */
@@ -64,7 +69,7 @@ type Column = keyof typeof columnNames;
 const columns = Object.keys(columnNames) as Column[];
 type Cells = Partial<Record<Column, string>>;
 
-const kinds: Partial<Record<string, ItemImportRow["saleKind"]>> = {
+const kinds: Partial<Record<string, SaleKind>> = {
   barang: "goods",
   "harga diketik": "open_price",
   titipan: "pass_through",
@@ -263,9 +268,13 @@ function toRow(line: number, cells: Cells): FileRow {
   const kind = kinds[cells.kind?.toLowerCase() ?? ""];
   // PBJT is on no service, whatever the column says, and the API leaves out a
   // service that has a stock.
-  const isService = kind === "pass_through" || kind === "cash_withdrawal";
-  const isTaxed = isService ? false : answers[cells.tax?.toLowerCase() ?? ""];
-  const { stock, isStocked, doubt } = isService ? {} : readStock(cells.stock);
+  const isForService = kind !== undefined && isService(kind);
+  const isTaxed = isForService
+    ? false
+    : answers[cells.tax?.toLowerCase() ?? ""];
+  const { stock, isStocked, doubt } = isForService
+    ? {}
+    : readStock(cells.stock);
   const doubts: RowDoubt[] = [];
   // The same Excel keeps 5 of 5.000.
   if (price && price < 100) doubts.push({ reason: "priceLow" });
