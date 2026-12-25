@@ -219,32 +219,41 @@ test("goods stay taxed and stocked although somebody made them a service", async
   });
 });
 
-test("a refused service leaves the stock that somebody turned on", async () => {
-  const { user, sent, changeElsewhere } = await openProduct();
-  changeElsewhere({ ...milkCoffee, isStocked: true });
-  apiServer.use(
-    http.put(
-      "/api/items/:itemId",
-      () => fail(409, "E-210006", { field: "barcode" }),
-      { once: true },
-    ),
-  );
-  await user.click(kind("Titipan"));
-  await user.type(field("Barcode (opsional)"), "1");
-  await user.click(save());
-  await waitFor(() =>
-    expect(field("Barcode (opsional)")).toHaveAccessibleDescription(
-      /sudah dipakai/i,
-    ),
-  );
+test.each([
+  ["on", milkCoffee, true],
+  ["off", water, false],
+])(
+  "a refused service leaves the stock that somebody turned %s",
+  async (_, opened, isStocked) => {
+    const { user, sent, changeElsewhere } = await openProduct(opened);
+    changeElsewhere({ ...opened, isStocked });
+    apiServer.use(
+      http.put(
+        "/api/items/:itemId",
+        () => fail(409, "E-210006", { field: "barcode" }),
+        {
+          once: true,
+        },
+      ),
+    );
+    await user.click(kind("Titipan"));
+    await user.clear(field("Barcode (opsional)"));
+    await user.type(field("Barcode (opsional)"), "1");
+    await user.click(save());
+    await waitFor(() =>
+      expect(field("Barcode (opsional)")).toHaveAccessibleDescription(
+        /sudah dipakai/i,
+      ),
+    );
 
-  await user.click(kind("Barang"));
-  await user.clear(field("Barcode (opsional)"));
-  await user.click(save());
+    await user.click(kind("Barang"));
+    await user.clear(field("Barcode (opsional)"));
+    await user.click(save());
 
-  await waitFor(() => expect(sent).toHaveLength(1));
-  expect(sent[0]).toMatchObject({ saleKind: "goods", isStocked: true });
-});
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ saleKind: "goods", isStocked });
+  },
+);
 
 test("a service that becomes goods is taxed again", async () => {
   const { user, sent } = await openProduct({
