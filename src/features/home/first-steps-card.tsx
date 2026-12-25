@@ -153,7 +153,7 @@ export function FirstStepsCard({
 }: FirstStepsCardProps) {
   const intl = useIntl();
   const titleId = useId();
-  const unavailableReason = readOnlyReason(intl, session);
+  const locked = readOnlyReason(intl, session);
   const doneCount = stepList.filter(({ id }) => counts[id] > 0).length;
   const next = stepList.find(({ id }) => counts[id] === 0);
   return (
@@ -225,7 +225,10 @@ export function FirstStepsCard({
                       variant={isNext ? "primary" : "secondary"}
                       size={isNext ? "medium" : "small"}
                       icon={isNext && step.hasPlus && <PlusIcon />}
-                      unavailableReason={unavailableReason}
+                      // Without an outlet there is no invoice to pay.
+                      unavailableReason={
+                        step.id === "outlet" ? undefined : locked
+                      }
                     >
                       <FormattedMessage {...step.button} />
                     </ButtonLink>

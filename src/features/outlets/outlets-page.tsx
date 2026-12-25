@@ -135,6 +135,10 @@ export function OutletsPage({
   const [layer, setLayer] = useState<Layer>();
   const closeLayer = () => setLayer(undefined);
   const locked = readOnlyReason(intl, session);
+  // An invoice counts the outlets in use. Without any, a business that stopped
+  // could never pay, so the API lets it add one.
+  const hasNoneInUse = outletList.data?.every(({ isActive }) => !isActive);
+  const addLocked = hasNoneInUse ? undefined : locked;
   const worksInAll = useWorksInAllOutlets(session);
   const canAdd = canManage && worksInAll !== false;
 
@@ -174,7 +178,7 @@ export function OutletsPage({
               {canAdd && (
                 <Button
                   icon={<PlusIcon />}
-                  unavailableReason={locked}
+                  unavailableReason={addLocked}
                   onPress={() => setLayer({ kind: "add" })}
                 >
                   <FormattedMessage {...messages.add} />
@@ -317,7 +321,7 @@ export function OutletsPage({
           canAdd && (
             <Button
               variant="secondary"
-              unavailableReason={locked}
+              unavailableReason={addLocked}
               onPress={() => setLayer({ kind: "add" })}
             >
               <FormattedMessage {...messages.add} />

@@ -17,7 +17,7 @@ type Values = { interval: string; price: string; date: string };
 const messages = defineMessages<{
   title: { interval: string };
   paid: Omit<Values, "date">;
-  grace: Omit<Values, "date">;
+  late: Omit<Values, "date">;
   trial: Values;
 }>({
   title: {
@@ -30,8 +30,8 @@ const messages = defineMessages<{
     defaultMessage:
       "{price} per {interval, select, yearly {tahun} other {bulan}}, dihitung per hari di tagihan berikutnya.",
   },
-  grace: {
-    id: "outlets.cost.grace",
+  late: {
+    id: "outlets.cost.late",
     defaultMessage:
       "{price} per {interval, select, yearly {tahun} other {bulan}}, ikut di tagihan berikutnya.",
   },
@@ -111,7 +111,7 @@ function describeCost(
   return {
     title: intl.formatMessage(messages.title, { interval }),
     text: intl.formatMessage(
-      status.state === "grace" ? messages.grace : messages.paid,
+      status.state === "active" ? messages.paid : messages.late,
       { price, interval },
     ),
   };
