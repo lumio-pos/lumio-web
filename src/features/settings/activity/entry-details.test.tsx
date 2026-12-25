@@ -147,6 +147,29 @@ test("a deleted cost shows what it was", async () => {
   );
 });
 
+test("a cancelled invitation shows whose it was", async () => {
+  const entityId = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8ce1";
+  const cancelled = auditEvent("invitation.cancel", {
+    entityId,
+    before: { status: "pending" },
+    after: { status: "cancelled" },
+  });
+  const invited = auditEvent("invitation.create", {
+    id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9520",
+    entityId,
+    after: { staffId: andi.id },
+  });
+  const { drawer, readFacts } = await openEntry(cancelled, {
+    events: [cancelled, invited],
+  });
+
+  expect(readFacts()[0]).toEqual(["Staf", "Andi Pratama"]);
+  expect(drawer.getByRole("link", { name: "Buka staf" })).toHaveAttribute(
+    "href",
+    `/staff?staffId=${andi.id}`,
+  );
+});
+
 const inPast = "Lihat siapa saja yang pernah mengubah Andi Pratama.";
 test("a lock asks for a new PIN only while that helps", async () => {
   const { drawer } = await openEntry(pinLock, {

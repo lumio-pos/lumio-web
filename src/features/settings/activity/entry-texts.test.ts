@@ -300,6 +300,22 @@ test("a lock of an event that the web app does not know still says what it is", 
   expect(actionTitle(intl, "staff.lock")).toBe("PIN staf terkunci");
 });
 
+test("a cancelled invitation names the person that it was for", () => {
+  const cancel = auditEvent("invitation.cancel", {
+    before: { status: "pending" },
+    after: { status: "cancelled" },
+  });
+  const found: LookUp = (kind, id) =>
+    kind === "invitee" ? { ...andi, state: "found" } : inBusiness(kind, id);
+
+  expect(tell(cancel, found)[0]).toBe(
+    "Rina Wijaya membatalkan undangan staf Andi Pratama",
+  );
+  expect(tell(cancel, always({ state: "unknown" }))[0]).toBe(
+    "Seorang staf membatalkan undangan staf",
+  );
+});
+
 test("a person at a tablet is the one who acted, and the tablet the way", () => {
   const context = { intl, lookUp: inBusiness, zone };
   const alone = auditEvent("shift.open", {

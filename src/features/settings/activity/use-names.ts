@@ -11,9 +11,11 @@ import {
   getGetRoleQueryKey,
   getItem,
   getListItemsQueryKey,
+  getListAuditEventsQueryKey,
   getListLegalEntitiesQueryKey,
   getModifierGroup,
   getRole,
+  listAuditEvents,
   listItems,
   listLegalEntities,
 } from "../../../lib/api/generated/endpoints.ts";
@@ -55,6 +57,7 @@ const itemSource: Source = {
 /** Where the names are. The API has none for a printer or a sale. */
 const sources: Partial<Record<RecordKind, Source>> = {
   staff: { permission: "staff.view" },
+  invitee: { permission: "staff.view" },
   device: { permission: "devices.view" },
   outlet: { permission: "outlets.view" },
   legalEntity: { permission: "outlets.view" },
@@ -98,6 +101,26 @@ function singleQuery(
         if (error instanceof ApiError && isGone(error)) return null;
         throw error;
       }
+    },
+    staleTime,
+  });
+}
+
+/** Gives the id of the profile, which the entry of the invitation holds. */
+function inviteeQuery(invitationId: string) {
+  const params = {
+    entityId: invitationId,
+    action: "invitation.create",
+    limit: 1,
+  };
+  return queryOptions({
+    queryKey: [...getListAuditEventsQueryKey(params), "for its name"],
+    queryFn: async ({ signal }) => {
+      const { result } = await inTurn(() =>
+        listAuditEvents(params, { signal }),
+      );
+      const staffId = result[0]?.after?.staffId;
+      return typeof staffId === "string" ? staffId : null;
     },
     staleTime,
   });
@@ -148,7 +171,7 @@ export function useNames<Drawn>(
   const worksInAllOutlets = useWorksInAllOutlets(session);
   const staff = useQuery({
     ...allStaffQuery(session),
-    enabled: needs("staff"),
+    enabled: needs("staff") || needs("invitee"),
   });
   const devices = useQuery({
     ...devicesQuery(session),
@@ -189,6 +212,11 @@ export function useNames<Drawn>(
     singles.map(({ id }, index) => [id, answers[index]]),
   );
 
+  const invitations = [...wanted].flatMap(([id, kind]) =>
+    kind === "invitee" && can(kind) ? id : [],
+  );
+  const invitees = useQueries({ queries: invitations.map(inviteeQuery) });
+
   const unknown: KnownRecord = { state: "unknown" };
   const elsewhere: KnownRecord =
     worksInAllOutlets === false ? { state: "elsewhere" } : unknown;
@@ -204,6 +232,13 @@ export function useNames<Drawn>(
     switch (kind) {
       case "staff":
         return findIn(staff, id, missingPerson);
+      case "invitee": {
+        const answer = invitees[invitations.indexOf(id)];
+        if (!answer) return unknown;
+        if (answer.data) return findIn(staff, answer.data, missingPerson);
+        const isOver = answer.data === null || hasFailed(answer);
+        return { state: isOver ? "unknown" : "loading" };
+      }
       case "device":
         return findIn(devices, id, elsewhere);
       case "outlet":

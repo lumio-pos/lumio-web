@@ -3,6 +3,8 @@ import { defineMessage, defineMessages, type IntlShape } from "react-intl";
 /** What an entry can be about, as a word in a sentence. */
 const nouns = defineMessages({
   staff: { id: "settings.activity.noun.staff", defaultMessage: "staf" },
+  /** The profile of an invitation, looked up by the id of the invitation. */
+  invitee: { id: "settings.activity.noun.invitee", defaultMessage: "staf" },
   role: { id: "settings.activity.noun.role", defaultMessage: "peran" },
   product: { id: "settings.activity.noun.product", defaultMessage: "produk" },
   item: { id: "settings.activity.noun.item", defaultMessage: "item" },
@@ -59,6 +61,8 @@ export type RecordKind = keyof typeof nouns;
 
 export type NamedRecord = {
   name: string;
+  /** Of a profile that was found through its invitation. */
+  id?: string;
   /** Of an item. */
   unit?: string;
   /** An item that is not sold itself. It has a word of its own and no page. */

@@ -54,6 +54,10 @@ export function subjectOf(entry: AuditEvent): EntrySubject | undefined {
       ? linesOf(entry).map(({ itemId }) => itemId)
       : [values[idField]];
   const ids = [...new Set(found.filter((id) => typeof id === "string"))];
+  // Such an entry holds the status alone. Its invitation says whom it was for.
+  if (action === "invitation.cancel" && ids.length === 0) {
+    return { kind: "invitee", ids: [entityId], isGuess: false };
+  }
   return ids.length === 0 && hasNoOtherId
     ? { kind, ids: [entityId], isGuess: true }
     : { kind, ids, isGuess: false };
