@@ -12,6 +12,7 @@ import {
   cash,
   coffee,
   croissant,
+  modifier,
   refund,
   sale,
   saleLine,
@@ -186,6 +187,20 @@ test("a tax on top of the price, a discount and two payments", async () => {
     ["Tunai", "Rp 11.500"],
     ["Transfer bank", "Rp 10.000"],
     ["Kembalian", "Rp 8.500"],
+  ]);
+});
+
+test("options that take off more than the price make it 0", async () => {
+  const line = saleLine(1, "Es Teh", 12, 0, {
+    listUnitPrice: 5_000,
+    modifiers: [modifier("Gelas sendiri", -22_872)],
+  });
+  openReceipt({ sale: sale({ lines: [line] }) });
+
+  await findTitle();
+
+  expect(rowsOf("Item")).toEqual([
+    ["Es TehGelas sendiri -Rp 22.872", "12", "Rp 0", "Rp 0", "—"],
   ]);
 });
 

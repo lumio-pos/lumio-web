@@ -50,7 +50,7 @@ export function saleLine(
   };
 }
 
-const modifier = (name: string, priceDelta: number) => ({
+export const modifier = (name: string, priceDelta: number) => ({
   modifierId: name,
   modifierGroupId: "Pilihan",
   name,
