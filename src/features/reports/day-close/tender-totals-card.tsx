@@ -22,7 +22,7 @@ const messages = defineMessages({
     defaultMessage: "Per metode pembayaran",
   },
   tender: { id: "reports.tenderTotals.tender", defaultMessage: "Metode" },
-  count: { id: "reports.tenderTotals.count", defaultMessage: "Transaksi" },
+  count: { id: "reports.tenderTotals.count", defaultMessage: "Pembayaran" },
   paid: { id: "reports.tenderTotals.paid", defaultMessage: "Diterima" },
   refunded: { id: "reports.tenderTotals.refunded", defaultMessage: "Refund" },
   net: { id: "reports.tenderTotals.net", defaultMessage: "Bersih" },

@@ -20,7 +20,7 @@ import {
   formatShortDateTime,
   formatTime,
 } from "../../../lib/format.ts";
-import { flagMessages, orderMessage } from "./labels.ts";
+import { describeFlag, orderMessage } from "./labels.ts";
 import { zoneOf } from "./outlet-zone.ts";
 import { SaleBadge } from "./sale-status.tsx";
 import type { SellerNames } from "./seller-names.ts";
@@ -160,7 +160,7 @@ export function TransactionsTable({
     const outlet = outlets.find(({ id }) => id === outletId);
     const parts = [
       intl.formatMessage(orderMessage, { number: orderNumber }),
-      flags.length > 0 && intl.formatMessage(flagMessages[flags[0]]),
+      flags.length > 0 && describeFlag(intl, flags[0]),
       hasOutletNames && outlet?.name,
     ];
     return parts.filter(Boolean).join(" · ");

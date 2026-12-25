@@ -146,10 +146,14 @@ export function ReceiptItems({ sale }: { sale: Sale | undefined }) {
   }
 }
 
-/** With the modifiers, so that it times the quantity is the total beside it. */
+/**
+ * With the modifiers, so that it times the quantity is the total beside it. The
+ * contract takes a sum below 0 as 0.
+ */
 function unitPrice({ listUnitPrice, modifiers }: SaleLineDetail): number {
-  return modifiers.reduce(
+  const price = modifiers.reduce(
     (sum, { priceDelta }) => sum + priceDelta,
     listUnitPrice,
   );
+  return Math.max(0, price);
 }

@@ -50,8 +50,12 @@ export function useReportView(
       : undefined;
   const outlets = isAboutOneOutlet ? inView?.slice(0, 1) : inView;
   const outletId = isAboutOneOutlet ? outlets?.at(0)?.id : filters.outletId;
-  const today = outlets?.length ? todayOf(outlets, filters.to) : undefined;
-  const range = today && toRange(filters, today);
+  const dates =
+    isAboutOneOutlet && outletList.data && outlets?.length
+      ? datesOfOne(filters, outlets[0], outletList.data)
+      : filters;
+  const today = outlets?.length ? todayOf(outlets, dates.to) : undefined;
+  const range = today && toRange(dates, today);
   return {
     filters,
     isAboutOneOutlet,
@@ -94,6 +98,28 @@ function todayOf(outlets: Outlet[], end: string | undefined): DateRange {
   const dates = datesAt(new Date(), outlets);
   const today = todayRange(dates.map((date) => ({ today: date })));
   return end === addDays(today.to, 1) ? { ...today, to: end } : today;
+}
+
+/**
+ * The dates of the address for a tab about one outlet. Today of all outlets can
+ * be a date that has begun in another one only, and the API refuses it here. A
+ * date that the API itself has given for the outlet stays, although the clock of
+ * the browser can be behind it.
+ */
+function datesOfOne(
+  { from, to }: ReportFilters,
+  outlet: Outlet,
+  all: Outlet[],
+): ReportFilters {
+  const now = new Date();
+  const today = businessDateAt(now, outlet);
+  const isOfOthers =
+    to !== undefined &&
+    to > today &&
+    to > outlet.currentBusinessDate &&
+    datesAt(now, all).includes(to);
+  if (!isOfOthers) return { from, to };
+  return { from: from && from > today ? today : from, to: today };
 }
 
 /** What each of the outlets calls today at that moment. */

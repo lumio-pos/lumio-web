@@ -98,6 +98,21 @@ test("shows the day as the tills have sent it so far", async () => {
   expect(requestsIn(asked)).toEqual([report]);
 });
 
+test("the totals of the tenders count payments and not sales", async () => {
+  openDayClose(address);
+
+  const card = await findCard("Per metode pembayaran");
+
+  const headers = card.getAllByRole("columnheader");
+  expect(headers.map(textOf)).toEqual([
+    "Metode",
+    "Pembayaran",
+    "Diterima",
+    "Refund",
+    "Bersih",
+  ]);
+});
+
 test("leads to the payments and to a shift", async () => {
   openDayClose(address);
   await findCard("Shift");

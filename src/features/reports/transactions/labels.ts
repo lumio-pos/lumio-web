@@ -1,6 +1,7 @@
 import {
   defineMessage,
   defineMessages,
+  type IntlShape,
   type MessageDescriptor,
 } from "react-intl";
 import type {
@@ -62,11 +63,9 @@ export const checkMessage = defineMessage({
   defaultMessage: "Perlu dicek",
 });
 
-/** What is odd about a sale that has to be checked. */
-export const flagMessages: Record<
-  SaleSummary["flags"][number],
-  MessageDescriptor
-> = defineMessages({
+type Flag = (SaleSummary | Refund)["flags"][number];
+
+const flagMessages: Record<Flag, MessageDescriptor> = defineMessages({
   totals_mismatch: {
     id: "reports.saleFlag.totalsMismatch",
     defaultMessage: "total tidak cocok",
@@ -87,7 +86,24 @@ export const flagMessages: Record<
     id: "reports.saleFlag.unknownReference",
     defaultMessage: "data tidak dikenal",
   },
+  quantity_exceeded: {
+    id: "reports.refundFlag.quantityExceeded",
+    defaultMessage: "jumlah item melebihi sisanya",
+  },
 });
+const otherFlagMessage = defineMessage({
+  id: "reports.saleFlag.other",
+  defaultMessage: "masalah lain",
+});
+
+/** What is odd about a sale or a refund that has to be checked. */
+export function describeFlag(intl: IntlShape, flag: Flag): string {
+  // A newer API can add a flag.
+  if (!Object.hasOwn(flagMessages, flag)) {
+    return intl.formatMessage(otherFlagMessage);
+  }
+  return intl.formatMessage(flagMessages[flag]);
+}
 
 export const orderMessage = defineMessage<{ number: string }>({
   id: "reports.transactions.order",

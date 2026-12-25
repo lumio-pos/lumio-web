@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { expect, test, vi } from "vitest";
+import type { Refund } from "../../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { hold } from "../../../testing/hold.ts";
 import { textOf } from "../../../testing/open-home.tsx";
@@ -12,6 +13,7 @@ import {
   cash,
   coffee,
   croissant,
+  modifier,
   refund,
   sale,
   saleLine,
@@ -189,6 +191,20 @@ test("a tax on top of the price, a discount and two payments", async () => {
   ]);
 });
 
+test("options that take off more than the price make it 0", async () => {
+  const line = saleLine(1, "Es Teh", 12, 0, {
+    listUnitPrice: 5_000,
+    modifiers: [modifier("Gelas sendiri", -22_872)],
+  });
+  openReceipt({ sale: sale({ lines: [line] }) });
+
+  await findTitle();
+
+  expect(rowsOf("Item")).toEqual([
+    ["Es TehGelas sendiri -Rp 22.872", "12", "Rp 0", "Rp 0", "—"],
+  ]);
+});
+
 test("without a tax there is no line for it", async () => {
   openReceipt({ sale: sale({ taxes: [] }) });
 
@@ -297,6 +313,30 @@ test("a refund of a till names all its items and the till", async () => {
         "Rina Wijaya",
         "-Rp 28.000",
       ],
+    ]),
+  );
+});
+
+test("a refund shows its note and why it has to be checked", async () => {
+  const odd = refund(refundedCroissant.lines, {
+    reason: "other",
+    note: "Pelanggan salah pesan",
+    flags: ["quantity_exceeded", "totals_mismatch"],
+  });
+  const newer = refund(refundedCroissant.lines, {
+    id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b0602",
+    flags: ["from_a_newer_api"] as unknown as Refund["flags"],
+  });
+  openReceipt({
+    sale: sale({ refunds: [odd, newer] }),
+    refunds: [odd, newer],
+  });
+  await findTitle();
+
+  await waitFor(() =>
+    expect(rowsOf("Refund").map((row) => row[3])).toEqual([
+      "LainnyaPelanggan salah pesanPerlu dicekjumlah item melebihi sisanya dan total tidak cocok",
+      "Kualitas burukPerlu dicekmasalah lain",
     ]),
   );
 });

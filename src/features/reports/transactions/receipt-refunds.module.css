@@ -14,3 +14,11 @@
 .stock {
   color: var(--lumio-color-text-secondary);
 }
+
+.check {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lumio-space-4);
+  margin-top: var(--lumio-space-4);
+}

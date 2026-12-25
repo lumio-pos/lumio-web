@@ -77,8 +77,12 @@ export function refundAmount(line: SaleLineDetail, quantity: number): number {
   const total = BigInt(Math.max(0, line.totalAmount));
   // Whole numbers of any size. The product can have more digits than a number
   // keeps.
-  const due = (2n * total * refunded + sold) / (2n * sold);
-  return Number(due) - line.refundedAmount;
+  return divideHalfUp(total * refunded, sold) - line.refundedAmount;
+}
+
+/** Only for numbers that are not below zero. */
+function divideHalfUp(dividend: bigint, divisor: bigint): number {
+  return Number((2n * dividend + divisor) / (2n * divisor));
 }
 
 /** What the receipt can still pay back. */
@@ -90,25 +94,65 @@ export function refundableAmount({ lines }: Sale): number {
 }
 
 /**
- * The tax inside the amounts paid back for the lines. The contract does not say
- * how the API rounds it, so it can be a rupiah off. The amounts are exact.
+ * The tax inside the amounts paid back for the lines, as the API works it out:
+ * each line takes its share of the running amount, rounded half up, less the
+ * share of what was paid back before.
  */
 export function includedTax(
-  { isTaxInclusive }: Sale,
+  sale: Sale,
   refunded: { line: SaleLineDetail; amount: number }[],
 ): number {
-  const shares = refunded
-    // Nothing is paid back for a free line, and its total cannot divide.
-    .filter(({ amount }) => amount > 0)
-    .map(({ line, amount }) => {
-      const { taxRatePercent, totalAmount, netAmount } = line;
-      if (!isTaxInclusive) {
-        return (amount * (totalAmount - netAmount)) / totalAmount;
-      }
-      const rate = Number(taxRatePercent ?? 0);
-      return (amount * rate) / (100 + rate);
-    });
-  return Math.round(shares.reduce((sum, share) => sum + share, 0));
+  const taxes = lineTaxes(sale);
+  return (
+    refunded
+      // Nothing is paid back for a free line, and its total cannot divide.
+      .filter(({ amount }) => amount > 0)
+      .reduce((sum, { line, amount }) => {
+        const tax = taxes.get(line.id) ?? 0;
+        const taxOf = (paid: number) =>
+          divideHalfUp(BigInt(paid) * BigInt(tax), BigInt(line.totalAmount));
+        const before = line.refundedAmount;
+        return sum + taxOf(before + amount) - taxOf(before);
+      }, 0)
+  );
+}
+
+/** The tax inside each line that has one, by the id of the line. */
+function lineTaxes({
+  isTaxInclusive,
+  lines,
+  taxAmount,
+}: Sale): Map<string, number> {
+  const taxed = lines.filter(({ taxRatePercent }) => taxRatePercent !== null);
+  const taxes = isTaxInclusive
+    ? splitByNet(taxAmount, taxed)
+    : taxed.map(({ totalAmount, netAmount }) => totalAmount - netAmount);
+  return new Map(
+    taxed.map(({ id, totalAmount }, index) => [
+      id,
+      Math.max(0, Math.min(taxes[index], totalAmount)),
+    ]),
+  );
+}
+
+/**
+ * Splits the tax of the receipt over its lines by their net amounts. Each gets
+ * its share rounded down, and the rupiah left over go one each to the largest
+ * fractions, the first line first.
+ */
+function splitByNet(tax: number, lines: SaleLineDetail[]): number[] {
+  const nets = lines.map(({ netAmount }) => BigInt(Math.max(0, netAmount)));
+  const total = nets.reduce((sum, net) => sum + net, 0n);
+  // A till can send a tax below zero, and none is taken out for it.
+  if (total === 0n || tax <= 0) return lines.map(() => 0);
+  const products = nets.map((net) => BigInt(tax) * net);
+  const shares = products.map((product) => Number(product / total));
+  const rest = tax - shares.reduce((sum, share) => sum + share, 0);
+  const byFraction = products
+    .map((product, index) => ({ index, fraction: product % total }))
+    .sort((a, b) => Number(b.fraction - a.fraction));
+  for (const { index } of byFraction.slice(0, rest)) shares[index] += 1;
+  return shares;
 }
 
 /**
