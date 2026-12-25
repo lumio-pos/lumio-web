@@ -6,8 +6,9 @@ import { canGive, clear, tick, whatNeeds } from "./permission-pairs.ts";
 
 test.each<{ added: Permission[]; held: Permission[]; then: Permission[] }>([
   { held: [], added: ["sales.sell"], then: ["sales.sell"] },
-  // Its need stands in another card.
-  { held: [], added: ["sales.refund"], then: ["sales.refund", "sales.view"] },
+  // A till refunds without it.
+  { held: [], added: ["sales.refund"], then: ["sales.refund"] },
+  // One of its needs stands in another card.
   {
     held: ["devices.view"],
     added: ["printers.manage"],
@@ -28,11 +29,15 @@ test.each<{ removed: Permission[]; held: Permission[]; then: Permission[] }>([
     removed: ["sales.sell"],
     then: ["sales.view"],
   },
-  { held: ["sales.refund", "sales.view"], removed: ["sales.view"], then: [] },
   {
-    held: ["sales.refund", "sales.view"],
-    removed: ["sales.refund"],
-    then: ["sales.view"],
+    held: ["reports.export", "reports.view"],
+    removed: ["reports.view"],
+    then: [],
+  },
+  {
+    held: ["reports.export", "reports.view"],
+    removed: ["reports.export"],
+    then: ["reports.view"],
   },
   {
     held: [

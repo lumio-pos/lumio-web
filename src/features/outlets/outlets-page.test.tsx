@@ -22,6 +22,13 @@ const manager = {
   outletIds: [kemang.id, sudirman.id],
 };
 
+const stopped = {
+  state: "read_only" as const,
+  sellingAllowed: false,
+  stateEndsAt: null,
+  changedAt: "2027-01-08T02:00:00.000Z",
+};
+
 const findTable = () => screen.findByRole("table", { name: "Outlet" });
 
 /** What stands in the rows, once a text is there. */
@@ -254,15 +261,7 @@ test.each([
   async ({ permissions, reason }) => {
     const { user } = openOutlets({
       outlets: [kemang],
-      user: {
-        permissions,
-        subscriptionStatus: {
-          state: "read_only",
-          sellingAllowed: false,
-          stateEndsAt: null,
-          changedAt: "2027-01-08T02:00:00.000Z",
-        },
-      },
+      user: { permissions, subscriptionStatus: stopped },
     });
     await findRows();
 
@@ -282,6 +281,35 @@ test.each([
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  },
+);
+
+test.each([
+  // The second stands in place of the list.
+  { has: "no outlet", outlets: [], buttons: 2 },
+  {
+    has: "archived outlets only",
+    outlets: [{ ...bintaro, isActive: false }],
+    buttons: 1,
+  },
+])(
+  "after the subscription ended a business with $has can add one, to get an invoice",
+  async ({ outlets, buttons }) => {
+    const { user, untilIdle } = openOutlets({
+      outlets,
+      user: { subscriptionStatus: stopped },
+    });
+    await findTable();
+    await untilIdle();
+    const adds = screen.getAllByRole("button", { name: "Tambah outlet" });
+    expect(adds).toHaveLength(buttons);
+
+    for (const add of adds) {
+      await user.click(add);
+      const form = await screen.findByRole("dialog", { name: "Tambah outlet" });
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(form).not.toBeInTheDocument());
+    }
   },
 );
 

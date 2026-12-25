@@ -60,6 +60,14 @@ test.each<{ name: string; changes: Partial<Subscription>; says: string[] }>([
     ],
   },
   {
+    name: "a business that has stopped",
+    changes: inState("read_only"),
+    says: [
+      "Menambah tagihan bulanan",
+      "Rp 199.000 per bulan, ikut di tagihan berikutnya.",
+    ],
+  },
+  {
     // It ends at 00.30 of the 19th in Jakarta.
     name: "a business that still tries Lumio",
     changes: { ...inState("trial"), trialEndsAt: "2027-01-18T17:30:00.000Z" },

@@ -718,16 +718,16 @@ test.each<{ name: string; business: Business }>([
   },
 );
 
+const stopped: Partial<Session> = {
+  subscriptionStatus: {
+    ...session().subscriptionStatus,
+    state: "read_only",
+    sellingAllowed: false,
+  },
+};
+
 test("a business that stopped paying hears at each button why it cannot go on", async () => {
-  const { user, router } = openNewHome({
-    user: {
-      subscriptionStatus: {
-        ...session().subscriptionStatus,
-        state: "read_only",
-        sellingAllowed: false,
-      },
-    },
-  });
+  const { user, router } = openNewHome({ user: stopped });
 
   const card = (await findSteps())[1].closest("section")!;
   const buttons = within(card).getAllByRole("button");
@@ -744,6 +744,17 @@ test("a business that stopped paying hears at each button why it cannot go on", 
   }
   await user.click(buttons[0]);
   expect(router.state.location.href).toBe("/");
+});
+
+test("a business that stopped without an outlet can still make one, to get an invoice", async () => {
+  const { user, router } = openNewHome({ outlets: [], user: stopped });
+
+  const [first, second] = await findSteps();
+  expect(within(second).getByRole("button")).toHaveAccessibleDescription(
+    "Langganan berhenti. Bayar tagihan untuk mengubah data.",
+  );
+  await user.click(within(first).getByRole("link", { name: "Buat outlet" }));
+  await waitFor(() => expect(router.state.location.href).toBe("/outlets"));
 });
 
 test("welcomes an owner whose profile has the name of the business", async () => {

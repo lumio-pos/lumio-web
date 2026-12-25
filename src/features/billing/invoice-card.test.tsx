@@ -203,11 +203,19 @@ test.each<Case>([
     subscription: grace,
     invoices: [paid],
     title: "Belum ada tagihan",
-    texts: [none],
+    texts: ["Tagihan sedang disiapkan."],
   },
   {
+    // Its first outlet is there, and the job that makes the invoices runs once
+    // an hour.
     state: "blocked sales without an invoice",
     subscription: readOnly,
+    title: "Belum ada tagihan",
+    texts: ["Tagihan sedang disiapkan."],
+  },
+  {
+    state: "blocked sales without an active outlet",
+    subscription: { ...readOnly, billableOutlets: 0 },
     title: "Belum ada tagihan",
     texts: [none],
   },

@@ -35,6 +35,8 @@ async function openInvited(user?: Partial<Session>, person: Staff = budi) {
   const sent: InvitationCreate[] = [];
   /** What the API does with a write. A test can put something else here. */
   const api = {
+    /** Because of a right or an outlet, before the API looks at the person. */
+    refuse: (): Answer | undefined => undefined,
     cancel: (): Answer => {
       invitations.length = 0;
       return ok({ ...budisInvitation, status: "cancelled" });
@@ -57,7 +59,15 @@ async function openInvited(user?: Partial<Session>, person: Staff = budi) {
         const body = await request.json();
         writes.push("create");
         sent.push(body);
-        return api.create(body);
+        const [{ isActive, hasBackOfficeAccess }] = people;
+        const isPossible =
+          isActive && !hasBackOfficeAccess && invitations.length === 0;
+        const known = invitations.find(({ id }) => id === body.id);
+        return (
+          api.refuse() ??
+          (known && ok(known)) ??
+          (isPossible ? api.create(body) : fail(409, "E-110016"))
+        );
       },
     ),
   );
@@ -75,8 +85,9 @@ test("sends an invitation again as a new one", async () => {
   });
 
   await screen.findByText("Undangan untuk Budi Santoso dikirim");
-  expect(writes).toEqual(["cancel", "create"]);
+  expect(writes).toEqual(["create", "cancel", "create"]);
   const [{ id, ...rest }] = sent;
+  expect(sent[1]).toEqual(sent[0]);
   expect(id).not.toBe(budisInvitation.id);
   expect(rest).toEqual({ staffId: budi.id, email: budisInvitation.email });
   expect(
@@ -87,8 +98,38 @@ test("sends an invitation again as a new one", async () => {
   expect(button).toHaveFocus();
 });
 
+test("one that ended while the page was open needs no cancel", async () => {
+  const { user, details, invitations, writes } = await openInvited();
+  invitations.length = 0;
+
+  await user.click(details.getByRole("button", { name: "Kirim ulang" }));
+
+  await screen.findByText("Undangan untuk Budi Santoso dikirim");
+  expect(writes).toEqual(["create"]);
+});
+
+test("a lost answer to that one sends no second email at the next try", async () => {
+  const { user, details, invitations, sent, api } = await openInvited();
+  invitations.length = 0;
+  const { create } = api;
+  api.create = async (body) => {
+    await create(body);
+    return HttpResponse.error();
+  };
+  const button = details.getByRole("button", { name: "Kirim ulang" });
+
+  await user.click(button);
+  await details.findByRole("alert");
+  expect(invitations).toHaveLength(1);
+  await user.click(button);
+
+  await screen.findByText("Undangan untuk Budi Santoso dikirim");
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toEqual(sent[0]);
+});
+
 test("nothing else starts and nothing closes until the answer is there", async () => {
-  const { user, router, details, api } = await openInvited();
+  const { user, router, untilIdle, details, api, writes } = await openInvited();
   const answer = hold();
   const { create } = api;
   api.create = async (body) => {
@@ -97,6 +138,9 @@ test("nothing else starts and nothing closes until the answer is there", async (
   };
 
   await user.click(details.getByRole("button", { name: "Kirim ulang" }));
+  await waitFor(() => expect(writes).toEqual(["create", "cancel", "create"]));
+  // A list read now would show the person without any invitation.
+  await untilIdle();
 
   for (const name of [
     "Tutup",
@@ -143,8 +187,8 @@ test("a new one that fails goes on in the dialog", async () => {
   await user.keyboard("{Enter}");
 
   await screen.findByText("Undangan untuk Budi Santoso dikirim");
-  expect(sent).toHaveLength(2);
-  expect(sent[1]).toEqual(sent[0]);
+  expect(sent).toHaveLength(3);
+  expect(sent[2]).toEqual(sent[0]);
   expect((await findDetails()).getByText("Diundang")).toBeVisible();
   await waitFor(() => expect(accessTitle()).toHaveFocus());
 });
@@ -165,7 +209,7 @@ test("a lost answer to the cancel does not stop the new one", async () => {
     {},
     { timeout: 3000 },
   );
-  expect(writes).toEqual(["cancel", "cancel", "create"]);
+  expect(writes).toEqual(["create", "cancel", "cancel", "create"]);
 });
 
 test("who leaves that dialog finds the person without an invitation", async () => {
@@ -182,7 +226,7 @@ test("who leaves that dialog finds the person without an invitation", async () =
 
   const invite = (await findDetails()).getByRole("button", { name: "Undang" });
   await waitFor(() => expect(invite).toHaveFocus());
-  expect(writes).toEqual(["cancel", "create"]);
+  expect(writes).toEqual(["create", "cancel", "create"]);
 });
 
 test("cancels an invitation without a question", async () => {
@@ -207,34 +251,57 @@ test("cancels an invitation without a question", async () => {
   );
 });
 
-test.each<[string, () => Response, string]>([
-  [
-    "Kirim ulang",
-    () => HttpResponse.error(),
-    "Tidak bisa terhubung ke Lumio. Cek internetmu, lalu coba lagi.",
-  ],
-  [
-    "Kirim ulang",
-    () => fail(403, "E-130005"),
-    "Undangan belum terkirimPeran ini punya izin yang tidak kamu punya. Minta pemilik usaha melakukannya.",
-  ],
-  [
-    "Batalkan undangan",
-    () => fail(403, "E-130005"),
-    "Undangan belum dibatalkanPeran ini punya izin yang tidak kamu punya. Minta pemilik usaha melakukannya.",
-  ],
-])("an invitation that did not end stays (%s)", async (name, refuse, text) => {
-  const { user, details, api, writes } = await openInvited();
-  const { cancel } = api;
-  api.cancel = refuse;
+test.each<{
+  name: string;
+  step: "refuse" | "cancel";
+  answer: () => Response;
+  text: string;
+}>([
+  {
+    name: "Kirim ulang",
+    step: "refuse",
+    answer: () => HttpResponse.error(),
+    text: "Tidak bisa terhubung ke Lumio. Cek internetmu, lalu coba lagi.",
+  },
+  {
+    name: "Kirim ulang",
+    step: "refuse",
+    answer: () => fail(403, "E-130005"),
+    text: "Undangan belum terkirimPeran ini punya izin yang tidak kamu punya. Minta pemilik usaha melakukannya.",
+  },
+  {
+    // Of somebody who works in some of the outlets of the person. They may
+    // cancel, and only that.
+    name: "Kirim ulang",
+    step: "refuse",
+    answer: () => fail(403, "E-180002"),
+    text: "Undangan belum terkirimBudi juga bekerja di outlet yang tidak kamu kelola. Minta orang yang mengelola semua outlet Budi untuk mengirim ulang. Undangan lama tidak dibatalkan.",
+  },
+  {
+    name: "Kirim ulang",
+    step: "cancel",
+    answer: () => HttpResponse.error(),
+    text: "Tidak bisa terhubung ke Lumio. Cek internetmu, lalu coba lagi.",
+  },
+  {
+    name: "Batalkan undangan",
+    step: "cancel",
+    answer: () => fail(403, "E-130005"),
+    text: "Undangan belum dibatalkanPeran ini punya izin yang tidak kamu punya. Minta pemilik usaha melakukannya.",
+  },
+])("$name leaves the invitation when it fails: $text", async (failure) => {
+  const { name, step, answer, text } = failure;
+  const { user, details, api, invitations } = await openInvited();
+  const { [step]: works } = api;
+  Object.assign(api, { [step]: answer });
   await user.click(details.getByRole("button", { name }));
 
   const alert = await details.findByRole("alert", {}, { timeout: 3000 });
   expect(alert.textContent).toBe(text);
   expect(details.getByText("Diundang")).toBeVisible();
-  expect(writes).not.toContain("create");
+  expect(invitations).toEqual([budisInvitation]);
 
-  api.cancel = cancel;
+  Object.assign(api, { [step]: works });
   await user.click(details.getByRole("button", { name }));
   await screen.findByText(/^Undangan untuk Budi Santoso (dikirim|dibatalkan)$/);
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -268,10 +335,25 @@ test.each(["Kirim ulang", "Batalkan undangan"])(
 
     await screen.findByText("Budi Santoso sudah menerima undangannya");
     await details.findByText("Punya akses");
-    expect(writes).toEqual(["cancel"]);
+    expect(writes.at(-1)).toBe("cancel");
     await waitFor(() => expect(accessTitle()).toHaveFocus());
   },
 );
+
+test("says so when the person was deactivated in the meantime", async () => {
+  const { user, details, people, invitations } = await openInvited();
+  people[0] = { ...budi, isActive: false };
+  invitations.length = 0;
+
+  await user.click(details.getByRole("button", { name: "Kirim ulang" }));
+
+  const alert = await details.findByRole("alert");
+  expect(alert.textContent).toBe(
+    "Undangan belum terkirimBudi sudah diundang, sudah punya akses, atau nonaktif.",
+  );
+  await details.findByText("Staf nonaktif");
+  expect(screen.getByRole("dialog")).toHaveAccessibleName("Budi Santoso");
+});
 
 test("a business that may only read can still take an invitation back", async () => {
   const { user, details, writes } = await openInvited(readOnly);

@@ -1,5 +1,6 @@
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import {
   defineMessage,
@@ -25,6 +26,7 @@ import type {
 import { emailAddress } from "../../lib/email.ts";
 import styles from "./invite-dialog.module.css";
 import { useShortName } from "./staff-names.ts";
+import { readStaffAgain } from "./staff-queries.ts";
 import { StaffSaveFailed } from "./staff-save-failed.tsx";
 import type { FailedInvitation } from "./use-invitation-actions.ts";
 import { useSendInvitation } from "./use-send-invitation.ts";
@@ -98,6 +100,7 @@ export function InviteDialog({
   returnFocusTo,
 }: InviteDialogProps) {
   const intl = useIntl();
+  const queryClient = useQueryClient();
   const name = useShortName()(profile.name);
   const roleId = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -124,6 +127,7 @@ export function InviteDialog({
         await send(profile, { id, ...v.parse(schema, value) });
         onClose();
       } catch (error) {
+        void readStaffAgain(queryClient, error as Error);
         if (!showRefusal(formRef.current, formApi, error, toRefusedField)) {
           setFailure(error as Error);
         }

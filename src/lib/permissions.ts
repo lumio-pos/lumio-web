@@ -140,7 +140,7 @@ export const permissionTexts: Record<Permission, Texts & { area: AreaId }> = {
       note: {
         id: "roles.permission.sales.refund.note",
         defaultMessage:
-          "Refund di kasir online atau back office. Perlu Melihat transaksi.",
+          "Refund di kasir. Di back office perlu Melihat transaksi juga.",
       },
     }),
   },

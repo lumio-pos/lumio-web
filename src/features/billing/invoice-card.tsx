@@ -130,7 +130,11 @@ export function InvoiceCard({
     return (
       <Frame
         title={titles.none}
-        text={intl.formatMessage(messages.countsOutlets)}
+        text={intl.formatMessage(
+          subscription.billableOutlets === 0
+            ? messages.countsOutlets
+            : messages.inPreparation,
+        )}
       />
     );
   }

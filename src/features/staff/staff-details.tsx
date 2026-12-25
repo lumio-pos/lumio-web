@@ -76,7 +76,10 @@ const messages = defineMessages({
   outlets: { id: "staff.details.outlets", defaultMessage: "Outlet" },
 });
 const messagesWithName = defineMessages<
-  Record<"inactive" | "locked", { name: string }>
+  Record<
+    "inactive" | "locked" | "notAllOutlets" | "notInvitable",
+    { name: string }
+  >
 >({
   inactive: {
     id: "staff.details.inactive",
@@ -87,6 +90,15 @@ const messagesWithName = defineMessages<
     id: "staff.details.locked",
     defaultMessage:
       "Salah 10 kali. Atur PIN baru supaya {name} bisa masuk lagi.",
+  },
+  notAllOutlets: {
+    id: "staff.details.notAllOutlets",
+    defaultMessage:
+      "{name} juga bekerja di outlet yang tidak kamu kelola. Minta orang yang mengelola semua outlet {name} untuk mengirim ulang. Undangan lama tidak dibatalkan.",
+  },
+  notInvitable: {
+    id: "staff.details.notInvitable",
+    defaultMessage: "{name} sudah diundang, sudah punya akses, atau nonaktif.",
   },
 });
 
@@ -198,7 +210,22 @@ export function StaffDetails({
       isBusy={running !== undefined}
       // Back would hide that an invitation has ended and the new one failed.
       isDirty={running !== undefined}
-      banner={failure && <StaffSaveFailed {...failure} session={session} />}
+      banner={
+        failure && (
+          <StaffSaveFailed
+            {...failure}
+            session={session}
+            messages={{
+              "E-110016": intl.formatMessage(messagesWithName.notInvitable, {
+                name,
+              }),
+              "E-180002": intl.formatMessage(messagesWithName.notAllOutlets, {
+                name,
+              }),
+            }}
+          />
+        )
+      }
     >
       <PendingStatus isPending={!profile && !isUnknown} />
       <div className={styles.sections}>
