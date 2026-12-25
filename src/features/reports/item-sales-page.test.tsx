@@ -1,15 +1,18 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { expect, test } from "vitest";
+import { addDays } from "../../lib/business-date.ts";
 import { apiServer, fail } from "../../testing/api-server.ts";
 import { itemSales } from "../../testing/home.ts";
 import { textOf } from "../../testing/open-home.tsx";
 import { openReport } from "../../testing/open-report.ts";
-import { bintaro, denpasar, kemang } from "../../testing/outlets.ts";
+import { bintaro, denpasar, kemang, sudirman } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
 
-const itemsIn = (asked: string[]) =>
-  asked.filter((address) => address.startsWith("/api/reports/item-sales"));
+const totalsIn = (asked: string[]) =>
+  asked.filter((address) => address.startsWith("/api/reports/item-sales/"));
+const daysIn = (asked: string[]) =>
+  asked.filter((address) => address.startsWith("/api/reports/item-sales?"));
 
 /** The texts of the rows, once the products are there. */
 async function findRows() {
@@ -20,7 +23,7 @@ async function findRows() {
 }
 
 test("shows what each product sold, the highest first", async () => {
-  const { asked } = openReport("/reports/items");
+  const { asked, untilIdle } = openReport("/reports/items");
 
   expect(await findRows()).toEqual([
     [
@@ -67,9 +70,12 @@ test("shows what each product sold, the highest first", async () => {
       "Menampilkan 1–8 dari 8 produk · harga sesuai yang tercatat di kasir, refund belum dikurangi",
     ),
   ).toBeInTheDocument();
-  expect(itemsIn(asked)).toEqual([
-    "/api/reports/item-sales?businessDateFrom=2026-12-14&businessDateTo=2026-12-20&page=1&pageSize=200&sort=businessDate",
+  await untilIdle();
+  expect(totalsIn(asked)).toEqual([
+    "/api/reports/item-sales/totals?businessDateFrom=2026-12-14&businessDateTo=2026-12-20&page=1&pageSize=200&sort=passThroughAmount",
   ]);
+  // No money passed through, so nobody needs the days.
+  expect(daysIn(asked)).toEqual([]);
 });
 
 test("the tab takes the outlet and the dates along, and not the page", async () => {
@@ -115,7 +121,7 @@ test("fifty products stand on a page, and another range starts at the first", as
   ).toBeInTheDocument();
   expect(router.state.location.search).toEqual({ page: 3 });
   expect(await findRows()).toHaveLength(20);
-  expect(itemsIn(asked)).toHaveLength(1);
+  expect(totalsIn(asked)).toHaveLength(1);
 
   await user.click(screen.getByRole("button", { name: /Tanggal$/ }));
   await user.click(await screen.findByRole("button", { name: "Hari ini" }));
@@ -136,19 +142,95 @@ test("a page after the last one gives way to the last one", async () => {
   expect(router.state.location.search).toEqual({});
 });
 
+test("46 products in 4 outlets show their totals of 93 days", async () => {
+  const dates = Array.from({ length: 93 }, (_, day) =>
+    addDays("2026-09-19", day),
+  );
+  const items = dates.flatMap((businessDate) =>
+    [bintaro, denpasar, kemang, sudirman].flatMap((outlet) =>
+      Array.from({ length: 46 }, (_, index) =>
+        itemSales(outlet, `Produk ${index + 1}`, 1, 1_000 * (index + 1), {
+          businessDate,
+          // The first is a service.
+          passThroughAmount: index === 0 ? 10_000 : 0,
+        }),
+      ),
+    ),
+  );
+  const { asked, user } = openReport(
+    "/reports/items?from=2026-09-19&to=2026-12-20",
+    { items },
+  );
+
+  const rows = await findRows();
+  expect(rows).toHaveLength(46);
+  expect(rows[0]).toEqual([
+    "Produk 46",
+    "372",
+    "Rp 17.112.000",
+    "Rp 0",
+    "Rp 17.112.000",
+    "Rp 0",
+  ]);
+  expect(rows[45].at(-1)).toBe("Rp 3.720.000");
+  expect(totalsIn(asked)).toHaveLength(1);
+
+  // Only the days are too many, and only their card says so.
+  const card = within(
+    screen.getAllByRole("region", { name: "Uang titipan per hari" })[0],
+  );
+  expect(
+    await card.findByRole("heading", { name: "Rentang ini terlalu besar" }),
+  ).toBeInTheDocument();
+  expect(daysIn(asked)).toHaveLength(1);
+  expect(screen.getAllByRole("rowheader")).toHaveLength(46);
+  expect(screen.getByRole("button", { name: "Unduh CSV" })).toBeEnabled();
+  expect(screen.getByText(/^Data per/)).toBeInTheDocument();
+
+  await user.click(card.getByRole("button", { name: "Ubah tanggal" }));
+  expect(
+    await screen.findByRole("dialog", { name: "Tanggal" }),
+  ).toBeInTheDocument();
+});
+
+test("the days of the services can be asked for again, and the products stay", async () => {
+  const { user } = openReport("/reports/items", { items: services });
+  let isBroken = true;
+  apiServer.use(
+    http.get("/api/reports/item-sales", () =>
+      isBroken ? fail(400, "E-100008") : undefined,
+    ),
+  );
+  const card = within(
+    await screen.findByRole("region", { name: "Uang titipan per hari" }),
+  );
+  expect(
+    await card.findByText("Uang titipan per hari belum bisa dibuka"),
+  ).toBeInTheDocument();
+  expect(await findRows()).toHaveLength(2);
+
+  isBroken = false;
+  await user.click(card.getByRole("button", { name: "Coba lagi" }));
+
+  expect(await card.findAllByRole("rowheader")).toHaveLength(2);
+  expect(
+    screen.getByRole("heading", { name: "Uang titipan per hari" }),
+  ).toHaveFocus();
+});
+
 /** So many lines, each of a product of its own and higher than the last. */
 const lines = (count: number) =>
   Array.from({ length: count }, (_, index) =>
     itemSales(bintaro, `Produk ${index + 1}`, 1, index + 1),
   );
 
-test("4,000 lines are all read before the products get their place", async () => {
+test("4,000 products are all read before the products get their place", async () => {
   const { asked } = openReport("/reports/items", { items: lines(4_000) });
 
   const rows = await screen.findAllByRole("rowheader", {}, { timeout: 20_000 });
 
   expect(rows[0]).toHaveTextContent("Produk 4000");
-  expect(itemsIn(asked)).toHaveLength(20);
+  expect(totalsIn(asked)).toHaveLength(20);
 }, 30_000);
 
 test.each([
@@ -171,7 +253,7 @@ test.each([
     hint: "Pilih satu outlet atau tanggal yang lebih pendek.",
   },
 ])(
-  "more than 4,000 lines of $of are never ranked",
+  "more than 4,000 products of $of are never ranked",
   async ({ outletId, user: person, hint }) => {
     const { user, asked, untilIdle } = openReport(
       `/reports/items?outletId=${outletId}`,
@@ -187,7 +269,7 @@ test.each([
     expect(screen.queryByRole("rowheader")).not.toBeInTheDocument();
     expect(screen.queryByText(/^Menampilkan/)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Data per/)).not.toBeInTheDocument();
-    expect(itemsIn(asked)).toHaveLength(1);
+    expect(totalsIn(asked)).toHaveLength(1);
     // The file has every line.
     expect(screen.queryAllByRole("button", { name: "Unduh CSV" })).toHaveLength(
       hint.includes("CSV") ? 1 : 0,
@@ -212,7 +294,7 @@ test("a day that has not begun for a slow clock is shown all the same", async ()
   const [[name]] = await findRows();
 
   expect(name).toBe("Americano");
-  expect(itemsIn(asked)[0]).toContain(
+  expect(totalsIn(asked)[0]).toContain(
     "businessDateFrom=2026-12-21&businessDateTo=2026-12-21",
   );
   expect(
@@ -234,11 +316,11 @@ test("a range without a sale says so", async () => {
   expect(screen.queryByText(/^Menampilkan/)).not.toBeInTheDocument();
 });
 
-test("when a later page of lines fails, no product is shown", async () => {
+test("when a later page of products fails, no product is shown", async () => {
   let isBroken = true;
   const { user } = openReport("/reports/items", { items: lines(300) });
   apiServer.use(
-    http.get("/api/reports/item-sales", ({ request }) =>
+    http.get("/api/reports/item-sales/totals", ({ request }) =>
       isBroken && request.url.includes("page=2")
         ? fail(400, "E-100008")
         : undefined,
@@ -282,7 +364,7 @@ const services = [
 test("a service shows the money it only handed on, for the range and per day", async () => {
   openReport("/reports/items", { items: services });
 
-  await findRows();
+  await screen.findByText(/^Sab, 19 Des/);
   const [table, days] = screen.getAllByRole("table");
   const cellsIn = (each: HTMLElement) =>
     within(each)
@@ -306,15 +388,18 @@ test("a service shows the money it only handed on, for the range and per day", a
 });
 
 test("a single day has its money of the services in one table", async () => {
-  openReport("/reports/items?from=2026-12-20&to=2026-12-20", {
-    items: services,
-  });
+  const { asked, untilIdle } = openReport(
+    "/reports/items?from=2026-12-20&to=2026-12-20",
+    { items: services },
+  );
 
   expect((await findRows()).map((cells) => cells.at(-1))).toEqual([
     "Rp 0",
     "Rp 250.000",
   ]);
+  await untilIdle();
   expect(screen.getAllByRole("table")).toHaveLength(1);
+  expect(daysIn(asked)).toEqual([]);
 });
 
 test("fifty lines of services stand on a page", async () => {
@@ -330,7 +415,7 @@ test("fifty lines of services stand on a page", async () => {
       await screen.findAllByRole("region", { name: "Uang titipan per hari" })
     )[0],
   );
-  expect(card.getAllByRole("rowheader")).toHaveLength(50);
+  expect(await card.findAllByRole("rowheader")).toHaveLength(50);
 
   await user.click(card.getByRole("button", { name: "Halaman berikutnya" }));
 

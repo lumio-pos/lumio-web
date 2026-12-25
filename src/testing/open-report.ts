@@ -10,7 +10,7 @@ import { apiServer, ok } from "./api-server.ts";
 import { now } from "./now.ts";
 import { openPage } from "./open-page.tsx";
 import { bintaro, denpasar, kemang, sudirman } from "./outlets.ts";
-import { itemSalesFor, salesReportFor } from "./reports.ts";
+import { itemSalesFor, itemTotalsFor, salesReportFor } from "./reports.ts";
 
 type Answers = {
   outlets?: Outlet[];
@@ -53,6 +53,10 @@ export function openReport(
     http.get("/api/reports/item-sales", ({ request }) => {
       const { lines, total } = itemSalesFor(new URL(request.url), items);
       return ok(lines, { total });
+    }),
+    http.get("/api/reports/item-sales/totals", ({ request }) => {
+      const { totals, total } = itemTotalsFor(new URL(request.url), items);
+      return ok(totals, { total });
     }),
   );
   return openPage(url, { outletIds: outlets.map(({ id }) => id), ...user });

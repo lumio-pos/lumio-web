@@ -218,7 +218,7 @@ test.each([
   {
     tab: "Per produk",
     open: () => openReport("/reports/items"),
-    address: "/api/reports/item-sales",
+    address: "/api/reports/item-sales/totals",
     title: "Laporan produk belum bisa dibuka",
   },
   {
