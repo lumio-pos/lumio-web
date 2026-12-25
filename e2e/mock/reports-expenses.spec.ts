@@ -8,7 +8,7 @@ import { now } from "../../src/testing/now.ts";
 import { bintaro, kemang } from "../../src/testing/outlets.ts";
 import { session } from "../../src/testing/session.ts";
 import { fail, held, noConnection, ok } from "./answers.ts";
-import { expect, test } from "./test.ts";
+import { cutTexts, expect, test } from "./test.ts";
 
 const outlets = [bintaro, kemang];
 
@@ -67,6 +67,21 @@ for (const width of [1440, 320]) {
     await checkPage();
   });
 }
+
+test("an amount of eleven digits stays whole on a phone", async ({
+  page,
+  api,
+}) => {
+  const long = expense("09", { amount: 98_765_432_100 });
+  api.answer("listExpenses", ok([long], { total: 1 }));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/reports/expenses");
+
+  await expect(
+    page.getByRole("cell", { name: "Rp 98.765.432.100" }),
+  ).toBeVisible();
+  expect(await cutTexts(page)).toEqual([]);
+});
 
 test("a double click sends the cost once", async ({ page, api }) => {
   const answer = held(ok(expense("09")));

@@ -254,6 +254,23 @@ export async function expectSignedIn(page: Page, nameOrEmail?: string) {
   if (nameOrEmail) await expect(page.getByText(nameOrEmail)).toBeVisible();
 }
 
+/** What a page shows with an ellipsis. */
+export async function cutTexts(page: Page): Promise<(string | null)[]> {
+  await page.evaluate(() => document.fonts.ready);
+  return page
+    .getByRole("main")
+    .locator("*")
+    .evaluateAll((elements) =>
+      elements
+        .filter(
+          (element) =>
+            getComputedStyle(element).textOverflow === "ellipsis" &&
+            element.scrollWidth > element.clientWidth,
+        )
+        .map(({ textContent }) => textContent),
+    );
+}
+
 /** All that a page can leave behind in the browser, as one text to search. */
 export function keptInBrowser(page: Page): Promise<string> {
   return page.evaluate(() =>

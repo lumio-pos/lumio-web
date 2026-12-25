@@ -19,7 +19,7 @@ import { session } from "../../src/testing/session.ts";
 import { salesReportFor } from "../../src/testing/reports.ts";
 import { saleSummary, saturdaySales } from "../../src/testing/transactions.ts";
 import { fail, ok } from "./answers.ts";
-import { expect, test } from "./test.ts";
+import { cutTexts, expect, test } from "./test.ts";
 
 const dayPath = `/reports/day-close/${bintaro.id}/2026-12-19`;
 const openShiftPath = `/reports/shifts/${sarisShift.id}`;
@@ -62,21 +62,6 @@ test.beforeEach(async ({ page, api }) => {
     ok(device(bintaro, { lastSyncAt: "2026-12-19T14:40:00.000Z" })),
   );
 });
-
-/** What a line shows with an ellipsis. */
-const cutTexts = (page: Page) =>
-  page
-    .getByRole("main")
-    .locator("*")
-    .evaluateAll((elements) =>
-      elements
-        .filter(
-          (element) =>
-            getComputedStyle(element).textOverflow === "ellipsis" &&
-            element.scrollWidth > element.clientWidth,
-        )
-        .map(({ textContent }) => textContent),
-    );
 
 test("leads from the days to a payment and to a shift, and back", async ({
   page,
@@ -296,7 +281,6 @@ test("amounts of eleven digits stay whole on a phone", async ({
   ]) {
     await page.goto(path);
     await expect(page.getByText(first, { exact: true }).first()).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
     expect(await cutTexts(page), path).toEqual([]);
   }
 });
