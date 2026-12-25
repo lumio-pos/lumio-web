@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { expect, test, vi } from "vitest";
+import type { Refund } from "../../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { hold } from "../../../testing/hold.ts";
 import { textOf } from "../../../testing/open-home.tsx";
@@ -312,6 +313,30 @@ test("a refund of a till names all its items and the till", async () => {
         "Rina Wijaya",
         "-Rp 28.000",
       ],
+    ]),
+  );
+});
+
+test("a refund shows its note and why it has to be checked", async () => {
+  const odd = refund(refundedCroissant.lines, {
+    reason: "other",
+    note: "Pelanggan salah pesan",
+    flags: ["quantity_exceeded", "totals_mismatch"],
+  });
+  const newer = refund(refundedCroissant.lines, {
+    id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b0602",
+    flags: ["from_a_newer_api"] as unknown as Refund["flags"],
+  });
+  openReceipt({
+    sale: sale({ refunds: [odd, newer] }),
+    refunds: [odd, newer],
+  });
+  await findTitle();
+
+  await waitFor(() =>
+    expect(rowsOf("Refund").map((row) => row[3])).toEqual([
+      "LainnyaPelanggan salah pesanPerlu dicekjumlah item melebihi sisanya dan total tidak cocok",
+      "Kualitas burukPerlu dicekmasalah lain",
     ]),
   );
 });

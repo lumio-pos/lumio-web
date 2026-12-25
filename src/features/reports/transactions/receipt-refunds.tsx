@@ -8,6 +8,7 @@ import {
 } from "react-intl";
 import { LoadFailed } from "../../../components/layout/load-failed.tsx";
 import { PendingStatus } from "../../../components/pending-status.tsx";
+import { Badge } from "../../../components/ui/badge/badge.tsx";
 import { Card } from "../../../components/ui/card/card.tsx";
 import { SkeletonBar } from "../../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import {
@@ -24,7 +25,7 @@ import type {
 } from "../../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah, formatShortDateTime } from "../../../lib/format.ts";
 import { hasFailed, isLoading, useRetry } from "../../../lib/query-state.ts";
-import { reasonMessages } from "./labels.ts";
+import { checkMessage, describeFlag, reasonMessages } from "./labels.ts";
 import { zoneOf } from "./outlet-zone.ts";
 import styles from "./receipt-refunds.module.css";
 import type { SellerNames } from "./seller-names.ts";
@@ -144,7 +145,7 @@ export function ReceiptRefunds({
   );
 
   function renderRow(
-    { id, createdAt, reason, totalAmount }: RefundSummary,
+    { id, createdAt, reason, flags, totalAmount }: RefundSummary,
     detail: Refund | undefined,
   ) {
     const zone = zoneOf(intl, createdAt, outlet.timeZone);
@@ -170,12 +171,33 @@ export function ReceiptRefunds({
         >
           {detail ? detail.tenderName : <SkeletonBar width={120} />}
         </TableCell>
-        <TableCell>{intl.formatMessage(reasonMessages[reason])}</TableCell>
+        <TableCell isWrapped secondary={renderRemarks(flags, detail?.note)}>
+          {intl.formatMessage(reasonMessages[reason])}
+        </TableCell>
         <TableCell secondary={detail && describePlace(detail)}>
           {detail ? detail.staffName : <SkeletonBar width={90} />}
         </TableCell>
         <TableCell align="right">{formatRupiah(intl, -totalAmount)}</TableCell>
       </tr>
+    );
+  }
+
+  /** The note of the person, and why the owner should look at the refund. */
+  function renderRemarks(
+    flags: RefundSummary["flags"],
+    note: string | null | undefined,
+  ) {
+    if (flags.length === 0) return note;
+    return (
+      <>
+        {note}
+        <div className={styles.check}>
+          <Badge tone="warning">
+            <FormattedMessage {...checkMessage} />
+          </Badge>
+          {intl.formatList(flags.map((flag) => describeFlag(intl, flag)))}
+        </div>
+      </>
     );
   }
 

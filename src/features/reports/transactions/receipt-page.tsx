@@ -27,7 +27,7 @@ import type {
 import { formatTime } from "../../../lib/format.ts";
 import { outletsQuery } from "../../../lib/outlets.ts";
 import { hasFailed, useRetry } from "../../../lib/query-state.ts";
-import { checkMessage, flagMessages, orderMessage } from "./labels.ts";
+import { checkMessage, describeFlag, orderMessage } from "./labels.ts";
 import { zoneOf } from "./outlet-zone.ts";
 import { ReceiptItems } from "./receipt-items.tsx";
 import styles from "./receipt-page.module.css";
@@ -154,9 +154,7 @@ export function ReceiptPage({ session, saleId }: ReceiptPageProps) {
             >
               {intl.formatMessage(reasonsMessage, {
                 reasons: intl.formatList(
-                  sale.flags.map((flag) =>
-                    intl.formatMessage(flagMessages[flag]),
-                  ),
+                  sale.flags.map((flag) => describeFlag(intl, flag)),
                 ),
               })}
             </StatusBanner>

@@ -165,6 +165,31 @@ test("shows the list, a receipt and its refund as the design draws them", async 
   await checkPage();
 });
 
+test("a refund that has to be checked says why, with its whole note", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const note =
+    "Pelanggan pesan croissant polos, kasir salah tekan, lalu uangnya dikembalikan penuh";
+  const odd = refund(paidBackBefore.lines, {
+    reason: "other",
+    note,
+    flags: ["quantity_exceeded", "totals_mismatch"],
+  });
+  api.answer("getSale", ok({ ...receipt, refunds: [odd] }));
+  api.answer("getRefund", ok(odd));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  await page.goto(receiptPath);
+
+  await expect(page.getByRole("row").last()).toContainText(
+    `Lainnya${note}Perlu dicekjumlah item melebihi sisanya dan total tidak cocok`,
+  );
+  expect(await cutTexts(page.getByRole("main"))).toEqual([croissant.itemName]);
+  await checkPage();
+});
+
 /** The amounts that a table shows only after it is scrolled to the side. */
 const hiddenAmounts = (amounts: Locator) =>
   amounts.evaluateAll((cells) =>
