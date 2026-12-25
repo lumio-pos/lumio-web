@@ -62,8 +62,10 @@ async function openInvited(user?: Partial<Session>, person: Staff = budi) {
         const [{ isActive, hasBackOfficeAccess }] = people;
         const isPossible =
           isActive && !hasBackOfficeAccess && invitations.length === 0;
+        const known = invitations.find(({ id }) => id === body.id);
         return (
           api.refuse() ??
+          (known && ok(known)) ??
           (isPossible ? api.create(body) : fail(409, "E-110016"))
         );
       },
@@ -104,6 +106,26 @@ test("one that ended while the page was open needs no cancel", async () => {
 
   await screen.findByText("Undangan untuk Budi Santoso dikirim");
   expect(writes).toEqual(["create"]);
+});
+
+test("a lost answer to that one sends no second email at the next try", async () => {
+  const { user, details, invitations, sent, api } = await openInvited();
+  invitations.length = 0;
+  const { create } = api;
+  api.create = async (body) => {
+    await create(body);
+    return HttpResponse.error();
+  };
+  const button = details.getByRole("button", { name: "Kirim ulang" });
+
+  await user.click(button);
+  await details.findByRole("alert");
+  expect(invitations).toHaveLength(1);
+  await user.click(button);
+
+  await screen.findByText("Undangan untuk Budi Santoso dikirim");
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toEqual(sent[0]);
 });
 
 test("nothing else starts and nothing closes until the answer is there", async () => {

@@ -60,6 +60,9 @@ export function useInvitationActions({
   const [running, setRunning] = useState<ActionId>();
   // A second press can come before `running` is rendered.
   const isRunning = useRef(false);
+  // The same until the API has answered. It knows a repeat by it, and sends no
+  // second email when only the answer got lost.
+  const nextId = useRef<string>(undefined);
   const [failure, setFailure] = useState<{ title: string; error: Error }>();
   const { mutateAsync } = useCancelInvitation({
     mutation: {
@@ -77,6 +80,7 @@ export function useInvitationActions({
     setFailure(undefined);
     try {
       await work();
+      nextId.current = undefined;
     } catch (refusal) {
       const error = refusal as Error;
       setFailure({ title: intl.formatMessage(failureTitles[action]), error });
@@ -114,7 +118,8 @@ export function useInvitationActions({
       }),
     sendAgain: (profile: Staff, invitation: Invitation) =>
       run("send", async () => {
-        const next = { id: crypto.randomUUID(), email: invitation.email };
+        nextId.current ??= crypto.randomUUID();
+        const next = { id: nextId.current, email: invitation.email };
         // Whoever works in only some outlets of the person may cancel, but not
         // send. So the new one goes first, and the old one ends only when it is
         // what stands in the way.
