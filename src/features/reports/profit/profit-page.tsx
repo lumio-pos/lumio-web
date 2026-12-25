@@ -27,6 +27,12 @@ const messages = defineMessages({
     id: "reports.profit.incomplete.title",
     defaultMessage: "Laba belum lengkap",
   },
+  // Refunds outweigh the sales, or the two are equal.
+  incompleteText: {
+    id: "reports.profit.incomplete.noAmount",
+    defaultMessage:
+      "Ada transaksi yang modalnya tidak diketahui. Transaksi itu tidak dihitung dalam laba, jadi laba sebenarnya belum diketahui sepenuhnya.",
+  },
   fullOnDate: {
     id: "reports.profit.fullOnDate",
     defaultMessage:
@@ -74,6 +80,9 @@ export function ProfitPage({
   const isEmpty = report?.rows.length === 0;
   const days = report && (isEmpty ? [] : toDays(report));
   const total = report && toFigures(report.grandTotals);
+  // Of the days, because a refund on a later one can bring the total to zero.
+  const isIncomplete =
+    days?.some(({ figures }) => figures.uncosted !== 0) ?? false;
 
   return (
     <ReportFrame
@@ -93,16 +102,18 @@ export function ProfitPage({
         </Toolbar>
       }
     >
-      {!isEmpty && <ProfitTiles total={total} />}
-      {total && total.uncosted > 0 && (
+      {!isEmpty && <ProfitTiles total={total} isIncomplete={isIncomplete} />}
+      {total && isIncomplete && (
         <StatusBanner
           tone="warning"
           title={intl.formatMessage(messages.incompleteTitle)}
           isStatic
         >
-          {intl.formatMessage(incompleteMessage, {
-            amount: formatRupiah(intl, total.uncosted),
-          })}
+          {total.uncosted > 0
+            ? intl.formatMessage(incompleteMessage, {
+                amount: formatRupiah(intl, total.uncosted),
+              })
+            : intl.formatMessage(messages.incompleteText)}
         </StatusBanner>
       )}
       <ProfitTable
@@ -110,6 +121,7 @@ export function ProfitPage({
         days={days}
         todays={todays}
         total={total}
+        isIncomplete={isIncomplete}
       >
         <NoSales isAboutSeveral={outlets.length > 1} datesRef={datesRef} />
       </ProfitTable>

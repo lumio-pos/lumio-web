@@ -14,23 +14,24 @@ import {
 } from "../../../components/ui/table/table.tsx";
 import { formatRupiah, formatWeekdayDate } from "../../../lib/format.ts";
 import { columnWidth } from "../column-width.ts";
+import { profitNames } from "../gross-profit.ts";
 import type { ProfitDay, ProfitFigures } from "./profit.ts";
 
-export const figureNames = defineMessages({
+const ownNames = defineMessages({
   sales: {
     id: "reports.profit.sales",
     defaultMessage: "Penjualan tanpa PBJT",
   },
-  uncosted: {
-    id: "reports.profit.uncosted",
-    defaultMessage: "Tanpa data modal",
-  },
-  cost: { id: "reports.profit.cost", defaultMessage: "Modal barang" },
-  gross: { id: "reports.profit.gross", defaultMessage: "Laba kotor" },
   drawer: { id: "reports.profit.drawer", defaultMessage: "Biaya dari laci" },
   entered: { id: "reports.profit.entered", defaultMessage: "Biaya toko" },
   net: { id: "reports.profit.net", defaultMessage: "Laba bersih" },
 });
+export const figureNames = {
+  ...ownNames,
+  uncosted: profitNames.uncosted,
+  cost: profitNames.cost,
+  gross: profitNames.profit,
+};
 const messages = defineMessages({
   date: { id: "reports.profit.date", defaultMessage: "Hari bisnis" },
   today: {
@@ -63,6 +64,8 @@ type ProfitTableProps = {
   todays: string[];
   /** Of all the days, as the API added them up. */
   total: ProfitFigures | undefined;
+  /** Some day has sales or refunds without a known cost. */
+  isIncomplete: boolean;
   /** Shown in place of the days when nothing happened on any. */
   children: ReactNode;
 };
@@ -72,15 +75,14 @@ export function ProfitTable({
   days,
   todays,
   total,
+  isIncomplete,
   children,
 }: ProfitTableProps) {
   const intl = useIntl();
   const lines = days?.map(({ figures }) => figures) ?? [];
   if (total) lines.push(total);
-  // Also for a total of zero, which a later refund can bring about.
-  const hasUncosted = lines.some(({ uncosted }) => uncosted !== 0);
   const columns = allColumns
-    .filter(({ id }) => id !== "uncosted" || hasUncosted)
+    .filter(({ id }) => id !== "uncosted" || isIncomplete)
     .map(({ id, width, padding }) => ({
       id,
       width: columnWidth(

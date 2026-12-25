@@ -17,6 +17,11 @@ const messages = defineMessages({
     id: "reports.profit.tiles.net",
     defaultMessage: "Laba kotor dikurangi biaya",
   },
+  // Refunds outweigh the sales, or the two are equal.
+  incomplete: {
+    id: "reports.profit.tiles.incomplete.noAmount",
+    defaultMessage: "Belum lengkap: ada transaksi tanpa data modal",
+  },
 });
 const captions = defineMessages<{
   gross: { cost: string };
@@ -39,9 +44,11 @@ const incompleteCaption = defineMessage<{ amount: string }>({
 type ProfitTilesProps = {
   /** Of the whole report. Undefined while it loads. */
   total: ProfitFigures | undefined;
+  /** Some day has sales or refunds without a known cost. */
+  isIncomplete: boolean;
 };
 
-export function ProfitTiles({ total }: ProfitTilesProps) {
+export function ProfitTiles({ total, isIncomplete }: ProfitTilesProps) {
   const intl = useIntl();
   const amount = (value: number) => formatRupiah(intl, value);
   return (
@@ -79,8 +86,9 @@ export function ProfitTiles({ total }: ProfitTilesProps) {
   );
 
   function describeNet({ uncosted }: ProfitFigures) {
+    if (!isIncomplete) return intl.formatMessage(messages.netCaption);
     return uncosted > 0
       ? intl.formatMessage(incompleteCaption, { amount: amount(uncosted) })
-      : intl.formatMessage(messages.netCaption);
+      : intl.formatMessage(messages.incomplete);
   }
 }

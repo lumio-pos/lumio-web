@@ -10,6 +10,7 @@ import type {
 } from "../../../lib/api/generated/model/index.valibot.ts";
 import { addDays } from "../../../lib/business-date.ts";
 import { outletScope } from "../../../lib/outlets.ts";
+import { roundProfit } from "../gross-profit.ts";
 import type { ReportView } from "../report-view.ts";
 
 export function profitQuery(session: Session, { params }: ReportView) {
@@ -35,15 +36,19 @@ export type ProfitFigures = {
 };
 
 export function toFigures(totals: ProfitTotals): ProfitFigures {
+  const { uncosted, cost, profit } = roundProfit({
+    uncosted: totals.uncostedAmount,
+    cost: Number(totals.costAmount),
+    profit: Number(totals.grossProfitAmount),
+  });
   return {
     sales: totals.netSalesExcludingTaxAmount,
-    uncosted: totals.uncostedAmount,
-    // A cost has decimals. Half a rupiah goes up in the profits and down in the
-    // cost, or the rounded figures could miss each other by one.
-    cost: 0 - Math.round(-Number(totals.costAmount)),
-    gross: Math.round(Number(totals.grossProfitAmount)),
+    uncosted,
+    cost,
+    gross: profit,
     drawer: totals.drawerExpenseAmount,
     entered: totals.enteredExpenseAmount,
+    // Half a rupiah goes up, as in the gross profit.
     net: Math.round(Number(totals.netProfitAmount)),
   };
 }

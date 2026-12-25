@@ -140,6 +140,40 @@ test("a sale without a known cost stands apart and is no profit", async () => {
   ]);
 });
 
+test.each([
+  ["zero", -250_000],
+  ["less", -400_000],
+])(
+  "a total of %s without a known cost is incomplete too",
+  async (_, refunded) => {
+    openProfit(undefined, {
+      rows: [
+        profitRow("2026-12-19", {
+          netSalesExcludingTaxAmount: 1_000_000,
+          uncostedAmount: 250_000,
+          costAmount: "300000",
+        }),
+        profitRow("2026-12-20", {
+          netSalesExcludingTaxAmount: refunded,
+          uncostedAmount: refunded,
+        }),
+      ],
+    });
+    await findRows();
+
+    expect(headers()[2]).toBe("Tanpa data modal");
+    expect(incomplete()).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Ada transaksi yang modalnya tidak diketahui\./),
+    ).toBeInTheDocument();
+    expect(tileTexts()[3]).toEqual([
+      "Laba bersih",
+      "Rp 450.000",
+      "Belum lengkap: ada transaksi tanpa data modal",
+    ]);
+  },
+);
+
 const businessNote = () =>
   screen.queryByText(/Biaya untuk seluruh usaha hanya dihitung/);
 
