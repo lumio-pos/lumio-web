@@ -25,7 +25,8 @@ services:
     tmpfs:
       - /var/lib/postgresql
     volumes:
-      - ${LUMIO_RELEASE_DIR}/db:/docker-entrypoint-initdb.d:ro
+      # Only this file. The others in the folder are for a database that has data.
+      - ${LUMIO_RELEASE_DIR}/db/bootstrap.sql:/docker-entrypoint-initdb.d/bootstrap.sql:ro
     healthcheck:
       # Over TCP: the temporary server of the first start listens on the socket only.
       test: [CMD, pg_isready, -h, 127.0.0.1]
