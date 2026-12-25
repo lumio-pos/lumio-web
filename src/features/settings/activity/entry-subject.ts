@@ -31,9 +31,7 @@ export function lockOf({ entityType, after }: AuditEvent): Lock | undefined {
 export function subjectOf(entry: AuditEvent): EntrySubject | undefined {
   const { action, entityId } = entry;
   const data = dataOf(action);
-  const subject: Subject | undefined = lockOf(entry)
-    ? { kind: "staff" }
-    : data && dataGroups[data].subject;
+  const subject: Subject | undefined = data && dataGroups[data].subject;
   if (!subject) return undefined;
   const { kind, idField, hasNoOtherId } = subject;
   const values = valuesOf(entry);

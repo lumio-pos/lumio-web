@@ -260,6 +260,46 @@ test("a lock of 15 minutes is not one that waits for a new PIN", () => {
   ]);
 });
 
+test("the account, the business and the costs say what happened", () => {
+  const rent = { kind: "rent", amount: 2_000_000, note: null };
+
+  expect(tell(auditEvent("account.password_change"))).toEqual([
+    "Rina Wijaya mengganti kata sandi",
+    undefined,
+  ]);
+  expect(tell(auditEvent("account.password_reset"))).toEqual([
+    "Rina Wijaya membuat kata sandi baru lewat email",
+    undefined,
+  ]);
+  expect(
+    tell(auditEvent("tenant.create", { after: { name: "Kopi Senja" } })),
+  ).toEqual(["Rina Wijaya mendaftarkan usaha", "Kopi Senja"]);
+  expect(tell(auditEvent("expense.create", { after: rent }))).toEqual([
+    "Rina Wijaya mencatat pengeluaran",
+    "Sewa · Rp 2.000.000",
+  ]);
+  expect(
+    tell(
+      auditEvent("expense.delete", {
+        before: { kind: "utilities", amount: 350_000 },
+      }),
+    ),
+  ).toEqual([
+    "Rina Wijaya menghapus pengeluaran",
+    "Listrik, air, internet · Rp 350.000",
+  ]);
+});
+
+test("a lock of an event that the web app does not know still says what it is", () => {
+  const entry = { ...pinLock, after: { event: "soft_lock", applied: false } };
+
+  expect(tell(entry)).toEqual([
+    "Tablet Kasir bar mencatat PIN Andi Pratama terkunci",
+    undefined,
+  ]);
+  expect(actionTitle(intl, "staff.lock")).toBe("PIN staf terkunci");
+});
+
 test("a person at a tablet is the one who acted, and the tablet the way", () => {
   const context = { intl, lookUp: inBusiness, zone };
   const alone = auditEvent("shift.open", {

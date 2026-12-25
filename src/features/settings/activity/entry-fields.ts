@@ -410,6 +410,13 @@ const kinds = defineMessages({
     id: "settings.activity.kind.cash_refund",
     defaultMessage: "Refund tunai",
   },
+  rent: { id: "settings.activity.kind.rent", defaultMessage: "Sewa" },
+  wages: { id: "settings.activity.kind.wages", defaultMessage: "Gaji" },
+  utilities: {
+    id: "settings.activity.kind.utilities",
+    defaultMessage: "Listrik, air, internet",
+  },
+  other: { id: "settings.activity.kind.other", defaultMessage: "Lainnya" },
 });
 
 const discountScopes = defineMessages({
@@ -650,7 +657,9 @@ const formats: Record<string, Format> = {
   expiresAt: moment,
   isPinSet: choice(pinStates),
   lockState: choice(lockStates),
-  event: choice(lockEvents),
+  // An event of a newer API is a code, which nobody should have to read.
+  event: (value, context) =>
+    choice(lockEvents)(value, context) ?? hidden(context.intl),
 };
 
 /** What it means when there is no value. */

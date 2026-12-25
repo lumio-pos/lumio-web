@@ -225,6 +225,27 @@ test("a kind of data with a single activity leaves nothing to choose", async () 
   expect(field("Aktivitas")).toBeDisabled();
 });
 
+test("a locked PIN can be filtered among the entries of the staff", async () => {
+  const { user, asked } = openLog("?entityType=staff");
+  await findRows();
+
+  await choose(user, "Aktivitas", "PIN staf terkunci");
+
+  await waitFor(() =>
+    expect(lastAsked(asked)).toEqual({ action: "staff.lock" }),
+  );
+});
+
+test.each([
+  ["expense", "Pengeluaran"],
+  ["account", "Akun"],
+])("the filter has a name for the entries of %s", async (entityType, name) => {
+  const { asked } = openLog(`?entityType=${entityType}`);
+
+  await waitFor(() => expect(lastAsked(asked)).toEqual({ entityType }));
+  expect(field("Data")).toHaveTextContent(name);
+});
+
 test("all activities again keep the kind of data", async () => {
   const { user, router, asked } = openLog("?action=staff.pin_set");
   await findRows();

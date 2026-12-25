@@ -59,10 +59,6 @@ const messages = defineMessages({
     id: "settings.activity.detail.everyOutlet",
     defaultMessage: "semua outlet",
   },
-  lockTitle: {
-    id: "settings.activity.lock.title",
-    defaultMessage: "PIN staf terkunci",
-  },
 });
 
 const templates = defineMessages<{
@@ -134,6 +130,10 @@ const titles: Record<string, MessageDescriptor> = defineMessages({
     id: "settings.activity.title.staff.pin_set",
     defaultMessage: "Mengatur PIN",
   },
+  "staff.lock": {
+    id: "settings.activity.lock.title",
+    defaultMessage: "PIN staf terkunci",
+  },
   "stock_receipt.create": {
     id: "settings.activity.title.stock_receipt.create",
     defaultMessage: "Mencatat barang masuk",
@@ -167,6 +167,9 @@ const figures: Record<string, string[]> = {
   "shift.close": ["countedCash"],
   "shift.force_close": ["countedCash"],
   "cash_movement.create": ["kind", "amount"],
+  "expense.create": ["kind", "amount"],
+  "expense.delete": ["kind", "amount"],
+  "tenant.create": ["name"],
   "device.enrol": ["deviceLetter"],
   "device.reenrol": ["deviceLetter"],
 };
@@ -198,7 +201,6 @@ export function entryTitle(
   context: EntryContext,
 ): string {
   const { intl, lookUp } = context;
-  if (lockOf(entry)) return intl.formatMessage(messages.lockTitle);
   const subject = subjectOf(entry);
   const [field, ...others] = new Set(changes.map((change) => change.field));
   const isOneField = field && others.length === 0 && isKnownField(field);
