@@ -34,6 +34,11 @@ const messages = defineMessages({
   },
 });
 
+/** The most characters that the API takes. */
+export const longest = { name: 120, barcode: 64, unit: 16 };
+/** What the API takes for a barcode: the signs of ASCII without a blank. */
+export const barcodePattern = /^[!-~]*$/;
+
 /** What the page of a product lets the person change. */
 export type ProductFields = Pick<
   Item,
@@ -94,21 +99,21 @@ export function productSchema(intl: IntlShape) {
       v.string(),
       v.trim(),
       v.nonEmpty(intl.formatMessage(messages.nameEmpty)),
-      v.maxCodePoints(120, intl.formatMessage(messages.nameTooLong)),
+      v.maxCodePoints(longest.name, intl.formatMessage(messages.nameTooLong)),
     ),
     categoryId: v.nullable(v.string()),
     unit: v.pipe(
       v.string(),
       v.trim(),
       v.nonEmpty(intl.formatMessage(messages.unitEmpty)),
-      v.maxCodePoints(16, intl.formatMessage(messages.unitTooLong)),
+      v.maxCodePoints(longest.unit, intl.formatMessage(messages.unitTooLong)),
     ),
     price: v.number(intl.formatMessage(messages.priceEmpty)),
     barcode: v.pipe(
       v.string(),
       v.trim(),
-      v.regex(/^[!-~]*$/, intl.formatMessage(messages.barcodeWrong)),
-      v.maxLength(64, intl.formatMessage(messages.barcodeTooLong)),
+      v.regex(barcodePattern, intl.formatMessage(messages.barcodeWrong)),
+      v.maxLength(longest.barcode, intl.formatMessage(messages.barcodeTooLong)),
       v.transform((barcode) => barcode || null),
     ),
     isTaxed: v.boolean(),

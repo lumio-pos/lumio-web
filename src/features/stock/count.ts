@@ -44,7 +44,7 @@ export type CountLine = Pick<
 >;
 
 /** As many as the API takes. */
-const maxLines = 500;
+export const maxLines = 500;
 const { compare } = new Intl.Collator("id");
 
 /**

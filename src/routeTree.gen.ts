@@ -31,6 +31,7 @@ import { Route as SignUpVerifyRouteImport } from './routes/sign-up.verify'
 import { Route as SignedInProductsIndexRouteImport } from './routes/_signed-in/products.index'
 import { Route as SignedInProductsItemIdRouteImport } from './routes/_signed-in/products.$itemId'
 import { Route as SignedInProductsCategoriesRouteImport } from './routes/_signed-in/products.categories'
+import { Route as SignedInProductsImportRouteImport } from './routes/_signed-in/products.import'
 import { Route as SignedInProductsIngredientsRouteImport } from './routes/_signed-in/products.ingredients'
 import { Route as SignedInProductsNewRouteImport } from './routes/_signed-in/products.new'
 import { Route as SignedInProductsOptionGroupsRouteImport } from './routes/_signed-in/products.option-groups'
@@ -167,6 +168,11 @@ const SignedInProductsCategoriesRoute =
     path: '/products/categories',
     getParentRoute: () => SignedInRoute,
   } as any)
+const SignedInProductsImportRoute = SignedInProductsImportRouteImport.update({
+  id: '/products/import',
+  path: '/products/import',
+  getParentRoute: () => SignedInRoute,
+} as any)
 const SignedInProductsIngredientsRoute =
   SignedInProductsIngredientsRouteImport.update({
     id: '/products/ingredients',
@@ -327,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/sign-up/': typeof SignUpIndexRoute
   '/products/$itemId': typeof SignedInProductsItemIdRoute
   '/products/categories': typeof SignedInProductsCategoriesRoute
+  '/products/import': typeof SignedInProductsImportRoute
   '/products/ingredients': typeof SignedInProductsIngredientsRoute
   '/products/new': typeof SignedInProductsNewRoute
   '/products/option-groups': typeof SignedInProductsOptionGroupsRoute
@@ -373,6 +380,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpIndexRoute
   '/products/$itemId': typeof SignedInProductsItemIdRoute
   '/products/categories': typeof SignedInProductsCategoriesRoute
+  '/products/import': typeof SignedInProductsImportRoute
   '/products/ingredients': typeof SignedInProductsIngredientsRoute
   '/products/new': typeof SignedInProductsNewRoute
   '/products/option-groups': typeof SignedInProductsOptionGroupsRoute
@@ -423,6 +431,7 @@ export interface FileRoutesById {
   '/sign-up/': typeof SignUpIndexRoute
   '/_signed-in/products/$itemId': typeof SignedInProductsItemIdRoute
   '/_signed-in/products/categories': typeof SignedInProductsCategoriesRoute
+  '/_signed-in/products/import': typeof SignedInProductsImportRoute
   '/_signed-in/products/ingredients': typeof SignedInProductsIngredientsRoute
   '/_signed-in/products/new': typeof SignedInProductsNewRoute
   '/_signed-in/products/option-groups': typeof SignedInProductsOptionGroupsRoute
@@ -473,6 +482,7 @@ export interface FileRouteTypes {
     | '/sign-up/'
     | '/products/$itemId'
     | '/products/categories'
+    | '/products/import'
     | '/products/ingredients'
     | '/products/new'
     | '/products/option-groups'
@@ -519,6 +529,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/products/$itemId'
     | '/products/categories'
+    | '/products/import'
     | '/products/ingredients'
     | '/products/new'
     | '/products/option-groups'
@@ -568,6 +579,7 @@ export interface FileRouteTypes {
     | '/sign-up/'
     | '/_signed-in/products/$itemId'
     | '/_signed-in/products/categories'
+    | '/_signed-in/products/import'
     | '/_signed-in/products/ingredients'
     | '/_signed-in/products/new'
     | '/_signed-in/products/option-groups'
@@ -761,6 +773,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInProductsCategoriesRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/products/import': {
+      id: '/_signed-in/products/import'
+      path: '/products/import'
+      fullPath: '/products/import'
+      preLoaderRoute: typeof SignedInProductsImportRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signed-in/products/ingredients': {
       id: '/_signed-in/products/ingredients'
       path: '/products/ingredients'
@@ -951,6 +970,7 @@ interface SignedInRouteChildren {
   SignedInIndexRoute: typeof SignedInIndexRoute
   SignedInProductsItemIdRoute: typeof SignedInProductsItemIdRoute
   SignedInProductsCategoriesRoute: typeof SignedInProductsCategoriesRoute
+  SignedInProductsImportRoute: typeof SignedInProductsImportRoute
   SignedInProductsIngredientsRoute: typeof SignedInProductsIngredientsRoute
   SignedInProductsNewRoute: typeof SignedInProductsNewRoute
   SignedInProductsOptionGroupsRoute: typeof SignedInProductsOptionGroupsRoute
@@ -991,6 +1011,7 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInIndexRoute: SignedInIndexRoute,
   SignedInProductsItemIdRoute: SignedInProductsItemIdRoute,
   SignedInProductsCategoriesRoute: SignedInProductsCategoriesRoute,
+  SignedInProductsImportRoute: SignedInProductsImportRoute,
   SignedInProductsIngredientsRoute: SignedInProductsIngredientsRoute,
   SignedInProductsNewRoute: SignedInProductsNewRoute,
   SignedInProductsOptionGroupsRoute: SignedInProductsOptionGroupsRoute,

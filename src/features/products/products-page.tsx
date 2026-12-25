@@ -27,6 +27,7 @@ import { ArchiveProduct, useTurnOnProduct } from "./archive-product.tsx";
 import { useCatalogueAccess } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
 import { FirstProductCard } from "./first-product-card.tsx";
+import styles from "./product-page.module.css";
 import { ProductsTable } from "./products-table.tsx";
 import { ProductsToolbar } from "./products-toolbar.tsx";
 import { type ProductFilters, productsQuery } from "./queries.ts";
@@ -37,6 +38,7 @@ const messages = defineMessages({
     defaultMessage: "Produk · Lumio",
   },
   noun: { id: "products.list.noun", defaultMessage: "produk" },
+  import: { id: "products.list.import", defaultMessage: "Impor produk" },
   add: { id: "products.list.add", defaultMessage: "Tambah produk" },
   show: { id: "products.list.show", defaultMessage: "Lihat detail" },
   edit: { id: "products.list.edit", defaultMessage: "Ubah produk" },
@@ -116,13 +118,22 @@ export function ProductsPage({
         actions={
           canManage &&
           !isFirstRun && (
-            <ButtonLink
-              to="/products/new"
-              icon={<PlusIcon />}
-              unavailableReason={locked}
-            >
-              <FormattedMessage {...messages.add} />
-            </ButtonLink>
+            <div className={styles.actions}>
+              <ButtonLink
+                to="/products/import"
+                variant="secondary"
+                unavailableReason={locked}
+              >
+                <FormattedMessage {...messages.import} />
+              </ButtonLink>
+              <ButtonLink
+                to="/products/new"
+                icon={<PlusIcon />}
+                unavailableReason={locked}
+              >
+                <FormattedMessage {...messages.add} />
+              </ButtonLink>
+            </div>
           )
         }
       />

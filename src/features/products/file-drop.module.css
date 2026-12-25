@@ -1,0 +1,62 @@
+/* A place that takes a file, also one that is dropped on it. */
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-24) - 1px) calc(var(--lumio-space-16) - 1px);
+  border: 1px dashed var(--lumio-color-border-control);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.over {
+  border-radius: var(--lumio-radius-12);
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: var(--lumio-space-2);
+}
+
+/* Or the zone would be left and entered again above each of its parts. */
+.over > * {
+  pointer-events: none;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  text-align: center;
+}
+
+.message p {
+  margin: 0;
+}
+
+.icon {
+  width: 32px;
+  height: 32px;
+}
+
+.hint {
+  color: var(--lumio-color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}

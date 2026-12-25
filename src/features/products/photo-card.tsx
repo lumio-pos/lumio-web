@@ -22,6 +22,7 @@ import type {
   Item,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import dropStyles from "./file-drop.module.css";
 import type { useItemPhoto } from "./item-photo.ts";
 import styles from "./photo-card.module.css";
 import {
@@ -155,12 +156,12 @@ export function PhotoCard({
         // The buttons keep their place in the page, and with it the focus, when
         // a photo comes or goes.
         <div
-          className={`${photo ? styles.photo : styles.drop} ${isFileOver ? styles.over : ""}`}
+          className={`${photo ? styles.photo : dropStyles.drop} ${isFileOver ? dropStyles.over : ""}`}
           onDragOver={handleDragOver}
           onDragLeave={() => setIsFileOver(false)}
           onDrop={handleDrop}
         >
-          <div className={photo ? styles.box : styles.message}>
+          <div className={`${dropStyles.message} ${photo ? styles.box : ""}`}>
             {renderBox()}
           </div>
           {canManage && renderButtons()}
@@ -205,14 +206,14 @@ export function PhotoCard({
     return (
       <>
         <MessageIcon
-          className={`${styles.icon} ${isWaiting ? styles.spinner : ""}`}
+          className={`${dropStyles.icon} ${isWaiting ? dropStyles.spinner : ""}`}
           aria-hidden
         />
         <p className="lumio-text-label">
           <FormattedMessage {...text} />
         </p>
         {hint && (
-          <p className={`lumio-text-caption ${styles.hint}`}>
+          <p className={`lumio-text-caption ${dropStyles.hint}`}>
             <FormattedMessage {...hint} />
           </p>
         )}
@@ -222,7 +223,7 @@ export function PhotoCard({
 
   function renderButtons() {
     return (
-      <div className={styles.actions}>
+      <div className={dropStyles.actions}>
         <FileTrigger
           acceptedFileTypes={photoTypes}
           onSelect={(files) => void choose(files?.[0])}
