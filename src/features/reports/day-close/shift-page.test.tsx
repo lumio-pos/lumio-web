@@ -426,3 +426,22 @@ test("a shift that does not come can be asked for again", async () => {
 
   await waitFor(async () => expect(await findTitle()).toHaveFocus());
 });
+
+test("says why a shift received more than it sold", async () => {
+  openDayClose(url, {
+    shift: shiftReport({ totalAmount: 207_000, passThroughAmount: 1_000_000 }),
+  });
+
+  expect(linesIn(await findCard("Diterima dan penjualan"))).toEqual([
+    ["Penjualan kotor", "Rp 207.000"],
+    ["Uang titipan", "Rp 1.000.000"],
+    ["Diterima", "Rp 1.207.000"],
+  ]);
+});
+
+test("a shift without services has no word about them", async () => {
+  openDayClose(url);
+  await findCard("Ringkasan");
+
+  expect(screen.queryByText(/titipan/i)).not.toBeInTheDocument();
+});

@@ -35,7 +35,7 @@ const totalMessage = defineMessage<{ days: number }>({
 });
 
 // With these widths the table fits a window of 1280.
-const columns = [
+const salesColumns = [
   { id: "count", width: 90, padding: 16 },
   { id: "gross", width: 160, padding: 16 },
   { id: "discount", width: 130, padding: 16 },
@@ -43,6 +43,12 @@ const columns = [
   { id: "tax", width: 130, padding: 16 },
   { id: "net", width: 170, padding: 32 },
 ] as const;
+/** Only for a shop with services. In a small window the table then scrolls. */
+const passThroughColumn = {
+  id: "passThrough",
+  width: 150,
+  padding: 32,
+} as const;
 const dateWidth = 144;
 
 type SalesTableProps = {
@@ -65,6 +71,12 @@ export function SalesTable({
   children,
 }: SalesTableProps) {
   const intl = useIntl();
+  const hasPassThrough = days?.some(
+    ({ figures }) => figures.passThroughAmount !== 0,
+  );
+  const columns = hasPassThrough
+    ? [...salesColumns, passThroughColumn]
+    : salesColumns;
   const rows = days?.map(({ date, figures }) => ({
     date,
     texts: toTexts(intl, figures),
@@ -144,7 +156,10 @@ export function SalesTable({
   }
 }
 
-type FigureTexts = Record<(typeof columns)[number]["id"], string>;
+type FigureTexts = Record<
+  (typeof salesColumns)[number]["id"] | "passThrough",
+  string
+>;
 
 function toTexts(intl: IntlShape, figures: SalesFigures): FigureTexts {
   return {
@@ -154,5 +169,6 @@ function toTexts(intl: IntlShape, figures: SalesFigures): FigureTexts {
     refund: formatRupiah(intl, figures.refundAmount),
     tax: formatRupiah(intl, figures.taxAmount),
     net: formatRupiah(intl, netAmount(figures)),
+    passThrough: formatRupiah(intl, figures.passThroughAmount),
   };
 }

@@ -8,9 +8,11 @@ import {
   TableSkeleton,
 } from "../../components/ui/table/table.tsx";
 import { formatRupiah } from "../../lib/format.ts";
+import { columnWidth } from "./column-width.ts";
 import type { ProductSales } from "./item-sales.ts";
+import { figureNames } from "./sales-summary.ts";
 
-const messages = defineMessages({
+export const messages = defineMessages({
   product: { id: "reports.items.product", defaultMessage: "Produk" },
   quantity: { id: "reports.items.quantity", defaultMessage: "Terjual" },
   amount: { id: "reports.items.amount", defaultMessage: "Penjualan" },
@@ -23,6 +25,8 @@ type ItemSalesTableProps = {
   "aria-labelledby": string;
   /** Of one page. Undefined while they load. */
   products: ProductSales[] | undefined;
+  /** Some product of the report, on this page or not, is a service. */
+  hasPassThrough: boolean;
   /** Shown in place of the products when there is none. */
   children: ReactNode;
 };
@@ -30,10 +34,22 @@ type ItemSalesTableProps = {
 export function ItemSalesTable({
   "aria-labelledby": labelledBy,
   products,
+  hasPassThrough,
   children,
 }: ItemSalesTableProps) {
+  const intl = useIntl();
+  const passThroughWidth = columnWidth(
+    150,
+    products?.map(({ passThroughAmount }) =>
+      formatRupiah(intl, passThroughAmount),
+    ) ?? [],
+    32,
+  );
+  // Names get less room, so that the table still fits a window of 1280.
+  const minWidth = hasPassThrough ? 800 + passThroughWidth : 860;
+  const columnCount = hasPassThrough ? 6 : 5;
   return (
-    <Table aria-labelledby={labelledBy} minWidth={860} isBusy={!products}>
+    <Table aria-labelledby={labelledBy} minWidth={minWidth} isBusy={!products}>
       <thead>
         <tr>
           <TableHeaderCell>
@@ -51,25 +67,36 @@ export function ItemSalesTable({
           <TableHeaderCell align="right" width={180}>
             <FormattedMessage {...messages.net} />
           </TableHeaderCell>
+          {hasPassThrough && (
+            <TableHeaderCell align="right" width={passThroughWidth}>
+              <FormattedMessage {...figureNames.passThrough} />
+            </TableHeaderCell>
+          )}
         </tr>
       </thead>
       <tbody>
         {products ? (
           products.map((product) => (
-            <ProductRow key={product.itemId} product={product} />
+            <ProductRow
+              key={product.itemId}
+              product={product}
+              hasPassThrough={hasPassThrough}
+            />
           ))
         ) : (
-          <TableSkeleton rows={6} columns={5} />
+          <TableSkeleton rows={6} columns={columnCount} />
         )}
         {products?.length === 0 && (
-          <TableMessage columns={5}>{children}</TableMessage>
+          <TableMessage columns={columnCount}>{children}</TableMessage>
         )}
       </tbody>
     </Table>
   );
 }
 
-function ProductRow({ product }: { product: ProductSales }) {
+type ProductRowProps = { product: ProductSales; hasPassThrough: boolean };
+
+function ProductRow({ product, hasPassThrough }: ProductRowProps) {
   const intl = useIntl();
   const { name, quantity, itemsAmount, discountAmount } = product;
   return (
@@ -83,6 +110,11 @@ function ProductRow({ product }: { product: ProductSales }) {
       <TableCell align="right">
         {formatRupiah(intl, itemsAmount - discountAmount)}
       </TableCell>
+      {hasPassThrough && (
+        <TableCell align="right">
+          {formatRupiah(intl, product.passThroughAmount)}
+        </TableCell>
+      )}
     </tr>
   );
 }

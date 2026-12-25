@@ -1,7 +1,11 @@
 import { expect, test } from "vitest";
 import { itemSales } from "../../testing/home.ts";
 import { bintaro, kemang } from "../../testing/outlets.ts";
-import { sumByProduct } from "./item-sales.ts";
+import {
+  dropRepeated,
+  sumByProduct,
+  sumPassThroughByDay,
+} from "./item-sales.ts";
 
 const on = (businessDate: string) => ({ businessDate, itemId: "coffee" });
 
@@ -25,17 +29,19 @@ test("adds up a product over its outlets and dates", () => {
       quantity: 10,
       itemsAmount: 200_000,
       discountAmount: 3_000,
+      passThroughAmount: 0,
     },
   ]);
 });
 
 test("a line that a sale pushed on to the next page counts once, as it is now", () => {
-  const [coffee] = sumByProduct([
+  const lines = dropRepeated([
     itemSales(kemang, "Es Kopi", 5, 100_000, on("2026-12-20")),
     itemSales(kemang, "Es Kopi", 6, 120_000, on("2026-12-20")),
+    itemSales(bintaro, "Es Kopi", 1, 20_000, on("2026-12-20")),
   ]);
 
-  expect(coffee).toMatchObject({ quantity: 6, itemsAmount: 120_000 });
+  expect(lines.map(({ quantity }) => quantity)).toEqual([6, 1]);
 });
 
 test("a renamed product has the last name that is not empty", () => {
@@ -61,5 +67,48 @@ test("the highest sales come first, and equal ones by name", () => {
     "Air",
     "Teh",
     "Salah catat",
+  ]);
+});
+
+test("the money of a service adds up over its outlets, apart for each day", () => {
+  const topUp = (
+    outlet: { id: string },
+    businessDate: string,
+    passThroughAmount: number,
+    name = "Isi saldo",
+  ) =>
+    itemSales(outlet, name, 1, 2_000, {
+      businessDate,
+      itemId: name,
+      passThroughAmount,
+    });
+  const rows = [
+    topUp(bintaro, "2026-12-18", 100_000),
+    topUp(kemang, "2026-12-18", 50_000),
+    topUp(bintaro, "2026-12-19", -20_000),
+    topUp(bintaro, "2026-12-19", 70_000, "Tarik tunai"),
+    itemSales(bintaro, "Es Kopi", 5, 100_000),
+  ];
+
+  expect(
+    sumPassThroughByDay(rows).map(({ date, name, amount }) => [
+      date,
+      name,
+      amount,
+    ]),
+  ).toEqual([
+    ["2026-12-19", "Tarik tunai", 70_000],
+    ["2026-12-19", "Isi saldo", -20_000],
+    ["2026-12-18", "Isi saldo", 150_000],
+  ]);
+  expect(
+    sumByProduct(rows).map(({ name, passThroughAmount }) => [
+      name,
+      passThroughAmount,
+    ]),
+  ).toEqual([
+    ["Es Kopi", 0],
+    ["Isi saldo", 130_000],
+    ["Tarik tunai", 70_000],
   ]);
 });

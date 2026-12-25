@@ -1,4 +1,4 @@
-import { defineMessage, defineMessages, useIntl } from "react-intl";
+import { defineMessages, useIntl } from "react-intl";
 import {
   MetricTile,
   MetricTiles,
@@ -29,9 +29,15 @@ const captions = defineMessages<{
     defaultMessage: "Dari {days, number} hari",
   },
 });
-const taxCaption = defineMessage({
-  id: "reports.sales.tiles.tax",
-  defaultMessage: "Sudah termasuk di penjualan kotor",
+const fixedCaptions = defineMessages({
+  tax: {
+    id: "reports.sales.tiles.tax",
+    defaultMessage: "Sudah termasuk di penjualan kotor",
+  },
+  passThrough: {
+    id: "reports.sales.tiles.passThrough",
+    defaultMessage: "Hanya lewat di toko, tidak termasuk penjualan",
+  },
 });
 
 type SalesTilesProps = {
@@ -76,8 +82,15 @@ export function SalesTiles({ total, dayCount }: SalesTilesProps) {
       <MetricTile
         label={intl.formatMessage(figureNames.tax)}
         figure={total && amount(total.taxAmount)}
-        caption={total && intl.formatMessage(taxCaption)}
+        caption={total && intl.formatMessage(fixedCaptions.tax)}
       />
+      {total && total.passThroughAmount !== 0 && (
+        <MetricTile
+          label={intl.formatMessage(figureNames.passThrough)}
+          figure={amount(total.passThroughAmount)}
+          caption={intl.formatMessage(fixedCaptions.passThrough)}
+        />
+      )}
     </MetricTiles>
   );
 }

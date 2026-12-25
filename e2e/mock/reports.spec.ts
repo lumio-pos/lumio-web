@@ -222,6 +222,44 @@ test("amounts of eleven digits stay whole on a phone", async ({
   expect(await cutTexts(page)).toEqual([name]);
 });
 
+test("money that only passes through fits every window", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const passThroughAmount = 98_765_432_100;
+  api.answer("getSalesSummaryReport", (url) =>
+    ok(
+      salesReportFor(url, [
+        salesRow(kemang, "2026-12-19", { passThroughAmount }),
+        salesRow(kemang, "2026-12-20", { totalAmount: 5_000 }),
+      ]),
+    ),
+  );
+  api.answer(
+    "listItemSalesReport",
+    ok([itemSales(kemang, "Isi saldo", 2, 5_000, { passThroughAmount })], {
+      total: 1,
+    }),
+  );
+  for (const width of [320, 768, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/reports");
+    const header = page.getByRole("columnheader", { name: "Uang titipan" });
+    await expect(header).toBeVisible();
+    await checkPage();
+    expect(await cutTexts(page), `cut at ${width}`).toEqual([]);
+
+    await page.goto("/reports/items");
+    await expect(
+      page.getByRole("heading", { name: "Uang titipan per hari" }),
+    ).toBeVisible();
+    await expect(header).toHaveCount(2);
+    await checkPage();
+    expect(await cutTexts(page), `cut at ${width}`).toEqual([]);
+  }
+});
+
 test("a day with more digits than the total stays whole", async ({
   page,
   api,
