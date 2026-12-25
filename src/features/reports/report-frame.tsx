@@ -73,6 +73,8 @@ type ReportFrameProps = {
   failedTitle: string;
   /** The file of the tab. None when there is nothing to put in it. */
   csv?: ReportKind;
+  /** What the tab is for besides reading, in place of the file. */
+  action?: ReactNode;
   /** The filters of the tab. They stay when its report cannot be loaded. */
   toolbar: ReactNode;
   /** What the report says. */
@@ -88,6 +90,7 @@ export function ReportFrame({
   report,
   failedTitle,
   csv,
+  action,
   toolbar,
   children,
 }: ReportFrameProps) {
@@ -108,18 +111,20 @@ export function ReportFrame({
         title={intl.formatMessage(messages.title)}
         subtitle={<FormattedMessage {...messages.subtitle} />}
         actions={
-          csv &&
           hasOutlet &&
-          session.permissions.includes("reports.export") && (
-            <Button
-              variant="secondary"
-              isPending={download.isPending}
-              isDisabled={!params}
-              onPress={() => params && download.start({ report: csv, params })}
-            >
-              <FormattedMessage {...messages.download} />
-            </Button>
-          )
+          (action ??
+            (csv && session.permissions.includes("reports.export") && (
+              <Button
+                variant="secondary"
+                isPending={download.isPending}
+                isDisabled={!params}
+                onPress={() =>
+                  params && download.start({ report: csv, params })
+                }
+              >
+                <FormattedMessage {...messages.download} />
+              </Button>
+            )))
         }
       />
       <DownloadFailed error={download.error} />

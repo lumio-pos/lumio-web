@@ -4,22 +4,36 @@ import { userEvent } from "@testing-library/user-event";
 import { useRef } from "react";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { expect, onTestFinished, test, vi } from "vitest";
+import { DateField } from "../ui/date-field/date-field.tsx";
 import { TextArea } from "../ui/text-area/text-area.tsx";
 import { TextField } from "../ui/text-field/text-field.tsx";
 import { fieldProps } from "./field-props.ts";
 import { focusFirstInvalidField } from "./focus-field.ts";
 
 type Errors = Partial<
-  Record<"email" | "password" | "note", { message: string }>
+  Record<"email" | "password" | "note" | "date", { message: string }>
 >;
+
+type SignUp = {
+  password: string;
+  email: string;
+  note: string;
+  date: string | undefined;
+};
 
 const wrong = { message: "Tulis ulang." };
 
 /** The values name the password first, the page shows the email first. */
 function SignUpForm({ errors }: { errors: Errors }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const defaultValues: SignUp = {
+    password: "",
+    email: "",
+    note: "",
+    date: "2026-12-20",
+  };
   const form = useForm({
-    defaultValues: { password: "", email: "", note: "" },
+    defaultValues,
     validators: {
       onSubmit: () => ({ fields: errors }),
     },
@@ -49,6 +63,9 @@ function SignUpForm({ errors }: { errors: Errors }) {
       <form.Field name="note">
         {(field) => <TextArea label="Catatan" {...fieldProps(field)} />}
       </form.Field>
+      <form.Field name="date">
+        {(field) => <DateField label="Tanggal" {...fieldProps(field)} />}
+      </form.Field>
       <button type="submit">Kirim kode</button>
     </form>
   );
@@ -67,6 +84,39 @@ test.each<[string, Errors]>([
   expect(screen.getByLabelText(label)).toHaveFocus();
   // The focus that arrives reads the error, so it is not spoken twice.
   expect(screen.getByRole("status")).toBeEmptyDOMElement();
+});
+
+test("a wrong date takes the focus on its first part", async () => {
+  const user = userEvent.setup();
+  render(<SignUpForm errors={{ date: wrong }} />);
+
+  await user.click(screen.getByRole("button", { name: "Kirim kode" }));
+
+  expect(screen.getAllByRole("spinbutton")[0]).toHaveFocus();
+});
+
+test("an iPhone finds the first part of a wrong date too", async () => {
+  const platform = vi.spyOn(navigator, "platform", "get");
+  platform.mockReturnValue("iPhone");
+  onTestFinished(() => platform.mockRestore());
+  const user = userEvent.setup();
+  render(<SignUpForm errors={{ date: wrong }} />);
+  expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Kirim kode" }));
+
+  const date = screen.getByRole("group", { name: "Tanggal" });
+  expect(within(date).getAllByRole("textbox")[0]).toHaveFocus();
+});
+
+test("Enter in a date sends the form", async () => {
+  const user = userEvent.setup();
+  render(<SignUpForm errors={{ email: wrong }} />);
+  await user.click(screen.getAllByRole("spinbutton")[0]);
+
+  await user.keyboard("{Enter}");
+
+  expect(screen.getByLabelText("Email")).toHaveFocus();
 });
 
 test("the first wrong field comes into view with its error", async () => {

@@ -1,21 +1,10 @@
 import { endOfMonth, parseDate, startOfMonth } from "@internationalized/date";
-import {
-  CaretDownIcon,
-  CheckIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
-import { type Ref, useEffect, useRef, useState } from "react";
+import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
+import { type Ref, useRef, useState } from "react";
 import {
   Button as AriaButton,
-  DateField,
-  type DateFieldRenderProps,
-  DateInput,
-  DateSegment,
-  type DateValue,
   Dialog,
   DialogTrigger,
-  FieldError,
-  Label,
   Popover,
   Toolbar,
   VisuallyHidden,
@@ -31,6 +20,8 @@ import { addDays } from "../lib/business-date.ts";
 import { formatDates } from "../lib/format.ts";
 import styles from "./date-range-filter.module.css";
 import { Button } from "./ui/button/button.tsx";
+import { datePart } from "./form/focus-field.ts";
+import { DateField } from "./ui/date-field/date-field.tsx";
 import menuStyles from "./ui/menu/menu.module.css";
 
 const messages = defineMessages({
@@ -191,7 +182,7 @@ function Panel({
     setIsChecked(true);
     const fields = formRef.current?.querySelectorAll("[role=group]");
     const firstWrong = fields?.[wrong.from ? 0 : 1];
-    firstWrong?.querySelector<HTMLElement>("[role=spinbutton]")?.focus();
+    firstWrong?.querySelector<HTMLElement>(datePart)?.focus();
   };
 
   return (
@@ -226,18 +217,18 @@ function Panel({
         }}
         className={styles.custom}
       >
-        <DateInputField
+        <DateField
+          size="small"
           label={intl.formatMessage(messages.from)}
-          defaultValue={value?.from}
+          value={from}
           onChange={setFrom}
-          onEnter={submit}
           error={errors?.from}
         />
-        <DateInputField
+        <DateField
+          size="small"
           label={intl.formatMessage(messages.to)}
-          defaultValue={value?.to}
+          value={to}
           onChange={setTo}
-          onEnter={submit}
           error={errors?.to}
         />
         {hint && <p className={`lumio-text-caption ${styles.hint}`}>{hint}</p>}
@@ -252,80 +243,6 @@ function Panel({
       </form>
     </>
   );
-}
-
-type DateInputFieldProps = {
-  label: string;
-  defaultValue?: string;
-  /** Gets the date that the field shows, or nothing while that is none. */
-  onChange: (date: string | undefined) => void;
-  onEnter: () => void;
-  error?: string;
-};
-
-function DateInputField({
-  label,
-  defaultValue,
-  onChange,
-  onEnter,
-  error,
-}: DateInputFieldProps) {
-  const typedIn = useRef<EventTarget>(null);
-  return (
-    <DateField
-      defaultValue={defaultValue ? parseDate(defaultValue) : undefined}
-      // The parts of a date are no inputs, so Enter does not send the form.
-      onKeyDown={(event) => {
-        if (event.key === "Enter") onEnter();
-        else if (/^\d$/.test(event.key)) typedIn.current = event.target;
-        // Not after a part that was full and has moved on by itself.
-        else if (event.key === "/" && typedIn.current === event.target) {
-          const slash = (event.target as Element).nextElementSibling;
-          const nextPart = slash?.nextElementSibling;
-          if (nextPart instanceof HTMLElement) nextPart.focus();
-        }
-        // Otherwise React Aria keeps Escape from the panel.
-        else event.continuePropagation();
-      }}
-      isInvalid={Boolean(error)}
-      validationBehavior="aria"
-      className={styles.dateField}
-    >
-      {({ state }) => (
-        <>
-          <ShownDate state={state} onChange={onChange} />
-          <Label className="lumio-text-body-m">{label}</Label>
-          <DateInput className={`lumio-text-body-l ${styles.dateInput}`}>
-            {(segment) => (
-              <DateSegment segment={segment} className={styles.segment} />
-            )}
-          </DateInput>
-          <FieldError className={`lumio-text-body-m ${styles.error}`}>
-            <WarningCircleIcon aria-hidden className={styles.errorIcon} />
-            {error}
-          </FieldError>
-        </>
-      )}
-    </DateField>
-  );
-}
-
-type ShownDateProps = Pick<DateFieldRenderProps, "state"> &
-  Pick<DateInputFieldProps, "onChange">;
-
-/**
- * React Aria itself keeps the date from before, and says nothing, while a part
- * is empty or the month has no such day.
- */
-function ShownDate({ state: { segments, value }, onChange }: ShownDateProps) {
-  const isShown = segments.every(
-    ({ type, text }) =>
-      (type !== "day" && type !== "month" && type !== "year") ||
-      Number(text) === value?.[type],
-  );
-  const date = isShown && value ? toBusinessDate(value) : undefined;
-  useEffect(() => onChange(date), [date, onChange]);
-  return null;
 }
 
 function presetRanges({ from, to }: DateRange) {
@@ -374,15 +291,6 @@ function findErrors(
     return { to: intl.formatMessage(tooLongMessage, { days: maxDays }) };
   }
   return {};
-}
-
-/**
- * Somebody who types 14/12/26 means 2026, and not a year of the Romans. A year
- * like 202 is not finished.
- */
-function toBusinessDate(date: DateValue): string | undefined {
-  const year = date.year < 100 ? date.year + 2000 : date.year;
-  return year < 2000 ? undefined : date.set({ year }).toString();
 }
 
 function countDays({ from, to }: DateRange): number {
