@@ -4,6 +4,7 @@ import {
   MetricTiles,
 } from "../../components/ui/metric-tile/metric-tile.tsx";
 import { formatRupiah } from "../../lib/format.ts";
+import { type GrossProfit, profitNames, roundProfit } from "./gross-profit.ts";
 import {
   averageAmount,
   figureNames,
@@ -15,6 +16,8 @@ const captions = defineMessages<{
   net: { gross: string; refund: string };
   count: { average: string };
   discount: { days: number };
+  profit: { cost: string };
+  incompleteProfit: { amount: string };
 }>({
   net: {
     id: "reports.sales.tiles.net",
@@ -28,8 +31,21 @@ const captions = defineMessages<{
     id: "reports.sales.tiles.discount",
     defaultMessage: "Dari {days, number} hari",
   },
+  profit: {
+    id: "reports.sales.tiles.profit",
+    defaultMessage: "Tanpa PBJT, modal barang {cost}",
+  },
+  incompleteProfit: {
+    id: "reports.sales.tiles.incompleteProfit",
+    defaultMessage: "Belum lengkap: penjualan {amount} tanpa data modal",
+  },
 });
 const fixedCaptions = defineMessages({
+  // Refunds outweigh the sales, or the two are equal.
+  incompleteProfit: {
+    id: "reports.sales.tiles.incompleteProfit.noAmount",
+    defaultMessage: "Belum lengkap: ada transaksi tanpa data modal",
+  },
   tax: {
     id: "reports.sales.tiles.tax",
     defaultMessage: "Sudah termasuk di penjualan kotor",
@@ -43,12 +59,22 @@ const fixedCaptions = defineMessages({
 type SalesTilesProps = {
   /** Of the whole report. Undefined while it loads. */
   total: SalesFigures | undefined;
+  /** Undefined for a role that does not see costs too. */
+  profit: GrossProfit | undefined;
+  /** Some day has sales or refunds without a known cost. */
+  isProfitIncomplete: boolean;
   dayCount: number;
 };
 
-export function SalesTiles({ total, dayCount }: SalesTilesProps) {
+export function SalesTiles({
+  total,
+  profit,
+  isProfitIncomplete,
+  dayCount,
+}: SalesTilesProps) {
   const intl = useIntl();
   const amount = (value: number) => formatRupiah(intl, value);
+  const rounded = profit && roundProfit(profit);
   return (
     <MetricTiles isBusy={!total}>
       <MetricTile
@@ -84,6 +110,13 @@ export function SalesTiles({ total, dayCount }: SalesTilesProps) {
         figure={total && amount(total.taxAmount)}
         caption={total && intl.formatMessage(fixedCaptions.tax)}
       />
+      {rounded && (
+        <MetricTile
+          label={intl.formatMessage(profitNames.profit)}
+          figure={amount(rounded.profit)}
+          caption={describeProfit(rounded)}
+        />
+      )}
       {total && total.passThroughAmount !== 0 && (
         <MetricTile
           label={intl.formatMessage(figureNames.passThrough)}
@@ -93,4 +126,15 @@ export function SalesTiles({ total, dayCount }: SalesTilesProps) {
       )}
     </MetricTiles>
   );
+
+  function describeProfit({ cost, uncosted }: GrossProfit): string {
+    if (!isProfitIncomplete) {
+      return intl.formatMessage(captions.profit, { cost: amount(cost) });
+    }
+    return uncosted > 0
+      ? intl.formatMessage(captions.incompleteProfit, {
+          amount: amount(uncosted),
+        })
+      : intl.formatMessage(fixedCaptions.incompleteProfit);
+  }
 }

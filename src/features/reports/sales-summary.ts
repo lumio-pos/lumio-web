@@ -11,6 +11,12 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { addDays } from "../../lib/business-date.ts";
 import { outletScope } from "../../lib/outlets.ts";
+import {
+  addProfit,
+  costScope,
+  type GrossProfit,
+  readProfit,
+} from "./gross-profit.ts";
 import type { ReportView } from "./report-view.ts";
 
 export function salesSummaryQuery(
@@ -21,6 +27,7 @@ export function salesSummaryQuery(
     queryKey: [
       ...getGetSalesSummaryReportQueryKey(params),
       outletScope(session),
+      costScope(session),
     ],
     queryFn: params
       ? async ({ signal }) =>
@@ -65,7 +72,12 @@ export function averageAmount(figures: SalesFigures): number {
   return salesCount === 0 ? 0 : Math.round(netAmount(figures) / salesCount);
 }
 
-export type SalesDay = { date: string; figures: SalesFigures };
+export type SalesDay = {
+  date: string;
+  figures: SalesFigures;
+  /** Undefined for a role that does not see costs, and without a sale. */
+  profit: GrossProfit | undefined;
+};
 
 /**
  * One line for each date of the report, the latest first. The API has a row for
@@ -83,6 +95,7 @@ export function sumByDate(report: SalesSummaryReport): SalesDay[] {
       taxAmount: 0,
       passThroughAmount: 0,
     };
+    let profit: GrossProfit | undefined;
     for (const { businessDate, totals } of rows) {
       if (businessDate !== date) continue;
       figures.salesCount += totals.salesCount;
@@ -91,8 +104,9 @@ export function sumByDate(report: SalesSummaryReport): SalesDay[] {
       figures.refundAmount += totals.refundAmount;
       figures.taxAmount += totals.taxAmount;
       figures.passThroughAmount += totals.passThroughAmount;
+      profit = addProfit(profit, readProfit(totals));
     }
-    days.push({ date, figures });
+    days.push({ date, figures, profit });
   }
   return days;
 }

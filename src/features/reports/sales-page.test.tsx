@@ -6,6 +6,7 @@ import { hold } from "../../testing/hold.ts";
 import { textOf } from "../../testing/open-home.tsx";
 import { openReport } from "../../testing/open-report.ts";
 import { bintaro, denpasar } from "../../testing/outlets.ts";
+import { without } from "../../testing/permissions.ts";
 import { salesReportFor, weekRows } from "../../testing/reports.ts";
 import { salesRow, salesSummary } from "../../testing/sales.ts";
 
@@ -354,3 +355,102 @@ test("a shop without services sees nothing of money that passes through", async 
 
   expect(screen.queryByText(/titipan/i)).not.toBeInTheDocument();
 });
+
+const costed = salesRow(bintaro, "2026-12-19", {
+  totalAmount: 11_000,
+  taxAmount: 1_000,
+  costAmount: "4000.5",
+  grossProfitAmount: "5999.5",
+  uncostedAmount: 0,
+});
+const withCosts = "/reports?from=2026-12-18&to=2026-12-19";
+
+test("shows the cost and the gross profit of each day", async () => {
+  openReport(withCosts, { sales: [costed] });
+
+  const rows = await findRows();
+
+  expect(screen.getAllByRole("columnheader").slice(-3).map(textOf)).toEqual([
+    "Penjualan bersih",
+    "Modal barang",
+    "Laba kotor",
+  ]);
+  expect(rows.map((cells) => cells.slice(-3))).toEqual([
+    ["Rp 11.000", "Rp 4.000", "Rp 6.000"],
+    ["Rp 0", "Rp 0", "Rp 0"],
+    ["Rp 11.000", "Rp 4.000", "Rp 6.000"],
+  ]);
+  expect(tileTexts().at(-1)).toEqual([
+    "Laba kotor",
+    "Rp 6.000",
+    "Tanpa PBJT, modal barang Rp 4.000",
+  ]);
+});
+
+test("sales without a known cost stand apart from the profit", async () => {
+  openReport(withCosts, {
+    sales: [
+      costed,
+      salesRow(bintaro, "2026-12-18", {
+        totalAmount: 50_000,
+        costAmount: "0",
+        grossProfitAmount: "0",
+        uncostedAmount: 50_000,
+      }),
+    ],
+  });
+
+  const rows = await findRows();
+
+  expect(rows.map((cells) => cells.slice(-3))).toEqual([
+    ["Rp 0", "Rp 4.000", "Rp 6.000"],
+    ["Rp 50.000", "Rp 0", "Rp 0"],
+    ["Rp 50.000", "Rp 4.000", "Rp 6.000"],
+  ]);
+  expect(
+    screen.getByRole("columnheader", { name: "Tanpa data modal" }),
+  ).toBeInTheDocument();
+  expect(tileTexts().at(-1)).toEqual([
+    "Laba kotor",
+    "Rp 6.000",
+    "Belum lengkap: penjualan Rp 50.000 tanpa data modal",
+  ]);
+});
+
+test("a role that does not see costs sees no profit", async () => {
+  // The API leaves the figures out, as the rows of the design do.
+  openReport("/reports", { user: { permissions: without("costs.view") } });
+
+  await findRows();
+
+  expect(screen.queryByText(/modal|laba/i)).not.toBeInTheDocument();
+});
+
+test.each([
+  { of: "only a refund", amounts: [-50_000] },
+  { of: "two days that cancel each other out", amounts: [50_000, -50_000] },
+])(
+  "$of without a known cost makes the profit incomplete",
+  async ({ amounts }) => {
+    openReport(withCosts, {
+      sales: amounts.map((uncostedAmount, index) =>
+        salesRow(bintaro, `2026-12-1${8 + index}`, {
+          costAmount: "0",
+          grossProfitAmount: "0",
+          uncostedAmount,
+        }),
+      ),
+    });
+
+    await findRows();
+
+    expect(tileTexts().at(-1)).toEqual([
+      "Laba kotor",
+      "Rp 0",
+      "Belum lengkap: ada transaksi tanpa data modal",
+    ]);
+    expect(
+      screen.getByRole("columnheader", { name: "Tanpa data modal" }),
+    ).toBeInTheDocument();
+  },
+);

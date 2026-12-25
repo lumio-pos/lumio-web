@@ -346,3 +346,77 @@ test("a shop without services sees nothing of money that passes through", async 
   expect(screen.queryByText(/titipan/i)).not.toBeInTheDocument();
   expect(screen.getAllByRole("table")).toHaveLength(1);
 });
+
+const costed = (
+  name: string,
+  costAmount: string,
+  grossProfitAmount: string,
+  uncostedAmount = 0,
+  passThroughAmount = 0,
+) =>
+  itemSales(bintaro, name, 1, 20_000, {
+    costAmount,
+    grossProfitAmount,
+    uncostedAmount,
+    passThroughAmount,
+  });
+
+test("shows the cost and the gross profit of a product over its days", async () => {
+  openReport("/reports/items", {
+    items: [
+      {
+        ...costed("Americano", "8000.3", "9999.7"),
+        businessDate: "2026-12-19",
+      },
+      costed("Americano", "8000.3", "9999.7"),
+    ],
+  });
+
+  expect((await findRows())[0].slice(-3)).toEqual([
+    "Rp 40.000",
+    "Rp 16.001",
+    "Rp 19.999",
+  ]);
+  expect(screen.getAllByRole("columnheader").slice(-2).map(textOf)).toEqual([
+    "Modal barang",
+    "Laba kotor",
+  ]);
+  expect(
+    screen.getByText(/refund hanya dikurangi dari modal dan laba$/),
+  ).toBeInTheDocument();
+});
+
+test("what has no known cost stands apart, beside the money of a service", async () => {
+  openReport("/reports/items", {
+    items: [
+      costed("Americano", "8000", "12000"),
+      costed("Bakso", "0", "0", 20_000),
+      costed("Isi saldo", "0", "20000", 0, 100_000),
+    ],
+  });
+
+  expect(
+    (await findRows()).slice(0, 3).map((cells) => cells.slice(-4)),
+  ).toEqual([
+    ["Rp 0", "Rp 8.000", "Rp 12.000", "Rp 0"],
+    ["Rp 20.000", "Rp 0", "Rp 0", "Rp 0"],
+    ["Rp 0", "Rp 0", "Rp 20.000", "Rp 100.000"],
+  ]);
+  expect(
+    screen.getByRole("columnheader", { name: "Tanpa data modal" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(/dikurangi dari modal, laba, dan uang titipan$/),
+  ).toBeInTheDocument();
+});
+
+test("a role that does not see costs sees no profit of a product", async () => {
+  // The API leaves the figures out, as the lines of the design do.
+  openReport("/reports/items", {
+    user: { permissions: without("costs.view") },
+  });
+
+  await findRows();
+
+  expect(screen.queryByText(/modal|laba/i)).not.toBeInTheDocument();
+});

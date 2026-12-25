@@ -16,6 +16,12 @@ import {
 import { formatRupiah, formatWeekdayDate } from "../../lib/format.ts";
 import { columnWidth } from "./column-width.ts";
 import {
+  type GrossProfit,
+  noProfit,
+  profitNames,
+  roundProfit,
+} from "./gross-profit.ts";
+import {
   figureNames,
   netAmount,
   type SalesDay,
@@ -43,7 +49,13 @@ const salesColumns = [
   { id: "tax", width: 130, padding: 16 },
   { id: "net", width: 170, padding: 32 },
 ] as const;
-/** Only for a shop with services. In a small window the table then scrolls. */
+// Only where there is something to show. In a small window the table then
+// scrolls.
+const uncostedColumn = { id: "uncosted", width: 140, padding: 16 } as const;
+const profitColumns = [
+  { id: "cost", width: 140, padding: 16 },
+  { id: "profit", width: 150, padding: 32 },
+] as const;
 const passThroughColumn = {
   id: "passThrough",
   width: 150,
@@ -59,6 +71,10 @@ type SalesTableProps = {
   todays: string[];
   /** Of all the days, as the API added them up. */
   total: SalesFigures | undefined;
+  /** Of all the days. Undefined for a role that does not see costs. */
+  totalProfit: GrossProfit | undefined;
+  /** Some day has sales or refunds without a known cost. */
+  isProfitIncomplete: boolean;
   /** Shown in place of the days when there is no sale on any. */
   children: ReactNode;
 };
@@ -68,20 +84,25 @@ export function SalesTable({
   days,
   todays,
   total,
+  totalProfit,
+  isProfitIncomplete,
   children,
 }: SalesTableProps) {
   const intl = useIntl();
   const hasPassThrough = days?.some(
     ({ figures }) => figures.passThroughAmount !== 0,
   );
-  const columns = hasPassThrough
-    ? [...salesColumns, passThroughColumn]
-    : salesColumns;
-  const rows = days?.map(({ date, figures }) => ({
+  const columns = [
+    ...salesColumns,
+    ...(isProfitIncomplete ? [uncostedColumn] : []),
+    ...(totalProfit ? profitColumns : []),
+    ...(hasPassThrough ? [passThroughColumn] : []),
+  ];
+  const rows = days?.map(({ date, figures, profit }) => ({
     date,
-    texts: toTexts(intl, figures),
+    texts: toTexts(intl, figures, profit),
   }));
-  const totalTexts = total && toTexts(intl, total);
+  const totalTexts = total && toTexts(intl, total, totalProfit);
   // A day below zero can have more digits than the total.
   const lines = rows?.map(({ texts }) => texts) ?? [];
   if (totalTexts) lines.push(totalTexts);
@@ -106,7 +127,7 @@ export function SalesTable({
           </TableHeaderCell>
           {figureColumns.map(({ id, width }) => (
             <TableHeaderCell key={id} align="right" width={width}>
-              <FormattedMessage {...figureNames[id]} />
+              <FormattedMessage {...columnNames[id]} />
             </TableHeaderCell>
           ))}
         </tr>
@@ -156,12 +177,16 @@ export function SalesTable({
   }
 }
 
-type FigureTexts = Record<
-  (typeof salesColumns)[number]["id"] | "passThrough",
-  string
->;
+const columnNames = { ...figureNames, ...profitNames };
 
-function toTexts(intl: IntlShape, figures: SalesFigures): FigureTexts {
+type FigureTexts = Record<keyof typeof columnNames, string>;
+
+function toTexts(
+  intl: IntlShape,
+  figures: SalesFigures,
+  profit: GrossProfit = noProfit,
+): FigureTexts {
+  const { uncosted, cost, profit: gross } = roundProfit(profit);
   return {
     count: intl.formatNumber(figures.salesCount),
     gross: formatRupiah(intl, figures.totalAmount),
@@ -169,6 +194,9 @@ function toTexts(intl: IntlShape, figures: SalesFigures): FigureTexts {
     refund: formatRupiah(intl, figures.refundAmount),
     tax: formatRupiah(intl, figures.taxAmount),
     net: formatRupiah(intl, netAmount(figures)),
+    uncosted: formatRupiah(intl, uncosted),
+    cost: formatRupiah(intl, cost),
+    profit: formatRupiah(intl, gross),
     passThrough: formatRupiah(intl, figures.passThroughAmount),
   };
 }
