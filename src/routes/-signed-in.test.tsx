@@ -336,6 +336,22 @@ test("a page that the role may not open says so and asks the API for nothing", a
   expect(ask).not.toHaveBeenCalled();
 });
 
+test("a page that the role may not open leads on to the first one that it may", async () => {
+  // A role without Beranda, so the way goes on to its own first page.
+  addPage();
+  const { user, router } = openPage("/billing", {
+    permissions: ["shifts.view"],
+  });
+  await screen.findByRole("heading", {
+    name: "Kamu tidak punya akses ke Langganan",
+  });
+
+  const main = within(screen.getByRole("main"));
+  await user.click(main.getByRole("link", { name: "Ke Beranda" }));
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/uji"));
+});
+
 test("a page that the role lost says so and does not offer to try again", async () => {
   const { user, router } = openPage("/tidak-ada");
   replaceHome(router, PageWithDevices);

@@ -90,7 +90,7 @@ function Shell({ session }: { session: Session }) {
       }
     >
       {isRefused ? (
-        <NoAccessPage name={page.name} />
+        <NoAccessPage name={page.name} hasNoPages={items.length === 0} />
       ) : (
         <CatchBoundary
           // New at each navigation, also at one to the same page, which loads
