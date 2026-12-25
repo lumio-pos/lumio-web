@@ -45,6 +45,12 @@ type ComboBoxProps = FieldProps<ComboBoxOption | null> &
   CompactProps & {
     options: ComboBoxOption[];
     /**
+     * What is typed and not chosen, for a form that has to know it. The field
+     * then keeps it when the person leaves. Without it the text goes.
+     */
+    text?: string;
+    onTextChange?: (text: string) => void;
+    /**
      * The server filters, and `options` are its answer to this text. Called
      * when the person stops typing. Enter then takes the only one, such as the
      * item of a barcode. Without it the browser filters by name.
@@ -77,6 +83,8 @@ export function ComboBox({
   size = "medium",
   isLabelHidden = false,
   options,
+  text: keptText = "",
+  onTextChange,
   onSearch,
   isLoading = false,
   emptyText,
@@ -90,7 +98,7 @@ export function ComboBox({
   // Undefined while nobody searches: the field then shows the chosen option,
   // which the server may leave out of `options`.
   const [typed, setTyped] = useState<{ text: string; isEntered: boolean }>();
-  const search = typed?.text.trim() ?? "";
+  const search = (typed?.text ?? keptText).trim();
   const [sent, setSent] = useState("");
   // Not in place of the message that they are still to come or did not come.
   const choices =
@@ -125,9 +133,12 @@ export function ComboBox({
     // presses Escape in the middle of a search.
     if (id !== chosenId) {
       onChange(options.find((option) => option.id === id) ?? null);
+      onTextChange?.("");
     } else if (typed?.isEntered && !isAnswered) {
       // The answer is still to take the place of the barcode.
       return;
+    } else if (value) {
+      onTextChange?.("");
     }
     setTyped(undefined);
   }
@@ -152,11 +163,12 @@ export function ComboBox({
       data-field={name}
       value={chosenId}
       onChange={(id) => choose(id === null ? null : String(id))}
-      inputValue={typed?.text ?? value?.name ?? ""}
+      inputValue={typed?.text ?? value?.name ?? keptText}
       onInputChange={(text) => {
         // React Aria writes the choice into the field, which stays empty here.
         setTyped(text === allLabel ? undefined : { text, isEntered: false });
         if (text === "") onChange(null);
+        onTextChange?.(text);
       }}
       // The text also changes when a search ends, and the menu must stay closed
       // then.

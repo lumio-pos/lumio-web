@@ -35,6 +35,8 @@ export type DeliveryLine = {
   /** Stays with the line when one above it goes. */
   key: string;
   item: StockItem | null;
+  /** What is typed in the field of the item and not chosen. */
+  itemText: string;
   quantity: string;
   /** What the invoice says for the whole line, in rupiah. */
   total: number | null;
@@ -51,11 +53,19 @@ export type DeliveryValues = {
 export const maxLines = 200;
 
 export function newLine(): DeliveryLine {
-  return { key: crypto.randomUUID(), item: null, quantity: "", total: null };
+  return {
+    key: crypto.randomUUID(),
+    item: null,
+    itemText: "",
+    quantity: "",
+    total: null,
+  };
 }
 
-function isEmpty({ item, quantity, total }: DeliveryLine): boolean {
-  return item === null && quantity.trim() === "" && total === null;
+function isEmpty({ item, itemText, quantity, total }: DeliveryLine): boolean {
+  return (
+    item === null && `${itemText}${quantity}`.trim() === "" && total === null
+  );
 }
 
 /** Whether nothing is typed that could get lost. */
@@ -63,12 +73,8 @@ export function isBlank({ reference, note, lines }: DeliveryValues): boolean {
   return `${reference}${note}`.trim() === "" && lines.every(isEmpty);
 }
 
-/**
- * Turns the fields into what the API takes. An empty line stays as null, so
- * that an error finds the line it is about.
- */
-export function deliverySchema(intl: IntlShape) {
-  const filledLine = v.pipe(
+function filledLineSchema(intl: IntlShape) {
+  return v.pipe(
     v.object({
       item: v.object(
         { id: v.string() },
@@ -91,6 +97,22 @@ export function deliverySchema(intl: IntlShape) {
       unitCostAmount: unitCostOf(total, quantity),
     })),
   );
+}
+
+/** How many lines have something in them and cannot be saved yet. */
+export function countUnfinished(
+  intl: IntlShape,
+  lines: DeliveryLine[],
+): number {
+  const schema = filledLineSchema(intl);
+  return lines.filter((line) => !isEmpty(line) && !v.is(schema, line)).length;
+}
+
+/**
+ * Turns the fields into what the API takes. An empty line stays as null, so
+ * that an error finds the line it is about.
+ */
+export function deliverySchema(intl: IntlShape) {
   return v.object({
     outletId: v.string(),
     reference: optionalText(100, intl.formatMessage(messages.referenceTooLong)),
@@ -107,7 +129,7 @@ export function deliverySchema(intl: IntlShape) {
       v.transform((lines): unknown[] =>
         lines.map((line) => (isEmpty(line) ? null : line)),
       ),
-      v.array(v.nullable(filledLine)),
+      v.array(v.nullable(filledLineSchema(intl))),
     ),
   });
 }

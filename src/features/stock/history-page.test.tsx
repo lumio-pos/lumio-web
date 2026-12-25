@@ -76,7 +76,7 @@ test("every change names its kind, amount, time, value and person", async () => 
     [
       "20 Des, 14.05",
       beans.name,
-      "Terjual",
+      "TerjualEs Kopi Susu Gula Aren",
       "-36 g",
       "-Rp 9.360",
       "Budi Santoso",

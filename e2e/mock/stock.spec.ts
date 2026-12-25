@@ -460,6 +460,33 @@ test("the keyboard and a scanner enter goods, once, although the first answer go
   expect(more).toEqual([]);
 });
 
+test("a save with a name that nobody chose stores nothing and points at it", async ({
+  page,
+  api,
+  checkPage,
+  tab,
+}) => {
+  await page.goto(goodsInAtKemang);
+  const [first, second] = [lineOf(page, 1), lineOf(page, 2)];
+  await first.item.fill(milk.name);
+  await page.getByRole("option", { name: milk.name }).click();
+  await first.quantity.fill("12000");
+  await first.total.fill("216000");
+  await page.getByRole("button", { name: "Tambah baris" }).click();
+  await second.item.pressSequentially("sir");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await expect(page.getByText("1 item · 1 baris belum lengkap")).toBeVisible();
+
+  await page.keyboard.press(tab);
+  await page.getByRole("button", { name: "Simpan barang masuk" }).click();
+
+  await expect(second.item).toBeFocused();
+  await expect(second.item).toHaveValue("sir");
+  await expect(second.item).toHaveAccessibleDescription("Pilih item.");
+  await checkPage();
+  expect(api.requests("createStockReceipt")).toEqual([]);
+});
+
 test("a delivery outlives a session that ends after a release took the older code away", async ({
   page,
   api,
@@ -517,7 +544,7 @@ test("shows every change of the stock as the design draws it", async ({
   await expect(rows).toHaveText([
     "WaktuItemJenisPerubahanNilaiOleh",
     "20 Des, 14.32Susu UHT full creamTerbuangKedaluwarsa-500 ml-Rp 9.000Rina Wijaya",
-    "20 Des, 14.05Biji kopi house blendTerjual-36 g-Rp 9.360Budi Santoso",
+    "20 Des, 14.05Biji kopi house blendTerjualEs Kopi Susu Gula Aren-36 g-Rp 9.360Budi Santoso",
     "20 Des, 13.10Cup plastik 16 ozTerjualStok jadi minus-2 pcs-Rp 1.700Sari Dewi",
     "20 Des, 09.12Susu UHT full creamBarang masukINV/2026/12/0412+12.000 mlRp 216.000Rina Wijaya",
     "19 Des, 21.40Biji kopi house blendKoreksiSalah hitung-250 g-Rp 65.000Rina Wijaya",
@@ -687,9 +714,9 @@ test("shows the counts of an outlet and what one has found as the design draws t
   const rows = page.getByRole("table").getByRole("row");
   await expect(rows).toHaveText([
     "OpnameHari bisnisDihitung olehSelisih nilai",
-    "Opname mingguanDiterapkan 21.1520 Des 2026Rina Wijaya-Rp 41.350",
-    "Opname mingguanDiterapkan 21.4013 Des 2026Budi Santoso-Rp 18.200",
-    "Opname akhir bulanDiterapkan 22.0530 Nov 2026Rina Wijaya+Rp 6.500",
+    "Opname mingguan6 item · diterapkan 21.1520 Des 2026Rina Wijaya-Rp 41.350",
+    "Opname mingguan12 item · diterapkan 21.4013 Des 2026Budi Santoso-Rp 18.200",
+    "Opname akhir bulan34 item · diterapkan 22.0530 Nov 2026Rina Wijaya+Rp 6.500",
   ]);
   await expect(page).toHaveTitle("Opname · Lumio");
   await checkPage();

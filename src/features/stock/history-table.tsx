@@ -166,12 +166,15 @@ function describeCause(
     note,
     isNegativeAfter,
     wastedQuantity,
+    soldItemName,
   }: StockMovement,
   unit: string | undefined,
 ): string | undefined {
   if (type === "refund_return") return intl.formatMessage(messages.returned);
   if (type === "sale") {
-    return isNegativeAfter ? intl.formatMessage(messages.belowZero) : undefined;
+    return isNegativeAfter
+      ? intl.formatMessage(messages.belowZero)
+      : (soldItemName ?? undefined);
   }
   // The sale had taken it from the stock already, so nothing changes.
   if (reason === "refund") {

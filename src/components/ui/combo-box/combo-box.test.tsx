@@ -70,6 +70,40 @@ test("the button opens all options with the chosen one marked", async () => {
 });
 
 test.each(["{Escape}", "{Tab}"])(
+  "%s keeps a text that the form knows, until something is chosen",
+  async (key) => {
+    function Known() {
+      const [text, setText] = useState("");
+      return (
+        <>
+          <Item text={text} onTextChange={setText} />
+          <output aria-label="Teks">{text}</output>
+        </>
+      );
+    }
+    const { user } = renderPart(<Known />);
+
+    await user.tab();
+    await user.keyboard(`sirup${key}`);
+    expect(field()).toHaveValue("sirup");
+    expect(screen.getByRole("status", { name: "Teks" })).toHaveTextContent(
+      "sirup",
+    );
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+    await user.type(field(), " v");
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(field()).toHaveValue("Sirup vanila");
+    expect(screen.getByRole("status", { name: "Teks" })).toBeEmptyDOMElement();
+
+    await user.type(field(), "x");
+    await user.tab();
+    expect(field()).toHaveValue("Sirup vanila");
+    expect(screen.getByRole("status", { name: "Teks" })).toBeEmptyDOMElement();
+  },
+);
+
+test.each(["{Escape}", "{Tab}"])(
   "%s in the middle of a search keeps the chosen option",
   async (key) => {
     const onChange = vi.fn();

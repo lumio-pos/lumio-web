@@ -163,12 +163,14 @@ export const movements = [
   }),
   change("02", beans, 27, {
     type: "sale",
+    soldItemName: "Es Kopi Susu Gula Aren",
     quantityDelta: "-36",
     totalCostAmount: "-9360",
     staffId: budi.id,
   }),
   change("03", cup, 82, {
     type: "sale",
+    soldItemName: "Es Kopi Susu Gula Aren",
     isNegativeAfter: true,
     quantityDelta: "-2",
     totalCostAmount: "-1700",
@@ -264,6 +266,7 @@ export const counts = [
     countedAt: "2026-12-13T14:40:00.000Z",
     businessDate: "2026-12-13",
     totalDifferenceCostAmount: "-18200",
+    lineCount: 12,
   }),
   stockCount({
     id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d03",
@@ -271,6 +274,7 @@ export const counts = [
     countedAt: "2026-11-30T15:05:00.000Z",
     businessDate: "2026-11-30",
     totalDifferenceCostAmount: "6500",
+    lineCount: 34,
   }),
   stockCount({
     id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d04",
@@ -278,6 +282,7 @@ export const counts = [
     countedBy: budi.id,
     countedAt: "2026-11-27T08:10:00.000Z",
     businessDate: "2026-11-27",
+    lineCount: 2,
   }),
 ];
 
