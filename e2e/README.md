@@ -31,7 +31,7 @@ It needs:
 - free ports 5180, 18025 and 18080 on localhost
 - a connection to Cloudflare, because the sign-up page loads the real Turnstile, with the test key that lets everybody pass
 
-The API is the release that `openapi.json` names in `info.version`. A file from `develop` still names the last release, so until the next one the tests run the app against v0.1.0. The first run downloads it and the Docker images, and prints nothing while the images load.
+The API is the release that `openapi.json` names in `info.version`. The first run downloads it and the Docker images, and prints nothing while the images load.
 
 Run it once at a time per machine: a second run stops with a message. Do not build the app or run the other suite in the same checkout meanwhile, because both replace the build that the tests use. It was tried on macOS only.
 
