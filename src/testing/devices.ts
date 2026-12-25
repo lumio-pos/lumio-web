@@ -17,6 +17,7 @@ export function device(
     lastContactAt: minutesAgo(0),
     lastSyncAt: minutesAgo(0),
     revokedAt: null,
+    pendingOperationCount: 0,
     createdAt: "2026-12-01T02:00:00.000Z",
     updatedAt: "2026-12-01T02:00:00.000Z",
     ...changes,

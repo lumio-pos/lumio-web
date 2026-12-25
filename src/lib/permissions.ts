@@ -116,6 +116,20 @@ export const permissionTexts: Record<Permission, Texts & { area: AreaId }> = {
       },
     }),
   },
+  "sales.manual-price": {
+    area: "cashier",
+    ...defineMessages({
+      name: {
+        id: "roles.permission.sales.manual-price.name",
+        defaultMessage: "Mengisi harga manual",
+      },
+      note: {
+        id: "roles.permission.sales.manual-price.note",
+        defaultMessage:
+          "Ketik sendiri harga produk tanpa harga tetap. Tanpa izin ini, produk itu tidak bisa dijual.",
+      },
+    }),
+  },
   "sales.refund": {
     area: "cashier",
     ...defineMessages({
@@ -244,6 +258,19 @@ export const permissionTexts: Record<Permission, Texts & { area: AreaId }> = {
       note: {
         id: "roles.permission.reports.export.note",
         defaultMessage: "Perlu Melihat laporan penjualan.",
+      },
+    }),
+  },
+  "expenses.manage": {
+    area: "sales",
+    ...defineMessages({
+      name: {
+        id: "roles.permission.expenses.manage.name",
+        defaultMessage: "Mengelola biaya toko",
+      },
+      note: {
+        id: "roles.permission.expenses.manage.note",
+        defaultMessage: "Yang tidak dibayar dari laci, misalnya sewa dan gaji.",
       },
     }),
   },
@@ -575,8 +602,9 @@ export function areasOf({
     const permissions = allPermissions.filter(
       (permission) =>
         permissionTexts[permission].area === area.id &&
-        // No other role can hold it.
-        (isOwner || permission !== "roles.manage"),
+        // The owner holds all that the API knows, and no other role can hold
+        // `roles.manage`.
+        (isOwner ? held.includes(permission) : permission !== "roles.manage"),
     );
     return {
       ...area,

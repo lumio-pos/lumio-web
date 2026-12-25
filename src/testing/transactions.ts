@@ -45,6 +45,7 @@ export function saleLine(
     costAmount: null,
     refundedQuantity: 0,
     refundedAmount: 0,
+    isPassThrough: false,
     ...changes,
   };
 }
@@ -116,6 +117,8 @@ export function sale(changes: Partial<Sale> = {}): Sale {
     deviceId: till.id,
     shiftId: saleShiftId,
     staffId: cashier.id,
+    staffName: cashier.name,
+    deviceName: till.name,
     businessDate: "2026-12-19",
     soldAt: "2026-12-19T12:42:00.000Z",
     receivedAt: "2026-12-19T14:40:00.000Z",
@@ -170,6 +173,7 @@ export function refund(
     lines,
     totalAmount,
     taxAmount: Math.round(totalAmount / 11),
+    flags: [],
     ...changes,
   };
 }
@@ -200,6 +204,8 @@ export function saleSummary(
     deviceId: till.id,
     shiftId: saleShiftId,
     staffId: cashier.id,
+    staffName: cashier.name,
+    deviceName: till.name,
     businessDate: "2026-12-19",
     soldAt: `2026-12-19T${time}:00.000Z`,
     orderNumber: number,
@@ -259,7 +265,9 @@ export const saturdaySales: SaleSummary[] = [
     orderNumber: "22",
     receiptNumber: "BTR-A-000402",
     staffId: otherCashier.id,
+    staffName: otherCashier.name,
     deviceId: otherTill.id,
+    deviceName: otherTill.name,
     status: "refunded",
     totalAmount: 64_000,
     tenders: [

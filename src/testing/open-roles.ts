@@ -36,6 +36,7 @@ export const asManager = {
   staffId: budi.id,
   permissions: managerRole.permissions,
   outletIds: [kemang.id],
+  hasAllOutlets: false,
 };
 export const withoutPaying: Partial<Session> = {
   subscriptionStatus: {

@@ -2,6 +2,7 @@ import type {
   LegalEntity,
   Outlet,
 } from "../lib/api/generated/model/index.valibot.ts";
+import { sunday } from "./now.ts";
 
 const createdAt = "2026-12-01T02:00:00.000Z";
 
@@ -15,6 +16,7 @@ export function outlet(id: string, changes: Partial<Outlet> = {}): Outlet {
     timeZone: "Asia/Jakarta",
     businessDayCutoff: "00:00",
     businessDayEffectiveFrom: null,
+    currentBusinessDate: sunday,
     isActive: true,
     createdAt,
     updatedAt: createdAt,

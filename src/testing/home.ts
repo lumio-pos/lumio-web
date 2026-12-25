@@ -50,6 +50,10 @@ export function itemSales(
     quantity,
     itemsAmount,
     discountAmount: 0,
+    passThroughAmount: 0,
+    costAmount: null,
+    grossProfitAmount: null,
+    uncostedAmount: null,
     ...changes,
   };
 }
@@ -81,6 +85,8 @@ export function stockAlert(
     outletId,
     itemId: itemName,
     itemName,
+    isIngredient: true,
+    unit: "pcs",
     onHand: level.isNegative ? "-1" : "2",
     lowStockThreshold: level.isLow ? "5" : null,
     ...level,

@@ -262,7 +262,10 @@ export function DiscountDrawer({
       {discount ? (
         <TextField
           label={intl.formatMessage(messages.kind)}
-          value={intl.formatMessage(messages[discount.kind])}
+          // The list opens this form for no other kind.
+          value={intl.formatMessage(
+            kind === "percent" ? messages.percent : messages.amount,
+          )}
           onChange={() => {}}
           description={intl.formatMessage(messages.kindIsFixed)}
           isReadOnly

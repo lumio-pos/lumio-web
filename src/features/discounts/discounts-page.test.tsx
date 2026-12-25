@@ -85,6 +85,38 @@ test("a percent with decimals has a comma", async () => {
   expect((await findRows())[0][2]).toBe("7,5%");
 });
 
+const buyTwo = discount("buy-two", {
+  name: "Beli 2 kopi",
+  kind: "buy_get",
+  percent: null,
+  buyQuantity: 2,
+  getQuantity: 1,
+  itemIds: ["coffee"],
+});
+
+test("a discount that gives an item free says how many to buy", async () => {
+  openDiscounts({ discounts: [buyTwo] });
+
+  expect((await findRows())[0][2]).toBe("Beli 2 gratis 1");
+});
+
+test("a discount that gives an item free can be turned off, not changed", async () => {
+  const { user } = openDiscounts({ discounts: [buyTwo] });
+  await findRows();
+
+  await user.click(
+    screen.getByRole("button", { name: "Aksi untuk Beli 2 kopi" }),
+  );
+  expect(
+    screen.getByRole("menuitem", { name: "Ubah diskon" }),
+  ).toHaveAccessibleDescription("Diskon jenis ini belum bisa diubah.");
+
+  await user.click(screen.getByRole("menuitem", { name: "Nonaktifkan" }));
+  expect(
+    screen.getByRole("alertdialog", { name: "Nonaktifkan Beli 2 kopi?" }),
+  ).toBeInTheDocument();
+});
+
 test("reads a long list to its end", async () => {
   const discounts = Array.from({ length: 201 }, (_, index) =>
     discount(String(index)),

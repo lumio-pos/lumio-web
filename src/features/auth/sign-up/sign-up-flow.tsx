@@ -45,10 +45,7 @@ const SignUpFlowContext = createContext<SignUpFlowState | null>(null);
 export const codeRequests = createRequestLimit(
   60 * 60 * 1000,
   (email, { withToken }: Challenge) =>
-    withToken((turnstileToken) =>
-      // @ts-expect-error The types get the token with the next API release.
-      startRegistration({ email, turnstileToken }),
-    ),
+    withToken((turnstileToken) => startRegistration({ email, turnstileToken })),
 );
 
 /** Holds the password in React state only, so leaving the flow drops it. */

@@ -94,13 +94,14 @@ test("shows a product as it is stored", async () => {
 });
 
 test("a new price clears nothing else and stays on the page", async () => {
-  const { user, sent } = await openProduct();
+  const kept = { saleKind: "open_price", costAmount: "4500" } as const;
+  const { user, sent } = await openProduct({ ...milkCoffee, ...kept });
 
   await retype(user, "Harga", "24000");
   await user.click(save());
 
   expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
-  expect(sent).toEqual([{ ...coffeeBody, price: 24_000 }]);
+  expect(sent).toEqual([{ ...coffeeBody, ...kept, price: 24_000 }]);
   expect(field("Harga")).toHaveValue("Rp\u00a024.000");
   expect(screen.getByText(/^Terakhir diubah 20 Des 2026/)).toBeInTheDocument();
 });

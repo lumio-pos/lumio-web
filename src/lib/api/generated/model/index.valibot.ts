@@ -34,6 +34,7 @@ export const ErrorDetail = v.pipe(
         "E-110014",
         "E-110015",
         "E-110016",
+        "E-110017",
         "E-120001",
         "E-120002",
         "E-130001",
@@ -87,7 +88,6 @@ export const ErrorDetail = v.pipe(
         "E-210013",
         "E-210014",
         "E-210015",
-        "E-210016",
         "E-210017",
         "E-210018",
         "E-210019",
@@ -109,9 +109,27 @@ export const ErrorDetail = v.pipe(
         "E-600002",
         "E-600003",
         "E-600004",
+        "E-600005",
+        "E-700001",
+        "E-700002",
+        "E-700003",
+        "E-700004",
+        "E-700005",
+        "E-700006",
+        "E-700007",
+        "E-700008",
+        "E-700009",
+        "E-700010",
+        "E-700011",
+        "E-700012",
+        "E-700013",
+        "E-700014",
+        "E-700015",
+        "E-700016",
+        "E-700017",
       ]),
       v.description(
-        "Machine-readable error code, `E-` then a 2-digit feature block and a 4-digit serial. Block `10` holds the codes any route can return. The HTTP status is not part of the code. Clients branch on this value, never on `message`.\n\n- `E-100001`: status 500. An unexpected error in the service. The cause is logged with the request id, never returned.\n- `E-100002`: status 404. No route matches the path.\n- `E-100003`: status 405. The path exists but not for this method. The `Allow` header lists the methods it accepts.\n- `E-100004`: status 503. The database cannot serve the request now, or a statement ran past its time limit. Retry later.\n- `E-100005`: status 400. The request body is not JSON, is not valid JSON, or does not match the schema of the operation. `field` is `_root`.\n- `E-100006`: status 413. The request body is over the size limit of the operation.\n- `E-100007`: status 429. A request budget of the client is used up. The `Retry-After` header gives the whole seconds to wait. Nothing of the request was done.\n- `E-100008`: status 400. A query or path parameter is missing, malformed or out of range. `field` names the parameter, or is `_root` when the query cannot be read as a whole.\n- `E-100009`: status 409. A create repeats the `id` of an existing record with other values. The same `id` with the same values answers like the first create.\n- `E-100010`: status 403. The tenant is `read_only`, so the write is refused. Reads and the writes that keep the account in order stay open.\n- `E-100011`: status 400, field `cursor`. The cursor is malformed. Take it from `meta.nextCursor` of the previous page and send it unchanged.\n- `E-110001`: status 400, field `email`. Not a plain ASCII address `local@domain` of 3 to 254 characters: the local part is dot-separated atoms of letters, digits and the RFC 5322 symbols, 1 to 64 characters, and the domain has two or more labels of letters, digits and hyphens, none starting or ending with a hyphen.\n- `E-110002`: status 400, field `password`, or `newPassword` on `changePassword`. Not 8 to 128 characters.\n- `E-110003`: status 400, field `businessName`. Empty, over 100 characters, blank at either end, or holding a control character.\n- `E-110004`: status 400, field `code`. The code is wrong, expired or tried too often.\n- `E-110005`: status 401. Wrong email or password, locked account or deactivated profile. The causes are not told apart.\n- `E-110006`: status 401. No live session: no cookie and no bearer token, both of them, or a credential that is unknown, of another kind, signed out, revoked or expired.\n- `E-110007`: status 403. A browser request that comes from another site, or an unsafe request whose `x-csrf-token` header is missing or does not match its session.\n- `E-110008`: status 400, field `token`. The reset link is unknown, used or expired.\n- `E-110009`: status 429. Too many password checks or PIN hashes at once. Retry after a few seconds.\n- `E-110010`: status 400, field `currentPassword`. The current password is wrong, or the account is locked.\n- `E-110011`: status 403. The signed-in user lacks the permission the operation needs.\n- `E-110012`: status 401. The refresh token is unknown, expired or reused.\n- `E-110013`: status 400, field `token`. The invitation link is malformed, unknown, used, cancelled or expired, or its staff profile is inactive. The causes are not told apart.\n- `E-110014`: status 409. The email of the invitation already has an account.\n- `E-110015`: status 404. The invitation is not found. An invitation of another tenant, or of a staff profile outside the outlets the caller works in, is not found either.\n- `E-110016`: status 409. The staff profile cannot be invited: it is inactive, has an account, or has a pending invitation.\n- `E-120001`: status 403. A billing operation is called with a bearer token or a device credential. Billing is for the web back office only.\n- `E-120002`: status 404. The invoice is not found. An invoice of another tenant is not found either.\n- `E-130001`: status 403. The Owner role cannot be edited or deleted.\n- `E-130002`: status 409, field `name`. A role with this name exists, ignoring letter case.\n- `E-130003`: status 404. The role is not found. A role of another tenant is not found either.\n- `E-130004`: status 409. A staff profile holds the role, so it cannot be deleted.\n- `E-130005`: status 403. The caller lacks a permission that the change would give to a role, or the staff profile it changes holds, or would hold, a role with a permission the caller lacks.\n- `E-130007`: status 409. The change would leave the tenant without an active staff profile that holds the Owner role and has a back-office account.\n- `E-130008`: status 400, field `permissions.<n>`, `n` counting from 0. The list holds `roles.manage`, which the Owner role alone holds.\n- `E-140001`: status 409, field `name`. A tender with this name exists, ignoring letter case.\n- `E-140002`: status 400, field `kind`. A `cash` tender cannot be created, because every tenant has one.\n- `E-140003`: status 404. The tender is not found. A tender of another tenant is not found either.\n- `E-140004`: status 409, field `isActive`. The `cash` tender cannot be made inactive.\n- `E-140005`: status 400, field `tenderIds`. The list of tenders of an outlet lacks the `cash` tender or holds an inactive or unknown tender.\n- `E-140006`: status 400, field `pbjtRate`. The PBJT rate is above 10.\n- `E-140007`: status 409, field `name`. A discount with this name exists, ignoring letter case.\n- `E-140008`: status 400, field `percent` or `amount`. The value does not fit the `kind` of the discount, or `percent` is 0.\n- `E-140009`: status 404. The discount is not found. A discount of another tenant is not found either.\n- `E-140010`: status 409. The device already holds the most printers it may, which is 5.\n- `E-140011`: status 404. The printer is not found on this device. A printer of another device or tenant is not found either.\n- `E-150001`: status 404. The shift is not found. A shift of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-150003`: status 409. The shift is closed already, so it cannot be closed again.\n- `E-160001`: status 404. The staff profile is not found. A profile of another tenant, or outside the outlets the caller works in, is not found either.\n- `E-160002`: status 400, field `pin`. The PIN is not exactly 6 digits.\n- `E-160003`: status 400, field `pin`. The PIN is too easy. The rule that matched is not told.\n- `E-160004`: status 409. The staff profile cannot be deleted, because a record names it.\n- `E-160005`: status 403. The staff PIN of a device call is wrong. An unknown profile, a profile with no PIN and a profile that is deactivated or does not work in the outlet of the device are not told apart from a wrong PIN.\n- `E-160006`: status 403. The staff profile is locked, for a while or until a manager sets a new PIN. The right PIN does not help.\n- `E-160007`: status 403. The PIN was right, but the staff profile stopped being active in the outlet of the device before the refund was written.\n- `E-170001`: status 404. The device is not found. A device of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-170002`: status 400, field `code`. The enrolment code is unknown, expired, used or ended, or its device is not the one the till names. The causes are not told apart.\n- `E-170003`: status 400, field `publicKey`. Not a P-256 public key in the format of `publicKey` in `enrolDevice`, or the proof does not verify with it.\n- `E-170004`: status 401. The device proof is invalid, or the refresh token is unknown, expired or reused. The causes are not told apart.\n- `E-170005`: status 403. The device is revoked.\n- `E-170006`: status 409. All 26 device letters of the outlet are in use.\n- `E-180001`: status 404. The outlet is not found. An outlet of another tenant is not found either.\n- `E-180002`: status 403. The outlet is outside the outlets the caller works in, or the operation needs a caller who works in all of them.\n- `E-180003`: status 409. The outlet has a device that is not revoked, so it cannot be archived.\n- `E-180004`: status 409. The outlet is archived, so it cannot be changed or given to a staff profile.\n- `E-180005`: status 404. The legal entity is not found.\n- `E-200001`: status 409. The `deviceEpoch` of the request is not the current enrolment of the device, so it was reset or enrolled again. Nothing is done. The device asks for a new enrolment.\n- `E-210003`: status 409, field `name`. A category with this name exists, ignoring letter case.\n- `E-210004`: status 404. The category is not found. A category of another tenant is not found either.\n- `E-210005`: status 409, field `isActive` or `categoryId`. The category cannot be archived while it holds an active item, and an active item cannot be put in an archived category.\n- `E-210006`: status 409, field `barcode`. Another active item has this barcode.\n- `E-210007`: status 400, the field names which. A category, outlet, modifier group or ingredient that the body names does not exist, or the ingredient is not an ingredient.\n- `E-210009`: status 404. The item is not found. An item of another tenant is not found either.\n- `E-210010`: status 415, field `content-type`. The content type of the photo is not `image/jpeg`, `image/png` or `image/webp`.\n- `E-210011`: status 400. The bytes are not a readable JPEG, PNG or WebP image.\n- `E-210012`: status 400, field `minChoices`. `minChoices` is above `maxChoices`.\n- `E-210013`: status 400, field `options`. An active modifier group has fewer active options than the larger of `minChoices` and 1.\n- `E-210014`: status 400, the field names which. An option or a recipe names the same ingredient twice.\n- `E-210015`: status 404. The modifier group is not found. A group of another tenant is not found either.\n- `E-210016`: status 400, the field names which. An option `id` is not an option of this modifier group.\n- `E-210017`: status 400, the field names which. A recipe quantity is zero or negative.\n- `E-210018`: status 400. The image is more than 8000 pixels on a side or more than 16 megapixels.\n- `E-210019`: status 503. The photo storage cannot take the file now, or is not set up. Nothing is stored. Retry later.\n- `E-220001`: status 404, the field names which. An item that a stock operation names does not exist in the tenant, or has no stock level in the outlet, or a stock count that is asked for is not in the outlet. An item or a count of another tenant is not found either.\n- `E-220002`: status 409, the field names which. The item is not stocked, so it has no stock to change. A recipe does not change this.\n- `E-220003`: status 400, the field names which. A quantity is zero or negative where it must be above 0, a quantity change is zero, a threshold is negative, or the change would take the quantity on hand out of the range the API keeps, or a cost worked out from a count is too large to keep.\n- `E-220004`: status 400, the field names which. A unit cost is negative.\n- `E-220005`: status 400, field `reason` or `note`. The reason does not fit the operation or is `refund`, or the reason is `other` and there is no note.\n- `E-220006`: status 400, field `lines`, or the position of the line. The lines are empty, more than the operation takes (200 for goods in, 500 for a count), or name an item twice.\n- `E-400001`: status 404. The sale is not found. A sale of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-400002`: status 404. The refund is not found. A refund of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-400003`: status 400, field `lines.<n>.saleLineId`. A refund line names a line that is not on the sale, or names a line twice.\n- `E-400004`: status 409, field `lines.<n>.quantity`. The quantity is above what remains refundable on the line.\n- `E-400005`: status 400, field `tenderId`. The tender is unknown, is off, or is not accepted at the outlet of the sale.\n- `E-400006`: status 400, field `shiftId`. The tender is cash and the refund names no shift.\n- `E-400007`: status 409, field `shiftId`. The shift is unknown, is closed, or is not a shift of the outlet of the sale.\n- `E-400008`: status 400, field `note`. The reason is `other` and there is no note.\n- `E-600001`: status 400, field `businessDateFrom`. The first business date is after the last.\n- `E-600002`: status 400, field `businessDateTo`. The range is longer than 93 days.\n- `E-600003`: status 503. Another export holds the one export slot of the service, and it did not come free in 30 seconds. Nothing of the request was done. The `Retry-After` header gives the whole seconds to wait.\n- `E-600004`: status 503. The service already holds as many open owner dashboard streams as it allows, 50. Nothing of the request was done. The `Retry-After` header gives the whole seconds to wait.",
+        "Machine-readable error code, `E-` then a 2-digit feature block and a 4-digit serial. Block `10` holds the codes any route can return. The HTTP status is not part of the code. Clients branch on this value, never on `message`.\n\n- `E-100001`: status 500. An unexpected error in the service. The cause is logged with the request id, never returned.\n- `E-100002`: status 404. No route matches the path.\n- `E-100003`: status 405. The path exists but not for this method. The `Allow` header lists the methods it accepts.\n- `E-100004`: status 503. The database cannot serve the request now, or a statement ran past its time limit. Retry later.\n- `E-100005`: status 400. The request body is not JSON, is not valid JSON, does not match the schema of the operation, breaks a rule of one field, or is JSON that took more than 30 seconds to arrive, except on `pushOperations`. `field` names the field, or is `_root` when the body as a whole is refused.\n- `E-100006`: status 413. The request body is over the size limit of the operation.\n- `E-100007`: status 429. A request budget is used up: one of the client, or one of the whole service where the operation says so. The `Retry-After` header gives the whole seconds to wait. Nothing of the request was done.\n- `E-100008`: status 400. A query or path parameter is missing, malformed or out of range. `field` names the parameter, or is `_root` when the query cannot be read as a whole.\n- `E-100009`: status 409. A create repeats the `id` of an existing record with other values, or an option of a modifier group has the `id` of an option of another group, and `field` names it. The same `id` with the same values answers like the first create.\n- `E-100010`: status 403. The tenant is `read_only`, so the write is refused. Reads and the writes that keep the account in order stay open.\n- `E-100011`: status 400, field `cursor`. The cursor is malformed. Take it from `meta.nextCursor` of the previous page and send it unchanged.\n- `E-110001`: status 400, field `email`. Not a plain ASCII address `local@domain` of 3 to 254 characters: the local part is dot-separated atoms of letters, digits and the RFC 5322 symbols, 1 to 64 characters, and the domain has two or more labels of letters, digits and hyphens, none starting or ending with a hyphen.\n- `E-110002`: status 400, field `password`, or `newPassword` on `changePassword`. Not 8 to 128 characters.\n- `E-110003`: status 400, field `businessName`. Empty, over 100 characters, blank at either end, or holding a control character.\n- `E-110004`: status 400, field `code`. The code is wrong, expired or tried too often.\n- `E-110005`: status 401. Wrong email or password, locked account or deactivated profile. The causes are not told apart.\n- `E-110006`: status 401. No live session: no cookie and no bearer token, both of them, or a credential that is unknown, of another kind, signed out, revoked or expired. Also a cashier device whose `x-lumio-staff` header is missing or does not fit, on an operation that needs the staff member.\n- `E-110007`: status 403. A browser request that comes from another site, or an unsafe request whose `x-csrf-token` header is missing or does not match its session.\n- `E-110008`: status 400, field `token`. The reset link is unknown, used or expired.\n- `E-110009`: status 429. Too many password checks or PIN hashes at once. Retry after a few seconds.\n- `E-110010`: status 400, field `currentPassword`. The current password is wrong, or the account is locked.\n- `E-110011`: status 403. The signed-in user lacks the permission the operation needs.\n- `E-110012`: status 401. The refresh token is unknown, expired or reused.\n- `E-110013`: status 400, field `token`. The invitation link is malformed, unknown, used, cancelled or expired, or its staff profile is inactive. The causes are not told apart.\n- `E-110014`: status 409. The email of the invitation already has an account.\n- `E-110015`: status 404. The invitation is not found. An invitation of another tenant, or of a staff profile outside the outlets the caller works in, is not found either.\n- `E-110016`: status 409. The staff profile cannot be invited: it is inactive, has an account, or has a pending invitation.\n- `E-110017`: status 400, field `turnstileToken`. The Turnstile token is missing, too long, not valid, expired or used already. Get a new token from the widget and send the request again.\n- `E-120001`: status 403. A billing operation is called with a bearer token or a device credential. Billing is for the web back office only.\n- `E-120002`: status 404. The invoice is not found. An invoice of another tenant is not found either.\n- `E-130001`: status 403. The Owner role cannot be edited or deleted.\n- `E-130002`: status 409, field `name`. A role with this name exists, ignoring letter case.\n- `E-130003`: status 404. The role is not found. A role of another tenant is not found either.\n- `E-130004`: status 409. A staff profile holds the role, so it cannot be deleted.\n- `E-130005`: status 403. The caller lacks a permission that the change would give to a role, or the staff profile it changes holds, or would hold, a role with a permission the caller lacks. A cashier device gets it too when it gives a profile with a back-office account a new role or deactivates it.\n- `E-130007`: status 409. The change would leave the tenant without an active staff profile that holds the Owner role, works in all outlets and has a back-office account.\n- `E-130008`: status 400, field `permissions.<n>`, `n` counting from 0. The list holds `roles.manage`, which the Owner role alone holds.\n- `E-140001`: status 409, field `name`. A tender with this name exists, ignoring letter case.\n- `E-140002`: status 400, field `kind`. A `cash` tender cannot be created, because every tenant has one.\n- `E-140003`: status 404. The tender is not found. A tender of another tenant is not found either.\n- `E-140004`: status 409, field `isActive`. The `cash` tender cannot be made inactive.\n- `E-140005`: status 400, field `tenderIds`. The list of tenders of an outlet lacks the `cash` tender or holds an inactive or unknown tender.\n- `E-140006`: status 400, field `pbjtRate`. The PBJT rate is above 10.\n- `E-140007`: status 409, field `name`. A discount with this name exists, ignoring letter case.\n- `E-140008`: status 400, the field that is wrong. A value does not fit the `kind` of the discount, or `percent` is 0.\n- `E-140009`: status 404. The discount is not found. A discount of another tenant is not found either.\n- `E-140010`: status 409. The device already holds the most printers it may, which is 5.\n- `E-140011`: status 404. The printer is not found on this device. A printer of another device or tenant is not found either.\n- `E-150001`: status 404. The shift is not found. A shift of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-150003`: status 409. The shift is closed already, so it cannot be closed again.\n- `E-160001`: status 404. The staff profile is not found. A profile of another tenant, or outside the outlets the caller works in, is not found either.\n- `E-160002`: status 400, field `pin`. The PIN is not exactly 6 digits.\n- `E-160003`: status 400, field `pin`. The PIN is too easy. The rule that matched is not told.\n- `E-160004`: status 409. The staff profile cannot be deleted, because a record names it.\n- `E-160005`: status 403. The staff PIN of a device call is wrong. An unknown profile, a profile with no PIN and a profile that is deactivated or does not work in the outlet of the device are not told apart from a wrong PIN.\n- `E-160006`: status 403. The staff profile is locked, for a while or until a manager sets a new PIN. The right PIN does not help.\n- `E-160007`: status 403. The staff member that a device names in `x-lumio-staff` is unknown, deactivated, without a PIN or not in the outlet of the device. The causes are not told apart. `createRefund` answers it when the PIN was right and the profile stopped being active in that outlet before the refund was written.\n- `E-170001`: status 404. The device is not found. A device of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-170002`: status 400, field `code`. The enrolment code is unknown, expired, used or ended, or its device is not the one the till names. The causes are not told apart.\n- `E-170003`: status 400, field `publicKey`. Not a P-256 public key in the format of `publicKey` in `enrolDevice`, or the proof does not verify with it.\n- `E-170004`: status 401. The device proof is invalid, or the refresh token is unknown, expired or reused. The causes are not told apart.\n- `E-170005`: status 403. The device is revoked.\n- `E-170006`: status 409. All 26 device letters of the outlet are in use.\n- `E-180001`: status 404. The outlet is not found. An outlet of another tenant is not found either.\n- `E-180002`: status 403. The outlet is outside the outlets the caller works in, or the operation needs a caller who works in all of them.\n- `E-180003`: status 409. The outlet has a device that is not revoked, so it cannot be archived.\n- `E-180004`: status 409. The outlet is archived, so it cannot be changed or given to a staff profile.\n- `E-180005`: status 404. The legal entity is not found.\n- `E-200001`: status 409. The `deviceEpoch` of the request is not the current enrolment of the device, so it was reset or enrolled again. Nothing is done. The device asks for a new enrolment.\n- `E-210003`: status 409, field `name`. A category with this name exists, ignoring letter case.\n- `E-210004`: status 404. The category is not found. A category of another tenant is not found either.\n- `E-210005`: status 409, field `isActive` or `categoryId`, or field `categoryName` of a row that `importItems` skipped. The category cannot be archived while it holds an active item, and an active item cannot be put in an archived category.\n- `E-210006`: status 409, field `barcode`. Another active item has this barcode.\n- `E-210007`: status 400, the field names which. A category, outlet, modifier group, item or ingredient that the body names does not exist, the ingredient is not an ingredient, or the item is not sold as goods.\n- `E-210009`: status 404. The item is not found. An item of another tenant is not found either.\n- `E-210010`: status 415, field `content-type`. The content type of the photo is not `image/jpeg`, `image/png` or `image/webp`.\n- `E-210011`: status 400. The bytes are not a readable JPEG, PNG or WebP image.\n- `E-210012`: status 400, field `minChoices`. `minChoices` is above `maxChoices`.\n- `E-210013`: status 400, field `options`. An active modifier group has fewer active options than the larger of `minChoices` and 1.\n- `E-210014`: status 400, the field names which. An option or a recipe names the same ingredient twice.\n- `E-210015`: status 404. The modifier group is not found. A group of another tenant is not found either.\n- `E-210017`: status 400, the field names which. A recipe quantity is zero or negative.\n- `E-210018`: status 400. The image is more than 8000 pixels on a side or more than 16 megapixels.\n- `E-210019`: status 503. The photo storage cannot take the file now, or is not set up. Nothing is stored. Retry later.\n- `E-220001`: status 404, the field names which. An item that a stock operation names does not exist in the tenant, or has no stock level in the outlet where `getStockLevel` asks for it, or a stock count that is asked for is not in the outlet. An item or a count of another tenant is not found either.\n- `E-220002`: status 409, the field names which. The item is not stocked, so it has no stock to change. A recipe does not change this.\n- `E-220003`: status 400, the field names which. A quantity is zero or negative where it must be above 0, a quantity change is zero, a threshold is negative, or the change would take the quantity on hand out of the range the API keeps, or a cost worked out from a count is too large to keep.\n- `E-220004`: status 400, the field names which. A unit cost is negative.\n- `E-220005`: status 400, field `reason` or `note`. The reason does not fit the operation or is `refund`, or the reason is `other` and there is no note.\n- `E-220006`: status 400, field `lines`, or the position of the line. The lines are empty, more than the operation takes (200 for goods in, 500 for a count), or name an item twice.\n- `E-400001`: status 404. The sale is not found. A sale of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-400002`: status 404. The refund is not found. A refund of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-400003`: status 400, field `lines.<n>.saleLineId`. A refund line names a line that is not on the sale, or names a line twice.\n- `E-400004`: status 409, field `lines.<n>.quantity`. The quantity is above what remains refundable on the line.\n- `E-400005`: status 400, field `tenderId`. The tender is unknown, is off, or is not accepted at the outlet of the sale.\n- `E-400006`: status 400, field `shiftId`. The refund names no shift, and its tender is cash or a cashier device makes it.\n- `E-400007`: status 409, field `shiftId`. The shift is unknown, is closed, or is not a shift of the outlet of the sale.\n- `E-400008`: status 400, field `note`. The reason is `other` and there is no note.\n- `E-600001`: status 400, field `businessDateFrom`. The first business date is after the last.\n- `E-600002`: status 400, field `businessDateTo`. The range is longer than 93 days.\n- `E-600003`: status 503. Another export holds the one export slot of the service, and it did not come free in 30 seconds. Nothing of the request was done. The `Retry-After` header gives the whole seconds to wait.\n- `E-600004`: status 503. The service already holds as many open owner dashboard streams as it allows: 50 in all, 10 of one tenant and 5 of one sign-in of the app. Nothing of the request was done. The `Retry-After` header gives the whole seconds to wait.\n- `E-600005`: status 404. The expense is not found. One of another tenant, or outside the outlets the caller works in, is not found either.\n- `E-700001`: status 401. The email, the password or the code of a member of the Lumio staff is wrong, or the account is locked.\n- `E-700002`: status 400, field `token`. The set-up link is malformed, unknown, used, replaced or past its 24 hours.\n- `E-700003`: status 400, field `code`. The code does not belong to the latest secret of the set-up link, or its 30 seconds are over.\n- `E-700004`: status 404. The member of the Lumio staff is not found.\n- `E-700005`: status 409. The change would leave the console without an Owner who has finished the set-up.\n- `E-700006`: status 409, field `email`. A member of the Lumio staff with this email exists.\n- `E-700007`: status 404. The role of the Lumio staff is not found.\n- `E-700008`: status 409, field `name`. A role of the Lumio staff with this name exists, ignoring letter case.\n- `E-700009`: status 409. A member of the Lumio staff has the role, so it cannot be deleted.\n- `E-700010`: status 403. The Owner role of the Lumio staff cannot be changed or deleted.\n- `E-700011`: status 404. The tenant is not found. A deleted tenant is not found either.\n- `E-700012`: status 404. The invoice is not found. An invoice of a deleted tenant is not found either.\n- `E-700013`: status 409. The invoice is already paid.\n- `E-700014`: status 409, field `total`. The total of the invoice is not the total that was sent. Nothing is paid.\n- `E-700015`: status 400, field `paidOn`. The date is after today in WIB.\n- `E-700016`: status 400, field `paidOn`. The date is before the WIB date the invoice was issued.\n- `E-700017`: status 409. The date gives a period that has already ended. Nothing is paid.",
       ),
     ),
     field: v.pipe(
@@ -138,7 +156,9 @@ export const AuditEvent = v.pipe(
   v.object({
     action: v.pipe(
       v.string(),
-      v.description("What happened, as `<entityType>.<verb>`."),
+      v.description(
+        'What happened, as `<entityType>.<verb>`, except that `item_photo.upload` and `item_photo.delete` have the entity type `item`, and `stock_adjustment.create` and `waste_entry.create` have `stock_movement`. `staff.lock` says that a till reported a locked PIN, or that wrong PINs in `createRefund` locked one for good: `entityType` is `staff`, `entityId` the locked profile, `actorDeviceId` the till, `actorStaffId` and `before` null, and `after` `{"event": "timed_lock" or "hard_lock", "applied": true or false}`. `applied` is true only when the entry locked the profile for good, so it is false for every `timed_lock` and for a report that changed nothing. `at` is when the server received the report or locked the profile.',
+      ),
     ),
     actorDeviceId: v.nullable(
       v.pipe(
@@ -172,7 +192,7 @@ export const AuditEvent = v.pipe(
       v.pipe(
         v.record(v.string(), v.unknown()),
         v.description(
-          "The fields the write changed, as they are, keyed by their names in the API. Null for a delete.",
+          "The fields the write changed, as they are, keyed by their names in the API. Null when the entry holds no new values, as for a delete.",
         ),
       ),
     ),
@@ -185,7 +205,7 @@ export const AuditEvent = v.pipe(
       v.pipe(
         v.record(v.string(), v.unknown()),
         v.description(
-          "The fields the write changed, as they were, keyed by their names in the API. Null for a create.",
+          "The fields the write changed, as they were, keyed by their names in the API. Null when the entry holds no earlier values, as for a create.",
         ),
       ),
     ),
@@ -397,9 +417,11 @@ export const ErrorBody = v.pipe(
         "Metadata about the response. An empty object unless a field below says otherwise.",
       ),
     ),
-    result: v.pipe(
-      v.null(),
-      v.description("Always `null`: this response returns no data."),
+    result: v.nullable(
+      v.pipe(
+        v.record(v.string(), v.unknown()),
+        v.description("Always `null`: this response returns no data."),
+      ),
     ),
     success: v.pipe(
       v.literal(false),
@@ -510,9 +532,11 @@ export const EmptySuccessBody = v.pipe(
         "Metadata about the response. An empty object unless a field below says otherwise.",
       ),
     ),
-    result: v.pipe(
-      v.null(),
-      v.description("Always `null`: this response returns no data."),
+    result: v.nullable(
+      v.pipe(
+        v.record(v.string(), v.unknown()),
+        v.description("Always `null`: this response returns no data."),
+      ),
     ),
     success: v.pipe(
       v.literal(true),
@@ -528,6 +552,7 @@ export const Permission = v.pipe(
   v.picklist([
     "sales.sell",
     "sales.manual-discount",
+    "sales.manual-price",
     "sales.view",
     "sales.refund",
     "shifts.open",
@@ -550,6 +575,7 @@ export const Permission = v.pipe(
     "printers.manage",
     "reports.view",
     "reports.export",
+    "expenses.manage",
     "staff.view",
     "staff.manage",
     "devices.view",
@@ -563,7 +589,7 @@ export const Permission = v.pipe(
     "audit.view",
   ]),
   v.description(
-    "The name of one permission, `<area>.<action>`. A new permission comes with a release of the API, never from a tenant.\n\n- `sales.sell`: Take a sale on a cashier device. Checked on the device.\n- `sales.manual-discount`: Type a discount amount or percent. Preset discounts need no permission beyond `sales.sell`.\n- `sales.view`: List and read synced sales.\n- `sales.refund`: Refund a sale, in the back office or on a device that is online.\n- `shifts.open`: Open a shift. Checked on the device.\n- `shifts.close`: Close a shift. Checked on the device.\n- `shifts.cash-movement`: Record a cash in or cash out inside a shift. Checked on the device.\n- `shifts.view`: List and read shifts and the shift report.\n- `shifts.force-close`: Close a shift from the back office.\n- `day-close-reports.view`: Read day-close reports and the non-cash payment lists.\n- `catalogue.view`: Read categories, items and modifier groups.\n- `catalogue.manage`: Create and edit categories, items, photos and modifier groups.\n- `recipes.manage`: Create recipe versions.\n- `stock.view`: Read stock levels, the ledger and counts.\n- `stock.manage`: Record goods in, adjustments, waste and stock counts.\n- `costs.view`: See cost and margin fields. Without it every cost field is null.\n- `selling-settings.view`: Read tenders, bill settings, discounts, receipt settings and printers.\n- `tenders.manage`: Create and edit tenders and the tenders of an outlet.\n- `bill-settings.manage`: Edit the PBJT rate, the price mode and the outlet rate.\n- `discounts.manage`: Create and edit preset discounts.\n- `receipt-settings.manage`: Edit receipt and order ticket settings.\n- `printers.manage`: Create, edit and delete printer records of a device.\n- `reports.view`: Read sales reports and the owner dashboard.\n- `reports.export`: Export a report.\n- `staff.view`: Read staff profiles.\n- `staff.manage`: Create, edit, deactivate and delete staff profiles, set PINs, assign roles and outlets, invite to the back office.\n- `devices.view`: Read devices.\n- `devices.manage`: Create enrolment codes, rename and revoke devices.\n- `outlets.view`: Read outlets, legal entities and the tenant.\n- `outlets.manage`: Create, edit and archive outlets and legal entities, rename the tenant.\n- `roles.view`: Read permissions and roles.\n- `roles.manage`: Create, edit and delete roles. Held by the Owner role only.\n- `billing.view`: Read the subscription, the price and invoices. Web only.\n- `billing.manage`: Change the billing interval. Web only.\n- `audit.view`: Read the audit log of the tenant, all outlets.",
+    "The name of one permission, `<area>.<action>`. A new permission comes with a release of the API, never from a tenant. A client skips a name it does not know.\n\n- `sales.sell`: Take a sale on a cashier device. Checked on the device.\n- `sales.manual-discount`: Type a discount amount or percent. Preset discounts need no permission beyond `sales.sell`.\n- `sales.manual-price`: Type the price of an item whose sale kind is `open_price`. Checked on the device.\n- `sales.view`: List and read synced sales.\n- `sales.refund`: Refund a sale, in the back office or on a cashier device.\n- `shifts.open`: Open a shift. Checked on the device.\n- `shifts.close`: Close a shift. Checked on the device.\n- `shifts.cash-movement`: Record a cash in or cash out inside a shift. Checked on the device.\n- `shifts.view`: List and read shifts and the shift report.\n- `shifts.force-close`: Close a shift from the back office.\n- `day-close-reports.view`: Read day-close reports and the non-cash payment lists.\n- `catalogue.view`: Read categories, items and modifier groups.\n- `catalogue.manage`: Create and edit categories, items, photos and modifier groups.\n- `recipes.manage`: Create recipe versions.\n- `stock.view`: Read stock levels, the ledger and counts.\n- `stock.manage`: Record goods in, adjustments, waste and stock counts.\n- `costs.view`: See cost and margin fields, and type the cost of an item. Without it every cost field is null and the net profit report is refused.\n- `selling-settings.view`: Read tenders, bill settings, discounts, receipt settings and printers.\n- `tenders.manage`: Create and edit tenders and the tenders of an outlet.\n- `bill-settings.manage`: Edit the PBJT rate, the price mode and the outlet rate.\n- `discounts.manage`: Create and edit preset discounts.\n- `receipt-settings.manage`: Edit receipt and order ticket settings.\n- `printers.manage`: Create, edit and delete printer records of a device.\n- `reports.view`: Read the reports of the back office and the owner dashboard. The net profit needs `costs.view` and `expenses.manage` too.\n- `reports.export`: Export a report.\n- `expenses.manage`: Enter, list and delete the costs of the shop that were not paid from the drawer.\n- `staff.view`: Read staff profiles.\n- `staff.manage`: Create, edit, deactivate and delete staff profiles, set PINs, assign roles and outlets, invite to the back office.\n- `devices.view`: Read devices.\n- `devices.manage`: Create enrolment codes, rename and revoke devices.\n- `outlets.view`: Read outlets and legal entities.\n- `outlets.manage`: Create, edit and archive outlets and legal entities, rename the tenant.\n- `roles.view`: Read permissions and roles.\n- `roles.manage`: Create, edit and delete roles. Held by the Owner role only.\n- `billing.view`: Read the subscription, the price and invoices. Web only.\n- `billing.manage`: Change the billing interval. Web only.\n- `audit.view`: Read the audit log of the tenant, all outlets.",
   ),
 );
 export type Permission = v.InferInput<typeof Permission>;
@@ -639,6 +665,12 @@ export const Session = v.pipe(
         "When the session ends whatever happens: 12 hours after sign-in. For a bearer token it is the end of the access token.",
       ),
     ),
+    hasAllOutlets: v.pipe(
+      v.boolean(),
+      v.description(
+        "True when the profile works in every outlet, the ones opened later included.",
+      ),
+    ),
     idleExpiresAt: v.pipe(
       v.string(),
       v.isoTimestamp(),
@@ -660,7 +692,7 @@ export const Session = v.pipe(
         ),
       ),
       v.description(
-        "The outlets the user may act in. A profile that works in all outlets lists every outlet of the tenant.",
+        "The outlets the user may act in. A profile that works in all outlets lists every outlet of the tenant. Archived outlets are included, and `isActive` of `listOutlets` tells them apart. A change to an archived outlet, its settings or its stock answers `E-180004`, but its sales can still be refunded and its shifts force-closed.",
       ),
     ),
     permissions: v.pipe(
@@ -695,6 +727,13 @@ export const Session = v.pipe(
       ),
       v.description(
         "The staff profile linked to the account. Every audit entry of the user names it.",
+      ),
+    ),
+    staffName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "The name of the staff profile now, not the name it had at sign-in.",
       ),
     ),
     subscriptionStatus: v.pipe(
@@ -875,6 +914,15 @@ export const RegistrationStart = v.pipe(
       v.maxCodePoints(254),
       v.description(
         "The address to register and to send the code to. The server trims it and makes it lowercase. A plain ASCII address: `local@domain`, with dots only between the atoms of the local part and at least two labels in the domain.",
+      ),
+    ),
+    turnstileToken: v.nullish(
+      v.pipe(
+        v.string(),
+        v.maxCodePoints(2048),
+        v.description(
+          "The token of the Cloudflare Turnstile widget on the sign-up page. Required when the server has the challenge on, and ignored when it is off. A token lives 5 minutes and works once, so get a new one for every request.",
+        ),
       ),
     ),
   }),
@@ -1576,7 +1624,7 @@ export const Device = v.pipe(
       v.string(),
       v.isoTimestamp(),
       v.description(
-        "The last call of the device to a sync route. It starts at `enrolledAt`, and the device locks 7 days after it.",
+        "The last sync call of the device that counted as contact. It starts at `enrolledAt`, and the device locks 7 days after it.",
       ),
     ),
     lastSyncAt: v.nullable(
@@ -1606,6 +1654,14 @@ export const Device = v.pipe(
       ),
       v.description("The outlet the device is enrolled to."),
     ),
+    pendingOperationCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "How many operations and stock records the device still held after its last push, as that push said, and the operations the push skipped. 0 before the first push, so 0 says nothing while `lastSyncAt` is null.",
+      ),
+    ),
     revokedAt: v.nullable(
       v.pipe(
         v.string(),
@@ -1618,7 +1674,7 @@ export const Device = v.pipe(
     state: v.pipe(
       v.picklist(["active", "locked", "revoked"]),
       v.description(
-        "Where a device is, worked out on every read from `revokedAt` and the last contact.\n\n- `active`: the device may sync and sell.\n- `locked`: the last contact was more than 7 days ago. The device still syncs and pushes, and its next contact makes it `active`.\n- `revoked`: a manager revoked it, or it was enrolled again. It is accepted by `pushOperations` only, and gets 403 `E-170005` on every other route.",
+        "Where a device is, worked out on every read from `revokedAt` and the last contact.\n\n- `active`: the device may sync and sell.\n- `locked`: the last contact was more than 7 days ago. The device still syncs and pushes, and its next contact makes it `active`.\n- `revoked`: a manager revoked it. It is accepted by `pushOperations` and `refreshDeviceToken` only, and gets 403 `E-170005` on every other route.",
       ),
     ),
     updatedAt: v.pipe(
@@ -2216,13 +2272,44 @@ export const Discount = v.pipe(
         v.number(),
         v.integer(),
         v.minValue(1),
-        v.description("Rupiah off. Null when `kind` is `percent`."),
+        v.description("Rupiah off. Null when `kind` is not `amount`."),
+      ),
+    ),
+    buyQuantity: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(1),
+        v.maxValue(99),
+        v.description(
+          "Units the customer pays for in each group of a `buy_get` discount, such as 2 of buy 2 get 1. Null for another `kind`.",
+        ),
       ),
     ),
     createdAt: v.pipe(
       v.string(),
       v.isoTimestamp(),
       v.description("When the discount was created."),
+    ),
+    endsOn: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoDate(),
+        v.description(
+          "The last day the discount can be picked, included, a business date of the outlet that sells. Null has no last day.",
+        ),
+      ),
+    ),
+    getQuantity: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(1),
+        v.maxValue(99),
+        v.description(
+          "Units that are free in each group of a `buy_get` discount. Null for another `kind`.",
+        ),
+      ),
     ),
     id: v.pipe(
       v.string(),
@@ -2240,10 +2327,31 @@ export const Discount = v.pipe(
         "False when the discount is turned off: it is hidden from new sales and kept for old ones.",
       ),
     ),
+    itemIds: v.nullable(
+      v.pipe(
+        v.array(
+          v.pipe(
+            v.string(),
+            v.uuid(),
+            v.regex(
+              new RegExp(
+                "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              ),
+            ),
+            v.description("Id of one item."),
+          ),
+        ),
+        v.minLength(1),
+        v.maxLength(200),
+        v.description(
+          "The items a `buy_get` discount is for, in the order of their ids. Units are counted for each item apart. Null for another `kind`.",
+        ),
+      ),
+    ),
     kind: v.pipe(
-      v.picklist(["percent", "amount"]),
+      v.picklist(["percent", "amount", "buy_get"]),
       v.description(
-        "How the value of a discount is read.\n\n- `percent`: a percent of the base. `percent` is set and `amount` is null.\n- `amount`: a fixed amount of rupiah. `amount` is set and `percent` is null.",
+        "How the value of a discount is read.\n\n- `percent`: a percent of the base.\n- `amount`: a fixed amount of rupiah.\n- `buy_get`: free units of an item, such as buy 2 get 1. The till gives it by itself.",
       ),
     ),
     name: v.pipe(
@@ -2259,7 +2367,7 @@ export const Discount = v.pipe(
         v.string(),
         v.regex(new RegExp("^(0|[1-9][0-9]?)(\\.[0-9]{1,2})?$|^100$")),
         v.description(
-          "Percent off, above 0 and at most 100, with up to two decimals and no trailing zero. Null when `kind` is `amount`.",
+          "Percent off, above 0 and at most 100, with up to two decimals and no trailing zero. Null when `kind` is not `percent`.",
         ),
       ),
     ),
@@ -2275,6 +2383,15 @@ export const Discount = v.pipe(
         "Where a discount applies.\n\n- `line`: one line of the sale.\n- `order`: the whole order, which the sale spreads across its lines.",
       ),
     ),
+    startsOn: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoDate(),
+        v.description(
+          "The first day the discount can be picked, a business date of the outlet that sells. Null has no first day.",
+        ),
+      ),
+    ),
     updatedAt: v.pipe(
       v.string(),
       v.isoTimestamp(),
@@ -2282,7 +2399,7 @@ export const Discount = v.pipe(
     ),
   }),
   v.description(
-    "A preset discount that a manager makes and a cashier picks. It applies in every outlet.",
+    "A preset discount that a manager makes. A cashier picks it, except a `buy_get` one, which the till gives by itself. It applies in every outlet.",
   ),
 );
 export type Discount = v.InferInput<typeof Discount>;
@@ -2386,7 +2503,38 @@ export const DiscountCreate = v.pipe(
         v.integer(),
         v.minValue(1),
         v.description(
-          "Rupiah off, 1 or more. Needed when `kind` is `amount`, and refused when it is `percent`. Null counts as absent.",
+          "Rupiah off, 1 or more. Needed when `kind` is `amount`, and refused for another `kind`. Null counts as absent.",
+        ),
+      ),
+    ),
+    buyQuantity: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(1),
+        v.maxValue(99),
+        v.description(
+          "Units to pay for in each group, 1 to 99, such as 2 of buy 2 get 1. Needed when `kind` is `buy_get`, and refused for another `kind`. Null counts as absent.",
+        ),
+      ),
+    ),
+    endsOn: v.nullish(
+      v.pipe(
+        v.string(),
+        v.isoDate(),
+        v.description(
+          "The last day, included, with the rules of `startsOn`. It is not before `startsOn`. Absent or null has no last day.",
+        ),
+      ),
+    ),
+    getQuantity: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(1),
+        v.maxValue(99),
+        v.description(
+          "Free units in each group, with the rules of `buyQuantity`.",
         ),
       ),
     ),
@@ -2408,10 +2556,31 @@ export const DiscountCreate = v.pipe(
         v.description("Whether the discount is on. Absent means true."),
       ),
     ),
+    itemIds: v.optional(
+      v.pipe(
+        v.array(
+          v.pipe(
+            v.string(),
+            v.uuid(),
+            v.regex(
+              new RegExp(
+                "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              ),
+            ),
+            v.description("Id of one item."),
+          ),
+        ),
+        v.minLength(1),
+        v.maxLength(200),
+        v.description(
+          "The items the offer is for, 1 to 200, each once. Each is sold as goods at its price (`saleKind` `goods`) and is no ingredient. An archived item is accepted. Needed when `kind` is `buy_get`, and refused for another `kind`.",
+        ),
+      ),
+    ),
     kind: v.pipe(
-      v.picklist(["percent", "amount"]),
+      v.picklist(["percent", "amount", "buy_get"]),
       v.description(
-        "How the value of a discount is read.\n\n- `percent`: a percent of the base. `percent` is set and `amount` is null.\n- `amount`: a fixed amount of rupiah. `amount` is set and `percent` is null.",
+        "How the value of a discount is read.\n\n- `percent`: a percent of the base.\n- `amount`: a fixed amount of rupiah.\n- `buy_get`: free units of an item, such as buy 2 get 1. The till gives it by itself.",
       ),
     ),
     name: v.pipe(
@@ -2427,7 +2596,7 @@ export const DiscountCreate = v.pipe(
         v.string(),
         v.regex(new RegExp("^(0|[1-9][0-9]?)(\\.[0-9]{1,2})?$|^100$")),
         v.description(
-          "Percent off, above 0 and at most 100, written with up to two decimals and no sign, such as `10` or `7.5`. A JSON number is refused. Needed when `kind` is `percent`, and refused when it is `amount`. Null counts as absent.",
+          "Percent off, above 0 and at most 100, written with up to two decimals and no sign, such as `10` or `7.5`. A JSON number is refused. Needed when `kind` is `percent`, and refused for another `kind`. Null counts as absent.",
         ),
       ),
     ),
@@ -2443,6 +2612,15 @@ export const DiscountCreate = v.pipe(
       v.picklist(["line", "order"]),
       v.description(
         "Where a discount applies.\n\n- `line`: one line of the sale.\n- `order`: the whole order, which the sale spreads across its lines.",
+      ),
+    ),
+    startsOn: v.nullish(
+      v.pipe(
+        v.string(),
+        v.isoDate(),
+        v.description(
+          "The first day the cashier can pick it, written `YYYY-MM-DD`, a business date of the outlet that sells. Absent or null has no first day.",
+        ),
       ),
     ),
   }),
@@ -2549,14 +2727,64 @@ export const DiscountUpdate = v.pipe(
         v.integer(),
         v.minValue(1),
         v.description(
-          "New amount of rupiah, 1 or more. Refused when the `kind` of the discount is `percent`.",
+          "New amount of rupiah, 1 or more. Refused when the `kind` of the discount is not `amount`.",
         ),
+      ),
+    ),
+    buyQuantity: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(1),
+        v.maxValue(99),
+        v.description(
+          "New units to pay for, with the rules of `buyQuantity` in `createDiscount`. Refused when the `kind` of the discount is not `buy_get`.",
+        ),
+      ),
+    ),
+    endsOn: v.nullish(
+      v.pipe(
+        v.string(),
+        v.isoDate(),
+        v.description(
+          "New last day, with the rules of `endsOn` in `createDiscount`. Null removes it.",
+        ),
+      ),
+    ),
+    getQuantity: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(1),
+        v.maxValue(99),
+        v.description("New free units, with the rules of `buyQuantity`."),
       ),
     ),
     isActive: v.nullish(
       v.pipe(
         v.boolean(),
         v.description("False turns the discount off. True turns it on again."),
+      ),
+    ),
+    itemIds: v.optional(
+      v.pipe(
+        v.array(
+          v.pipe(
+            v.string(),
+            v.uuid(),
+            v.regex(
+              new RegExp(
+                "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              ),
+            ),
+            v.description("Id of one item."),
+          ),
+        ),
+        v.minLength(1),
+        v.maxLength(200),
+        v.description(
+          "The items the offer is for, which replace the ones it has, with the rules of `itemIds` in `createDiscount`.",
+        ),
       ),
     ),
     name: v.nullish(
@@ -2574,7 +2802,7 @@ export const DiscountUpdate = v.pipe(
         v.string(),
         v.regex(new RegExp("^(0|[1-9][0-9]?)(\\.[0-9]{1,2})?$|^100$")),
         v.description(
-          "New percent, with the rules of `percent` in `createDiscount`. Refused when the `kind` of the discount is `amount`.",
+          "New percent, with the rules of `percent` in `createDiscount`. Refused when the `kind` of the discount is not `percent`.",
         ),
       ),
     ),
@@ -2592,13 +2820,331 @@ export const DiscountUpdate = v.pipe(
         ),
       ),
     ),
+    startsOn: v.nullish(
+      v.pipe(
+        v.string(),
+        v.isoDate(),
+        v.description(
+          "New first day, with the rules of `startsOn` in `createDiscount`. Null removes it.",
+        ),
+      ),
+    ),
   }),
   v.description(
-    "Request body of `updateDiscount`. A field that is absent or null stays as it is. The `kind` never changes.",
+    "Request body of `updateDiscount`. A field that is absent stays as it is, and so does one that is null, except `startsOn` and `endsOn`. The `kind` never changes.",
   ),
 );
 export type DiscountUpdate = v.InferInput<typeof DiscountUpdate>;
 export type DiscountUpdateOutput = v.InferOutput<typeof DiscountUpdate>;
+
+export const Expense = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(10000000000000),
+      v.description("Rupiah."),
+    ),
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The date the cost counts on."),
+    ),
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the cost was entered."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Expense id, made by the client."),
+    ),
+    kind: v.pipe(
+      v.picklist(["rent", "wages", "utilities", "other"]),
+      v.description(
+        "What a cost was for.\n\n- `rent`: rent of the shop.\n- `wages`: pay of the staff.\n- `utilities`: electricity, water, internet.\n- `other`: any other cost, which needs a `note`.",
+      ),
+    ),
+    note: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(200),
+        v.description(
+          "What the person who entered the cost wrote about it. Null when nothing.",
+        ),
+      ),
+    ),
+    outletId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The outlet the cost belongs to. Null is a cost of the whole business.",
+        ),
+      ),
+    ),
+  }),
+  v.description("A cost of the shop that was not paid from the drawer."),
+);
+export type Expense = v.InferInput<typeof Expense>;
+export type ExpenseOutput = v.InferOutput<typeof Expense>;
+
+export const ExpenseListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(Expense), v.description("The expenses.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns expenses."),
+);
+export type ExpenseListBody = v.InferInput<typeof ExpenseListBody>;
+export type ExpenseListBodyOutput = v.InferOutput<typeof ExpenseListBody>;
+
+export const ExpenseCreate = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(10000000000000),
+      v.description("Rupiah."),
+    ),
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The date the cost counts on, written `YYYY-MM-DD`. A past or a future one.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new expense, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist(["rent", "wages", "utilities", "other"]),
+      v.description(
+        "What a cost was for.\n\n- `rent`: rent of the shop.\n- `wages`: pay of the staff.\n- `utilities`: electricity, water, internet.\n- `other`: any other cost, which needs a `note`.",
+      ),
+    ),
+    note: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(200),
+        v.description(
+          "1 to 200 characters, no blank at either end and no control character. Needed when `kind` is `other`. Null counts as absent.",
+        ),
+      ),
+    ),
+    outletId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The outlet the cost belongs to, one the user works in. Null is a cost of the whole business, which needs a user who works in all outlets.",
+        ),
+      ),
+    ),
+  }),
+  v.description("Request body of `createExpense`."),
+);
+export type ExpenseCreate = v.InferInput<typeof ExpenseCreate>;
+export type ExpenseCreateOutput = v.InferOutput<typeof ExpenseCreate>;
+
+export const ExpenseBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Expense, v.description("The expense.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one expense."),
+);
+export type ExpenseBody = v.InferInput<typeof ExpenseBody>;
+export type ExpenseBodyOutput = v.InferOutput<typeof ExpenseBody>;
 
 export const Invitation = v.pipe(
   v.object({
@@ -2653,7 +3199,7 @@ export const Invitation = v.pipe(
     status: v.pipe(
       v.picklist(["pending", "accepted", "cancelled", "expired"]),
       v.description(
-        "Where an invitation is.\n\n- `pending`: the link can still be used.\n- `accepted`: the person set a password and the account exists.\n- `cancelled`: a manager cancelled it, or the profile changed role or was deactivated.\n- `expired`: 7 days passed without an accept. This value is worked out when read, not stored.",
+        "Where an invitation is.\n\n- `pending`: the link can still be used.\n- `accepted`: the person set a password and the account exists.\n- `cancelled`: a manager cancelled it, its profile changed role or was deactivated, or the profile that made it was deactivated.\n- `expired`: 7 days passed without an accept. This value is worked out when read, not stored.",
       ),
     ),
   }),
@@ -2911,7 +3457,7 @@ export type InvitationAcceptOutput = v.InferOutput<typeof InvitationAccept>;
 export const InvoiceStatus = v.pipe(
   v.picklist(["open", "paid"]),
   v.description(
-    "Whether an invoice still waits for the transfer.\n\n- `open`: issued and not paid. It carries the bank details to pay it, and it changes when outlets are added or archived or the interval changes.\n- `paid`: paid in full. A paid invoice never changes.",
+    "Whether an invoice still waits for the transfer.\n\n- `open`: issued and not paid. It changes when outlets are added or archived before the later of the start of its period and its issue, or when the interval changes.\n- `paid`: paid in full. A paid invoice never changes.",
   ),
 );
 export type InvoiceStatus = v.InferInput<typeof InvoiceStatus>;
@@ -3108,7 +3654,7 @@ export const Invoice = v.pipe(
     status: v.pipe(
       v.picklist(["open", "paid"]),
       v.description(
-        "Whether an invoice still waits for the transfer.\n\n- `open`: issued and not paid. It carries the bank details to pay it, and it changes when outlets are added or archived or the interval changes.\n- `paid`: paid in full. A paid invoice never changes.",
+        "Whether an invoice still waits for the transfer.\n\n- `open`: issued and not paid. It changes when outlets are added or archived before the later of the start of its period and its issue, or when the interval changes.\n- `paid`: paid in full. A paid invoice never changes.",
       ),
     ),
     subtotal: v.pipe(
@@ -3435,6 +3981,15 @@ export const Item = v.pipe(
         v.description("Category of the item. Null means uncategorised."),
       ),
     ),
+    costAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,4})?$")),
+        v.description(
+          "The cost a person typed for one unit, in rupiah with up to 4 decimals and no trailing zero. It counts in an outlet until goods are received there, and then the moving average counts. For a service it is what the supplier charges for one. `0` is known to cost nothing. Null means it is unknown, or that the caller lacks `costs.view`.",
+        ),
+      ),
+    ),
     createdAt: v.pipe(
       v.string(),
       v.isoTimestamp(),
@@ -3524,6 +4079,12 @@ export const Item = v.pipe(
         v.description(
           "List price in whole rupiah, as the tenant types it. Whether it includes PBJT is `isTaxInclusive` of the bill settings, and the API never converts it. Null only for an ingredient.",
         ),
+      ),
+    ),
+    saleKind: v.pipe(
+      v.picklist(["goods", "open_price", "pass_through", "cash_withdrawal"]),
+      v.description(
+        "How a till sells an item.\n\n- `goods`: at its `price`.\n- `open_price`: the till asks for the price at the sale and suggests `price`, where 0 is no suggestion. Only a staff member whose role has `sales.manual-price` sells it.\n- `pass_through`: a service that hands money on, such as a top-up, a transfer or a cash deposit into a bank account. The till asks for the amount. `price` is the fee it proposes, and the cashier may type another.\n- `cash_withdrawal`: a service that pays cash out of the drawer for money the customer sent. The till asks for the amount. `price` is the fee it proposes, and the cashier may type another.",
       ),
     ),
     unavailableOutletIds: v.pipe(
@@ -3683,6 +4244,15 @@ export const ItemCreate = v.pipe(
         ),
       ),
     ),
+    costAmount: v.nullish(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,4})?$")),
+        v.description(
+          "The cost of one unit, with the rules of `costAmount` in `Item`. It needs `costs.view`. Absent or null means it is unknown.",
+        ),
+      ),
+    ),
     id: v.pipe(
       v.string(),
       v.uuid(),
@@ -3712,7 +4282,9 @@ export const ItemCreate = v.pipe(
     isTaxed: v.nullish(
       v.pipe(
         v.boolean(),
-        v.description("Whether PBJT applies to the item. Absent means true."),
+        v.description(
+          "Whether PBJT applies to the item. Absent means true, and false for a service.",
+        ),
       ),
     ),
     modifierGroupIds: v.optional(
@@ -3748,8 +4320,17 @@ export const ItemCreate = v.pipe(
         v.number(),
         v.integer(),
         v.minValue(0),
+        v.maxValue(10000000000000),
         v.description(
-          "List price in whole rupiah, 0 or more. Absent or null is allowed only when `isIngredient` is true.",
+          "List price in whole rupiah. Absent or null is allowed only when `isIngredient` is true.",
+        ),
+      ),
+    ),
+    saleKind: v.optional(
+      v.pipe(
+        v.picklist(["goods", "open_price", "pass_through", "cash_withdrawal"]),
+        v.description(
+          "How a till sells the item: `goods` at its `price`, `open_price` at a price typed at the sale, `pass_through` as a service that hands money on, `cash_withdrawal` as a service that pays cash out of the drawer. Absent means `goods`.",
         ),
       ),
     ),
@@ -3872,6 +4453,284 @@ export const ItemBody = v.pipe(
 export type ItemBody = v.InferInput<typeof ItemBody>;
 export type ItemBodyOutput = v.InferOutput<typeof ItemBody>;
 
+export const ItemImportRow = v.pipe(
+  v.object({
+    barcode: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(64),
+        v.regex(new RegExp("^[!-~]{1,64}$")),
+        v.description(
+          "The barcode that finds the item, with the rules of `barcode` in `Item`. Without it the name finds an item that has no barcode.",
+        ),
+      ),
+    ),
+    categoryName: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(60),
+        v.description(
+          "Name of the category, with the rules of `name` in `createCategory`. Letter case is ignored, and a category that does not exist is created. A new item is uncategorised by default.",
+        ),
+      ),
+    ),
+    costAmount: v.nullish(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,4})?$")),
+        v.description(
+          "Typed cost of one unit. 0 is read as null, because another app can write 0 where nobody entered a cost, and a cost of 0 would count the whole price as profit. A cost that really is 0, as for a service, is typed in the item.",
+        ),
+      ),
+    ),
+    isStocked: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          "Whether the item keeps its own stock level. A new item gets false by default.",
+        ),
+      ),
+    ),
+    isTaxed: v.nullish(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          "Whether PBJT applies to the item. A new item gets true by default, and false when it is a service. A service that a row turns into goods gets true by default too.",
+        ),
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(120),
+      v.description(
+        "Name of the item, with the rules of `name` in `createItem`.",
+      ),
+    ),
+    price: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.maxValue(10000000000000),
+        v.description("List price in whole rupiah. A new item needs it."),
+      ),
+    ),
+    saleKind: v.nullish(
+      v.pipe(
+        v.picklist(["goods", "open_price", "pass_through", "cash_withdrawal"]),
+        v.description(
+          "How a till sells the item: `goods` at its `price`, `open_price` at a price typed at the sale, `pass_through` as a service that hands money on, `cash_withdrawal` as a service that pays cash out of the drawer. A new item gets `goods` by default.",
+        ),
+      ),
+    ),
+    unit: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(16),
+        v.description(
+          "The unit, 1 to 16 characters with the rules of `name`. A new item gets `pcs` by default.",
+        ),
+      ),
+    ),
+  }),
+  v.description(
+    "One row of `importItems`. Absent or null means that the file does not say: an item that exists keeps its value, and a new item gets the default.",
+  ),
+);
+export type ItemImportRow = v.InferInput<typeof ItemImportRow>;
+export type ItemImportRowOutput = v.InferOutput<typeof ItemImportRow>;
+
+export const ItemImport = v.pipe(
+  v.object({
+    isDryRun: v.pipe(
+      v.boolean(),
+      v.description(
+        "True answers what the import would do and stores nothing.",
+      ),
+    ),
+    rows: v.pipe(
+      v.array(ItemImportRow),
+      v.maxLength(500),
+      v.description(
+        "The rows of the file, 1 to 500. A barcode, and a name without a barcode, appears once.",
+      ),
+    ),
+  }),
+  v.description("Request body of `importItems`."),
+);
+export type ItemImport = v.InferInput<typeof ItemImport>;
+export type ItemImportOutput = v.InferOutput<typeof ItemImport>;
+
+export const ItemImportRowOutcome = v.pipe(
+  v.object({
+    error: v.pipe(
+      v.union([v.null(), ErrorDetail]),
+      v.description(
+        "Why the row was skipped. `field` names a field of the row or of the item it found. Null for every other status.",
+      ),
+    ),
+    isBelowCost: v.nullable(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          "True when the price after the import is below the typed cost of the item. It is a warning, and the row is stored. False for an `open_price` item with a price of 0, which has no suggested price. Null for a skipped row and without `costs.view`.",
+        ),
+      ),
+    ),
+    itemId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The item of the row. Null for a skipped row, and for `created` in a dry run.",
+        ),
+      ),
+    ),
+    previousPrice: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.description(
+          "The price of the item before the import, in whole rupiah. Null for a new item, a skipped row and an ingredient without a price.",
+        ),
+      ),
+    ),
+    status: v.pipe(
+      v.picklist(["created", "updated", "unchanged", "skipped"]),
+      v.description(
+        "What an import did with a row. In a dry run it is what the import would do.\n\n- `created`: no item was found, so the row made one.\n- `updated`: the item was found and changed.\n- `unchanged`: the item was found and has these values already.\n- `skipped`: nothing was stored, and `error` says why.",
+      ),
+    ),
+  }),
+  v.description("What `importItems` did with one row."),
+);
+export type ItemImportRowOutcome = v.InferInput<typeof ItemImportRowOutcome>;
+export type ItemImportRowOutcomeOutput = v.InferOutput<
+  typeof ItemImportRowOutcome
+>;
+
+export const ItemImportOutcome = v.pipe(
+  v.object({
+    newCategories: v.pipe(
+      v.array(v.pipe(v.string(), v.description("Name of one category."))),
+      v.description(
+        "The categories the import creates, in the order of the rows, each as the first row that needs it writes it.",
+      ),
+    ),
+    rows: v.pipe(
+      v.array(ItemImportRowOutcome),
+      v.description("What happened to each row, in the order of the request."),
+    ),
+  }),
+  v.description(
+    "What `importItems` did with a file, or would do in a dry run.",
+  ),
+);
+export type ItemImportOutcome = v.InferInput<typeof ItemImportOutcome>;
+export type ItemImportOutcomeOutput = v.InferOutput<typeof ItemImportOutcome>;
+
+export const ItemImportBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(ItemImportOutcome, v.description("What the import did.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns what an import of items did.",
+  ),
+);
+export type ItemImportBody = v.InferInput<typeof ItemImportBody>;
+export type ItemImportBodyOutput = v.InferOutput<typeof ItemImportBody>;
+
 export const ItemInput = v.pipe(
   v.object({
     barcode: v.nullish(
@@ -3896,6 +4755,15 @@ export const ItemInput = v.pipe(
         ),
         v.description(
           "New category, which must exist. Absent or null means uncategorised.",
+        ),
+      ),
+    ),
+    costAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,4})?$")),
+        v.description(
+          "New cost of one unit, with the rules of `costAmount` in `Item`. It needs `costs.view`. Null means it is unknown. From a user without `costs.view`, who reads null, null keeps the stored cost.",
         ),
       ),
     ),
@@ -3946,9 +4814,16 @@ export const ItemInput = v.pipe(
         v.number(),
         v.integer(),
         v.minValue(0),
+        v.maxValue(10000000000000),
         v.description(
-          "New list price in whole rupiah, 0 or more. Absent or null is allowed only when `isIngredient` is true.",
+          "New list price in whole rupiah. Absent or null is allowed only when `isIngredient` is true.",
         ),
+      ),
+    ),
+    saleKind: v.pipe(
+      v.picklist(["goods", "open_price", "pass_through", "cash_withdrawal"]),
+      v.description(
+        "How a till sells an item.\n\n- `goods`: at its `price`.\n- `open_price`: the till asks for the price at the sale and suggests `price`, where 0 is no suggestion. Only a staff member whose role has `sales.manual-price` sells it.\n- `pass_through`: a service that hands money on, such as a top-up, a transfer or a cash deposit into a bank account. The till asks for the amount. `price` is the fee it proposes, and the cashier may type another.\n- `cash_withdrawal`: a service that pays cash out of the drawer for money the customer sent. The till asks for the amount. `price` is the fee it proposes, and the cashier may type another.",
       ),
     ),
     unavailableOutletIds: v.pipe(
@@ -4654,7 +5529,9 @@ export const ModifierOption = v.pipe(
           "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
         ),
       ),
-      v.description("Option id, made by the server."),
+      v.description(
+        "Option id, made by the client, or by the server for an option that was sent without one.",
+      ),
     ),
     ingredientDeltas: v.pipe(
       v.array(IngredientQuantity),
@@ -4862,7 +5739,7 @@ export const ModifierOptionInput = v.pipe(
           ),
         ),
         v.description(
-          "The option to keep, which must belong to this group. Null or absent creates a new option. In `createModifierGroup` it is always null.",
+          "Id of the option, a UUID in its 36-character form. One that the group has keeps and changes that option, and one that no group has creates an option with this `id`. Null or absent creates an option with an `id` that the server makes, so a repeat of `updateModifierGroup` creates one more.",
         ),
       ),
     ),
@@ -4888,6 +5765,8 @@ export const ModifierOptionInput = v.pipe(
     priceDelta: v.pipe(
       v.number(),
       v.integer(),
+      v.minValue(-10000000000000),
+      v.maxValue(10000000000000),
       v.description(
         "Whole rupiah added to the price of the line for each unit sold. May be 0 or negative.",
       ),
@@ -4946,7 +5825,7 @@ export const ModifierGroupCreate = v.pipe(
       v.array(ModifierOptionInput),
       v.maxLength(50),
       v.description(
-        "The options of the new group, in display order, at most 50. Every `id` is null. At least as many must be active as the larger of `minChoices` and 1, unless the group is archived.",
+        "The options of the new group, in display order, at most 50. At least as many must be active as the larger of `minChoices` and 1, unless the group is archived.",
       ),
     ),
   }),
@@ -5081,7 +5960,7 @@ export const ModifierGroupInput = v.pipe(
       v.array(ModifierOptionInput),
       v.maxLength(50),
       v.description(
-        "The full list of options, in display order, at most 50. An option with an `id` is kept and changed, one with a null `id` is created, and an existing option that the list leaves out is archived and stays archived, so a client leaves the archived options out when a read holds more than 50. At least as many must be active as the larger of `minChoices` and 1, unless the group is archived.",
+        "The full list of options, in display order, at most 50. An option whose `id` the group has is kept and changed, any other one is created, and an existing option that the list leaves out is archived and stays archived, so a client leaves the archived options out when a read holds more than 50. At least as many must be active as the larger of `minChoices` and 1, unless the group is archived.",
       ),
     ),
   }),
@@ -5100,7 +5979,7 @@ export const Outlet = v.pipe(
         v.minLength(1),
         v.maxCodePoints(300),
         v.description(
-          "Street address for the receipt and the back office. Null means none.",
+          "Street address, shown in the back office. A receipt prints `headerText` of the receipt settings, not this. Null means none.",
         ),
       ),
     ),
@@ -5124,6 +6003,13 @@ export const Outlet = v.pipe(
       v.string(),
       v.isoTimestamp(),
       v.description("When the outlet was created."),
+    ),
+    currentBusinessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The business date of the outlet at the time of the request, by the time zone and the cut-off in force then. While a change is waiting, these are not the values of `timeZone` and `businessDayCutoff`.",
+      ),
     ),
     id: v.pipe(
       v.string(),
@@ -5761,6 +6647,18 @@ export const DayCloseSummary = v.pipe(
       v.minValue(0),
       v.description("How many listed devices have `mayHavePendingSales`."),
     ),
+    pendingDeviceNames: v.pipe(
+      v.array(
+        v.pipe(
+          v.string(),
+          v.minLength(1),
+          v.description("The name of one device."),
+        ),
+      ),
+      v.description(
+        "The names now of the devices that `pendingDeviceCount` counts, in the order of `DayCloseReport.devices`.",
+      ),
+    ),
     tenderTotals: v.pipe(
       v.array(TenderTotal),
       v.description(
@@ -5955,7 +6853,7 @@ export const DayCloseDevice = v.pipe(
         ),
       ),
       v.description(
-        "The device. It is listed when it was enrolled to the outlet before the business day ended and did not leave the outlet before the day started. A revoked device stays listed until it reports an empty outbox after its revocation, or 7 days pass since it was revoked.",
+        "The device. It is listed when it was enrolled to the outlet before the business day ended and did not leave the outlet before the day started. A revoked device stays listed until it confirms an empty outbox after its revocation (`pushOperations`), or 7 days pass since it was revoked.",
       ),
     ),
     deviceName: v.pipe(
@@ -5967,7 +6865,7 @@ export const DayCloseDevice = v.pipe(
     hasOpenShift: v.pipe(
       v.boolean(),
       v.description(
-        "True when the device has an open shift of this business date or an earlier one.",
+        "True when the device has an open shift at this outlet of this business date or an earlier one.",
       ),
     ),
     lastSyncAt: v.nullable(
@@ -6040,7 +6938,7 @@ export const ShiftFlag = v.pipe(
     "value_out_of_range",
   ]),
   v.description(
-    "A fact about a shift that the server accepted and that the owner should look at.\n\n- `second_open_on_device`: the shift was opened while another shift of the same till was still open. Both are kept, and a sale that names either is accepted.\n- `ops_after_close`: a close, a cash movement or a sale arrived for a shift that was already closed, by the till or by `forceCloseShift`. A cash movement and the cash of a sale still count in `expectedCash`. When a close from the till follows a force close, the shift shows the count of the till and both counts are kept.\n- `staff_lacked_permission`: the role of the staff member lacks the permission the operation needs. The operation happened, so it is kept.\n- `clock_out_of_range`: the time the till gave for an operation is more than 5 minutes after the server received it, or more than 7 days before.\n- `unknown_reference`: the operation names a shift or a staff member the server does not know.\n- `value_out_of_range`: an amount or a note is outside what a till is meant to send, such as a negative opening float, a negative count, an amount below 1 or an empty note. The value is kept as sent.",
+    "A fact about a shift that the server accepted and that the owner should look at.\n\n- `second_open_on_device`: the shift was opened while another shift of the same till was still open. Both are kept, and a sale that names either is accepted.\n- `ops_after_close`: a close, a cash movement, a sale or a pushed refund arrived for a shift that was already closed, by the till or by `forceCloseShift`. A cash movement and the cash of a sale or a refund still count in `expectedCash`. When a close from the till follows a force close, the shift shows the count of the till and both counts are kept.\n- `staff_lacked_permission`: the role of the staff member lacks the permission the operation needs. The operation happened, so it is kept. The role is the one the staff member holds when the server receives it, so a role changed since can cause the flag.\n- `clock_out_of_range`: the time the till gave for an operation is more than 5 minutes after the server received it, or more than 7 days before.\n- `unknown_reference`: the operation names a shift or a staff member the server does not know, or it is a refund that the server could not store because it does not know the sale, a line, the tender or the staff member. The cash of that refund still counts in `expectedCash`.\n- `value_out_of_range`: an amount or a note is outside what a till is meant to send, such as a negative opening float, a negative count, an amount below 1 or an empty note. The value is kept as sent. It is also raised when a cash record has a `reason` the server does not know, which is stored as null.",
   ),
 );
 export type ShiftFlag = v.InferInput<typeof ShiftFlag>;
@@ -6128,6 +7026,16 @@ export const Shift = v.pipe(
       v.array(ShiftFlag),
       v.description(
         "What the server found odd about the operations of the shift, in a fixed order. Empty when nothing.",
+      ),
+    ),
+    forceCloseNote: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(200),
+        v.description(
+          "The reason the manager gave when closing the shift from the back office. Null while open and when `closeSource` is `device`.",
+        ),
       ),
     ),
     id: v.pipe(
@@ -6253,7 +7161,7 @@ export const DayCloseReport = v.pipe(
       v.integer(),
       v.minValue(0),
       v.description(
-        "How many operations of the outlet's devices the server could not read and set aside, whose time on the device falls in the business day. A sale in one of them is not in the totals. A warning only: it never changes `isComplete`. Lumio staff review them.",
+        "How many operations of the outlet's devices the server could not read and set aside, whose time on the device falls in the business day, or, when that time cannot be read, that arrived in it. A sale in one of them is not in the totals. A warning only: it never changes `isComplete`. Lumio staff review them.",
       ),
     ),
     shifts: v.pipe(
@@ -6277,7 +7185,7 @@ export const DayCloseReport = v.pipe(
       v.integer(),
       v.minValue(0),
       v.description(
-        "How many sales of the outlet made on this business date name a shift the server does not hold, plus the closes and cash movements it set aside for such a shift. Their cash and payments are in no total. The count falls to 0 when the shift arrives. A warning only: it never changes `isComplete`.",
+        "How many sales of the outlet made on this business date name a shift the server does not hold, plus the closes, cash movements and refunds received on this business date that it set aside for such a shift. Their cash and payments are in no total. The count falls to 0 when the shift arrives. A warning only: it never changes `isComplete`.",
       ),
     ),
   }),
@@ -6411,7 +7319,7 @@ export const DayCloseTenderPayment = v.pipe(
       v.string(),
       v.isoTimestamp(),
       v.description(
-        "When it was paid: the till clock for a payment, and the server clock for a refund.",
+        "When it was paid: the till clock for a payment and for a refund that a till pushed, and the server clock for a refund of `createRefund`.",
       ),
     ),
     paymentId: v.pipe(
@@ -6999,6 +7907,15 @@ export const StockAdjustmentCreate = v.pipe(
         ),
       ),
     ),
+    occurredAt: v.nullish(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When the stock was corrected, as an RFC 3339 instant in UTC. A cashier device sends it with every adjustment, by the same clock as `soldAt`. The back office never sends it. Null or absent means now, and so does a time more than 5 minutes ahead of the server or more than 14 days back.",
+        ),
+      ),
+    ),
     quantityDelta: v.pipe(
       v.string(),
       v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,3})?$")),
@@ -7071,7 +7988,7 @@ export const StockMovement = v.pipe(
       v.string(),
       v.isoTimestamp(),
       v.description(
-        "When the transaction that wrote the row began. A write that waited for a lock shows a time before `occurredAt`.",
+        "When the transaction that wrote the row began. A write that waited for a lock shows a time before `occurredAt`, and a record that waited on a cashier device one after it.",
       ),
     ),
     documentId: v.nullable(
@@ -7084,7 +8001,7 @@ export const StockMovement = v.pipe(
           ),
         ),
         v.description(
-          "The goods receipt that wrote the row. Null on a row that no receipt wrote.",
+          "The goods receipt or stock count that wrote the row. Null on every other row.",
         ),
       ),
     ),
@@ -7136,7 +8053,7 @@ export const StockMovement = v.pipe(
       v.string(),
       v.isoTimestamp(),
       v.description(
-        "When the change happened: the server clock for an entry made in the back office.",
+        "When the change happened: the time that a cashier device sent with a sale, a refund or a stock record, or the server clock for a change made in the back office.",
       ),
     ),
     outletId: v.pipe(
@@ -7210,7 +8127,7 @@ export const StockMovement = v.pipe(
           ),
         ),
         v.description(
-          "The sale that wrote the row. Null on a row that no sale wrote.",
+          "The sale of a `sale` row, or the refunded sale on the rows of a refund. Null on every other row.",
         ),
       ),
     ),
@@ -7224,7 +8141,15 @@ export const StockMovement = v.pipe(
           ),
         ),
         v.description(
-          "The sale line that wrote the row. Null on a row that no sale line wrote.",
+          "The sale line of a `sale` row, or the refunded line on the rows of a refund. Null on every other row.",
+        ),
+      ),
+    ),
+    soldItemName: v.nullable(
+      v.pipe(
+        v.string(),
+        v.description(
+          "The name of the product on the sale line, as it was sold. A row of an ingredient or of an option holds the name of the line too. Set on every row that has a `saleLineId`, and null on every other row.",
         ),
       ),
     ),
@@ -7247,7 +8172,7 @@ export const StockMovement = v.pipe(
         v.string(),
         v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
         v.description(
-          "`quantityDelta` times `unitCostAmount` in rupiah, signed and rounded to 4 decimals, so a loss is negative. Null without `costs.view`.",
+          "`quantityDelta` times `unitCostAmount` in rupiah, signed and rounded to 4 decimals, so a loss is negative. On the waste row of a refund it is `wastedQuantity` times `unitCostAmount`, negative. Null without `costs.view`.",
         ),
       ),
     ),
@@ -7261,15 +8186,20 @@ export const StockMovement = v.pipe(
         "count",
       ]),
       v.description(
-        "Why stock moved.\n\n- `sale`: a paid sale took stock out. The change is negative.\n- `refund_return`: a refund put stock back. The change is positive, and the average cost is worked out as for `goods_in`.\n- `goods_in`: goods were received. The change is positive, and the average cost is worked out again.\n- `adjustment`: a manual correction. The change is positive or negative.\n- `waste`: stock was lost. The change is negative and there is always a reason.\n- `count`: the difference a stock count found. The change is positive or negative.",
+        "Why stock moved.\n\n- `sale`: a paid sale took stock out. The change is negative.\n- `refund_return`: a refund put stock back. The change is positive, and the average cost is worked out as for `goods_in`, except that it stays as it is when the quantity on hand is below 0, when the average is 0, and when the item had no average at the sale.\n- `goods_in`: goods were received. The change is positive, and the average cost is worked out again, but not for a line with no price.\n- `adjustment`: a manual correction. The change is positive or negative.\n- `waste`: stock was lost. The change is negative, or 0 on the waste row of a refund, and there is always a reason.\n- `count`: the difference a stock count found. The change is positive or negative.",
       ),
+    ),
+    unit: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The unit of the item now, such as `pcs`, `g` or `ml`."),
     ),
     unitCostAmount: v.nullable(
       v.pipe(
         v.string(),
         v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,4})?$")),
         v.description(
-          "Cost per unit in rupiah, up to 4 decimals. For goods in it is the price paid, for the other rows the average cost when the row was written. Null without `costs.view`.",
+          "Cost per unit in rupiah, up to 4 decimals. For goods in with a price it is that price. For a `refund_return` row and the waste row of a refund it is the `unitCostAmount` of the `sale` row that took the goods out. For the other rows it is the average cost when the row was written, or the typed cost of the item while the average is 0, and `0` when neither is known. Null without `costs.view`.",
         ),
       ),
     ),
@@ -7393,7 +8323,7 @@ export const StockCountLine = v.pipe(
       v.string(),
       v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,3})?$")),
       v.description(
-        "`countedQuantity` minus `expectedQuantity`. It is fixed when the count is applied, and a sale that syncs later does not change it.",
+        "`countedQuantity` minus `expectedQuantity`. It is fixed when the count is applied, and a sale or a refund that syncs later does not change it.",
       ),
     ),
     differenceCostAmount: v.nullable(
@@ -7401,16 +8331,14 @@ export const StockCountLine = v.pipe(
         v.string(),
         v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
         v.description(
-          "`difference` times the average cost of the item at that time, in rupiah, signed and rounded to 4 decimals, so a loss is negative. Null without `costs.view`.",
+          "`difference` times the average cost of the item when the count was applied, or times its typed cost while the average was 0, in rupiah, signed and rounded to 4 decimals, so a loss is negative. `0` when no movement is written. Null without `costs.view`.",
         ),
       ),
     ),
     expectedQuantity: v.pipe(
       v.string(),
       v.regex(new RegExp("^-?[0-9]{1,12}(\\.[0-9]{1,3})?$")),
-      v.description(
-        "The quantity on hand at the moment the count was applied.",
-      ),
+      v.description("The quantity on hand at `countedAt`."),
     ),
     itemId: v.pipe(
       v.string(),
@@ -7440,7 +8368,7 @@ export const StockCountLine = v.pipe(
           ),
         ),
         v.description(
-          "The `count` movement of the difference in the stock ledger. Null when `difference` is 0, because no movement is written then.",
+          "The `count` movement of the difference in the stock ledger. Null when no movement is written: `difference` is 0, or the item already had a count with a later `countedAt`.",
         ),
       ),
     ),
@@ -7462,7 +8390,9 @@ export const StockCount = v.pipe(
     countedAt: v.pipe(
       v.string(),
       v.isoTimestamp(),
-      v.description("When the server applied the count."),
+      v.description(
+        "When the shelf was counted: the `occurredAt` that the cashier device sent, or the time when the server applied the count.",
+      ),
     ),
     countedBy: v.pipe(
       v.string(),
@@ -7483,6 +8413,15 @@ export const StockCount = v.pipe(
         ),
       ),
       v.description("Id of the count."),
+    ),
+    lineCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(500),
+      v.description(
+        "How many items the count holds, also in the list, where `lines` is empty.",
+      ),
     ),
     lines: v.pipe(
       v.array(StockCountLine),
@@ -7513,7 +8452,7 @@ export const StockCount = v.pipe(
       v.integer(),
       v.minValue(0),
       v.description(
-        "How many devices of the outlet still held unsent operations when the count was applied, as their last push said. A sale made on such a device before the count and synced after it is taken off the stock after the count, so the count can be off by it.",
+        "How many devices of the outlet may still have held unsent operations when the count was applied: their last push said so, or they had a shift open there and had not synced for 30 minutes. A sale or a refund made on such a device before the count and synced after it changes the stock after the count, so the count can be off by it. The cashier device that sends the count is left out, because what it still holds came after the count.",
       ),
     ),
     totalDifferenceCostAmount: v.nullable(
@@ -7684,6 +8623,15 @@ export const StockCountCreate = v.pipe(
         ),
       ),
     ),
+    occurredAt: v.nullish(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When the shelf was counted, as an RFC 3339 instant in UTC. A cashier device sends it with every count, by the same clock as `soldAt`. The back office never sends it. Null or absent means now. It is at most 5 minutes ahead of the server and at most 7 days back.",
+        ),
+      ),
+    ),
   }),
   v.description("Request body of `createStockCount`."),
 );
@@ -7787,7 +8735,7 @@ export const StockLevel = v.pipe(
         v.string(),
         v.regex(new RegExp("^[0-9]{1,9}(\\.[0-9]{1,4})?$")),
         v.description(
-          "The moving-average cost of one unit in rupiah, with up to 4 decimals. 0 before the first goods receipt. Null without `costs.view`.",
+          "The moving-average cost of one unit in rupiah, with up to 4 decimals. 0 before the first goods receipt. While it is 0, the `costAmount` of the item counts. Null without `costs.view`, but not for a cashier device that reads the levels of its outlet.",
         ),
       ),
     ),
@@ -7800,6 +8748,12 @@ export const StockLevel = v.pipe(
     isNegative: v.pipe(
       v.boolean(),
       v.description("True when `onHand` is below 0."),
+    ),
+    isStocked: v.pipe(
+      v.boolean(),
+      v.description(
+        "False when the item keeps no stock any more. Its level stays, and a write for it answers `E-220002`.",
+      ),
     ),
     itemId: v.pipe(
       v.string(),
@@ -8178,11 +9132,13 @@ export const StockReceiptLineCreate = v.pipe(
         "The quantity received in the unit of the item, above 0, with up to 9 whole digits and 3 decimals.",
       ),
     ),
-    unitCostAmount: v.pipe(
-      v.string(),
-      v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,4})?$")),
-      v.description(
-        "The price paid for one unit in rupiah, 0 or more, with up to 9 whole digits and 4 decimals.",
+    unitCostAmount: v.nullish(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,4})?$")),
+        v.description(
+          "The price paid for one unit in rupiah, 0 or more, with up to 9 whole digits and 4 decimals. Null or absent when it is not known: the goods then come in at what one unit costs in the outlet, and the average cost stays. Send 0 for goods that were free.",
+        ),
       ),
     ),
   }),
@@ -8223,6 +9179,15 @@ export const StockReceiptCreate = v.pipe(
         v.maxCodePoints(500),
         v.description(
           "Free text, 1 to 500 characters with no blank at either end and no control character. Null or absent when there is none. Every movement of the receipt carries it.",
+        ),
+      ),
+    ),
+    occurredAt: v.nullish(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When the goods came in, as an RFC 3339 instant in UTC. A cashier device sends it with every receipt, by the same clock as `soldAt`. The back office never sends it. Null or absent means now, and so does a time more than 5 minutes ahead of the server or more than 14 days back.",
         ),
       ),
     ),
@@ -8459,6 +9424,15 @@ export const WasteEntryCreate = v.pipe(
         ),
       ),
     ),
+    occurredAt: v.nullish(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When the stock was lost, as an RFC 3339 instant in UTC. A cashier device sends it with every waste entry, by the same clock as `soldAt`. The back office never sends it. Null or absent means now, and so does a time more than 5 minutes ahead of the server or more than 14 days back.",
+        ),
+      ),
+    ),
     quantity: v.pipe(
       v.string(),
       v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,3})?$")),
@@ -8605,6 +9579,21 @@ export const PermissionListBody = v.pipe(
 export type PermissionListBody = v.InferInput<typeof PermissionListBody>;
 export type PermissionListBodyOutput = v.InferOutput<typeof PermissionListBody>;
 
+export const RefundFlag = v.pipe(
+  v.picklist([
+    "clock_out_of_range",
+    "quantity_exceeded",
+    "staff_lacked_permission",
+    "totals_mismatch",
+    "unknown_reference",
+  ]),
+  v.description(
+    "A problem the server found in a refund that a till pushed. The refund is stored, and the owner should look at it.\n\n- `clock_out_of_range`: the time the till gave for the refund is more than 5 minutes after the server received it, or more than 7 days before.\n- `quantity_exceeded`: more units were refunded than were left on a line. The money counts in full, the units, the tax, the cost and the stock only once.\n- `staff_lacked_permission`: the role of the staff member lacks the permission to refund. The role is the one the staff member holds when the server receives the refund, so a role changed since can cause the flag.\n- `totals_mismatch`: an amount is more than 1 rupiah from the amount that `createRefund` works out for the units, or the stock is beyond what the records can hold, and then the refund moves no stock.\n- `unknown_reference`: the shift is unknown, or another till opened it.",
+  ),
+);
+export type RefundFlag = v.InferInput<typeof RefundFlag>;
+export type RefundFlagOutput = v.InferOutput<typeof RefundFlag>;
+
 export const RefundSummary = v.pipe(
   v.object({
     businessDate: v.pipe(
@@ -8615,7 +9604,15 @@ export const RefundSummary = v.pipe(
     createdAt: v.pipe(
       v.string(),
       v.isoTimestamp(),
-      v.description("The server clock when the refund was made, in UTC."),
+      v.description(
+        "When the refund was made, in UTC: the server clock for `createRefund`, and the till clock for one that a till pushed.",
+      ),
+    ),
+    flags: v.pipe(
+      v.array(RefundFlag),
+      v.description(
+        "What the server found odd about the refund when it took it from a till, in a fixed order. Empty when nothing, and for every refund of `createRefund`.",
+      ),
     ),
     id: v.pipe(
       v.string(),
@@ -8658,7 +9655,7 @@ export const RefundSummary = v.pipe(
         "other",
       ]),
       v.description(
-        "Why a refund was made.\n\n- `customer_returned`: the customer brought the goods back.\n- `wrong_item`: the wrong item was sold or served.\n- `quality_issue`: the item or drink was spoiled or defective.\n- `cashier_error`: the sale was keyed wrongly.\n- `other`: any other reason, and then the refund has a note.",
+        "Why a refund was made.\n\n- `customer_returned`: the customer brought the goods back.\n- `wrong_item`: the wrong item was sold or served.\n- `quality_issue`: the item or drink was spoiled or defective.\n- `cashier_error`: the sale was keyed wrongly.\n- `other`: any other reason, and then `createRefund` asks for a note.",
       ),
     ),
     saleId: v.pipe(
@@ -8681,11 +9678,31 @@ export const RefundSummary = v.pipe(
       ),
       v.description("The staff member who made the refund."),
     ),
+    staffName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name of the staff member when the refund was made."),
+    ),
     taxAmount: v.pipe(
       v.number(),
       v.integer(),
       v.minValue(0),
       v.description("The tax inside `totalAmount`, in rupiah."),
+    ),
+    tenderId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The tender the money went back by."),
+    ),
+    tenderName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name the tender has now."),
     ),
     totalAmount: v.pipe(
       v.number(),
@@ -8805,7 +9822,7 @@ export const RefundLine = v.pipe(
       v.integer(),
       v.minValue(0),
       v.description(
-        "The amount paid back for this quantity, in rupiah. It is 0 for a free line.",
+        "The amount paid back for this quantity, in rupiah. It is 0 for a free line. For a refund that a till pushed, the amount as the till sent it, so a refund flagged `quantity_exceeded` or `totals_mismatch` can pay back more than the line has left.",
       ),
     ),
     costAmount: v.nullable(
@@ -8813,7 +9830,7 @@ export const RefundLine = v.pipe(
         v.string(),
         v.regex(new RegExp("^[0-9]+(\\.[0-9]{1,4})?$")),
         v.description(
-          "The cost of the refunded quantity in rupiah, with up to 4 decimals and no trailing zero: the sum of the cost of the stock rows the refund wrote for the line. Null without `costs.view`, and for a line that took no stock out when it was sold.",
+          "The cost of the refunded quantity in rupiah, with up to 4 decimals and no trailing zero: its share of the cost of the sale line, so the refunds of a line add up to that cost. Null without `costs.view`, and when the cost of the sale line is unknown.",
         ),
       ),
     ),
@@ -8825,7 +9842,9 @@ export const RefundLine = v.pipe(
       v.number(),
       v.integer(),
       v.minValue(1),
-      v.description("The quantity refunded, a whole number."),
+      v.description(
+        "The quantity refunded, a whole number. As the till sent it, so a refund flagged `quantity_exceeded` can name more units than were left.",
+      ),
     ),
     saleLineId: v.pipe(
       v.string(),
@@ -8840,7 +9859,7 @@ export const RefundLine = v.pipe(
     stockAction: v.pipe(
       v.picklist(["return_to_stock", "waste"]),
       v.description(
-        "What happens to the stock of a refunded line.\n\n- `return_to_stock`: the goods go back on the shelf or the ingredients can be used again. The stock comes back at the cost the sale took it out at.\n- `waste`: the goods or the made drink are lost. The stock stays taken out, and the lost quantity and its cost are recorded as waste.",
+        "What happens to the stock of a refunded line.\n\n- `return_to_stock`: the goods go back on the shelf or the ingredients can be used again. The stock comes back at the cost the sale took it out at.\n- `waste`: the goods or the made drink are lost. The stock stays taken out, and the lost quantity and its cost are recorded as waste.\n\nOn a sale line with `isPassThrough` true, `return_to_stock` means that the money came back to the shop, and `waste` that it is gone.",
       ),
     ),
   }),
@@ -8859,7 +9878,9 @@ export const Refund = v.pipe(
     createdAt: v.pipe(
       v.string(),
       v.isoTimestamp(),
-      v.description("The server clock when the refund was made, in UTC."),
+      v.description(
+        "When the refund was made, in UTC: the server clock for `createRefund`, and the till clock for one that a till pushed.",
+      ),
     ),
     deviceId: v.nullable(
       v.pipe(
@@ -8873,6 +9894,12 @@ export const Refund = v.pipe(
         v.description(
           "The cashier device that made the refund. Null when the back office did.",
         ),
+      ),
+    ),
+    flags: v.pipe(
+      v.array(RefundFlag),
+      v.description(
+        "What the server found odd about the refund when it took it from a till, in a fixed order. Empty when nothing, and for every refund of `createRefund`.",
       ),
     ),
     id: v.pipe(
@@ -8907,7 +9934,7 @@ export const Refund = v.pipe(
         v.minLength(1),
         v.maxCodePoints(500),
         v.description(
-          "Free text. Required when the reason is `other`, and optional for the others.",
+          "Free text. `createRefund` requires it when the reason is `other`. A refund that a till pushed can have that reason and no note.",
         ),
       ),
     ),
@@ -8930,7 +9957,7 @@ export const Refund = v.pipe(
         "other",
       ]),
       v.description(
-        "Why a refund was made.\n\n- `customer_returned`: the customer brought the goods back.\n- `wrong_item`: the wrong item was sold or served.\n- `quality_issue`: the item or drink was spoiled or defective.\n- `cashier_error`: the sale was keyed wrongly.\n- `other`: any other reason, and then the refund has a note.",
+        "Why a refund was made.\n\n- `customer_returned`: the customer brought the goods back.\n- `wrong_item`: the wrong item was sold or served.\n- `quality_issue`: the item or drink was spoiled or defective.\n- `cashier_error`: the sale was keyed wrongly.\n- `other`: any other reason, and then `createRefund` asks for a note.",
       ),
     ),
     referenceNumber: v.nullable(
@@ -9107,6 +10134,393 @@ export const RefundBody = v.pipe(
 export type RefundBody = v.InferInput<typeof RefundBody>;
 export type RefundBodyOutput = v.InferOutput<typeof RefundBody>;
 
+export const CashMovementReason = v.pipe(
+  v.picklist([
+    "stock_purchase",
+    "expense",
+    "bank_deposit",
+    "owner_withdrawal",
+    "float_added",
+    "cash_withdrawal",
+    "other",
+  ]),
+  v.description(
+    "Why cash moved in or out of a drawer.\n\n- `stock_purchase`: goods bought for the shop to sell. The name of the seller goes in the note.\n- `expense`: a cost of the shop, such as electricity. The only reason that lowers the net profit.\n- `bank_deposit`: cash taken to the bank of the shop.\n- `owner_withdrawal`: cash the owner took.\n- `float_added`: change money added to the drawer.\n- `cash_withdrawal`: cash handed to a customer who paid for it by transfer or QRIS.\n- `other`: anything else.",
+  ),
+);
+export type CashMovementReason = v.InferInput<typeof CashMovementReason>;
+export type CashMovementReasonOutput = v.InferOutput<typeof CashMovementReason>;
+
+export const CashMovement = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The amount in rupiah, positive when the till follows its rules. The kind gives the direction. A till that sent 0 or a negative number is flagged `value_out_of_range` on the shift, and the number stays.",
+      ),
+    ),
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "The till clock when the movement was made. For a cash refund of `createRefund`, the server clock.",
+      ),
+    ),
+    createdBy: v.pipe(
+      StaffRef,
+      v.description(
+        "The staff member who was signed in on the till. For a cash refund, the one who made the refund, also from the back office.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Movement id, made on the till. A cash refund has the id of the refund.",
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist(["pay_in", "pay_out", "cash_refund"]),
+      v.description(
+        "What a cash movement is.\n\n- `pay_in`: cash put in the drawer, made on the till.\n- `pay_out`: cash taken out of the drawer, made on the till.\n- `cash_refund`: cash paid back for a refund, written by the server.",
+      ),
+    ),
+    note: v.nullable(
+      v.pipe(
+        v.string(),
+        v.description(
+          "The text the cashier typed, up to 200 characters when the till follows its rules. Null for a cash refund.",
+        ),
+      ),
+    ),
+    reason: v.pipe(
+      v.union([v.null(), CashMovementReason]),
+      v.description(
+        "Why the cash moved. Null for a cash refund and for a record of a till that sends no reason. A value the server does not know is stored as null and raises `value_out_of_range`, which the shift does not show when the record arrived before its `shift.open`.",
+      ),
+    ),
+    receivedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("The server clock when it received the movement."),
+    ),
+    shiftId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The shift."),
+    ),
+  }),
+  v.description("Cash put in or taken out of a drawer during a shift."),
+);
+export type CashMovement = v.InferInput<typeof CashMovement>;
+export type CashMovementOutput = v.InferOutput<typeof CashMovement>;
+
+export const CashMovementReportRow = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The business date of the shift of the record."),
+    ),
+    movement: v.pipe(CashMovement, v.description("The record.")),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet of the shift."),
+    ),
+  }),
+  v.description(
+    "A cash record of a till, with the business date and the outlet of its shift.",
+  ),
+);
+export type CashMovementReportRow = v.InferInput<typeof CashMovementReportRow>;
+export type CashMovementReportRowOutput = v.InferOutput<
+  typeof CashMovementReportRow
+>;
+
+export const CashMovementReportListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(CashMovementReportRow),
+      v.description("The records of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of cash records.",
+  ),
+);
+export type CashMovementReportListBody = v.InferInput<
+  typeof CashMovementReportListBody
+>;
+export type CashMovementReportListBodyOutput = v.InferOutput<
+  typeof CashMovementReportListBody
+>;
+
+export const CashSummaryRow = v.pipe(
+  v.object({
+    netAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("`payInAmount` minus `payOutAmount`."),
+    ),
+    payInAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("Rupiah put in, as the tills sent the amounts."),
+    ),
+    payInCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("Records of cash put in."),
+    ),
+    payOutAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("Rupiah taken out, as the tills sent the amounts."),
+    ),
+    payOutCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("Records of cash taken out."),
+    ),
+    reason: v.pipe(
+      v.union([v.null(), CashMovementReason]),
+      v.description(
+        "The reason of the records. Null for the records without a reason.",
+      ),
+    ),
+  }),
+  v.description("The cash put in and taken out for one reason."),
+);
+export type CashSummaryRow = v.InferInput<typeof CashSummaryRow>;
+export type CashSummaryRowOutput = v.InferOutput<typeof CashSummaryRow>;
+
+export const CashSummaryReport = v.pipe(
+  v.object({
+    businessDateFrom: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The first business date asked, included."),
+    ),
+    businessDateTo: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The last business date asked, included."),
+    ),
+    dataAsOf: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the figures were read. A record that is still on a till that has not synced is not in them.",
+      ),
+    ),
+    rows: v.pipe(
+      v.array(CashSummaryRow),
+      v.description(
+        "One row for each reason that has a record, in the order of `CashMovementReason`, with the records without a reason last.",
+      ),
+    ),
+  }),
+  v.description(
+    "The cash records of a range of business dates, added up by reason.",
+  ),
+);
+export type CashSummaryReport = v.InferInput<typeof CashSummaryReport>;
+export type CashSummaryReportOutput = v.InferOutput<typeof CashSummaryReport>;
+
+export const CashSummaryReportBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(CashSummaryReport, v.description("The cash summary.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the cash records of a range of business dates by reason.",
+  ),
+);
+export type CashSummaryReportBody = v.InferInput<typeof CashSummaryReportBody>;
+export type CashSummaryReportBodyOutput = v.InferOutput<
+  typeof CashSummaryReportBody
+>;
+
 export const ItemSalesRow = v.pipe(
   v.object({
     businessDate: v.pipe(
@@ -9116,11 +10530,29 @@ export const ItemSalesRow = v.pipe(
         "The business date, by the cut-off and the time zone the outlet had when the sales were made.",
       ),
     ),
+    costAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
+        v.description(
+          "Rupiah, up to 4 decimals: the cost of the units sold, less the cost of the units that went back to stock in the refunds made on the date, as `SalesTotals.costAmount`. Null without `costs.view`.",
+        ),
+      ),
+    ),
     discountAmount: v.pipe(
       v.number(),
       v.integer(),
       v.description(
         "Rupiah of the discounts on the lines of the item, order discounts included, on the same price basis. A flagged sale can make it negative.",
+      ),
+    ),
+    grossProfitAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
+        v.description(
+          "Rupiah, up to 4 decimals: the sales of the item less its refunds made on the date, without PBJT, less `uncostedAmount` and less `costAmount`. Negative when the item made a loss. Null without `costs.view`.",
+        ),
       ),
     ),
     itemId: v.pipe(
@@ -9139,7 +10571,7 @@ export const ItemSalesRow = v.pipe(
       v.string(),
       v.maxCodePoints(1000),
       v.description(
-        "The name as the till sent it on the latest sale of the item stored that day, so a renamed item keeps its old name on old days. It may be empty, because a till's text is kept as sent.",
+        "The name as the till sent it on the latest sale of the item stored that day, so a renamed item keeps its old name on old days. On a date with no sale of the item it is the name on the sale line that was refunded. It may be empty, because a till's text is kept as sent.",
       ),
     ),
     itemsAmount: v.pipe(
@@ -9159,11 +10591,27 @@ export const ItemSalesRow = v.pipe(
       ),
       v.description("The outlet."),
     ),
+    passThroughAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah of the item that the shop only hands on, less what came back in the refunds made on the date. It is not in `itemsAmount`. A date on which only such money came back has a row with a `quantity` of 0.",
+      ),
+    ),
     quantity: v.pipe(
       v.number(),
       v.integer(),
       v.description(
         "Units sold, a whole number. A flagged sale can make it 0 or negative.",
+      ),
+    ),
+    uncostedAmount: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description(
+          "Rupiah of the sales of the item less its refunds made on the date, without PBJT, whose cost is unknown. It is not in `grossProfitAmount`. Negative when more of it was refunded than sold. Null without `costs.view`.",
+        ),
       ),
     ),
   }),
@@ -9267,8 +10715,397 @@ export const ItemSalesListBody = v.pipe(
 export type ItemSalesListBody = v.InferInput<typeof ItemSalesListBody>;
 export type ItemSalesListBodyOutput = v.InferOutput<typeof ItemSalesListBody>;
 
+export const ItemSalesTotal = v.pipe(
+  v.object({
+    costAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
+        v.description(
+          "Rupiah, up to 4 decimals: the cost of the goods, as `ItemSalesRow.costAmount`. Null without `costs.view`.",
+        ),
+      ),
+    ),
+    discountAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah of the discounts, as `ItemSalesRow.discountAmount`.",
+      ),
+    ),
+    grossProfitAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
+        v.description(
+          "Rupiah, up to 4 decimals: the gross profit, as `ItemSalesRow.grossProfitAmount`. Null without `costs.view`.",
+        ),
+      ),
+    ),
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The item. A sale line that names an item the catalogue does not know is counted under its id.",
+      ),
+    ),
+    itemName: v.pipe(
+      v.string(),
+      v.maxCodePoints(1000),
+      v.description(
+        "`itemName` of the `ItemSalesRow` of the latest business date of the range, and of the greatest outlet id when several outlets have that date.",
+      ),
+    ),
+    itemsAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("Rupiah before discounts, as `ItemSalesRow.itemsAmount`."),
+    ),
+    passThroughAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah that the shop only hands on, as `ItemSalesRow.passThroughAmount`.",
+      ),
+    ),
+    quantity: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("Units sold, as `ItemSalesRow.quantity`."),
+    ),
+    uncostedAmount: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description(
+          "Rupiah whose cost is unknown, as `ItemSalesRow.uncostedAmount`. Null without `costs.view`.",
+        ),
+      ),
+    ),
+  }),
+  v.description(
+    "What one item sold in a range of business dates, at all the outlets asked for.",
+  ),
+);
+export type ItemSalesTotal = v.InferInput<typeof ItemSalesTotal>;
+export type ItemSalesTotalOutput = v.InferOutput<typeof ItemSalesTotal>;
+
+export const ItemSalesTotalListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(ItemSalesTotal),
+      v.description("The lines of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of item sales totals.",
+  ),
+);
+export type ItemSalesTotalListBody = v.InferInput<
+  typeof ItemSalesTotalListBody
+>;
+export type ItemSalesTotalListBodyOutput = v.InferOutput<
+  typeof ItemSalesTotalListBody
+>;
+
+export const ProfitTotals = v.pipe(
+  v.object({
+    costAmount: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
+      v.description(
+        "Rupiah, up to 4 decimals: the cost of the goods sold, as `SalesTotals.costAmount`.",
+      ),
+    ),
+    drawerExpenseAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah of the costs paid from the drawers: the pay-outs less the pay-ins with the reason `expense`. Negative when more was put back than taken out.",
+      ),
+    ),
+    enteredExpenseAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("Rupiah of the costs entered with `createExpense`."),
+    ),
+    grossProfitAmount: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
+      v.description(
+        "Rupiah, up to 4 decimals: `netSalesExcludingTaxAmount` minus `uncostedAmount` minus `costAmount`. Negative is a loss.",
+      ),
+    ),
+    netProfitAmount: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
+      v.description(
+        "Rupiah, up to 4 decimals: `grossProfitAmount` minus `drawerExpenseAmount` minus `enteredExpenseAmount`. Negative is a loss.",
+      ),
+    ),
+    netSalesExcludingTaxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah of the sales less the refunds, without PBJT and without the money that the shop only hands on.",
+      ),
+    ),
+    uncostedAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah of `netSalesExcludingTaxAmount` whose cost is unknown. It is in no profit figure, so above 0 the profit is not known in full.",
+      ),
+    ),
+  }),
+  v.description(
+    "What the shop earned on a group of business dates, less what it cost to run.",
+  ),
+);
+export type ProfitTotals = v.InferInput<typeof ProfitTotals>;
+export type ProfitTotalsOutput = v.InferOutput<typeof ProfitTotals>;
+
+export const ProfitRow = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The business date."),
+    ),
+    totals: v.pipe(ProfitTotals, v.description("The totals of the date.")),
+  }),
+  v.description(
+    "The profit of one business date, all the outlets of the report added up.",
+  ),
+);
+export type ProfitRow = v.InferInput<typeof ProfitRow>;
+export type ProfitRowOutput = v.InferOutput<typeof ProfitRow>;
+
+export const ProfitReport = v.pipe(
+  v.object({
+    businessDateFrom: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The first business date asked, included."),
+    ),
+    businessDateTo: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The last business date asked, included."),
+    ),
+    dataAsOf: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the figures were read. A sale or a cash record that is still on a till that has not synced is not in them.",
+      ),
+    ),
+    grandTotals: v.pipe(
+      ProfitTotals,
+      v.description("The sum of all the rows."),
+    ),
+    rows: v.pipe(
+      v.array(ProfitRow),
+      v.description(
+        "One row for each business date that has a sale, a refund or a cost, from the oldest. A date with none has no row.",
+      ),
+    ),
+  }),
+  v.description("The net profit of a range of business dates."),
+);
+export type ProfitReport = v.InferInput<typeof ProfitReport>;
+export type ProfitReportOutput = v.InferOutput<typeof ProfitReport>;
+
+export const ProfitReportBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(ProfitReport, v.description("The profit report.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the net profit of a range of business dates.",
+  ),
+);
+export type ProfitReportBody = v.InferInput<typeof ProfitReportBody>;
+export type ProfitReportBodyOutput = v.InferOutput<typeof ProfitReportBody>;
+
 export const SalesTotals = v.pipe(
   v.object({
+    costAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
+        v.description(
+          "Rupiah, up to 4 decimals: the cost of the goods sold, as it was at the time of each sale, less the cost of the goods that went back to stock in the refunds of the group. Goods that a refund wrote off as waste keep their cost. A sale line whose cost is unknown adds nothing. Negative when more cost came back than was sold. Null without `costs.view`.",
+        ),
+      ),
+    ),
     discountAmount: v.pipe(
       v.number(),
       v.integer(),
@@ -9276,11 +11113,27 @@ export const SalesTotals = v.pipe(
         "Rupiah of all the discounts on these sales, on the same price basis as `itemsAmount`. A flagged sale can make it negative.",
       ),
     ),
+    grossProfitAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^-?[0-9]+(\\.[0-9]{1,4})?$")),
+        v.description(
+          "Rupiah, up to 4 decimals: `salesExcludingTaxAmount` less the refunds without PBJT (`refundAmount` minus `refundTaxAmount`), less `uncostedAmount` and less `costAmount`. Negative when the group made a loss. Null without `costs.view`.",
+        ),
+      ),
+    ),
     itemsAmount: v.pipe(
       v.number(),
       v.integer(),
       v.description(
-        "Rupiah before discounts, at the item prices as the tills sent them. For a taxed line it holds PBJT in a sale whose prices included PBJT and leaves it out in a sale whose prices did not, so a range that spans a change of that setting mixes the two. For sales without PBJT use `salesExcludingTaxAmount`. A flagged sale can make it negative.",
+        "Rupiah before discounts, at the item prices as the tills sent them. For a taxed line it holds PBJT in a sale whose prices included PBJT and leaves it out in a sale whose prices did not, so a range that spans a change of that setting mixes the two. For sales without PBJT use `salesExcludingTaxAmount`. Without the money of `passThroughAmount`. A flagged sale can make it negative.",
+      ),
+    ),
+    passThroughAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Rupiah of these sales that the shop only hands on, such as the amount of a top-up, less what came back in the refunds of the group. It is in none of the other amounts. Negative when more came back than was handed on. It adds up every service in both directions: a cash withdrawal counts with the same sign as a top-up, although its money comes in. So it matches no balance. To compare with one, read the rows per service of `listItemSalesReport`.",
       ),
     ),
     refundAmount: v.pipe(
@@ -9288,7 +11141,7 @@ export const SalesTotals = v.pipe(
       v.integer(),
       v.minValue(0),
       v.description(
-        "Rupiah paid back in the refunds made on the business dates of the group, whatever the business date of the sale they refund.",
+        "Rupiah paid back in the refunds made on the business dates of the group, whatever the business date of the sale they refund. Without the money of `passThroughAmount`.",
       ),
     ),
     refundTaxAmount: v.pipe(
@@ -9323,7 +11176,16 @@ export const SalesTotals = v.pipe(
       v.number(),
       v.integer(),
       v.description(
-        "Rupiah the customers owed for these sales, with PBJT in both price settings. Refunds are not taken off. A flagged sale can make it negative.",
+        "Rupiah the customers owed for these sales, with PBJT in both price settings. Without the money of `passThroughAmount`. Refunds are not taken off. A flagged sale can make it negative.",
+      ),
+    ),
+    uncostedAmount: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description(
+          "Rupiah of the sales less the refunds, without PBJT, whose cost is unknown. It is not in `grossProfitAmount`, so above 0 the profit is not known in full. Negative when more of it was refunded than sold. Null without `costs.view`.",
+        ),
       ),
     ),
   }),
@@ -9813,7 +11675,7 @@ export const SaleFlag = v.pipe(
     "unknown_reference",
   ]),
   v.description(
-    "A fact about a sale that the server accepted and that the owner should look at.\n\n- `unknown_reference`: the sale names an item, a tender, a staff member or a shift that the server does not know, or a shift of another till.\n- `receipt_number_reused`: another sale of the same till has this receipt number already.\n- `totals_mismatch`: the amounts of the sale do not add up. The server adds up what the till sent and never works out a price or a tax itself. It is also set when the stock the sale takes out is more than the stock records can hold, and then the sale takes no stock out.\n- `staff_lacked_permission`: the role of the staff member lacks a permission the sale needed, such as selling or giving a manual discount.\n- `clock_out_of_range`: the time the till gave for the sale is more than 5 minutes after the server received it, or more than 7 days before.",
+    "A fact about a sale that the server accepted and that the owner should look at.\n\n- `unknown_reference`: the sale names an item, a tender, a staff member or a shift that the server does not know, or a shift of another till.\n- `receipt_number_reused`: another sale of the same till has this receipt number already.\n- `totals_mismatch`: the amounts of the sale do not add up. The server adds up what the till sent and never works out a price or a tax itself. It is also set when the stock the sale takes out, or the cost of a line, is more than the records can hold, and then the sale takes no stock out and has no costs.\n- `staff_lacked_permission`: the role of the staff member lacks a permission the sale needed, such as selling or giving a manual discount. The role is the one the staff member holds when the server receives it, so a role changed since can cause the flag.\n- `clock_out_of_range`: the time the till gave for the sale is more than 5 minutes after the server received it, or more than 7 days before.",
   ),
 );
 export type SaleFlag = v.InferInput<typeof SaleFlag>;
@@ -9880,6 +11742,12 @@ export const SaleSummary = v.pipe(
       ),
       v.description("The till that made the sale."),
     ),
+    deviceName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name of the till now, not when it made the sale."),
+    ),
     discountAmount: v.pipe(
       v.number(),
       v.integer(),
@@ -9922,7 +11790,7 @@ export const SaleSummary = v.pipe(
     receiptNumber: v.pipe(
       v.string(),
       v.description(
-        "The receipt number, made of the till code and a counter of the till.",
+        "The receipt number, made of the `deviceLetter` of the till and a counter of the till that a new enrolment does not restart.",
       ),
     ),
     shiftId: v.pipe(
@@ -9953,6 +11821,16 @@ export const SaleSummary = v.pipe(
         ),
       ),
       v.description("The staff member who rang the sale."),
+    ),
+    staffName: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description(
+          "The name of the staff member now, not when the sale was made. Null when the tenant has no profile with `staffId`, and then the sale is flagged `unknown_reference`.",
+        ),
+      ),
     ),
     status: v.pipe(
       v.picklist(["paid", "partially_refunded", "refunded"]),
@@ -10081,7 +11959,7 @@ export const SaleLineDiscount = v.pipe(
       v.minValue(-10000000000000),
       v.maxValue(10000000000000),
       v.description(
-        "The rupiah that this line carries of the discount, from -10000000000000 to 10000000000000. A discount has no ceiling. A negative value is kept as sent and flags the sale `totals_mismatch`.",
+        "The rupiah that this line carries of the discount, from -10000000000000 to 10000000000000. It is what the discount really takes off, never more than what is left of the line: a voucher of 10000 on a line of 8000 sends 8000. A negative value is kept as sent and flags the sale `totals_mismatch`.",
       ),
     ),
     applicationId: v.pipe(
@@ -10127,7 +12005,7 @@ export const SaleLineDiscount = v.pipe(
     kind: v.pipe(
       v.picklist(["percent", "amount"]),
       v.description(
-        "How the value of a discount is read.\n\n- `percent`: a percent of the base. `percent` is set and `amount` is null.\n- `amount`: a fixed amount of rupiah. `amount` is set and `percent` is null.",
+        "How a discount of a sale was worked out. The free units of a `buy_get` discount are an `amount`.\n\n- `percent`: a percent of the base.\n- `amount`: rupiah.",
       ),
     ),
     name: v.pipe(
@@ -10140,7 +12018,7 @@ export const SaleLineDiscount = v.pipe(
     origin: v.pipe(
       v.picklist(["preset", "manual"]),
       v.description(
-        "Who chose a discount of a sale.\n\n- `preset`: a discount a manager created and the cashier picked.\n- `manual`: a discount typed by staff whose role has the permission to give one. A staff member whose role lacks it flags the sale `staff_lacked_permission`.",
+        "Who chose a discount of a sale.\n\n- `preset`: a discount a manager created, which the cashier picked or the till gave by itself.\n- `manual`: a discount typed by staff whose role has the permission to give one. A staff member whose role lacks it flags the sale `staff_lacked_permission`.",
       ),
     ),
     percent: v.nullish(
@@ -10239,7 +12117,7 @@ export const SaleLineDetail = v.pipe(
         v.string(),
         v.regex(new RegExp("^[0-9]+(\\.[0-9]{1,4})?$")),
         v.description(
-          "The moving-average cost of the whole line in rupiah, with up to 4 decimals and no trailing zero, as it was when the sale took its stock out. Null without `costs.view`, always for a cashier device, and for a line that moved no stock.",
+          "The cost of the whole line in rupiah, with up to 4 decimals and no trailing zero, when the server stored the sale: at the moving-average cost, or at the typed cost while no goods were received. `0` is known to cost nothing. Null when any part of it is unknown, on a line with `isPassThrough` true (its cost is on the fee line), without `costs.view`, and always for a cashier device.",
         ),
       ),
     ),
@@ -10257,6 +12135,12 @@ export const SaleLineDetail = v.pipe(
         ),
       ),
       v.description("Line id, made on the till. It is unique inside the sale."),
+    ),
+    isPassThrough: v.pipe(
+      v.boolean(),
+      v.description(
+        "True for money that the shop only handed on, such as the amount of a top-up. The sales reports show it apart.",
+      ),
     ),
     itemId: v.pipe(
       v.string(),
@@ -10278,20 +12162,20 @@ export const SaleLineDetail = v.pipe(
       v.number(),
       v.integer(),
       v.description(
-        "The line before discounts: the list price plus the price changes of the modifiers, times the quantity, in rupiah.",
+        "The line before discounts: the list price plus the price changes of the modifiers, taken as 0 when that sum is below 0, times the quantity, in rupiah.",
       ),
     ),
     listUnitPrice: v.pipe(
       v.number(),
       v.integer(),
       v.description(
-        "The catalogue price of one unit at the time of sale, in rupiah.",
+        "The price of one unit at the time of sale, in rupiah: the catalogue price, or the typed price of an `open_price` item. On a line with `isPassThrough` true, the amount the customer named.",
       ),
     ),
     modifiers: v.pipe(
       v.array(SaleLineModifier),
-      v.maxLength(20),
-      v.description("The modifier options chosen on the line, 0 to 20."),
+      v.maxLength(1000),
+      v.description("The modifier options chosen on the line, 0 to 1000."),
     ),
     netAmount: v.pipe(
       v.number(),
@@ -10334,7 +12218,9 @@ export const SaleLineDetail = v.pipe(
       v.number(),
       v.integer(),
       v.minValue(0),
-      v.description("The amount refunded so far, in rupiah."),
+      v.description(
+        "The amount refunded so far, in rupiah, as `createRefund` works it out for `refundedQuantity`. A refund that a till pushed can have paid back another amount, and is then flagged.",
+      ),
     ),
     refundedQuantity: v.pipe(
       v.number(),
@@ -10509,6 +12395,12 @@ export const Sale = v.pipe(
       ),
       v.description("The till that made the sale."),
     ),
+    deviceName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name of the till now, not when it made the sale."),
+    ),
     discountAmount: v.pipe(
       v.number(),
       v.integer(),
@@ -10574,7 +12466,7 @@ export const Sale = v.pipe(
     receiptNumber: v.pipe(
       v.string(),
       v.description(
-        "The receipt number, made of the till code and a counter of the till.",
+        "The receipt number, made of the `deviceLetter` of the till and a counter of the till that a new enrolment does not restart.",
       ),
     ),
     receivedAt: v.pipe(
@@ -10614,6 +12506,16 @@ export const Sale = v.pipe(
         ),
       ),
       v.description("The staff member who rang the sale."),
+    ),
+    staffName: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description(
+          "The name of the staff member now, not when the sale was made. Null when the tenant has no profile with `staffId`, and then the sale is flagged `unknown_reference`.",
+        ),
+      ),
     ),
     status: v.pipe(
       v.picklist(["paid", "partially_refunded", "refunded"]),
@@ -10766,7 +12668,7 @@ export const RefundLineCreate = v.pipe(
     stockAction: v.pipe(
       v.picklist(["return_to_stock", "waste"]),
       v.description(
-        "What happens to the stock of a refunded line.\n\n- `return_to_stock`: the goods go back on the shelf or the ingredients can be used again. The stock comes back at the cost the sale took it out at.\n- `waste`: the goods or the made drink are lost. The stock stays taken out, and the lost quantity and its cost are recorded as waste.",
+        "What happens to the stock of a refunded line.\n\n- `return_to_stock`: the goods go back on the shelf or the ingredients can be used again. The stock comes back at the cost the sale took it out at.\n- `waste`: the goods or the made drink are lost. The stock stays taken out, and the lost quantity and its cost are recorded as waste.\n\nOn a sale line with `isPassThrough` true, `return_to_stock` means that the money came back to the shop, and `waste` that it is gone.",
       ),
     ),
   }),
@@ -10815,7 +12717,7 @@ export const RefundCreate = v.pipe(
         "other",
       ]),
       v.description(
-        "Why a refund was made.\n\n- `customer_returned`: the customer brought the goods back.\n- `wrong_item`: the wrong item was sold or served.\n- `quality_issue`: the item or drink was spoiled or defective.\n- `cashier_error`: the sale was keyed wrongly.\n- `other`: any other reason, and then the refund has a note.",
+        "Why a refund was made.\n\n- `customer_returned`: the customer brought the goods back.\n- `wrong_item`: the wrong item was sold or served.\n- `quality_issue`: the item or drink was spoiled or defective.\n- `cashier_error`: the sale was keyed wrongly.\n- `other`: any other reason, and then `createRefund` asks for a note.",
       ),
     ),
     referenceNumber: v.nullish(
@@ -10838,7 +12740,7 @@ export const RefundCreate = v.pipe(
           ),
         ),
         v.description(
-          "The open shift of the outlet of the sale that the cash leaves from. Required when the tender is cash. With another tender it is optional, and the refund then counts in the totals of that shift. From a cashier device it must be an open shift of that device.",
+          "The open shift of the outlet of the sale that the cash leaves from. Required from a cashier device, and when the tender is cash. From the back office with another tender it is optional, and the refund then counts in the totals of that shift. From a cashier device it must be an open shift of that device.",
         ),
       ),
     ),
@@ -11082,71 +12984,6 @@ export const ShiftDetailBody = v.pipe(
 export type ShiftDetailBody = v.InferInput<typeof ShiftDetailBody>;
 export type ShiftDetailBodyOutput = v.InferOutput<typeof ShiftDetailBody>;
 
-export const CashMovement = v.pipe(
-  v.object({
-    amount: v.pipe(
-      v.number(),
-      v.integer(),
-      v.description(
-        "The amount in rupiah, positive when the till follows its rules. The kind gives the direction. A till that sent 0 or a negative number is flagged `value_out_of_range` on the shift, and the number stays.",
-      ),
-    ),
-    createdAt: v.pipe(
-      v.string(),
-      v.isoTimestamp(),
-      v.description("The till clock when the movement was made."),
-    ),
-    createdBy: v.pipe(
-      StaffRef,
-      v.description("The staff member who was signed in on the till."),
-    ),
-    id: v.pipe(
-      v.string(),
-      v.uuid(),
-      v.regex(
-        new RegExp(
-          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-        ),
-      ),
-      v.description(
-        "Movement id, made on the till, or by the server for a cash refund.",
-      ),
-    ),
-    kind: v.pipe(
-      v.picklist(["pay_in", "pay_out", "cash_refund"]),
-      v.description(
-        "What a cash movement is.\n\n- `pay_in`: cash put in the drawer, made on the till.\n- `pay_out`: cash taken out of the drawer, made on the till.\n- `cash_refund`: cash paid back for a refund, written by the server.",
-      ),
-    ),
-    note: v.nullable(
-      v.pipe(
-        v.string(),
-        v.description(
-          "The reason the cashier typed, up to 200 characters when the till follows its rules. Null for a cash refund.",
-        ),
-      ),
-    ),
-    receivedAt: v.pipe(
-      v.string(),
-      v.isoTimestamp(),
-      v.description("The server clock when it received the movement."),
-    ),
-    shiftId: v.pipe(
-      v.string(),
-      v.uuid(),
-      v.regex(
-        new RegExp(
-          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-        ),
-      ),
-      v.description("The shift."),
-    ),
-  }),
-  v.description("Cash put in or taken out of a drawer during a shift."),
-);
-export type CashMovement = v.InferInput<typeof CashMovement>;
-export type CashMovementOutput = v.InferOutput<typeof CashMovement>;
-
 export const CashMovementListBody = v.pipe(
   v.object({
     errors: v.pipe(
@@ -11305,6 +13142,13 @@ export const ShiftReport = v.pipe(
       v.maxCodePoints(100),
       v.description("The name of the outlet now."),
     ),
+    passThroughAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The money of those sales that the shop only hands on, in rupiah, before refunds. `totalAmount` leaves it out, and the two add up to the payments of the shift. A till can send a negative amount, so it has no minimum.",
+      ),
+    ),
     salesCount: v.pipe(
       v.number(),
       v.integer(),
@@ -11335,7 +13179,7 @@ export const ShiftReport = v.pipe(
       v.number(),
       v.integer(),
       v.description(
-        "The sum of the totals of those sales, which are after discount and tax, in rupiah. A till can send a negative amount, so it has no minimum.",
+        "The sum of the totals of those sales, which are after discount and tax, in rupiah. Without the money of `passThroughAmount`. A till can send a negative amount, so it has no minimum.",
       ),
     ),
   }),
@@ -11480,7 +13324,7 @@ export const Staff = v.pipe(
     lockState: v.pipe(
       v.picklist(["none", "hard"]),
       v.description(
-        "The lock the server holds on a staff profile. A timed lock lives on the till only.\n\n- `none`: not locked.\n- `hard`: ten wrong PINs in a row were counted. No till accepts the profile until a manager sets a new PIN.",
+        "The lock the server holds on a staff profile. A timed lock of 15 minutes lives on the till and on the refund check only and is not shown here. `setStaffPin` ends both, on a till at its next pull.\n\n- `none`: not locked.\n- `hard`: ten wrong PINs in a row were counted. No till accepts the profile until a manager sets a new PIN.",
       ),
     ),
     name: v.pipe(
@@ -11854,6 +13698,10 @@ export type StaffPinSetOutput = v.InferOutput<typeof StaffPinSet>;
 
 export const StockAlert = v.pipe(
   v.object({
+    isIngredient: v.pipe(
+      v.boolean(),
+      v.description("True when the item is an ingredient."),
+    ),
     isLow: v.pipe(
       v.boolean(),
       v.description(
@@ -11903,6 +13751,11 @@ export const StockAlert = v.pipe(
         ),
       ),
       v.description("The outlet of the stock."),
+    ),
+    unit: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The unit of the item now, such as `pcs`, `g` or `ml`."),
     ),
   }),
   v.description("An item that is low or negative in an outlet."),
@@ -12028,7 +13881,7 @@ export const Subscription = v.pipe(
         v.string(),
         v.isoTimestamp(),
         v.description(
-          "Start of the paid period. Null before the first payment.",
+          "Start of the paid run. A payment made while the state is `active` moves only `currentPeriodEnd`, so the two can be several intervals apart. The dates of one period are on its invoice. Null before the first payment.",
         ),
       ),
     ),
@@ -12636,7 +14489,12 @@ export const ListAuditEventsParams = v.object({
     ),
   ),
   entityType: v.optional(
-    v.pipe(v.string(), v.description("Only entries of this kind of record.")),
+    v.pipe(
+      v.string(),
+      v.description(
+        "Only entries of these kinds of record: one kind, or up to 10 separated by commas.",
+      ),
+    ),
   ),
   entityId: v.optional(
     v.pipe(v.string(), v.uuid(), v.description("Only entries of this record.")),
@@ -12659,6 +14517,14 @@ export const ListAuditEventsParams = v.object({
     v.pipe(
       v.string(),
       v.description("Only entries of this action, such as `role.update`."),
+    ),
+  ),
+  excludeAction: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Leaves out the entries of this action, such as `sale.create`.",
+      ),
     ),
   ),
 });
@@ -12956,6 +14822,15 @@ export type ListCategoriesParamsOutput = v.InferOutput<
 >;
 
 export const ListCategoriesHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -12974,6 +14849,15 @@ export type ListCategoriesHeadersOutput = v.InferOutput<
 >;
 
 export const CreateCategoryHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13008,6 +14892,15 @@ export type GetCategoryHeaders = v.InferInput<typeof GetCategoryHeaders>;
 export type GetCategoryHeadersOutput = v.InferOutput<typeof GetCategoryHeaders>;
 
 export const UpdateCategoryHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13280,7 +15173,7 @@ export const ListDiscountsParams = v.object({
   ),
   kind: v.optional(
     v.pipe(
-      v.picklist(["percent", "amount"]),
+      v.picklist(["percent", "amount", "buy_get"]),
       v.description(
         "Only the discounts of this kind. Absent lists every kind.",
       ),
@@ -13301,6 +15194,15 @@ export type ListDiscountsParamsOutput = v.InferOutput<
 >;
 
 export const ListDiscountsHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13319,6 +15221,15 @@ export type ListDiscountsHeadersOutput = v.InferOutput<
 >;
 
 export const CreateDiscountHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13337,6 +15248,15 @@ export type CreateDiscountHeadersOutput = v.InferOutput<
 >;
 
 export const GetDiscountHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13353,6 +15273,15 @@ export type GetDiscountHeaders = v.InferInput<typeof GetDiscountHeaders>;
 export type GetDiscountHeadersOutput = v.InferOutput<typeof GetDiscountHeaders>;
 
 export const UpdateDiscountHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13368,6 +15297,117 @@ export const UpdateDiscountHeaders = v.object({
 export type UpdateDiscountHeaders = v.InferInput<typeof UpdateDiscountHeaders>;
 export type UpdateDiscountHeadersOutput = v.InferOutput<
   typeof UpdateDiscountHeaders
+>;
+
+export const ListExpensesParams = v.object({
+  businessDateFrom: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The first date to list, included. Absent has no lower bound.",
+      ),
+    ),
+  ),
+  businessDateTo: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The last date to list, included. Absent has no upper bound.",
+      ),
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only the costs of this outlet. Absent lists every outlet the user works in, and the costs of the whole business for a user who works in all outlets.",
+      ),
+    ),
+  ),
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many expenses a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`businessDate` or `-businessDate`. Default `-businessDate`. Expenses of one date come in the order of `id`.",
+      ),
+    ),
+  ),
+});
+export type ListExpensesParams = v.InferInput<typeof ListExpensesParams>;
+export type ListExpensesParamsOutput = v.InferOutput<typeof ListExpensesParams>;
+
+export const ListExpensesHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListExpensesHeaders = v.InferInput<typeof ListExpensesHeaders>;
+export type ListExpensesHeadersOutput = v.InferOutput<
+  typeof ListExpensesHeaders
+>;
+
+export const CreateExpenseHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreateExpenseHeaders = v.InferInput<typeof CreateExpenseHeaders>;
+export type CreateExpenseHeadersOutput = v.InferOutput<
+  typeof CreateExpenseHeaders
+>;
+
+export const DeleteExpenseHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type DeleteExpenseHeaders = v.InferInput<typeof DeleteExpenseHeaders>;
+export type DeleteExpenseHeadersOutput = v.InferOutput<
+  typeof DeleteExpenseHeaders
 >;
 
 export const ListInvitationsParams = v.object({
@@ -13626,7 +15666,7 @@ export const ListItemsParams = v.object({
       v.minLength(1),
       v.maxCodePoints(120),
       v.description(
-        "1 to 120 characters. Lists the items whose name holds this text, ignoring letter case, and the item whose barcode is exactly this text.",
+        "1 to 120 characters. Lists the items whose name holds this text, ignoring letter case, and the items whose barcode is exactly this text.",
       ),
     ),
   ),
@@ -13634,7 +15674,7 @@ export const ListItemsParams = v.object({
     v.pipe(
       v.string(),
       v.description(
-        "Only the item with exactly this barcode, whether it is on or archived.",
+        "Only the items with exactly this barcode. At most one of them is on, and archived items can share it. Send `isActive=true` to find the one on sale.",
       ),
     ),
   ),
@@ -13643,6 +15683,15 @@ export type ListItemsParams = v.InferInput<typeof ListItemsParams>;
 export type ListItemsParamsOutput = v.InferOutput<typeof ListItemsParams>;
 
 export const ListItemsHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13659,6 +15708,15 @@ export type ListItemsHeaders = v.InferInput<typeof ListItemsHeaders>;
 export type ListItemsHeadersOutput = v.InferOutput<typeof ListItemsHeaders>;
 
 export const CreateItemHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13674,7 +15732,32 @@ export const CreateItemHeaders = v.object({
 export type CreateItemHeaders = v.InferInput<typeof CreateItemHeaders>;
 export type CreateItemHeadersOutput = v.InferOutput<typeof CreateItemHeaders>;
 
+export const ImportItemsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ImportItemsHeaders = v.InferInput<typeof ImportItemsHeaders>;
+export type ImportItemsHeadersOutput = v.InferOutput<typeof ImportItemsHeaders>;
+
 export const GetItemHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13691,6 +15774,15 @@ export type GetItemHeaders = v.InferInput<typeof GetItemHeaders>;
 export type GetItemHeadersOutput = v.InferOutput<typeof GetItemHeaders>;
 
 export const UpdateItemHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13801,6 +15893,15 @@ export type ListRecipeVersionsHeadersOutput = v.InferOutput<
 >;
 
 export const CreateRecipeVersionHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13959,6 +16060,15 @@ export type ListModifierGroupsParamsOutput = v.InferOutput<
 >;
 
 export const ListModifierGroupsHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13979,6 +16089,15 @@ export type ListModifierGroupsHeadersOutput = v.InferOutput<
 >;
 
 export const CreateModifierGroupHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -13999,6 +16118,15 @@ export type CreateModifierGroupHeadersOutput = v.InferOutput<
 >;
 
 export const GetModifierGroupHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14019,6 +16147,15 @@ export type GetModifierGroupHeadersOutput = v.InferOutput<
 >;
 
 export const UpdateModifierGroupHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14118,6 +16255,15 @@ export type CreateOutletHeadersOutput = v.InferOutput<
 >;
 
 export const GetOutletHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14134,6 +16280,15 @@ export type GetOutletHeaders = v.InferInput<typeof GetOutletHeaders>;
 export type GetOutletHeadersOutput = v.InferOutput<typeof GetOutletHeaders>;
 
 export const UpdateOutletHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14170,6 +16325,15 @@ export type ArchiveOutletHeadersOutput = v.InferOutput<
 >;
 
 export const GetOutletBillSettingsHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14190,6 +16354,15 @@ export type GetOutletBillSettingsHeadersOutput = v.InferOutput<
 >;
 
 export const UpdateOutletBillSettingsHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14260,6 +16433,15 @@ export type ListDayCloseReportsParamsOutput = v.InferOutput<
 >;
 
 export const ListDayCloseReportsHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14280,6 +16462,15 @@ export type ListDayCloseReportsHeadersOutput = v.InferOutput<
 >;
 
 export const GetDayCloseReportHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14367,6 +16558,15 @@ export type ListDayCloseTenderPaymentsParamsOutput = v.InferOutput<
 >;
 
 export const ListDayCloseTenderPaymentsHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14407,6 +16607,15 @@ export type CreateEnrolmentCodeHeadersOutput = v.InferOutput<
 >;
 
 export const GetOutletReceiptSettingsHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14427,6 +16636,15 @@ export type GetOutletReceiptSettingsHeadersOutput = v.InferOutput<
 >;
 
 export const UpdateOutletReceiptSettingsHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14447,6 +16665,15 @@ export type UpdateOutletReceiptSettingsHeadersOutput = v.InferOutput<
 >;
 
 export const CreateStockAdjustmentHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14529,6 +16756,15 @@ export type ListStockCountsHeadersOutput = v.InferOutput<
 >;
 
 export const CreateStockCountHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14652,6 +16888,15 @@ export type GetStockLevelHeadersOutput = v.InferOutput<
 >;
 
 export const SetLowStockThresholdHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14784,6 +17029,15 @@ export type ListStockMovementsHeadersOutput = v.InferOutput<
 >;
 
 export const CreateStockReceiptHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14830,6 +17084,15 @@ export type ListOutletTendersParamsOutput = v.InferOutput<
 >;
 
 export const ListOutletTendersHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14850,6 +17113,15 @@ export type ListOutletTendersHeadersOutput = v.InferOutput<
 >;
 
 export const ReplaceOutletTendersHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -14870,6 +17142,15 @@ export type ReplaceOutletTendersHeadersOutput = v.InferOutput<
 >;
 
 export const CreateWasteEntryHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -15065,6 +17346,167 @@ export const GetRefundHeaders = v.object({
 export type GetRefundHeaders = v.InferInput<typeof GetRefundHeaders>;
 export type GetRefundHeadersOutput = v.InferOutput<typeof GetRefundHeaders>;
 
+export const ListCashMovementReportParams = v.object({
+  businessDateFrom: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The first business date of the range, included, written `YYYY-MM-DD`.",
+    ),
+  ),
+  businessDateTo: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The last business date of the range, included, written `YYYY-MM-DD`. At most 92 days after `businessDateFrom`, so a range covers at most 93 days.",
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only this outlet. Absent covers every outlet the user works in.",
+      ),
+    ),
+  ),
+  reason: v.optional(
+    v.pipe(
+      v.picklist([
+        "stock_purchase",
+        "expense",
+        "bank_deposit",
+        "owner_withdrawal",
+        "float_added",
+        "cash_withdrawal",
+        "other",
+      ]),
+      v.description("Only the records with this reason."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`createdAt`, or `-createdAt` for the newest first. Default `-createdAt`.",
+      ),
+    ),
+  ),
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many records a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+});
+export type ListCashMovementReportParams = v.InferInput<
+  typeof ListCashMovementReportParams
+>;
+export type ListCashMovementReportParamsOutput = v.InferOutput<
+  typeof ListCashMovementReportParams
+>;
+
+export const ListCashMovementReportHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListCashMovementReportHeaders = v.InferInput<
+  typeof ListCashMovementReportHeaders
+>;
+export type ListCashMovementReportHeadersOutput = v.InferOutput<
+  typeof ListCashMovementReportHeaders
+>;
+
+export const GetCashSummaryReportParams = v.object({
+  businessDateFrom: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The first business date of the range, included, written `YYYY-MM-DD`.",
+    ),
+  ),
+  businessDateTo: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The last business date of the range, included, written `YYYY-MM-DD`. At most 92 days after `businessDateFrom`, so a range covers at most 93 days.",
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only this outlet. Absent covers every outlet the user works in.",
+      ),
+    ),
+  ),
+});
+export type GetCashSummaryReportParams = v.InferInput<
+  typeof GetCashSummaryReportParams
+>;
+export type GetCashSummaryReportParamsOutput = v.InferOutput<
+  typeof GetCashSummaryReportParams
+>;
+
+export const GetCashSummaryReportHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetCashSummaryReportHeaders = v.InferInput<
+  typeof GetCashSummaryReportHeaders
+>;
+export type GetCashSummaryReportHeadersOutput = v.InferOutput<
+  typeof GetCashSummaryReportHeaders
+>;
+
 export const ListItemSalesReportParams = v.object({
   businessDateFrom: v.pipe(
     v.string(),
@@ -15093,7 +17535,7 @@ export const ListItemSalesReportParams = v.object({
     v.pipe(
       v.string(),
       v.description(
-        "`businessDate`, `quantity` or `itemsAmount`, with `-` in front for descending order. Default `-itemsAmount`.",
+        "`businessDate`, `quantity`, `itemsAmount` or `passThroughAmount`, with `-` in front for descending order. Default `-itemsAmount`.",
       ),
     ),
   ),
@@ -15123,6 +17565,15 @@ export type ListItemSalesReportParamsOutput = v.InferOutput<
 >;
 
 export const ListItemSalesReportHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -15140,6 +17591,142 @@ export type ListItemSalesReportHeaders = v.InferInput<
 >;
 export type ListItemSalesReportHeadersOutput = v.InferOutput<
   typeof ListItemSalesReportHeaders
+>;
+
+export const ListItemSalesTotalsParams = v.object({
+  businessDateFrom: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The first business date of the range, included, written `YYYY-MM-DD`.",
+    ),
+  ),
+  businessDateTo: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The last business date of the range, included, written `YYYY-MM-DD`. At most 92 days after `businessDateFrom`, so a range covers at most 93 days.",
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only this outlet. Absent covers every outlet the user works in.",
+      ),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`quantity`, `itemsAmount` or `passThroughAmount`, with `-` in front for descending order. Default `-itemsAmount`.",
+      ),
+    ),
+  ),
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many items a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+});
+export type ListItemSalesTotalsParams = v.InferInput<
+  typeof ListItemSalesTotalsParams
+>;
+export type ListItemSalesTotalsParamsOutput = v.InferOutput<
+  typeof ListItemSalesTotalsParams
+>;
+
+export const ListItemSalesTotalsHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListItemSalesTotalsHeaders = v.InferInput<
+  typeof ListItemSalesTotalsHeaders
+>;
+export type ListItemSalesTotalsHeadersOutput = v.InferOutput<
+  typeof ListItemSalesTotalsHeaders
+>;
+
+export const GetProfitReportParams = v.object({
+  businessDateFrom: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The first business date of the range, included, written `YYYY-MM-DD`.",
+    ),
+  ),
+  businessDateTo: v.pipe(
+    v.string(),
+    v.isoDate(),
+    v.description(
+      "The last business date of the range, included, written `YYYY-MM-DD`. At most 92 days after `businessDateFrom`, so a range covers at most 93 days.",
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only this outlet. Absent covers every outlet the user works in.",
+      ),
+    ),
+  ),
+});
+export type GetProfitReportParams = v.InferInput<typeof GetProfitReportParams>;
+export type GetProfitReportParamsOutput = v.InferOutput<
+  typeof GetProfitReportParams
+>;
+
+export const GetProfitReportHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetProfitReportHeaders = v.InferInput<
+  typeof GetProfitReportHeaders
+>;
+export type GetProfitReportHeadersOutput = v.InferOutput<
+  typeof GetProfitReportHeaders
 >;
 
 export const GetSalesSummaryReportParams = v.object({
@@ -15175,6 +17762,15 @@ export type GetSalesSummaryReportParamsOutput = v.InferOutput<
 >;
 
 export const GetSalesSummaryReportHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -15565,6 +18161,14 @@ export const ListShiftsParams = v.object({
       v.description("Only the shifts in this state."),
     ),
   ),
+  hasCashDifference: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        "`true` lists the shifts whose `cashDifference` is not 0, and `false` those where it is 0. A shift that is open, or was closed without a count, has no difference and is in neither. Absent lists all.",
+      ),
+    ),
+  ),
   businessDateFrom: v.optional(
     v.pipe(
       v.string(),
@@ -15588,6 +18192,15 @@ export type ListShiftsParams = v.InferInput<typeof ListShiftsParams>;
 export type ListShiftsParamsOutput = v.InferOutput<typeof ListShiftsParams>;
 
 export const ListShiftsHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -15700,6 +18313,15 @@ export type ForceCloseShiftHeadersOutput = v.InferOutput<
 >;
 
 export const GetShiftReportHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -15760,11 +18382,30 @@ export const ListStaffParams = v.object({
       ),
     ),
   ),
+  search: v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(120),
+      v.description(
+        "1 to 120 characters. Only the profiles whose name holds this text, ignoring letter case.",
+      ),
+    ),
+  ),
 });
 export type ListStaffParams = v.InferInput<typeof ListStaffParams>;
 export type ListStaffParamsOutput = v.InferOutput<typeof ListStaffParams>;
 
 export const ListStaffHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -15781,6 +18422,15 @@ export type ListStaffHeaders = v.InferInput<typeof ListStaffHeaders>;
 export type ListStaffHeadersOutput = v.InferOutput<typeof ListStaffHeaders>;
 
 export const CreateStaffHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -15797,6 +18447,15 @@ export type CreateStaffHeaders = v.InferInput<typeof CreateStaffHeaders>;
 export type CreateStaffHeadersOutput = v.InferOutput<typeof CreateStaffHeaders>;
 
 export const GetStaffHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -15829,6 +18488,15 @@ export type DeleteStaffHeaders = v.InferInput<typeof DeleteStaffHeaders>;
 export type DeleteStaffHeadersOutput = v.InferOutput<typeof DeleteStaffHeaders>;
 
 export const UpdateStaffHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -15845,6 +18513,15 @@ export type UpdateStaffHeaders = v.InferInput<typeof UpdateStaffHeaders>;
 export type UpdateStaffHeadersOutput = v.InferOutput<typeof UpdateStaffHeaders>;
 
 export const DeactivateStaffHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -15865,6 +18542,15 @@ export type DeactivateStaffHeadersOutput = v.InferOutput<
 >;
 
 export const SetStaffPinHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -15908,6 +18594,14 @@ export const ListStockAlertsParams = v.object({
       v.description("Only the alerts of this outlet."),
     ),
   ),
+  isNegative: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        "`true` lists the levels below 0 only, and `false` the levels that are low and not below 0. Absent lists both.",
+      ),
+    ),
+  ),
   page: v.optional(
     v.pipe(
       v.number(),
@@ -15932,6 +18626,15 @@ export type ListStockAlertsParamsOutput = v.InferOutput<
 >;
 
 export const ListStockAlertsHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -16096,6 +18799,15 @@ export type ListTendersParams = v.InferInput<typeof ListTendersParams>;
 export type ListTendersParamsOutput = v.InferOutput<typeof ListTendersParams>;
 
 export const ListTendersHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -16112,6 +18824,15 @@ export type ListTendersHeaders = v.InferInput<typeof ListTendersHeaders>;
 export type ListTendersHeadersOutput = v.InferOutput<typeof ListTendersHeaders>;
 
 export const CreateTenderHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -16130,6 +18851,15 @@ export type CreateTenderHeadersOutput = v.InferOutput<
 >;
 
 export const UpdateTenderHeaders = v.object({
+  "x-lumio-staff": v.optional(
+    v.pipe(
+      v.string(),
+      v.maxCodePoints(1024),
+      v.description(
+        'Required from a cashier device and ignored from every other caller. It names the staff member who is signed in on the till: a compact JWS of at most 1024 characters, signed with the key of the device. The header is `{"alg":"ES256","typ":"JWT"}` and nothing else, and the payload is `{"deviceId": <deviceId>, "staffId": <the staff member>, "tokenHash": <hash>, "iat": <seconds>}` and nothing else. Both ids are lowercase UUID strings. `tokenHash` is the SHA-256 of the access token of this request, taken over the 64 characters as they are sent, in base64url without padding. The signature has the format of `enrolDevice`. The till signs once for each staff member and access token, and sends the same value until one of the two changes. A value that is missing, does not verify or was made for another access token answers 401 `E-110006`: the till refreshes its token and signs again. The staff member acts with the permissions of the role, without `roles.manage`, and in the outlet of the device only. A staff member who is unknown, deactivated, without a PIN or not in that outlet answers 403 `E-160007`, and one who is locked 403 `E-160006`.',
+      ),
+    ),
+  ),
   "x-request-id": v.optional(
     v.pipe(
       v.string(),
@@ -16228,9 +18958,11 @@ export const NotSignedInResponse = v.pipe(
         "Metadata about the response. An empty object unless a field below says otherwise.",
       ),
     ),
-    result: v.pipe(
-      v.null(),
-      v.description("Always `null`: this response returns no data."),
+    result: v.nullable(
+      v.pipe(
+        v.record(v.string(), v.unknown()),
+        v.description("Always `null`: this response returns no data."),
+      ),
     ),
     success: v.pipe(
       v.literal(false),
@@ -16325,9 +19057,11 @@ export const InternalResponse = v.pipe(
         "Metadata about the response. An empty object unless a field below says otherwise.",
       ),
     ),
-    result: v.pipe(
-      v.null(),
-      v.description("Always `null`: this response returns no data."),
+    result: v.nullable(
+      v.pipe(
+        v.record(v.string(), v.unknown()),
+        v.description("Always `null`: this response returns no data."),
+      ),
     ),
     success: v.pipe(
       v.literal(false),
@@ -16420,9 +19154,11 @@ export const DatabaseUnavailableResponse = v.pipe(
         "Metadata about the response. An empty object unless a field below says otherwise.",
       ),
     ),
-    result: v.pipe(
-      v.null(),
-      v.description("Always `null`: this response returns no data."),
+    result: v.nullable(
+      v.pipe(
+        v.record(v.string(), v.unknown()),
+        v.description("Always `null`: this response returns no data."),
+      ),
     ),
     success: v.pipe(
       v.literal(false),
@@ -16519,9 +19255,11 @@ export const CrossSiteRequestResponse = v.pipe(
         "Metadata about the response. An empty object unless a field below says otherwise.",
       ),
     ),
-    result: v.pipe(
-      v.null(),
-      v.description("Always `null`: this response returns no data."),
+    result: v.nullable(
+      v.pipe(
+        v.record(v.string(), v.unknown()),
+        v.description("Always `null`: this response returns no data."),
+      ),
     ),
     success: v.pipe(
       v.literal(false),
@@ -16618,9 +19356,11 @@ export const PayloadTooLargeResponse = v.pipe(
         "Metadata about the response. An empty object unless a field below says otherwise.",
       ),
     ),
-    result: v.pipe(
-      v.null(),
-      v.description("Always `null`: this response returns no data."),
+    result: v.nullable(
+      v.pipe(
+        v.record(v.string(), v.unknown()),
+        v.description("Always `null`: this response returns no data."),
+      ),
     ),
     success: v.pipe(
       v.literal(false),
@@ -16717,9 +19457,11 @@ export const RateLimitedOrBusyResponse = v.pipe(
         "Metadata about the response. An empty object unless a field below says otherwise.",
       ),
     ),
-    result: v.pipe(
-      v.null(),
-      v.description("Always `null`: this response returns no data."),
+    result: v.nullable(
+      v.pipe(
+        v.record(v.string(), v.unknown()),
+        v.description("Always `null`: this response returns no data."),
+      ),
     ),
     success: v.pipe(
       v.literal(false),
@@ -16816,9 +19558,11 @@ export const RateLimitedResponse = v.pipe(
         "Metadata about the response. An empty object unless a field below says otherwise.",
       ),
     ),
-    result: v.pipe(
-      v.null(),
-      v.description("Always `null`: this response returns no data."),
+    result: v.nullable(
+      v.pipe(
+        v.record(v.string(), v.unknown()),
+        v.description("Always `null`: this response returns no data."),
+      ),
     ),
     success: v.pipe(
       v.literal(false),

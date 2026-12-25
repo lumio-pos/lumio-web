@@ -23,6 +23,8 @@ import type {
   BillSettingsUpdate,
   BrowserErrorReport,
   CashMovementListBody,
+  CashMovementReportListBody,
+  CashSummaryReportBody,
   CategoryBody,
   CategoryCreate,
   CategoryInput,
@@ -47,7 +49,12 @@ import type {
   EnrolmentCodeBody,
   EnrolmentCodeCreate,
   ErrorBody,
+  ExpenseBody,
+  ExpenseCreate,
+  ExpenseListBody,
   ExportReportParams,
+  GetCashSummaryReportParams,
+  GetProfitReportParams,
   GetSalesSummaryReportParams,
   InternalResponse,
   InvitationAccept,
@@ -58,24 +65,30 @@ import type {
   InvoiceListBody,
   ItemBody,
   ItemCreate,
+  ItemImport,
+  ItemImportBody,
   ItemInput,
   ItemListBody,
   ItemPhotoBody,
   ItemSalesListBody,
+  ItemSalesTotalListBody,
   LegalEntityBody,
   LegalEntityCreate,
   LegalEntityListBody,
   LegalEntityUpdate,
   ListAuditEventsParams,
+  ListCashMovementReportParams,
   ListCategoriesParams,
   ListDayCloseReportsParams,
   ListDayCloseTenderPaymentsParams,
   ListDevicePrintersParams,
   ListDevicesParams,
   ListDiscountsParams,
+  ListExpensesParams,
   ListInvitationsParams,
   ListInvoicesParams,
   ListItemSalesReportParams,
+  ListItemSalesTotalsParams,
   ListItemsParams,
   ListLegalEntitiesParams,
   ListModifierGroupsParams,
@@ -113,6 +126,7 @@ import type {
   PayloadTooLargeResponse,
   PermissionListBody,
   PlanPriceBody,
+  ProfitReportBody,
   RateLimitedOrBusyResponse,
   RateLimitedResponse,
   ReceiptSettingsBody,
@@ -243,7 +257,7 @@ export const getListAuditEventsUrl = (params?: ListAuditEventsParams) => {
 };
 
 /**
- * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. An empty part in `entityType`, or more than 10 kinds, answers 400 `E-100008`. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the audit log of the tenant
  */
 export const listAuditEvents = async (
@@ -307,7 +321,7 @@ export type ListAuditEventsQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. An empty part in `entityType`, or more than 10 kinds, answers 400 `E-100008`. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the audit log of the tenant
  */
 export function useListAuditEvents<
@@ -343,7 +357,7 @@ export function useListAuditEvents<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. An empty part in `entityType`, or more than 10 kinds, answers 400 `E-100008`. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the audit log of the tenant
  */
 export function useListAuditEvents<
@@ -379,7 +393,7 @@ export function useListAuditEvents<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. An empty part in `entityType`, or more than 10 kinds, answers 400 `E-100008`. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the audit log of the tenant
  */
 export function useListAuditEvents<
@@ -407,7 +421,7 @@ export function useListAuditEvents<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of the audit entries of the whole tenant, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view`, which reads the entries of all outlets, whatever the outlets of the user. There is no `sort`. Each filter is an exact match, `from` and `to` bound `at`, and the filters combine with and. An empty part in `entityType`, or more than 10 kinds, answers 400 `E-100008`. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the audit log of the tenant
  */
 export function useListAuditEvents<
@@ -476,6 +490,7 @@ export const getChangePasswordMutationOptions = <
     | CrossSiteRequestResponse
     | PayloadTooLargeResponse
     | RateLimitedOrBusyResponse
+    | InternalResponse
     | DatabaseUnavailableResponse
   >,
   TContext = unknown,
@@ -524,6 +539,7 @@ export type ChangePasswordMutationError = ErrorType<
   | CrossSiteRequestResponse
   | PayloadTooLargeResponse
   | RateLimitedOrBusyResponse
+  | InternalResponse
   | DatabaseUnavailableResponse
 >;
 export type ChangePasswordMutationVariables = { data: PasswordChange };
@@ -539,6 +555,7 @@ export const useChangePassword = <
     | CrossSiteRequestResponse
     | PayloadTooLargeResponse
     | RateLimitedOrBusyResponse
+    | InternalResponse
     | DatabaseUnavailableResponse
   >,
   TContext = unknown,
@@ -727,7 +744,7 @@ export const getRequestPasswordResetUrl = () => {
 };
 
 /**
- * When the address has an account, stores a single-use token that lives 30 minutes, drops the unused tokens of that account and emails a link built from the configured web origin, never from the `Host` header. An account with a link made less than 2 minutes ago keeps that link and gets no new link and no email. The email goes out after the answer. The answer is the same for an address without an account, an account that is locked and an account that cannot sign in, so it does not tell which addresses have an account. An address gets at most 3 requests in 15 minutes: the next ones answer the same 200 and change nothing, so the link already sent stays valid. A client address gets at most 20 requests an hour on this route, `confirmPasswordReset` and `changePassword` together, and the next ones answer 429 `E-100007`.
+ * When the address has an account, stores a single-use token that lives 30 minutes, drops the unused tokens of that account and emails a link built from the configured web origin, never from the `Host` header. An account with a link made less than 2 minutes ago keeps that link and gets no new link and no email. The email goes out after the answer. The answer is the same for an address without an account, an account that is locked and an account that cannot sign in, so it does not tell which addresses have an account. An address gets at most 3 requests in 15 minutes: the next ones answer the same 200 and change nothing, so the link already sent stays valid. A client address gets at most 20 requests an hour on this route, `confirmPasswordReset`, `changePassword` and `acceptInvitation` together, and the next ones answer 429 `E-100007`.
  * @summary Ask for a password reset link by email
  */
 export const requestPasswordReset = async (
@@ -754,6 +771,7 @@ export const getRequestPasswordResetMutationOptions = <
     | CrossSiteRequestResponse
     | PayloadTooLargeResponse
     | RateLimitedResponse
+    | InternalResponse
     | DatabaseUnavailableResponse
   >,
   TContext = unknown,
@@ -801,6 +819,7 @@ export type RequestPasswordResetMutationError = ErrorType<
   | CrossSiteRequestResponse
   | PayloadTooLargeResponse
   | RateLimitedResponse
+  | InternalResponse
   | DatabaseUnavailableResponse
 >;
 export type RequestPasswordResetMutationVariables = {
@@ -808,7 +827,7 @@ export type RequestPasswordResetMutationVariables = {
 };
 
 /**
- * When the address has an account, stores a single-use token that lives 30 minutes, drops the unused tokens of that account and emails a link built from the configured web origin, never from the `Host` header. An account with a link made less than 2 minutes ago keeps that link and gets no new link and no email. The email goes out after the answer. The answer is the same for an address without an account, an account that is locked and an account that cannot sign in, so it does not tell which addresses have an account. An address gets at most 3 requests in 15 minutes: the next ones answer the same 200 and change nothing, so the link already sent stays valid. A client address gets at most 20 requests an hour on this route, `confirmPasswordReset` and `changePassword` together, and the next ones answer 429 `E-100007`.
+ * When the address has an account, stores a single-use token that lives 30 minutes, drops the unused tokens of that account and emails a link built from the configured web origin, never from the `Host` header. An account with a link made less than 2 minutes ago keeps that link and gets no new link and no email. The email goes out after the answer. The answer is the same for an address without an account, an account that is locked and an account that cannot sign in, so it does not tell which addresses have an account. An address gets at most 3 requests in 15 minutes: the next ones answer the same 200 and change nothing, so the link already sent stays valid. A client address gets at most 20 requests an hour on this route, `confirmPasswordReset`, `changePassword` and `acceptInvitation` together, and the next ones answer 429 `E-100007`.
  * @summary Ask for a password reset link by email
  */
 export const useRequestPasswordReset = <
@@ -817,6 +836,7 @@ export const useRequestPasswordReset = <
     | CrossSiteRequestResponse
     | PayloadTooLargeResponse
     | RateLimitedResponse
+    | InternalResponse
     | DatabaseUnavailableResponse
   >,
   TContext = unknown,
@@ -875,6 +895,7 @@ export const getConfirmPasswordResetMutationOptions = <
     | CrossSiteRequestResponse
     | PayloadTooLargeResponse
     | RateLimitedOrBusyResponse
+    | InternalResponse
     | DatabaseUnavailableResponse
   >,
   TContext = unknown,
@@ -922,6 +943,7 @@ export type ConfirmPasswordResetMutationError = ErrorType<
   | CrossSiteRequestResponse
   | PayloadTooLargeResponse
   | RateLimitedOrBusyResponse
+  | InternalResponse
   | DatabaseUnavailableResponse
 >;
 export type ConfirmPasswordResetMutationVariables = {
@@ -938,6 +960,7 @@ export const useConfirmPasswordReset = <
     | CrossSiteRequestResponse
     | PayloadTooLargeResponse
     | RateLimitedOrBusyResponse
+    | InternalResponse
     | DatabaseUnavailableResponse
   >,
   TContext = unknown,
@@ -1087,7 +1110,7 @@ export const getDeleteSessionUrl = () => {
 };
 
 /**
- * Ends the session of the cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. With a bearer token it ends the whole token family instead: the access token, the refresh token and every token issued from them, which then answer `E-110006` and `E-110012`, and it sets no cookie. Other sessions of the account stay. A tenant in `read_only` can sign out.
+ * Ends the session of the cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. With a bearer token it ends the whole token family instead: the access token, the refresh token and every token issued from them, which then answer `E-110006` and `E-110012`, and it sets no cookie. Other sessions of the account stay. An expired access token answers 401 `E-110006` and ends nothing, so the app refreshes first and then signs out. A tenant in `read_only` can sign out.
  * @summary Sign out of the back office or the owner app
  */
 export const deleteSession = async (
@@ -1103,7 +1126,10 @@ export const getDeleteSessionMutationKey = () => ["deleteSession"] as const;
 
 export const getDeleteSessionMutationOptions = <
   TError = ErrorType<
-    NotSignedInResponse | CrossSiteRequestResponse | DatabaseUnavailableResponse
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
   >,
   TContext = unknown,
 >(options?: {
@@ -1144,16 +1170,22 @@ export type DeleteSessionMutationResult = NonNullable<
 >;
 
 export type DeleteSessionMutationError = ErrorType<
-  NotSignedInResponse | CrossSiteRequestResponse | DatabaseUnavailableResponse
+  | NotSignedInResponse
+  | CrossSiteRequestResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
 >;
 
 /**
- * Ends the session of the cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. With a bearer token it ends the whole token family instead: the access token, the refresh token and every token issued from them, which then answer `E-110006` and `E-110012`, and it sets no cookie. Other sessions of the account stay. A tenant in `read_only` can sign out.
+ * Ends the session of the cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. With a bearer token it ends the whole token family instead: the access token, the refresh token and every token issued from them, which then answer `E-110006` and `E-110012`, and it sets no cookie. Other sessions of the account stay. An expired access token answers 401 `E-110006` and ends nothing, so the app refreshes first and then signs out. A tenant in `read_only` can sign out.
  * @summary Sign out of the back office or the owner app
  */
 export const useDeleteSession = <
   TError = ErrorType<
-    NotSignedInResponse | CrossSiteRequestResponse | DatabaseUnavailableResponse
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
   >,
   TContext = unknown,
 >(
@@ -1181,7 +1213,7 @@ export const getStartRegistrationUrl = () => {
 };
 
 /**
- * Stores a hash of a new 6-digit code for the address and emails the code, which lives 10 minutes. A repeat less than 2 minutes after the last code keeps that code and sends nothing, and a later repeat before the confirm replaces the code. When the address already has an account, no code is sent and the address is emailed a notice to sign in or reset its password instead, at most once in 2 minutes. The answer is the same in every case, so it does not tell which addresses have an account. After 100 wrong codes for one address in 24 hours, further starts for it send nothing and answer the same. An address gets at most 3 starts an hour: the next ones answer the same 200 and send nothing. A client address gets at most 20 requests an hour on this route and `confirmRegistration` together, and the next ones answer 429 `E-100007`. The emails go out after the answer. It stores no password.
+ * Stores a hash of a new 6-digit code for the address and emails the code, which lives 10 minutes. A repeat less than 2 minutes after the last code keeps that code and sends nothing, and a later repeat before the confirm replaces the code. When the address already has an account, no code is sent and the address is emailed a notice to sign in or reset its password instead, at most once in 2 minutes. The answer is the same in every case, so it does not tell which addresses have an account. After 100 wrong codes for one address in 24 hours, further starts for it send nothing and answer the same. An address gets at most 3 codes or notices an hour: the starts after that answer the same 200 and send nothing. A start that makes no new code or notice, or that fails, is not counted. A client address gets at most 20 requests an hour on this route and `confirmRegistration` together, and the next ones answer 429 `E-100007`. The emails go out after the answer. It stores no password. The server may have a Cloudflare Turnstile challenge on. It then refuses a request whose `turnstileToken` is missing, not valid, expired or used with 400 `E-110017` and does nothing else. When the server cannot check a token because Cloudflare does not answer, it accepts the request.
  * @summary Ask for a sign-up code by email
  */
 export const startRegistration = async (
@@ -1208,6 +1240,7 @@ export const getStartRegistrationMutationOptions = <
     | CrossSiteRequestResponse
     | PayloadTooLargeResponse
     | RateLimitedResponse
+    | InternalResponse
     | DatabaseUnavailableResponse
   >,
   TContext = unknown,
@@ -1255,12 +1288,13 @@ export type StartRegistrationMutationError = ErrorType<
   | CrossSiteRequestResponse
   | PayloadTooLargeResponse
   | RateLimitedResponse
+  | InternalResponse
   | DatabaseUnavailableResponse
 >;
 export type StartRegistrationMutationVariables = { data: RegistrationStart };
 
 /**
- * Stores a hash of a new 6-digit code for the address and emails the code, which lives 10 minutes. A repeat less than 2 minutes after the last code keeps that code and sends nothing, and a later repeat before the confirm replaces the code. When the address already has an account, no code is sent and the address is emailed a notice to sign in or reset its password instead, at most once in 2 minutes. The answer is the same in every case, so it does not tell which addresses have an account. After 100 wrong codes for one address in 24 hours, further starts for it send nothing and answer the same. An address gets at most 3 starts an hour: the next ones answer the same 200 and send nothing. A client address gets at most 20 requests an hour on this route and `confirmRegistration` together, and the next ones answer 429 `E-100007`. The emails go out after the answer. It stores no password.
+ * Stores a hash of a new 6-digit code for the address and emails the code, which lives 10 minutes. A repeat less than 2 minutes after the last code keeps that code and sends nothing, and a later repeat before the confirm replaces the code. When the address already has an account, no code is sent and the address is emailed a notice to sign in or reset its password instead, at most once in 2 minutes. The answer is the same in every case, so it does not tell which addresses have an account. After 100 wrong codes for one address in 24 hours, further starts for it send nothing and answer the same. An address gets at most 3 codes or notices an hour: the starts after that answer the same 200 and send nothing. A start that makes no new code or notice, or that fails, is not counted. A client address gets at most 20 requests an hour on this route and `confirmRegistration` together, and the next ones answer 429 `E-100007`. The emails go out after the answer. It stores no password. The server may have a Cloudflare Turnstile challenge on. It then refuses a request whose `turnstileToken` is missing, not valid, expired or used with 400 `E-110017` and does nothing else. When the server cannot check a token because Cloudflare does not answer, it accepts the request.
  * @summary Ask for a sign-up code by email
  */
 export const useStartRegistration = <
@@ -1269,6 +1303,7 @@ export const useStartRegistration = <
     | CrossSiteRequestResponse
     | PayloadTooLargeResponse
     | RateLimitedResponse
+    | InternalResponse
     | DatabaseUnavailableResponse
   >,
   TContext = unknown,
@@ -1324,6 +1359,7 @@ export const getConfirmRegistrationMutationOptions = <
     | CrossSiteRequestResponse
     | PayloadTooLargeResponse
     | RateLimitedOrBusyResponse
+    | InternalResponse
     | DatabaseUnavailableResponse
   >,
   TContext = unknown,
@@ -1371,6 +1407,7 @@ export type ConfirmRegistrationMutationError = ErrorType<
   | CrossSiteRequestResponse
   | PayloadTooLargeResponse
   | RateLimitedOrBusyResponse
+  | InternalResponse
   | DatabaseUnavailableResponse
 >;
 export type ConfirmRegistrationMutationVariables = {
@@ -1387,6 +1424,7 @@ export const useConfirmRegistration = <
     | CrossSiteRequestResponse
     | PayloadTooLargeResponse
     | RateLimitedOrBusyResponse
+    | InternalResponse
     | DatabaseUnavailableResponse
   >,
   TContext = unknown,
@@ -2037,7 +2075,7 @@ export const getListCategoriesUrl = (params?: ListCategoriesParams) => {
 };
 
 /**
- * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A cashier device does not call it: it gets the categories that are on in its pull.
+ * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A name sorts without regard to letter case. A cashier device calls it for its staff member. The categories that it sells with come in its pull.
  * @summary List the categories of the tenant
  */
 export const listCategories = async (
@@ -2097,7 +2135,7 @@ export type ListCategoriesQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A cashier device does not call it: it gets the categories that are on in its pull.
+ * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A name sorts without regard to letter case. A cashier device calls it for its staff member. The categories that it sells with come in its pull.
  * @summary List the categories of the tenant
  */
 export function useListCategories<
@@ -2129,7 +2167,7 @@ export function useListCategories<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A cashier device does not call it: it gets the categories that are on in its pull.
+ * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A name sorts without regard to letter case. A cashier device calls it for its staff member. The categories that it sells with come in its pull.
  * @summary List the categories of the tenant
  */
 export function useListCategories<
@@ -2161,7 +2199,7 @@ export function useListCategories<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A cashier device does not call it: it gets the categories that are on in its pull.
+ * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A name sorts without regard to letter case. A cashier device calls it for its staff member. The categories that it sells with come in its pull.
  * @summary List the categories of the tenant
  */
 export function useListCategories<
@@ -2185,7 +2223,7 @@ export function useListCategories<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A cashier device does not call it: it gets the categories that are on in its pull.
+ * Returns one page of the categories of the tenant, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. The order is `sort`, then the name. A name sorts without regard to letter case. A cashier device calls it for its staff member. The categories that it sells with come in its pull.
  * @summary List the categories of the tenant
  */
 export function useListCategories<
@@ -2223,7 +2261,7 @@ export const getCreateCategoryUrl = () => {
 };
 
 /**
- * Creates a category with the `id` the client made. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a category applies in every outlet. A name that another category has, ignoring letter case, answers 409 `E-210003`, an archived category included. A category that is on reaches the tills at their next pull, and one that is created archived reaches none. A repeat of the same `id` with the same values answers 200 with the stored category and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `category.create`.
+ * Creates a category with the `id` the client made. It needs `catalogue.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a category applies in every outlet. A cashier device calls it for its staff member. A name that another category has, ignoring letter case, answers 409 `E-210003`, an archived category included. A category that is on reaches the tills at their next pull, and one that is created archived reaches none. A repeat of the same `id` with the same values answers 200 with the stored category and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `category.create`.
  * @summary Create a category
  */
 export const createCategory = async (
@@ -2301,7 +2339,7 @@ export type CreateCategoryMutationError = ErrorType<
 export type CreateCategoryMutationVariables = { data: CategoryCreate };
 
 /**
- * Creates a category with the `id` the client made. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a category applies in every outlet. A name that another category has, ignoring letter case, answers 409 `E-210003`, an archived category included. A category that is on reaches the tills at their next pull, and one that is created archived reaches none. A repeat of the same `id` with the same values answers 200 with the stored category and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `category.create`.
+ * Creates a category with the `id` the client made. It needs `catalogue.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a category applies in every outlet. A cashier device calls it for its staff member. A name that another category has, ignoring letter case, answers 409 `E-210003`, an archived category included. A category that is on reaches the tills at their next pull, and one that is created archived reaches none. A repeat of the same `id` with the same values answers 200 with the stored category and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `category.create`.
  * @summary Create a category
  */
 export const useCreateCategory = <
@@ -2529,7 +2567,7 @@ export const getUpdateCategoryUrl = (categoryId: string) => {
 };
 
 /**
- * Replaces the name, the position and the switch of the category: every field of the body is needed. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a category applies in every outlet. Archiving a category that holds an active item answers 409 `E-210005` on `isActive`. A name that another category has, ignoring letter case, answers 409 `E-210003`, and an unknown category answers 404 `E-210004`. A change reaches the tills at their next pull: a category that is archived leaves them, and one that is turned on again returns. A body that changes nothing records no audit entry. The write is recorded as `category.update`, with the changed fields only.
+ * Replaces the name, the position and the switch of the category: every field of the body is needed. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a category applies in every outlet. A cashier device calls it for its staff member. Archiving a category that holds an active item answers 409 `E-210005` on `isActive`. A name that another category has, ignoring letter case, answers 409 `E-210003`, and an unknown category answers 404 `E-210004`. A change reaches the tills at their next pull: a category that is archived leaves them, and one that is turned on again returns. A body that changes nothing records no audit entry. The write is recorded as `category.update`, with the changed fields only.
  * @summary Replace a category or archive it
  */
 export const updateCategory = async (
@@ -2611,7 +2649,7 @@ export type UpdateCategoryMutationVariables = {
 };
 
 /**
- * Replaces the name, the position and the switch of the category: every field of the body is needed. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a category applies in every outlet. Archiving a category that holds an active item answers 409 `E-210005` on `isActive`. A name that another category has, ignoring letter case, answers 409 `E-210003`, and an unknown category answers 404 `E-210004`. A change reaches the tills at their next pull: a category that is archived leaves them, and one that is turned on again returns. A body that changes nothing records no audit entry. The write is recorded as `category.update`, with the changed fields only.
+ * Replaces the name, the position and the switch of the category: every field of the body is needed. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a category applies in every outlet. A cashier device calls it for its staff member. Archiving a category that holds an active item answers 409 `E-210005` on `isActive`. A name that another category has, ignoring letter case, answers 409 `E-210003`, and an unknown category answers 404 `E-210004`. A change reaches the tills at their next pull: a category that is archived leaves them, and one that is turned on again returns. A body that changes nothing records no audit entry. The write is recorded as `category.update`, with the changed fields only.
  * @summary Replace a category or archive it
  */
 export const useUpdateCategory = <
@@ -3776,7 +3814,7 @@ export const getRevokeDeviceUrl = (deviceId: string) => {
 };
 
 /**
- * Revokes a device at once, for a till that is lost or retired. It needs `devices.manage`. A revoked device gets 403 `E-170005` on every route except `pushOperations`, and no enrolment code can enrol it again. Its credential is kept, so it can push the operations it has not sent and then wipe itself. Its live enrolment codes end in the same transaction. Its letter is free for a later enrolment, and its outlet can be archived. A device that is revoked already is returned as it is, with the first `revokedAt`, so a repeat is safe, and only the first revoke is recorded, as `device.revoke`. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`. It works when the tenant is `read_only`, because it only removes access.
+ * Revokes a device at once, for a till that is lost or retired. It needs `devices.manage`. A revoked device gets 403 `E-170005` on every route except `pushOperations` and `refreshDeviceToken`, and no enrolment code can enrol it again. Its credential is kept, so it can push the operations it has not sent and then wipe itself. Do not revoke a till that is only signed out (`E-170004`): it cannot push any more, and after the revoke no code can enrol it again, so its unsent sales could never be booked. Make an enrolment code for that device instead. Its live enrolment codes end in the same transaction. Its letter is free for a later enrolment, and its outlet can be archived. A device that is revoked already is returned as it is, with the first `revokedAt`, so a repeat is safe, and only the first revoke is recorded, as `device.revoke`. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`. It works when the tenant is `read_only`, because it only removes access.
  * @summary Revoke a cashier device
  */
 export const revokeDevice = async (
@@ -3847,7 +3885,7 @@ export type RevokeDeviceMutationError = ErrorType<
 export type RevokeDeviceMutationVariables = { deviceId: string };
 
 /**
- * Revokes a device at once, for a till that is lost or retired. It needs `devices.manage`. A revoked device gets 403 `E-170005` on every route except `pushOperations`, and no enrolment code can enrol it again. Its credential is kept, so it can push the operations it has not sent and then wipe itself. Its live enrolment codes end in the same transaction. Its letter is free for a later enrolment, and its outlet can be archived. A device that is revoked already is returned as it is, with the first `revokedAt`, so a repeat is safe, and only the first revoke is recorded, as `device.revoke`. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`. It works when the tenant is `read_only`, because it only removes access.
+ * Revokes a device at once, for a till that is lost or retired. It needs `devices.manage`. A revoked device gets 403 `E-170005` on every route except `pushOperations` and `refreshDeviceToken`, and no enrolment code can enrol it again. Its credential is kept, so it can push the operations it has not sent and then wipe itself. Do not revoke a till that is only signed out (`E-170004`): it cannot push any more, and after the revoke no code can enrol it again, so its unsent sales could never be booked. Make an enrolment code for that device instead. Its live enrolment codes end in the same transaction. Its letter is free for a later enrolment, and its outlet can be archived. A device that is revoked already is returned as it is, with the first `revokedAt`, so a repeat is safe, and only the first revoke is recorded, as `device.revoke`. A device that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-170001`. It works when the tenant is `read_only`, because it only removes access.
  * @summary Revoke a cashier device
  */
 export const useRevokeDevice = <
@@ -3895,7 +3933,7 @@ export const getListDiscountsUrl = (params?: ListDiscountsParams) => {
 };
 
 /**
- * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the discounts that are on in its pull.
+ * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device calls it for its staff member.
  * @summary List the discounts of the tenant
  */
 export const listDiscounts = async (
@@ -3955,7 +3993,7 @@ export type ListDiscountsQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the discounts that are on in its pull.
+ * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device calls it for its staff member.
  * @summary List the discounts of the tenant
  */
 export function useListDiscounts<
@@ -3987,7 +4025,7 @@ export function useListDiscounts<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the discounts that are on in its pull.
+ * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device calls it for its staff member.
  * @summary List the discounts of the tenant
  */
 export function useListDiscounts<
@@ -4019,7 +4057,7 @@ export function useListDiscounts<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the discounts that are on in its pull.
+ * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device calls it for its staff member.
  * @summary List the discounts of the tenant
  */
 export function useListDiscounts<
@@ -4043,7 +4081,7 @@ export function useListDiscounts<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the discounts that are on in its pull.
+ * Returns one page of the discounts of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device calls it for its staff member.
  * @summary List the discounts of the tenant
  */
 export function useListDiscounts<
@@ -4081,7 +4119,7 @@ export const getCreateDiscountUrl = () => {
 };
 
 /**
- * Creates a discount with the `id` the client made. It needs `discounts.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a discount applies in every outlet. A `percent` discount takes `percent` and no `amount`, and an `amount` discount takes `amount` and no `percent`. A value that does not fit the `kind`, or a `percent` of 0, answers 400 `E-140008` on the field that is wrong. Nothing else limits the value: `percent` can be 100. A name that another discount has, ignoring letter case, answers 409 `E-140007`, a discount that is off included. A discount that is on reaches the tills at their next pull, and one that is created off reaches none. A repeat of the same `id` with the same values answers 200 with the stored discount and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `discount.create`.
+ * Creates a discount with the `id` the client made. It needs `discounts.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a discount applies in every outlet. A `percent` discount takes `percent` and no `amount`, and an `amount` discount takes `amount` and no `percent`. A `buy_get` discount takes `buyQuantity`, `getQuantity` and `itemIds` instead, its `scope` is `line`, and `requiresBeneficiary` is false. The till gives it by itself, for each item apart: with buy 2 get 1, one unit of every 3 of an item is free. An item that does not exist, or is not sold as goods, answers 400 `E-210007` on its place in `itemIds`. A value that does not fit the `kind`, or a `percent` of 0, answers 400 `E-140008` on the field that is wrong. Nothing else limits the value: `percent` can be 100. `startsOn` and `endsOn` are the first and the last day the cashier can pick it, and an `endsOn` before the `startsOn` answers 400 `E-100005` on `endsOn`. The till checks the days, also offline, and the server refuses no sale for them. A name that another discount has, ignoring letter case, answers 409 `E-140007`, a discount that is off included. A discount that is on reaches the tills at their next pull, and one that is created off reaches none. A repeat of the same `id` with the same values answers 200 with the stored discount and changes nothing, and the same `id` with other values answers 409 `E-100009`. A cashier device calls it for its staff member. The write is recorded as `discount.create`.
  * @summary Create a discount
  */
 export const createDiscount = async (
@@ -4159,7 +4197,7 @@ export type CreateDiscountMutationError = ErrorType<
 export type CreateDiscountMutationVariables = { data: DiscountCreate };
 
 /**
- * Creates a discount with the `id` the client made. It needs `discounts.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a discount applies in every outlet. A `percent` discount takes `percent` and no `amount`, and an `amount` discount takes `amount` and no `percent`. A value that does not fit the `kind`, or a `percent` of 0, answers 400 `E-140008` on the field that is wrong. Nothing else limits the value: `percent` can be 100. A name that another discount has, ignoring letter case, answers 409 `E-140007`, a discount that is off included. A discount that is on reaches the tills at their next pull, and one that is created off reaches none. A repeat of the same `id` with the same values answers 200 with the stored discount and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `discount.create`.
+ * Creates a discount with the `id` the client made. It needs `discounts.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a discount applies in every outlet. A `percent` discount takes `percent` and no `amount`, and an `amount` discount takes `amount` and no `percent`. A `buy_get` discount takes `buyQuantity`, `getQuantity` and `itemIds` instead, its `scope` is `line`, and `requiresBeneficiary` is false. The till gives it by itself, for each item apart: with buy 2 get 1, one unit of every 3 of an item is free. An item that does not exist, or is not sold as goods, answers 400 `E-210007` on its place in `itemIds`. A value that does not fit the `kind`, or a `percent` of 0, answers 400 `E-140008` on the field that is wrong. Nothing else limits the value: `percent` can be 100. `startsOn` and `endsOn` are the first and the last day the cashier can pick it, and an `endsOn` before the `startsOn` answers 400 `E-100005` on `endsOn`. The till checks the days, also offline, and the server refuses no sale for them. A name that another discount has, ignoring letter case, answers 409 `E-140007`, a discount that is off included. A discount that is on reaches the tills at their next pull, and one that is created off reaches none. A repeat of the same `id` with the same values answers 200 with the stored discount and changes nothing, and the same `id` with other values answers 409 `E-100009`. A cashier device calls it for its staff member. The write is recorded as `discount.create`.
  * @summary Create a discount
  */
 export const useCreateDiscount = <
@@ -4196,7 +4234,7 @@ export const getGetDiscountUrl = (discountId: string) => {
 };
 
 /**
- * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`.
+ * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`. A cashier device calls it for its staff member.
  * @summary Get a discount
  */
 export const getDiscount = async (
@@ -4261,7 +4299,7 @@ export type GetDiscountQueryError = ErrorType<
 >;
 
 /**
- * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`.
+ * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`. A cashier device calls it for its staff member.
  * @summary Get a discount
  */
 export function useGetDiscount<
@@ -4293,7 +4331,7 @@ export function useGetDiscount<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`.
+ * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`. A cashier device calls it for its staff member.
  * @summary Get a discount
  */
 export function useGetDiscount<
@@ -4325,7 +4363,7 @@ export function useGetDiscount<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`.
+ * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`. A cashier device calls it for its staff member.
  * @summary Get a discount
  */
 export function useGetDiscount<
@@ -4349,7 +4387,7 @@ export function useGetDiscount<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`.
+ * Returns one discount, whether it is on or off. It needs `selling-settings.view`. A discount that does not exist, or belongs to another tenant, answers 404 `E-140009`. A cashier device calls it for its staff member.
  * @summary Get a discount
  */
 export function useGetDiscount<
@@ -4387,7 +4425,7 @@ export const getUpdateDiscountUrl = (discountId: string) => {
 };
 
 /**
- * Changes the fields that the body names and leaves the others. The `kind` never changes, and there is no delete: a manager sets `isActive` to false. It needs `discounts.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a discount applies in every outlet. A `percent` for an `amount` discount, an `amount` for a `percent` discount, or a `percent` of 0 answers 400 `E-140008` on the field that is wrong. A name that another discount has, ignoring letter case, answers 409 `E-140007`, and an unknown discount answers 404 `E-140009`. A change reaches the tills at their next pull: a discount that is turned off leaves them, and one that is turned on again returns. A sale that a till made offline with the old values is still accepted. A body that changes nothing records no audit entry. The write is recorded as `discount.update`, with the changed fields only.
+ * Changes the fields that the body names and leaves the others. A null `startsOn` or `endsOn` removes that day, and an `endsOn` before the `startsOn`, counting the day that stays, answers 400 `E-100005` on `endsOn`. The `kind` never changes, and there is no delete: a manager sets `isActive` to false. It needs `discounts.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a discount applies in every outlet. A value that the `kind` of the discount does not have, or a `percent` of 0, answers 400 `E-140008` on the field that is wrong. A name that another discount has, ignoring letter case, answers 409 `E-140007`, and an unknown discount answers 404 `E-140009`. A change reaches the tills at their next pull: a discount that is turned off leaves them, and one that is turned on again returns. A sale that a till made offline with the old values is still accepted. A body that changes nothing records no audit entry. A cashier device calls it for its staff member. The write is recorded as `discount.update`, with the changed fields only.
  * @summary Change a discount or turn it on or off
  */
 export const updateDiscount = async (
@@ -4469,7 +4507,7 @@ export type UpdateDiscountMutationVariables = {
 };
 
 /**
- * Changes the fields that the body names and leaves the others. The `kind` never changes, and there is no delete: a manager sets `isActive` to false. It needs `discounts.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a discount applies in every outlet. A `percent` for an `amount` discount, an `amount` for a `percent` discount, or a `percent` of 0 answers 400 `E-140008` on the field that is wrong. A name that another discount has, ignoring letter case, answers 409 `E-140007`, and an unknown discount answers 404 `E-140009`. A change reaches the tills at their next pull: a discount that is turned off leaves them, and one that is turned on again returns. A sale that a till made offline with the old values is still accepted. A body that changes nothing records no audit entry. The write is recorded as `discount.update`, with the changed fields only.
+ * Changes the fields that the body names and leaves the others. A null `startsOn` or `endsOn` removes that day, and an `endsOn` before the `startsOn`, counting the day that stays, answers 400 `E-100005` on `endsOn`. The `kind` never changes, and there is no delete: a manager sets `isActive` to false. It needs `discounts.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a discount applies in every outlet. A value that the `kind` of the discount does not have, or a `percent` of 0, answers 400 `E-140008` on the field that is wrong. A name that another discount has, ignoring letter case, answers 409 `E-140007`, and an unknown discount answers 404 `E-140009`. A change reaches the tills at their next pull: a discount that is turned off leaves them, and one that is turned on again returns. A sale that a till made offline with the old values is still accepted. A body that changes nothing records no audit entry. A cashier device calls it for its staff member. The write is recorded as `discount.update`, with the changed fields only.
  * @summary Change a discount or turn it on or off
  */
 export const useUpdateDiscount = <
@@ -4499,6 +4537,426 @@ export const useUpdateDiscount = <
   TContext
 > => {
   return useMutation(getUpdateDiscountMutationOptions(options), queryClient);
+};
+
+export const getListExpensesUrl = (params?: ListExpensesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/expenses?${stringifiedParams}`
+    : `/api/expenses`;
+};
+
+/**
+ * Returns one page of the costs entered in the back office. It needs `expenses.manage`. A user who works in some outlets gets the costs of those outlets and none of the whole business. An `outletId` lists that outlet only, and one the user does not work in, an unknown one included, answers 403 `E-180002`. The date filters bound `businessDate` and include both days, with no limit on the range. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` that is not listed answer 400 `E-100008`. The order is `sort`, then `id`. It works when the tenant is `read_only`.
+ * @summary List the costs that were not paid from the drawer
+ */
+export const listExpenses = async (
+  params?: ListExpensesParams,
+  options?: Parameters<typeof request>[1],
+): Promise<ExpenseListBody> => {
+  return request<ExpenseListBody>(getListExpensesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListExpensesQueryKey = (params?: ListExpensesParams) => {
+  return [`/api/expenses`, ...(params ? [params] : [])] as const;
+};
+
+export const getListExpensesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExpenses>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListExpensesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listExpenses>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListExpensesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listExpenses>>> = ({
+    signal,
+  }) => listExpenses(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExpenses>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListExpensesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listExpenses>>
+>;
+export type ListExpensesQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the costs entered in the back office. It needs `expenses.manage`. A user who works in some outlets gets the costs of those outlets and none of the whole business. An `outletId` lists that outlet only, and one the user does not work in, an unknown one included, answers 403 `E-180002`. The date filters bound `businessDate` and include both days, with no limit on the range. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` that is not listed answer 400 `E-100008`. The order is `sort`, then `id`. It works when the tenant is `read_only`.
+ * @summary List the costs that were not paid from the drawer
+ */
+export function useListExpenses<
+  TData = Awaited<ReturnType<typeof listExpenses>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListExpensesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listExpenses>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenses>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenses>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the costs entered in the back office. It needs `expenses.manage`. A user who works in some outlets gets the costs of those outlets and none of the whole business. An `outletId` lists that outlet only, and one the user does not work in, an unknown one included, answers 403 `E-180002`. The date filters bound `businessDate` and include both days, with no limit on the range. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` that is not listed answer 400 `E-100008`. The order is `sort`, then `id`. It works when the tenant is `read_only`.
+ * @summary List the costs that were not paid from the drawer
+ */
+export function useListExpenses<
+  TData = Awaited<ReturnType<typeof listExpenses>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListExpensesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listExpenses>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenses>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenses>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the costs entered in the back office. It needs `expenses.manage`. A user who works in some outlets gets the costs of those outlets and none of the whole business. An `outletId` lists that outlet only, and one the user does not work in, an unknown one included, answers 403 `E-180002`. The date filters bound `businessDate` and include both days, with no limit on the range. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` that is not listed answer 400 `E-100008`. The order is `sort`, then `id`. It works when the tenant is `read_only`.
+ * @summary List the costs that were not paid from the drawer
+ */
+export function useListExpenses<
+  TData = Awaited<ReturnType<typeof listExpenses>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListExpensesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listExpenses>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the costs entered in the back office. It needs `expenses.manage`. A user who works in some outlets gets the costs of those outlets and none of the whole business. An `outletId` lists that outlet only, and one the user does not work in, an unknown one included, answers 403 `E-180002`. The date filters bound `businessDate` and include both days, with no limit on the range. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` that is not listed answer 400 `E-100008`. The order is `sort`, then `id`. It works when the tenant is `read_only`.
+ * @summary List the costs that were not paid from the drawer
+ */
+export function useListExpenses<
+  TData = Awaited<ReturnType<typeof listExpenses>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListExpensesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listExpenses>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListExpensesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateExpenseUrl = () => {
+  return `/api/expenses`;
+};
+
+/**
+ * Stores a cost with the `id` the client made, such as rent or wages sent by transfer. It needs `expenses.manage`. A cost paid from the drawer is a cash record of its shift and is not entered here. An outlet the user does not work in, an unknown one included, and a null `outletId` from a user who works in some outlets answer 403 `E-180002`. An archived outlet is accepted. A repeat of the same `id` with the same values answers 200 with the stored cost and changes nothing, and the same `id` with other values answers 409 `E-100009`. A cost is never edited: delete it and enter it again. The write is recorded as `expense.create`.
+ * @summary Enter a cost that was not paid from the drawer
+ */
+export const createExpense = async (
+  expenseCreate: ExpenseCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<ExpenseBody> => {
+  return request<ExpenseBody>(getCreateExpenseUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseCreate),
+  });
+};
+
+export const getCreateExpenseMutationKey = () => ["createExpense"] as const;
+
+export const getCreateExpenseMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createExpense>>,
+    TError,
+    CreateExpenseMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createExpense>>,
+  TError,
+  CreateExpenseMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateExpenseMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createExpense>>,
+    CreateExpenseMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createExpense(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateExpenseMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createExpense>>
+>;
+export type CreateExpenseMutationBody = ExpenseCreate;
+export type CreateExpenseMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreateExpenseMutationVariables = { data: ExpenseCreate };
+
+/**
+ * Stores a cost with the `id` the client made, such as rent or wages sent by transfer. It needs `expenses.manage`. A cost paid from the drawer is a cash record of its shift and is not entered here. An outlet the user does not work in, an unknown one included, and a null `outletId` from a user who works in some outlets answer 403 `E-180002`. An archived outlet is accepted. A repeat of the same `id` with the same values answers 200 with the stored cost and changes nothing, and the same `id` with other values answers 409 `E-100009`. A cost is never edited: delete it and enter it again. The write is recorded as `expense.create`.
+ * @summary Enter a cost that was not paid from the drawer
+ */
+export const useCreateExpense = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createExpense>>,
+      TError,
+      CreateExpenseMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createExpense>>,
+  TError,
+  CreateExpenseMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateExpenseMutationOptions(options), queryClient);
+};
+
+export const getDeleteExpenseUrl = (expenseId: string) => {
+  return `/api/expenses/${expenseId}`;
+};
+
+/**
+ * Deletes a cost for good. It needs `expenses.manage`. A cost that does not exist, belongs to another tenant, or is outside the outlets the user works in answers 404 `E-600005`, so a repeat does too. A cost of the whole business is outside them for a user who works in some outlets. The write is recorded as `expense.delete` with the values of the cost.
+ * @summary Delete a cost that was entered wrongly
+ */
+export const deleteExpense = async (
+  expenseId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getDeleteExpenseUrl(expenseId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteExpenseMutationKey = () => ["deleteExpense"] as const;
+
+export const getDeleteExpenseMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteExpense>>,
+    TError,
+    DeleteExpenseMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteExpense>>,
+  TError,
+  DeleteExpenseMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteExpenseMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteExpense>>,
+    DeleteExpenseMutationVariables
+  > = (props) => {
+    const { expenseId } = props ?? {};
+
+    return deleteExpense(expenseId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteExpenseMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteExpense>>
+>;
+
+export type DeleteExpenseMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type DeleteExpenseMutationVariables = { expenseId: string };
+
+/**
+ * Deletes a cost for good. It needs `expenses.manage`. A cost that does not exist, belongs to another tenant, or is outside the outlets the user works in answers 404 `E-600005`, so a repeat does too. A cost of the whole business is outside them for a user who works in some outlets. The write is recorded as `expense.delete` with the values of the cost.
+ * @summary Delete a cost that was entered wrongly
+ */
+export const useDeleteExpense = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteExpense>>,
+      TError,
+      DeleteExpenseMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteExpense>>,
+  TError,
+  DeleteExpenseMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteExpenseMutationOptions(options), queryClient);
 };
 
 export const getListInvitationsUrl = (params?: ListInvitationsParams) => {
@@ -4724,7 +5182,7 @@ export const getCreateInvitationUrl = () => {
 };
 
 /**
- * Emails a single-use link that lets the person of a staff profile set a password and sign in to the back office. It needs `staff.manage`. The role and the outlets of the person stay those of the profile. The profile must be one the user can see, else 404 `E-160001`, and its role must not hold a permission the user lacks, else 403 `E-130005`, so a manager cannot invite an owner. A profile that is inactive, has an account or has a pending invitation answers 409 `E-110016`. An invitation that has expired is not pending, so a new one can be made, and the old one stays `expired`. The token is 32 random bytes shown as 64 lowercase hex characters, valid 7 days and single use. Only its hash is stored. The link is built from the configured web origin, never from the `Host` header, and holds the token after `#`. The email goes out after the answer, and a send that fails is logged without the link and does not change the answer: cancel the invitation and make a new one. An email that already has an account, here or in another tenant, is not refused here, so the answer does not tell which emails have accounts. It is refused when the link is accepted. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored invitation and sends no second email, and the same `id` with other values answers 409 `E-100009`. A tenant can make at most 20 invitations an hour, counted by the `invitation.create` entries, so cancelling does not free the budget, and the next ones answer 429 `E-100007` with the time to retry. A repeat is not counted, because it sends nothing. The write is recorded as `invitation.create`, with the profile only.
+ * Emails a single-use link that lets the person of a staff profile set a password and sign in to the back office. It needs `staff.manage`. The role and the outlets of the person stay those of the profile. The profile must be one the user can see, else 404 `E-160001`, the user must work in every outlet of the profile, else 403 `E-180002`, and its role must not hold a permission the user lacks, else 403 `E-130005`, so a manager cannot invite an owner. A profile that is inactive, has an account or has a pending invitation answers 409 `E-110016`. An invitation that has expired is not pending, so a new one can be made, and the old one stays `expired`. The token is 32 random bytes shown as 64 lowercase hex characters, valid 7 days and single use. Only its hash is stored. The link is built from the configured web origin, never from the `Host` header, and holds the token after `#`. The email goes out after the answer, and a send that fails is logged without the link and does not change the answer: cancel the invitation and make a new one. An email that already has an account, here or in another tenant, is not refused here, so the answer does not tell which emails have accounts. It is refused when the link is accepted. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored invitation and sends no second email, and the same `id` with other values answers 409 `E-100009`. A tenant can make at most 20 invitations an hour, counted by the `invitation.create` entries, so cancelling does not free the budget, and the next ones answer 429 `E-100007`, with the time until the oldest of the last 20 is an hour old as the time to retry. A repeat is not counted, because it sends nothing. The write is recorded as `invitation.create`, with the profile only.
  * @summary Invite a staff profile to the back office
  */
 export const createInvitation = async (
@@ -4805,7 +5263,7 @@ export type CreateInvitationMutationError = ErrorType<
 export type CreateInvitationMutationVariables = { data: InvitationCreate };
 
 /**
- * Emails a single-use link that lets the person of a staff profile set a password and sign in to the back office. It needs `staff.manage`. The role and the outlets of the person stay those of the profile. The profile must be one the user can see, else 404 `E-160001`, and its role must not hold a permission the user lacks, else 403 `E-130005`, so a manager cannot invite an owner. A profile that is inactive, has an account or has a pending invitation answers 409 `E-110016`. An invitation that has expired is not pending, so a new one can be made, and the old one stays `expired`. The token is 32 random bytes shown as 64 lowercase hex characters, valid 7 days and single use. Only its hash is stored. The link is built from the configured web origin, never from the `Host` header, and holds the token after `#`. The email goes out after the answer, and a send that fails is logged without the link and does not change the answer: cancel the invitation and make a new one. An email that already has an account, here or in another tenant, is not refused here, so the answer does not tell which emails have accounts. It is refused when the link is accepted. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored invitation and sends no second email, and the same `id` with other values answers 409 `E-100009`. A tenant can make at most 20 invitations an hour, counted by the `invitation.create` entries, so cancelling does not free the budget, and the next ones answer 429 `E-100007` with the time to retry. A repeat is not counted, because it sends nothing. The write is recorded as `invitation.create`, with the profile only.
+ * Emails a single-use link that lets the person of a staff profile set a password and sign in to the back office. It needs `staff.manage`. The role and the outlets of the person stay those of the profile. The profile must be one the user can see, else 404 `E-160001`, the user must work in every outlet of the profile, else 403 `E-180002`, and its role must not hold a permission the user lacks, else 403 `E-130005`, so a manager cannot invite an owner. A profile that is inactive, has an account or has a pending invitation answers 409 `E-110016`. An invitation that has expired is not pending, so a new one can be made, and the old one stays `expired`. The token is 32 random bytes shown as 64 lowercase hex characters, valid 7 days and single use. Only its hash is stored. The link is built from the configured web origin, never from the `Host` header, and holds the token after `#`. The email goes out after the answer, and a send that fails is logged without the link and does not change the answer: cancel the invitation and make a new one. An email that already has an account, here or in another tenant, is not refused here, so the answer does not tell which emails have accounts. It is refused when the link is accepted. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored invitation and sends no second email, and the same `id` with other values answers 409 `E-100009`. A tenant can make at most 20 invitations an hour, counted by the `invitation.create` entries, so cancelling does not free the budget, and the next ones answer 429 `E-100007`, with the time until the oldest of the last 20 is an hour old as the time to retry. A repeat is not counted, because it sends nothing. The write is recorded as `invitation.create`, with the profile only.
  * @summary Invite a staff profile to the back office
  */
 export const useCreateInvitation = <
@@ -5471,7 +5929,7 @@ export const getListItemsUrl = (params?: ListItemsParams) => {
 };
 
 /**
- * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device does not call it: it gets the items that are on sale in its outlet in its pull.
+ * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device calls it for its staff member. The items that it sells come in its pull.
  * @summary List the items of the tenant
  */
 export const listItems = async (
@@ -5531,7 +5989,7 @@ export type ListItemsQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device does not call it: it gets the items that are on sale in its outlet in its pull.
+ * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device calls it for its staff member. The items that it sells come in its pull.
  * @summary List the items of the tenant
  */
 export function useListItems<
@@ -5563,7 +6021,7 @@ export function useListItems<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device does not call it: it gets the items that are on sale in its outlet in its pull.
+ * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device calls it for its staff member. The items that it sells come in its pull.
  * @summary List the items of the tenant
  */
 export function useListItems<
@@ -5595,7 +6053,7 @@ export function useListItems<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device does not call it: it gets the items that are on sale in its outlet in its pull.
+ * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device calls it for its staff member. The items that it sells come in its pull.
  * @summary List the items of the tenant
  */
 export function useListItems<
@@ -5619,7 +6077,7 @@ export function useListItems<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device does not call it: it gets the items that are on sale in its outlet in its pull.
+ * Returns one page of the items of the tenant, the archived ones and the ingredients included unless a filter says otherwise. It needs `catalogue.view`. The order is `sort`, then `id`. `search` finds a part of a name and a whole barcode, and `barcode` finds one barcode. A `categoryId` that no category has lists nothing. A cashier device calls it for its staff member. The items that it sells come in its pull.
  * @summary List the items of the tenant
  */
 export function useListItems<
@@ -5657,7 +6115,7 @@ export const getCreateItemUrl = () => {
 };
 
 /**
- * Creates an item with the `id` the client made. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A `price` that is null while `isIngredient` is false answers 400 `E-100005` on `price`. A category, an outlet or a modifier group that does not exist answers 400 `E-210007` on the field that names it, and an archived category answers 409 `E-210005` on `categoryId` while the item is active. A barcode that another active item has answers 409 `E-210006`, and an archived item never blocks a barcode. An item that is on sale reaches the tills of every outlet except the ones in `unavailableOutletIds` at their next pull. An ingredient, an archived item and an item turned off everywhere reach none. A repeat of the same `id` with the same values answers 200 with the stored item and changes nothing, and the same `id` with other values answers 409 `E-100009`. `modifierGroupIds` lists the modifier groups the item offers, at most 20, in display order, and may be left out for none. An archived group is accepted. The write is recorded as `item.create`.
+ * Creates an item with the `id` the client made. It needs `catalogue.manage`, and a person who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A cashier device calls it for its staff member. A `price` that is null while `isIngredient` is false answers 400 `E-100005` on `price`. A `saleKind` of `pass_through` or `cash_withdrawal` is a service, and `isTaxed`, `isStocked` or `isIngredient` true on it answers 400 `E-100005` on that field. A `costAmount` needs `costs.view` too: without it any value answers 403 `E-110011`, and a value below 0 answers 400 `E-100005` on `costAmount`. A category, an outlet or a modifier group that does not exist answers 400 `E-210007` on the field that names it, and an archived category answers 409 `E-210005` on `categoryId` while the item is active. A barcode that another active item has answers 409 `E-210006`, and an archived item never blocks a barcode. An item that is on sale reaches the tills of every outlet except the ones in `unavailableOutletIds` at their next pull. An archived item and an item turned off everywhere reach none, and an ingredient that is on reaches the desktop cashier only. A repeat of the same `id` with the same values answers 200 with the stored item and changes nothing, and the same `id` with other values answers 409 `E-100009`. `modifierGroupIds` lists the modifier groups the item offers, at most 20, in display order, and may be left out for none. An archived group is accepted. The write is recorded as `item.create`, without the cost.
  * @summary Create an item
  */
 export const createItem = async (
@@ -5735,7 +6193,7 @@ export type CreateItemMutationError = ErrorType<
 export type CreateItemMutationVariables = { data: ItemCreate };
 
 /**
- * Creates an item with the `id` the client made. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A `price` that is null while `isIngredient` is false answers 400 `E-100005` on `price`. A category, an outlet or a modifier group that does not exist answers 400 `E-210007` on the field that names it, and an archived category answers 409 `E-210005` on `categoryId` while the item is active. A barcode that another active item has answers 409 `E-210006`, and an archived item never blocks a barcode. An item that is on sale reaches the tills of every outlet except the ones in `unavailableOutletIds` at their next pull. An ingredient, an archived item and an item turned off everywhere reach none. A repeat of the same `id` with the same values answers 200 with the stored item and changes nothing, and the same `id` with other values answers 409 `E-100009`. `modifierGroupIds` lists the modifier groups the item offers, at most 20, in display order, and may be left out for none. An archived group is accepted. The write is recorded as `item.create`.
+ * Creates an item with the `id` the client made. It needs `catalogue.manage`, and a person who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A cashier device calls it for its staff member. A `price` that is null while `isIngredient` is false answers 400 `E-100005` on `price`. A `saleKind` of `pass_through` or `cash_withdrawal` is a service, and `isTaxed`, `isStocked` or `isIngredient` true on it answers 400 `E-100005` on that field. A `costAmount` needs `costs.view` too: without it any value answers 403 `E-110011`, and a value below 0 answers 400 `E-100005` on `costAmount`. A category, an outlet or a modifier group that does not exist answers 400 `E-210007` on the field that names it, and an archived category answers 409 `E-210005` on `categoryId` while the item is active. A barcode that another active item has answers 409 `E-210006`, and an archived item never blocks a barcode. An item that is on sale reaches the tills of every outlet except the ones in `unavailableOutletIds` at their next pull. An archived item and an item turned off everywhere reach none, and an ingredient that is on reaches the desktop cashier only. A repeat of the same `id` with the same values answers 200 with the stored item and changes nothing, and the same `id` with other values answers 409 `E-100009`. `modifierGroupIds` lists the modifier groups the item offers, at most 20, in display order, and may be left out for none. An archived group is accepted. The write is recorded as `item.create`, without the cost.
  * @summary Create an item
  */
 export const useCreateItem = <
@@ -5767,12 +6225,127 @@ export const useCreateItem = <
   return useMutation(getCreateItemMutationOptions(options), queryClient);
 };
 
+export const getImportItemsUrl = () => {
+  return `/api/items/import`;
+};
+
+/**
+ * Creates and updates up to 500 items in one call. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A `costAmount` that is not null, 0 included, needs `costs.view` too, and answers 403 `E-110011` without it. A row with a `barcode` finds the active item with exactly that barcode. A row without one finds the active item that has no barcode and the same name, ignoring letter case. A row that finds no item creates one, which is active, is no ingredient, has no modifier group and is sold in every outlet. An archived item is never found. An ingredient is found like any item, so its cost can be imported, but a row that gives it another price is skipped. A field that is absent or null keeps the value of the item that is found. With `isDryRun` true the answer says what would happen, and nothing is stored. A malformed value refuses the whole request with 400 `E-100005`, and `field` names the row, counted from 0, such as `rows.3.barcode`. So does a row that repeats the barcode, or the name without a barcode, of an earlier row. A row that clashes with the catalogue is skipped and the others are stored, and its `error` has the first that fits: `E-100005` on `name` when more than one active item without a barcode has this name, `E-100005` on `price` when a new item has none or the item found is an ingredient and the row gives it another price, `E-100005` on `isTaxed`, `isStocked` or `isIngredient` when it is true for a service, and `E-210005` on `categoryName` when the category is archived. A barcode or a category name that another person takes while the import runs answers 409 `E-210006` or `E-210003`, and nothing is stored. The same request can be sent again after any failure, because it finds the items of the first one. The imports of a tenant run one after another, and one that waits over 5 seconds answers 503 `E-100004`. A new or changed item that is on sale reaches the tills at their next pull, and a changed ingredient that is on reaches the desktop cashier. The writes are recorded as `category.create`, `item.create` and `item.update`, one entry for each record.
+ * @summary Create and update items from the rows of a file
+ */
+export const importItems = async (
+  itemImport: ItemImport,
+  options?: Parameters<typeof request>[1],
+): Promise<ItemImportBody> => {
+  return request<ItemImportBody>(getImportItemsUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(itemImport),
+  });
+};
+
+export const getImportItemsMutationKey = () => ["importItems"] as const;
+
+export const getImportItemsMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importItems>>,
+    TError,
+    ImportItemsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importItems>>,
+  TError,
+  ImportItemsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getImportItemsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importItems>>,
+    ImportItemsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return importItems(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImportItemsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof importItems>>
+>;
+export type ImportItemsMutationBody = ItemImport;
+export type ImportItemsMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type ImportItemsMutationVariables = { data: ItemImport };
+
+/**
+ * Creates and updates up to 500 items in one call. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A `costAmount` that is not null, 0 included, needs `costs.view` too, and answers 403 `E-110011` without it. A row with a `barcode` finds the active item with exactly that barcode. A row without one finds the active item that has no barcode and the same name, ignoring letter case. A row that finds no item creates one, which is active, is no ingredient, has no modifier group and is sold in every outlet. An archived item is never found. An ingredient is found like any item, so its cost can be imported, but a row that gives it another price is skipped. A field that is absent or null keeps the value of the item that is found. With `isDryRun` true the answer says what would happen, and nothing is stored. A malformed value refuses the whole request with 400 `E-100005`, and `field` names the row, counted from 0, such as `rows.3.barcode`. So does a row that repeats the barcode, or the name without a barcode, of an earlier row. A row that clashes with the catalogue is skipped and the others are stored, and its `error` has the first that fits: `E-100005` on `name` when more than one active item without a barcode has this name, `E-100005` on `price` when a new item has none or the item found is an ingredient and the row gives it another price, `E-100005` on `isTaxed`, `isStocked` or `isIngredient` when it is true for a service, and `E-210005` on `categoryName` when the category is archived. A barcode or a category name that another person takes while the import runs answers 409 `E-210006` or `E-210003`, and nothing is stored. The same request can be sent again after any failure, because it finds the items of the first one. The imports of a tenant run one after another, and one that waits over 5 seconds answers 503 `E-100004`. A new or changed item that is on sale reaches the tills at their next pull, and a changed ingredient that is on reaches the desktop cashier. The writes are recorded as `category.create`, `item.create` and `item.update`, one entry for each record.
+ * @summary Create and update items from the rows of a file
+ */
+export const useImportItems = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof importItems>>,
+      TError,
+      ImportItemsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof importItems>>,
+  TError,
+  ImportItemsMutationVariables,
+  TContext
+> => {
+  return useMutation(getImportItemsMutationOptions(options), queryClient);
+};
+
 export const getGetItemUrl = (itemId: string) => {
   return `/api/items/${itemId}`;
 };
 
 /**
- * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`. A cashier device calls it for its staff member.
  * @summary Get an item
  */
 export const getItem = async (
@@ -5835,7 +6408,7 @@ export type GetItemQueryError = ErrorType<
 >;
 
 /**
- * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`. A cashier device calls it for its staff member.
  * @summary Get an item
  */
 export function useGetItem<
@@ -5867,7 +6440,7 @@ export function useGetItem<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`. A cashier device calls it for its staff member.
  * @summary Get an item
  */
 export function useGetItem<
@@ -5899,7 +6472,7 @@ export function useGetItem<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`. A cashier device calls it for its staff member.
  * @summary Get an item
  */
 export function useGetItem<
@@ -5923,7 +6496,7 @@ export function useGetItem<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`.
+ * Returns one item, whether it is on, archived or an ingredient. It needs `catalogue.view`. An item that does not exist, or belongs to another tenant, answers 404 `E-210009`. A cashier device calls it for its staff member.
  * @summary Get an item
  */
 export function useGetItem<
@@ -5961,7 +6534,7 @@ export const getUpdateItemUrl = (itemId: string) => {
 };
 
 /**
- * Replaces the fields of the item: every field of the body is needed, and a field that can be null counts as null when it is left out. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. The checks of `createItem` apply, except that `modifierGroupIds` is needed: leaving it out answers 400 `E-100005` on the body, so a client that does not know the field cannot remove the groups of an item by mistake. Turning an archived item on again checks its barcode and its category again. An unknown item answers 404 `E-210009`, but the category is checked first, so an unknown item sent with a category that does not exist or is archived answers 400 `E-210007` or 409 `E-210005` instead. A change reaches the tills at their next pull: an item that is archived, made an ingredient or turned off in an outlet leaves the tills it was on, and one that is turned on again or made available returns. A new list of `modifierGroupIds`, or the same groups in another order, reaches them too. The recipe of the item is not part of the body: `createRecipeVersion` changes it. A sale that a till made offline with the old price is still accepted. A body that changes nothing records no audit entry. The write is recorded as `item.update`, with the changed fields only, so a change of the price records the old and the new price.
+ * Replaces the fields of the item: every field of the body is needed, and a field that can be null counts as null when it is left out. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a person who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A cashier device calls it for its staff member. The checks of `createItem` apply, except that `modifierGroupIds`, `saleKind` and `costAmount` are needed: leaving one out answers 400 `E-100005` on the body, so a client that does not know the field cannot remove the groups of an item, turn a service into goods or clear the cost by mistake. A `costAmount` of null makes the cost unknown, but from a person without `costs.view`, who reads null, it keeps the stored cost. A new cost counts from the next sale and changes no sale that is stored. Turning an archived item on again checks its barcode and its category again. An unknown item answers 404 `E-210009`, but the category is checked first, so an unknown item sent with a category that does not exist or is archived answers 400 `E-210007` or 409 `E-210005` instead. A change reaches the tills at their next pull: an item that is archived, made an ingredient or turned off in an outlet leaves the tills it was on, and one that is turned on again or made available returns. A new list of `modifierGroupIds`, or the same groups in another order, reaches them too. The recipe of the item is not part of the body: `createRecipeVersion` changes it. A sale that a till made offline with the old price is still accepted. A body that changes nothing records no audit entry. The write is recorded as `item.update`, with the changed fields only, so a change of the price records the old and the new price. A change of the cost records `isCostChanged` and no amount. A change of an ingredient, its cost included, reaches the desktop cashier, and one that is archived or made an item on sale leaves it. The Android cashier gets no cost and no ingredient.
  * @summary Replace an item or archive it
  */
 export const updateItem = async (
@@ -6040,7 +6613,7 @@ export type UpdateItemMutationError = ErrorType<
 export type UpdateItemMutationVariables = { itemId: string; data: ItemInput };
 
 /**
- * Replaces the fields of the item: every field of the body is needed, and a field that can be null counts as null when it is left out. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. The checks of `createItem` apply, except that `modifierGroupIds` is needed: leaving it out answers 400 `E-100005` on the body, so a client that does not know the field cannot remove the groups of an item by mistake. Turning an archived item on again checks its barcode and its category again. An unknown item answers 404 `E-210009`, but the category is checked first, so an unknown item sent with a category that does not exist or is archived answers 400 `E-210007` or 409 `E-210005` instead. A change reaches the tills at their next pull: an item that is archived, made an ingredient or turned off in an outlet leaves the tills it was on, and one that is turned on again or made available returns. A new list of `modifierGroupIds`, or the same groups in another order, reaches them too. The recipe of the item is not part of the body: `createRecipeVersion` changes it. A sale that a till made offline with the old price is still accepted. A body that changes nothing records no audit entry. The write is recorded as `item.update`, with the changed fields only, so a change of the price records the old and the new price.
+ * Replaces the fields of the item: every field of the body is needed, and a field that can be null counts as null when it is left out. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a person who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A cashier device calls it for its staff member. The checks of `createItem` apply, except that `modifierGroupIds`, `saleKind` and `costAmount` are needed: leaving one out answers 400 `E-100005` on the body, so a client that does not know the field cannot remove the groups of an item, turn a service into goods or clear the cost by mistake. A `costAmount` of null makes the cost unknown, but from a person without `costs.view`, who reads null, it keeps the stored cost. A new cost counts from the next sale and changes no sale that is stored. Turning an archived item on again checks its barcode and its category again. An unknown item answers 404 `E-210009`, but the category is checked first, so an unknown item sent with a category that does not exist or is archived answers 400 `E-210007` or 409 `E-210005` instead. A change reaches the tills at their next pull: an item that is archived, made an ingredient or turned off in an outlet leaves the tills it was on, and one that is turned on again or made available returns. A new list of `modifierGroupIds`, or the same groups in another order, reaches them too. The recipe of the item is not part of the body: `createRecipeVersion` changes it. A sale that a till made offline with the old price is still accepted. A body that changes nothing records no audit entry. The write is recorded as `item.update`, with the changed fields only, so a change of the price records the old and the new price. A change of the cost records `isCostChanged` and no amount. A change of an ingredient, its cost included, reaches the desktop cashier, and one that is archived or made an item on sale leaves it. The Android cashier gets no cost and no ingredient.
  * @summary Replace an item or archive it
  */
 export const useUpdateItem = <
@@ -6077,7 +6650,7 @@ export const getUploadItemPhotoUrl = (itemId: string) => {
 };
 
 /**
- * Stores the image in the body as the photo of the item and replaces the one it has. The body is the file itself, not multipart, and its `Content-Type` must be `image/jpeg`, `image/png` or `image/webp`. The file is at most 5 MiB and at most 8000 pixels on a side and 16 megapixels. The API reads the bytes to know the format, so a file that is a valid image of one of the three formats is accepted under a wrong `Content-Type`, and it is stored with the type of its bytes. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A content type that is not allowed answers 415 `E-210010`, a file over 5 MiB answers 413 `E-100006`, bytes that are not a readable image answer 400 `E-210011`, and an image that is too large answers 400 `E-210018`. An unknown item answers 404 `E-210009`. The answer has `status` `processing`: a background job makes the thumbnails within a few minutes, and the photo is then `ready`, or `failed` when the file cannot be decoded, which says to upload another. The item reaches the tills with its thumbnails at their next pull after the job ends, and until then they keep the thumbnails of the earlier photo. The file keeps a URL that never changes what it serves, and a new upload has new URLs. The photo that was replaced is deleted from the storage two hours later. When the photo storage is not set up or cannot take the file, the answer is 503 `E-210019` and nothing is stored. The write is recorded as `item_photo.upload`.
+ * Stores the image in the body as the photo of the item and replaces the one it has. The body is the file itself, not multipart, and its `Content-Type` must be `image/jpeg`, `image/png` or `image/webp`. The file is at most 5 MiB and at most 8000 pixels on a side and 16 megapixels. The API reads the bytes to know the format, so a file that is a valid image of one of the three formats is accepted under a wrong `Content-Type`, and it is stored with the type of its bytes. The stored file is the upload without its metadata, such as the place and the camera in EXIF, XMP, IPTC and comments, and without any bytes after the image. The picture itself is not encoded again, and the colour profile and the orientation are kept. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A content type that is not allowed answers 415 `E-210010`, a file over 5 MiB answers 413 `E-100006` (from 6 MiB up the proxy refuses it with a 413 that has no body, so a client checks the size before it sends), bytes that are not a readable image answer 400 `E-210011`, and an image that is too large answers 400 `E-210018`. The API takes 8 uploads at once, and one more answers 503 `E-210019` before its body is read. An unknown item answers 404 `E-210009`. The answer has `status` `processing`: a background job makes the thumbnails within a few minutes, and the photo is then `ready`, or `failed` when the file cannot be decoded, which says to upload another. The item reaches the tills with its thumbnails at their next pull after the job ends, and until then they keep the thumbnails of the earlier photo. A till that pulls the item before that for another reason, such as a new price or a full download, gets it with no thumbnails until the job ends. The file keeps a URL that never changes what it serves, and a new upload has new URLs. The photo that was replaced is deleted from the storage two hours later. When the photo storage is not set up or cannot take the file, the answer is 503 `E-210019` and nothing is stored. The write is recorded as `item_photo.upload`.
  * @summary Upload the photo of an item
  */
 export const uploadItemPhoto = async (
@@ -6145,7 +6718,7 @@ export type UploadItemPhotoMutationError = ErrorType<
 export type UploadItemPhotoMutationVariables = { itemId: string; data: Blob };
 
 /**
- * Stores the image in the body as the photo of the item and replaces the one it has. The body is the file itself, not multipart, and its `Content-Type` must be `image/jpeg`, `image/png` or `image/webp`. The file is at most 5 MiB and at most 8000 pixels on a side and 16 megapixels. The API reads the bytes to know the format, so a file that is a valid image of one of the three formats is accepted under a wrong `Content-Type`, and it is stored with the type of its bytes. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A content type that is not allowed answers 415 `E-210010`, a file over 5 MiB answers 413 `E-100006`, bytes that are not a readable image answer 400 `E-210011`, and an image that is too large answers 400 `E-210018`. An unknown item answers 404 `E-210009`. The answer has `status` `processing`: a background job makes the thumbnails within a few minutes, and the photo is then `ready`, or `failed` when the file cannot be decoded, which says to upload another. The item reaches the tills with its thumbnails at their next pull after the job ends, and until then they keep the thumbnails of the earlier photo. The file keeps a URL that never changes what it serves, and a new upload has new URLs. The photo that was replaced is deleted from the storage two hours later. When the photo storage is not set up or cannot take the file, the answer is 503 `E-210019` and nothing is stored. The write is recorded as `item_photo.upload`.
+ * Stores the image in the body as the photo of the item and replaces the one it has. The body is the file itself, not multipart, and its `Content-Type` must be `image/jpeg`, `image/png` or `image/webp`. The file is at most 5 MiB and at most 8000 pixels on a side and 16 megapixels. The API reads the bytes to know the format, so a file that is a valid image of one of the three formats is accepted under a wrong `Content-Type`, and it is stored with the type of its bytes. The stored file is the upload without its metadata, such as the place and the camera in EXIF, XMP, IPTC and comments, and without any bytes after the image. The picture itself is not encoded again, and the colour profile and the orientation are kept. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A content type that is not allowed answers 415 `E-210010`, a file over 5 MiB answers 413 `E-100006` (from 6 MiB up the proxy refuses it with a 413 that has no body, so a client checks the size before it sends), bytes that are not a readable image answer 400 `E-210011`, and an image that is too large answers 400 `E-210018`. The API takes 8 uploads at once, and one more answers 503 `E-210019` before its body is read. An unknown item answers 404 `E-210009`. The answer has `status` `processing`: a background job makes the thumbnails within a few minutes, and the photo is then `ready`, or `failed` when the file cannot be decoded, which says to upload another. The item reaches the tills with its thumbnails at their next pull after the job ends, and until then they keep the thumbnails of the earlier photo. A till that pulls the item before that for another reason, such as a new price or a full download, gets it with no thumbnails until the job ends. The file keeps a URL that never changes what it serves, and a new upload has new URLs. The photo that was replaced is deleted from the storage two hours later. When the photo storage is not set up or cannot take the file, the answer is 503 `E-210019` and nothing is stored. The write is recorded as `item_photo.upload`.
  * @summary Upload the photo of an item
  */
 export const useUploadItemPhoto = <
@@ -6532,7 +7105,7 @@ export const getCreateRecipeVersionUrl = (itemId: string) => {
 };
 
 /**
- * Creates the next recipe version of the item with the `id` the client made, and makes it the recipe that new sales use, in one step. This is how a recipe is changed: a version is never edited. The version number is one above the last, and `validFrom` is the server time. It needs `recipes.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a recipe applies in every outlet. An empty `lines` is allowed and means the item has no recipe, which is how a recipe is removed. A quantity of zero or below answers 400 `E-210017` on its field, an ingredient named twice answers 400 `E-210014` on the second one, and an `ingredientId` that names no item, or an item that is not an ingredient, answers 400 `E-210007` on its field. The item may be archived. An unknown item answers 404 `E-210009`. The item reaches the tills again at their next pull when it is on sale, because the recipe it points at changed. A repeat of the same `id` with the same lines on the same item answers 200 with the stored version and makes no new one, and the same `id` with other lines or another item answers 409 `E-100009`. The write is recorded as `recipe_version.create`.
+ * Creates the next recipe version of the item with the `id` the client made, and makes it the recipe that new sales use, in one step. This is how a recipe is changed: a version is never edited. The version number is one above the last, and `validFrom` is the server time. It needs `recipes.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a recipe applies in every outlet. A cashier device calls it for its staff member. An empty `lines` is allowed and means the item has no recipe, which is how a recipe is removed. A quantity of zero or below answers 400 `E-210017` on its field, an ingredient named twice answers 400 `E-210014` on the second one, and an `ingredientId` that names no item, or an item that is not an ingredient, answers 400 `E-210007` on its field. The item may be archived. An unknown item answers 404 `E-210009`. A sale of an item with a recipe takes its ingredients out of stock and not the item itself, also when `isStocked` is true. A recipe of an ingredient is stored, but a sale of an item that uses the ingredient does not read it. The item reaches the tills again at their next pull when it is on sale, because the recipe it points at changed, and the desktop cashier gets the new lines with it. A repeat of the same `id` with the same lines on the same item answers 200 with the stored version and makes no new one, and the same `id` with other lines or another item answers 409 `E-100009`. The write is recorded as `recipe_version.create`.
  * @summary Create a recipe version for an item
  */
 export const createRecipeVersion = async (
@@ -6615,7 +7188,7 @@ export type CreateRecipeVersionMutationVariables = {
 };
 
 /**
- * Creates the next recipe version of the item with the `id` the client made, and makes it the recipe that new sales use, in one step. This is how a recipe is changed: a version is never edited. The version number is one above the last, and `validFrom` is the server time. It needs `recipes.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a recipe applies in every outlet. An empty `lines` is allowed and means the item has no recipe, which is how a recipe is removed. A quantity of zero or below answers 400 `E-210017` on its field, an ingredient named twice answers 400 `E-210014` on the second one, and an `ingredientId` that names no item, or an item that is not an ingredient, answers 400 `E-210007` on its field. The item may be archived. An unknown item answers 404 `E-210009`. The item reaches the tills again at their next pull when it is on sale, because the recipe it points at changed. A repeat of the same `id` with the same lines on the same item answers 200 with the stored version and makes no new one, and the same `id` with other lines or another item answers 409 `E-100009`. The write is recorded as `recipe_version.create`.
+ * Creates the next recipe version of the item with the `id` the client made, and makes it the recipe that new sales use, in one step. This is how a recipe is changed: a version is never edited. The version number is one above the last, and `validFrom` is the server time. It needs `recipes.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a recipe applies in every outlet. A cashier device calls it for its staff member. An empty `lines` is allowed and means the item has no recipe, which is how a recipe is removed. A quantity of zero or below answers 400 `E-210017` on its field, an ingredient named twice answers 400 `E-210014` on the second one, and an `ingredientId` that names no item, or an item that is not an ingredient, answers 400 `E-210007` on its field. The item may be archived. An unknown item answers 404 `E-210009`. A sale of an item with a recipe takes its ingredients out of stock and not the item itself, also when `isStocked` is true. A recipe of an ingredient is stored, but a sale of an item that uses the ingredient does not read it. The item reaches the tills again at their next pull when it is on sale, because the recipe it points at changed, and the desktop cashier gets the new lines with it. A repeat of the same `id` with the same lines on the same item answers 200 with the stored version and makes no new one, and the same `id` with other lines or another item answers 409 `E-100009`. The write is recorded as `recipe_version.create`.
  * @summary Create a recipe version for an item
  */
 export const useCreateRecipeVersion = <
@@ -6876,7 +7449,7 @@ export const getCreateLegalEntityUrl = () => {
 };
 
 /**
- * Creates a legal entity with the `id` the client made. It needs `outlets.manage`. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored legal entity and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `legal_entity.create`.
+ * Creates a legal entity with the `id` the client made. It needs `outlets.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a legal entity belongs to the tenant and not to an outlet. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored legal entity and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `legal_entity.create`.
  * @summary Create a legal entity
  */
 export const createLegalEntity = async (
@@ -6955,7 +7528,7 @@ export type CreateLegalEntityMutationError = ErrorType<
 export type CreateLegalEntityMutationVariables = { data: LegalEntityCreate };
 
 /**
- * Creates a legal entity with the `id` the client made. It needs `outlets.manage`. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored legal entity and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `legal_entity.create`.
+ * Creates a legal entity with the `id` the client made. It needs `outlets.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a legal entity belongs to the tenant and not to an outlet. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored legal entity and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `legal_entity.create`.
  * @summary Create a legal entity
  */
 export const useCreateLegalEntity = <
@@ -6992,7 +7565,7 @@ export const getUpdateLegalEntityUrl = (legalEntityId: string) => {
 };
 
 /**
- * Changes the registered name. It needs `outlets.manage`. A tenant in `read_only` gets 403 `E-100010`. A name equal to the current one changes nothing and records no audit entry. The write is recorded as `legal_entity.update`.
+ * Changes the registered name. It needs `outlets.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a legal entity belongs to the tenant and not to an outlet. A tenant in `read_only` gets 403 `E-100010`. A name equal to the current one changes nothing and records no audit entry. The write is recorded as `legal_entity.update`.
  * @summary Rename a legal entity
  */
 export const updateLegalEntity = async (
@@ -7075,7 +7648,7 @@ export type UpdateLegalEntityMutationVariables = {
 };
 
 /**
- * Changes the registered name. It needs `outlets.manage`. A tenant in `read_only` gets 403 `E-100010`. A name equal to the current one changes nothing and records no audit entry. The write is recorded as `legal_entity.update`.
+ * Changes the registered name. It needs `outlets.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a legal entity belongs to the tenant and not to an outlet. A tenant in `read_only` gets 403 `E-100010`. A name equal to the current one changes nothing and records no audit entry. The write is recorded as `legal_entity.update`.
  * @summary Rename a legal entity
  */
 export const useUpdateLegalEntity = <
@@ -7124,7 +7697,7 @@ export const getListModifierGroupsUrl = (params?: ListModifierGroupsParams) => {
 };
 
 /**
- * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device does not call it: it gets the groups that are on in its pull.
+ * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device calls it for its staff member. The groups that it sells with come in its pull.
  * @summary List the modifier groups of the tenant
  */
 export const listModifierGroups = async (
@@ -7191,7 +7764,7 @@ export type ListModifierGroupsQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device does not call it: it gets the groups that are on in its pull.
+ * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device calls it for its staff member. The groups that it sells with come in its pull.
  * @summary List the modifier groups of the tenant
  */
 export function useListModifierGroups<
@@ -7227,7 +7800,7 @@ export function useListModifierGroups<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device does not call it: it gets the groups that are on in its pull.
+ * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device calls it for its staff member. The groups that it sells with come in its pull.
  * @summary List the modifier groups of the tenant
  */
 export function useListModifierGroups<
@@ -7263,7 +7836,7 @@ export function useListModifierGroups<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device does not call it: it gets the groups that are on in its pull.
+ * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device calls it for its staff member. The groups that it sells with come in its pull.
  * @summary List the modifier groups of the tenant
  */
 export function useListModifierGroups<
@@ -7291,7 +7864,7 @@ export function useListModifierGroups<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device does not call it: it gets the groups that are on in its pull.
+ * Returns one page of the modifier groups of the tenant with their options, the archived ones included unless `isActive` says otherwise. It needs `catalogue.view`. Every group lists all its options, the archived ones too, in display order. The order of the groups is `sort`, then `id`. A cashier device calls it for its staff member. The groups that it sells with come in its pull.
  * @summary List the modifier groups of the tenant
  */
 export function useListModifierGroups<
@@ -7333,7 +7906,7 @@ export const getCreateModifierGroupUrl = () => {
 };
 
 /**
- * Creates a modifier group and its options with the `id` the client made. The server makes the id of each option. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a group applies in every outlet. `minChoices` above `maxChoices` answers 400 `E-210012` on `minChoices`. An active group needs at least as many active options as the larger of `minChoices` and 1, or it answers 400 `E-210013` on `options`. An option that names an ingredient twice answers 400 `E-210014`, and one that names an item that does not exist or is not an ingredient answers 400 `E-210007`, both on the field of the ingredient. An option `id` answers 400 `E-210016`, because a new group has no option yet. A group is offered on an item through `modifierGroupIds` of the item, and a group on no item is allowed. A group that is on reaches the tills at their next pull with its active options, and one that is created archived reaches none. A repeat of the same `id` with the same values answers 200 with the stored group and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `modifier_group.create`.
+ * Creates a modifier group with its options. The client makes the `id` of the group and of each option, and the server makes one for an option that comes without it. An option `id` that another group of the tenant has answers 409 `E-100009`, and one that the body repeats answers 400 `E-100005`, both on the field of that `id`, such as `options.0.id`. It needs `catalogue.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a group applies in every outlet. A cashier device calls it for its staff member. `minChoices` above `maxChoices` answers 400 `E-210012` on `minChoices`. An active group needs at least as many active options as the larger of `minChoices` and 1, or it answers 400 `E-210013` on `options`. An option that names an ingredient twice answers 400 `E-210014`, and one that names an item that does not exist or is not an ingredient answers 400 `E-210007`, both on the field of the ingredient. A group is offered on an item through `modifierGroupIds` of the item, and a group on no item is allowed. A group that is on reaches the tills at their next pull with its active options, and one that is created archived reaches none. A repeat of the same `id` with the same values, the ids of the options included, answers 200 with the group as it is now and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `modifier_group.create`.
  * @summary Create a modifier group
  */
 export const createModifierGroup = async (
@@ -7414,7 +7987,7 @@ export type CreateModifierGroupMutationVariables = {
 };
 
 /**
- * Creates a modifier group and its options with the `id` the client made. The server makes the id of each option. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a group applies in every outlet. `minChoices` above `maxChoices` answers 400 `E-210012` on `minChoices`. An active group needs at least as many active options as the larger of `minChoices` and 1, or it answers 400 `E-210013` on `options`. An option that names an ingredient twice answers 400 `E-210014`, and one that names an item that does not exist or is not an ingredient answers 400 `E-210007`, both on the field of the ingredient. An option `id` answers 400 `E-210016`, because a new group has no option yet. A group is offered on an item through `modifierGroupIds` of the item, and a group on no item is allowed. A group that is on reaches the tills at their next pull with its active options, and one that is created archived reaches none. A repeat of the same `id` with the same values answers 200 with the stored group and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `modifier_group.create`.
+ * Creates a modifier group with its options. The client makes the `id` of the group and of each option, and the server makes one for an option that comes without it. An option `id` that another group of the tenant has answers 409 `E-100009`, and one that the body repeats answers 400 `E-100005`, both on the field of that `id`, such as `options.0.id`. It needs `catalogue.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a group applies in every outlet. A cashier device calls it for its staff member. `minChoices` above `maxChoices` answers 400 `E-210012` on `minChoices`. An active group needs at least as many active options as the larger of `minChoices` and 1, or it answers 400 `E-210013` on `options`. An option that names an ingredient twice answers 400 `E-210014`, and one that names an item that does not exist or is not an ingredient answers 400 `E-210007`, both on the field of the ingredient. A group is offered on an item through `modifierGroupIds` of the item, and a group on no item is allowed. A group that is on reaches the tills at their next pull with its active options, and one that is created archived reaches none. A repeat of the same `id` with the same values, the ids of the options included, answers 200 with the group as it is now and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `modifier_group.create`.
  * @summary Create a modifier group
  */
 export const useCreateModifierGroup = <
@@ -7454,7 +8027,7 @@ export const getGetModifierGroupUrl = (modifierGroupId: string) => {
 };
 
 /**
- * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`.
+ * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`. A cashier device calls it for its staff member.
  * @summary Get a modifier group
  */
 export const getModifierGroup = async (
@@ -7525,7 +8098,7 @@ export type GetModifierGroupQueryError = ErrorType<
 >;
 
 /**
- * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`.
+ * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`. A cashier device calls it for its staff member.
  * @summary Get a modifier group
  */
 export function useGetModifierGroup<
@@ -7561,7 +8134,7 @@ export function useGetModifierGroup<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`.
+ * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`. A cashier device calls it for its staff member.
  * @summary Get a modifier group
  */
 export function useGetModifierGroup<
@@ -7597,7 +8170,7 @@ export function useGetModifierGroup<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`.
+ * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`. A cashier device calls it for its staff member.
  * @summary Get a modifier group
  */
 export function useGetModifierGroup<
@@ -7625,7 +8198,7 @@ export function useGetModifierGroup<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`.
+ * Returns one modifier group with all its options, whether the group is on or archived. It needs `catalogue.view`. A group that does not exist, or belongs to another tenant, answers 404 `E-210015`. A cashier device calls it for its staff member.
  * @summary Get a modifier group
  */
 export function useGetModifierGroup<
@@ -7670,7 +8243,7 @@ export const getUpdateModifierGroupUrl = (modifierGroupId: string) => {
 };
 
 /**
- * Replaces the group and its list of options: every field of the body is needed. An option with an `id` is kept and changed, one with a null `id` is created, and an existing option that the list leaves out is archived, never deleted, because past sales name it. The options of the body come first in its order, and the archived ones follow in their old order. The list of `ingredientDeltas` of an option replaces its old one. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a group applies in every outlet. The checks of `createModifierGroup` apply, except that an option `id` is allowed when it belongs to this group, and any other `id` answers 400 `E-210016` on its field. An unknown group answers 404 `E-210015`. A change reaches the tills at their next pull: a group or an option that is archived leaves them, and one that is turned on again returns. A change of an ingredient amount applies to sales made after a till pulls it, and a sale line keeps the amounts it used. A body that changes nothing records no audit entry. The write is recorded as `modifier_group.update`, with the changed fields of the group and, when an option changed, the whole list of options before and after.
+ * Replaces the group and its list of options: every field of the body is needed. An option whose `id` the group has is kept and changed. Any other one is created, and the server makes its `id` when the body has none. An existing option that the list leaves out is archived, never deleted, because past sales name it. The options of the body come first in its order, and the archived ones follow in their old order. The list of `ingredientDeltas` of an option replaces its old one. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a group applies in every outlet. A cashier device calls it for its staff member. The checks of `createModifierGroup` apply. A repeat finds the options by the ids that the client made and creates none, but it writes the values of its body again, also over a change that came in between. An ingredient that an option of the group already names is accepted after it stops being an ingredient. An unknown group answers 404 `E-210015`. A change reaches the tills at their next pull: a group or an option that is archived leaves them, and one that is turned on again returns. A change of an ingredient amount applies to sales made after a till pulls it, and a sale line keeps the amounts it used. A body that changes nothing records no audit entry. The write is recorded as `modifier_group.update`, with the changed fields of the group and, when an option changed, the whole list of options before and after.
  * @summary Replace a modifier group and its options
  */
 export const updateModifierGroup = async (
@@ -7756,7 +8329,7 @@ export type UpdateModifierGroupMutationVariables = {
 };
 
 /**
- * Replaces the group and its list of options: every field of the body is needed. An option with an `id` is kept and changed, one with a null `id` is created, and an existing option that the list leaves out is archived, never deleted, because past sales name it. The options of the body come first in its order, and the archived ones follow in their old order. The list of `ingredientDeltas` of an option replaces its old one. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a group applies in every outlet. The checks of `createModifierGroup` apply, except that an option `id` is allowed when it belongs to this group, and any other `id` answers 400 `E-210016` on its field. An unknown group answers 404 `E-210015`. A change reaches the tills at their next pull: a group or an option that is archived leaves them, and one that is turned on again returns. A change of an ingredient amount applies to sales made after a till pulls it, and a sale line keeps the amounts it used. A body that changes nothing records no audit entry. The write is recorded as `modifier_group.update`, with the changed fields of the group and, when an option changed, the whole list of options before and after.
+ * Replaces the group and its list of options: every field of the body is needed. An option whose `id` the group has is kept and changed. Any other one is created, and the server makes its `id` when the body has none. An existing option that the list leaves out is archived, never deleted, because past sales name it. The options of the body come first in its order, and the archived ones follow in their old order. The list of `ingredientDeltas` of an option replaces its old one. There is no delete: a manager sets `isActive` to false. It needs `catalogue.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a group applies in every outlet. A cashier device calls it for its staff member. The checks of `createModifierGroup` apply. A repeat finds the options by the ids that the client made and creates none, but it writes the values of its body again, also over a change that came in between. An ingredient that an option of the group already names is accepted after it stops being an ingredient. An unknown group answers 404 `E-210015`. A change reaches the tills at their next pull: a group or an option that is archived leaves them, and one that is turned on again returns. A change of an ingredient amount applies to sales made after a till pulls it, and a sale line keeps the amounts it used. A body that changes nothing records no audit entry. The write is recorded as `modifier_group.update`, with the changed fields of the group and, when an option changed, the whole list of options before and after.
  * @summary Replace a modifier group and its options
  */
 export const useUpdateModifierGroup = <
@@ -7994,7 +8567,7 @@ export const getCreateOutletUrl = () => {
 };
 
 /**
- * Creates an outlet with the `id` the client made. It needs `outlets.manage`, and a user who works in some outlets only gets 403 `E-180002`, because the new outlet would be outside their scope. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored outlet and changes nothing, and the same `id` with other values answers 409 `E-100009`. A `legalEntityId` that is not a legal entity of the tenant is refused as `E-100005` on that field. The new outlet starts with no devices and no staff, accepts the cash tender only, and has no PBJT rate of its own. Adding an outlet changes the next invoice. The write is recorded as `outlet.create`.
+ * Creates an outlet with the `id` the client made. It needs `outlets.manage`, and a user who works in some outlets only gets 403 `E-180002`, because the new outlet would be outside their scope. A tenant in `read_only` gets 403 `E-100010`, except that one with no outlet that is not archived may create one, so that it can be invoiced and pay. A repeat of the same `id` with the same values answers 200 with the stored outlet and changes nothing, and the same `id` with other values answers 409 `E-100009`. A `legalEntityId` that is not a legal entity of the tenant is refused as `E-100005` on that field. The new outlet starts with no devices and no staff, accepts the cash tender only, and has no PBJT rate of its own. Adding an outlet changes the next invoice. The write is recorded as `outlet.create`.
  * @summary Create an outlet
  */
 export const createOutlet = async (
@@ -8072,7 +8645,7 @@ export type CreateOutletMutationError = ErrorType<
 export type CreateOutletMutationVariables = { data: OutletCreate };
 
 /**
- * Creates an outlet with the `id` the client made. It needs `outlets.manage`, and a user who works in some outlets only gets 403 `E-180002`, because the new outlet would be outside their scope. A tenant in `read_only` gets 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored outlet and changes nothing, and the same `id` with other values answers 409 `E-100009`. A `legalEntityId` that is not a legal entity of the tenant is refused as `E-100005` on that field. The new outlet starts with no devices and no staff, accepts the cash tender only, and has no PBJT rate of its own. Adding an outlet changes the next invoice. The write is recorded as `outlet.create`.
+ * Creates an outlet with the `id` the client made. It needs `outlets.manage`, and a user who works in some outlets only gets 403 `E-180002`, because the new outlet would be outside their scope. A tenant in `read_only` gets 403 `E-100010`, except that one with no outlet that is not archived may create one, so that it can be invoiced and pay. A repeat of the same `id` with the same values answers 200 with the stored outlet and changes nothing, and the same `id` with other values answers 409 `E-100009`. A `legalEntityId` that is not a legal entity of the tenant is refused as `E-100005` on that field. The new outlet starts with no devices and no staff, accepts the cash tender only, and has no PBJT rate of its own. Adding an outlet changes the next invoice. The write is recorded as `outlet.create`.
  * @summary Create an outlet
  */
 export const useCreateOutlet = <
@@ -8109,7 +8682,7 @@ export const getGetOutletUrl = (outletId: string) => {
 };
 
 /**
- * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get an outlet
  */
 export const getOutlet = async (
@@ -8172,7 +8745,7 @@ export type GetOutletQueryError = ErrorType<
 >;
 
 /**
- * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get an outlet
  */
 export function useGetOutlet<
@@ -8204,7 +8777,7 @@ export function useGetOutlet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get an outlet
  */
 export function useGetOutlet<
@@ -8236,7 +8809,7 @@ export function useGetOutlet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get an outlet
  */
 export function useGetOutlet<
@@ -8260,7 +8833,7 @@ export function useGetOutlet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns one outlet, archived or not. It needs `outlets.view`. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get an outlet
  */
 export function useGetOutlet<
@@ -8298,7 +8871,7 @@ export const getUpdateOutletUrl = (outletId: string) => {
 };
 
 /**
- * Changes the fields that the body names and leaves the others. It needs `outlets.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. A change to `timeZone` or `businessDayCutoff` does not apply at once. T1 is the next start of a business date under the values in force. T2 is the first instant at or after T1 at which the new values also start a business date. The new values apply from T2, which `businessDayEffectiveFrom` returns, and until then the old ones stay, so the business date that starts at T1 runs until T2. A second change before T2 replaces the first. The business date of a stored sale, refund or shift never changes. `timeZone` and `businessDayCutoff` in the answer are the new values. A body that changes nothing records no audit entry. A new `timeZone` and `businessDayCutoff` that would start a business date that has already run, which happens only when the zone moves west and the cut-off is late in the evening, are refused as `E-100005` on `businessDayCutoff`, and the two can be changed in two steps. A `legalEntityId` that is not a legal entity of the tenant is refused as `E-100005` on that field. The write is recorded as `outlet.update`, with the changed fields only.
+ * Changes the fields that the body names and leaves the others. It needs `outlets.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. A change to `timeZone` or `businessDayCutoff` does not apply at once. T1 is the next start of a business date under the values in force. T2 is the first instant at or after T1 at which the new values also start a business date. The new values apply from T2, which `businessDayEffectiveFrom` returns, and until then the old ones stay, so a business date around the change can be shorter or longer than 24 hours. A second change before T2 replaces the first. The business date of a stored sale, refund or shift never changes. `timeZone` and `businessDayCutoff` in the answer are the new values. A body that changes nothing records no audit entry. A new `timeZone` and `businessDayCutoff` that would start a business date that has already run, which happens only when the zone moves west and the cut-off is late in the evening, are refused as `E-100005` on `businessDayCutoff`, and the two can be changed in two steps. A `legalEntityId` that is not a legal entity of the tenant is refused as `E-100005` on that field. A cashier device calls it for its staff member, in its own outlet only, and `timeZone`, `businessDayCutoff` or `legalEntityId` in its body is refused as `E-100005` on that field. The write is recorded as `outlet.update`, with the changed fields only.
  * @summary Change an outlet
  */
 export const updateOutlet = async (
@@ -8380,7 +8953,7 @@ export type UpdateOutletMutationVariables = {
 };
 
 /**
- * Changes the fields that the body names and leaves the others. It needs `outlets.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. A change to `timeZone` or `businessDayCutoff` does not apply at once. T1 is the next start of a business date under the values in force. T2 is the first instant at or after T1 at which the new values also start a business date. The new values apply from T2, which `businessDayEffectiveFrom` returns, and until then the old ones stay, so the business date that starts at T1 runs until T2. A second change before T2 replaces the first. The business date of a stored sale, refund or shift never changes. `timeZone` and `businessDayCutoff` in the answer are the new values. A body that changes nothing records no audit entry. A new `timeZone` and `businessDayCutoff` that would start a business date that has already run, which happens only when the zone moves west and the cut-off is late in the evening, are refused as `E-100005` on `businessDayCutoff`, and the two can be changed in two steps. A `legalEntityId` that is not a legal entity of the tenant is refused as `E-100005` on that field. The write is recorded as `outlet.update`, with the changed fields only.
+ * Changes the fields that the body names and leaves the others. It needs `outlets.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. A change to `timeZone` or `businessDayCutoff` does not apply at once. T1 is the next start of a business date under the values in force. T2 is the first instant at or after T1 at which the new values also start a business date. The new values apply from T2, which `businessDayEffectiveFrom` returns, and until then the old ones stay, so a business date around the change can be shorter or longer than 24 hours. A second change before T2 replaces the first. The business date of a stored sale, refund or shift never changes. `timeZone` and `businessDayCutoff` in the answer are the new values. A body that changes nothing records no audit entry. A new `timeZone` and `businessDayCutoff` that would start a business date that has already run, which happens only when the zone moves west and the cut-off is late in the evening, are refused as `E-100005` on `businessDayCutoff`, and the two can be changed in two steps. A `legalEntityId` that is not a legal entity of the tenant is refused as `E-100005` on that field. A cashier device calls it for its staff member, in its own outlet only, and `timeZone`, `businessDayCutoff` or `legalEntityId` in its body is refused as `E-100005` on that field. The write is recorded as `outlet.update`, with the changed fields only.
  * @summary Change an outlet
  */
 export const useUpdateOutlet = <
@@ -8524,7 +9097,7 @@ export const getGetOutletBillSettingsUrl = (outletId: string) => {
 };
 
 /**
- * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get the bill settings of an outlet
  */
 export const getOutletBillSettings = async (
@@ -8598,7 +9171,7 @@ export type GetOutletBillSettingsQueryError = ErrorType<
 >;
 
 /**
- * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get the bill settings of an outlet
  */
 export function useGetOutletBillSettings<
@@ -8634,7 +9207,7 @@ export function useGetOutletBillSettings<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get the bill settings of an outlet
  */
 export function useGetOutletBillSettings<
@@ -8670,7 +9243,7 @@ export function useGetOutletBillSettings<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get the bill settings of an outlet
  */
 export function useGetOutletBillSettings<
@@ -8698,7 +9271,7 @@ export function useGetOutletBillSettings<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns what the outlet changes in the bill settings of the tenant, with null where it uses the tenant value. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get the bill settings of an outlet
  */
 export function useGetOutletBillSettings<
@@ -8740,7 +9313,7 @@ export const getUpdateOutletBillSettingsUrl = (outletId: string) => {
 };
 
 /**
- * Sets or clears the PBJT rate of one outlet. It needs `bill-settings.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. A `pbjtRate` above 10 is refused as `E-140006`. The switch `isTaxInclusive` has no override: it is the same for every outlet. The change reaches the tills of the outlet at their next pull, and a sale that exists keeps the rate it was billed with. A body that changes nothing records no audit entry. The write is recorded as `outlet_bill_settings.update`, with the changed field only.
+ * Sets or clears the PBJT rate of one outlet. It needs `bill-settings.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. A `pbjtRate` above 10 is refused as `E-140006`. The switch `isTaxInclusive` has no override: it is the same for every outlet. The change reaches the tills of the outlet at their next pull, and a sale that exists keeps the rate it was billed with. A body that changes nothing records no audit entry. A cashier device calls it for its staff member, in its own outlet only. The write is recorded as `outlet_bill_settings.update`, with the changed field only.
  * @summary Change the bill settings of an outlet
  */
 export const updateOutletBillSettings = async (
@@ -8826,7 +9399,7 @@ export type UpdateOutletBillSettingsMutationVariables = {
 };
 
 /**
- * Sets or clears the PBJT rate of one outlet. It needs `bill-settings.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. A `pbjtRate` above 10 is refused as `E-140006`. The switch `isTaxInclusive` has no override: it is the same for every outlet. The change reaches the tills of the outlet at their next pull, and a sale that exists keeps the rate it was billed with. A body that changes nothing records no audit entry. The write is recorded as `outlet_bill_settings.update`, with the changed field only.
+ * Sets or clears the PBJT rate of one outlet. It needs `bill-settings.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. A `pbjtRate` above 10 is refused as `E-140006`. The switch `isTaxInclusive` has no override: it is the same for every outlet. The change reaches the tills of the outlet at their next pull, and a sale that exists keeps the rate it was billed with. A body that changes nothing records no audit entry. A cashier device calls it for its staff member, in its own outlet only. The write is recorded as `outlet_bill_settings.update`, with the changed field only.
  * @summary Change the bill settings of an outlet
  */
 export const useUpdateOutletBillSettings = <
@@ -8881,7 +9454,7 @@ export const getListDayCloseReportsUrl = (
 };
 
 /**
- * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List the day closes of an outlet over a range of business dates
  */
 export const listDayCloseReports = async (
@@ -8963,7 +9536,7 @@ export type ListDayCloseReportsQueryError = ErrorType<
 >;
 
 /**
- * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List the day closes of an outlet over a range of business dates
  */
 export function useListDayCloseReports<
@@ -9000,7 +9573,7 @@ export function useListDayCloseReports<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List the day closes of an outlet over a range of business dates
  */
 export function useListDayCloseReports<
@@ -9037,7 +9610,7 @@ export function useListDayCloseReports<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List the day closes of an outlet over a range of business dates
  */
 export function useListDayCloseReports<
@@ -9066,7 +9639,7 @@ export function useListDayCloseReports<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one summary for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, so the owner sees which days are incomplete without opening each one. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A date that is not written `YYYY-MM-DD` or that no day has, `businessDateFrom` after `businessDateTo`, a range of more than 93 days, a `businessDateTo` after the current business date of the outlet, and a `sort` that is not listed answer 400 `E-100008`. Each summary is worked out on the same basis as `getDayCloseReport`, so a past day changes when a device syncs or a refund is made. The days are cut into pages by `page` and `pageSize`, and `meta.total` is the number of days in the range. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List the day closes of an outlet over a range of business dates
  */
 export function useListDayCloseReports<
@@ -9116,7 +9689,7 @@ export const getGetDayCloseReportUrl = (
 };
 
 /**
- * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the day close of an outlet for a business date
  */
 export const getDayCloseReport = async (
@@ -9202,7 +9775,7 @@ export type GetDayCloseReportQueryError = ErrorType<
 >;
 
 /**
- * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the day close of an outlet for a business date
  */
 export function useGetDayCloseReport<
@@ -9239,7 +9812,7 @@ export function useGetDayCloseReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the day close of an outlet for a business date
  */
 export function useGetDayCloseReport<
@@ -9276,7 +9849,7 @@ export function useGetDayCloseReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the day close of an outlet for a business date
  */
 export function useGetDayCloseReport<
@@ -9305,7 +9878,7 @@ export function useGetDayCloseReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the day close of one outlet and one business date: the totals per tender, the cash of the shifts added up, the shifts opened on the date, and the devices that may still hold sales of the day. It needs `day-close-reports.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A `businessDate` that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet answers 400 `E-100008`. The server applies the cut-off and the time zone the outlet had on that date. Every figure is computed on each read from what the tills have pushed, and there is no day lock, so the report changes when a device that was offline syncs or when a refund is made. `isComplete` false means the totals are not final. `tenderTotals`, `cash` and `shifts` cover the shifts whose `businessDate` is the day: a sale counts in the day of its shift, whatever its own date, and a refund that names a shift counts in the day of that shift. A refund that names no shift, which is a non-cash refund made without one, counts in `tenderTotals` and in the non-cash payments of the day in which it was made, and in no shift. A sale that names a shift the server does not hold is in no total, and `unknownShiftOperationCount` counts it until the shift arrives. `listDayCloseTenderPayments` lists the non-cash payments. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the day close of an outlet for a business date
  */
 export function useGetDayCloseReport<
@@ -9368,7 +9941,7 @@ export const getListDayCloseTenderPaymentsUrl = (
 };
 
 /**
- * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view` and the session cookie of the back office, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view`, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List the non-cash payments of a business day
  */
 export const listDayCloseTenderPayments = async (
@@ -9461,7 +10034,7 @@ export type ListDayCloseTenderPaymentsQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view` and the session cookie of the back office, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view`, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List the non-cash payments of a business day
  */
 export function useListDayCloseTenderPayments<
@@ -9499,7 +10072,7 @@ export function useListDayCloseTenderPayments<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view` and the session cookie of the back office, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view`, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List the non-cash payments of a business day
  */
 export function useListDayCloseTenderPayments<
@@ -9537,7 +10110,7 @@ export function useListDayCloseTenderPayments<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view` and the session cookie of the back office, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view`, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List the non-cash payments of a business day
  */
 export function useListDayCloseTenderPayments<
@@ -9567,7 +10140,7 @@ export function useListDayCloseTenderPayments<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view` and the session cookie of the back office, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one page of the non-cash payments and refunds of one outlet and one business date, so the owner can check them against a bank statement or an EDC slip. It needs `day-close-reports.view`, and a bearer token answers 401. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A date that is not written `YYYY-MM-DD`, that no day has, or that is after the current business date of the outlet, a filter id that is not a UUID, and a `sort` that is not listed answer 400 `E-100008`. Cash is never listed. A refund is a row of kind `refund` with the amount paid out, and a refund of 0 is not listed. The rows are those behind `tenderTotals` of `getDayCloseReport`: the payments of the sales of the shifts whose business date is the day, the refunds that name one of those shifts, and the refunds made in the business day that name no shift. The filters combine with and. The order is `sort`, then the sale id and the payment id in the same direction. `meta.total` counts the rows after the filters. There is no way to mark a row as matched. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List the non-cash payments of a business day
  */
 export function useListDayCloseTenderPayments<
@@ -9616,7 +10189,7 @@ export const getCreateEnrolmentCodeUrl = (outletId: string) => {
 };
 
 /**
- * Makes the code that enrols a till to the outlet, and shows it once, in this response. It needs `devices.manage`, and the outlet must be one the user works in. The code is 10 characters of Crockford base32, valid 10 minutes, usable once, and ended by 5 wrong secrets. Only a hash is stored, and the code is in no log and no audit entry. There is no replay: each call makes a new code, and an older live code of the outlet stays valid. With `deviceId` the code enrols that device again, and a new code for a device ends every earlier live code of the same device. The device must be one of the tenant in an outlet the user works in, else 404 `E-170001`, and not revoked, else 403 `E-170005`. A code for a new device, or for a device that moves to another outlet, needs a free device letter in the outlet, else 409 `E-170006`. An archived outlet answers 409 `E-180004`. A tenant in `read_only` gets 403 `E-100010` for a code for a new device, and can make a code for a device that exists. The write is recorded as `enrolment_code.create`, with the outlet, the device and the expiry only.
+ * Makes the code that enrols a till to the outlet, and shows it once, in this response. It needs `devices.manage`, and the outlet must be one the user works in. The code is 10 characters of Crockford base32, valid 10 minutes, usable once, and ended by 5 wrong secrets. Only a hash is stored, and the code is in no log and no audit entry. There is no replay: each call makes a new code, and an older live code of the outlet stays valid. With `deviceId` the code enrols that device again, and a new code for a device ends every earlier live code of the same device. The device must be one of the tenant in an outlet the user works in, else 404 `E-170001`, and not revoked, else 403 `E-170005`. A code for a new device, or for a device that moves to another outlet, needs a free device letter in the outlet, else 409 `E-170006`. An archived outlet answers 409 `E-180004`. A tenant in `read_only` gets 403 `E-100010` for a code for a new device, and can make a code for a device that exists. The write is recorded as `enrolment_code.create`, with the outlet, the device and the expiry only. A till whose data was cleared has no `deviceId`, so make a code for a new device, enrol it, and only then revoke the old device, so the new one gets another letter.
  * @summary Make an enrolment code for an outlet
  */
 export const createEnrolmentCode = async (
@@ -9699,7 +10272,7 @@ export type CreateEnrolmentCodeMutationVariables = {
 };
 
 /**
- * Makes the code that enrols a till to the outlet, and shows it once, in this response. It needs `devices.manage`, and the outlet must be one the user works in. The code is 10 characters of Crockford base32, valid 10 minutes, usable once, and ended by 5 wrong secrets. Only a hash is stored, and the code is in no log and no audit entry. There is no replay: each call makes a new code, and an older live code of the outlet stays valid. With `deviceId` the code enrols that device again, and a new code for a device ends every earlier live code of the same device. The device must be one of the tenant in an outlet the user works in, else 404 `E-170001`, and not revoked, else 403 `E-170005`. A code for a new device, or for a device that moves to another outlet, needs a free device letter in the outlet, else 409 `E-170006`. An archived outlet answers 409 `E-180004`. A tenant in `read_only` gets 403 `E-100010` for a code for a new device, and can make a code for a device that exists. The write is recorded as `enrolment_code.create`, with the outlet, the device and the expiry only.
+ * Makes the code that enrols a till to the outlet, and shows it once, in this response. It needs `devices.manage`, and the outlet must be one the user works in. The code is 10 characters of Crockford base32, valid 10 minutes, usable once, and ended by 5 wrong secrets. Only a hash is stored, and the code is in no log and no audit entry. There is no replay: each call makes a new code, and an older live code of the outlet stays valid. With `deviceId` the code enrols that device again, and a new code for a device ends every earlier live code of the same device. The device must be one of the tenant in an outlet the user works in, else 404 `E-170001`, and not revoked, else 403 `E-170005`. A code for a new device, or for a device that moves to another outlet, needs a free device letter in the outlet, else 409 `E-170006`. An archived outlet answers 409 `E-180004`. A tenant in `read_only` gets 403 `E-100010` for a code for a new device, and can make a code for a device that exists. The write is recorded as `enrolment_code.create`, with the outlet, the device and the expiry only. A till whose data was cleared has no `deviceId`, so make a code for a new device, enrol it, and only then revoke the old device, so the new one gets another letter.
  * @summary Make an enrolment code for an outlet
  */
 export const useCreateEnrolmentCode = <
@@ -9739,7 +10312,7 @@ export const getGetOutletReceiptSettingsUrl = (outletId: string) => {
 };
 
 /**
- * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get the receipt settings of an outlet
  */
 export const getOutletReceiptSettings = async (
@@ -9813,7 +10386,7 @@ export type GetOutletReceiptSettingsQueryError = ErrorType<
 >;
 
 /**
- * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get the receipt settings of an outlet
  */
 export function useGetOutletReceiptSettings<
@@ -9849,7 +10422,7 @@ export function useGetOutletReceiptSettings<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get the receipt settings of an outlet
  */
 export function useGetOutletReceiptSettings<
@@ -9885,7 +10458,7 @@ export function useGetOutletReceiptSettings<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get the receipt settings of an outlet
  */
 export function useGetOutletReceiptSettings<
@@ -9913,7 +10486,7 @@ export function useGetOutletReceiptSettings<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns the header, the footer, the paper width and the order ticket switch of one outlet. A new outlet has no header and no footer, paper `mm58` and the order ticket on. It needs `selling-settings.view`, and the outlet must be one the user works in. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary Get the receipt settings of an outlet
  */
 export function useGetOutletReceiptSettings<
@@ -9958,7 +10531,7 @@ export const getUpdateOutletReceiptSettingsUrl = (outletId: string) => {
 };
 
 /**
- * Replaces the header, the footer, the paper width and the order ticket switch of one outlet, so the body names all four. A text that is not null is 1 to 300 characters, with line breaks allowed and no other control character, and an empty text answers 400 `E-100005` on that field: null is how to print nothing. It needs `receipt-settings.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. The change reaches the tills of the outlet at their next pull. Turning the order ticket off stops the second slip and does not touch the daily order number of an order. A body that changes nothing records no audit entry. The write is recorded as `receipt_settings.update`, with the changed fields only.
+ * Replaces the header, the footer, the paper width and the order ticket switch of one outlet, so the body names all four. A text that is not null is 1 to 300 characters, with line breaks allowed and no other control character, and an empty text answers 400 `E-100005` on that field: null is how to print nothing. It needs `receipt-settings.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. The change reaches the tills of the outlet at their next pull. Turning the order ticket off stops the second slip and does not touch the daily order number of an order. A body that changes nothing records no audit entry. A cashier device calls it for its staff member, in its own outlet only. The write is recorded as `receipt_settings.update`, with the changed fields only.
  * @summary Replace the receipt settings of an outlet
  */
 export const updateOutletReceiptSettings = async (
@@ -10044,7 +10617,7 @@ export type UpdateOutletReceiptSettingsMutationVariables = {
 };
 
 /**
- * Replaces the header, the footer, the paper width and the order ticket switch of one outlet, so the body names all four. A text that is not null is 1 to 300 characters, with line breaks allowed and no other control character, and an empty text answers 400 `E-100005` on that field: null is how to print nothing. It needs `receipt-settings.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. The change reaches the tills of the outlet at their next pull. Turning the order ticket off stops the second slip and does not touch the daily order number of an order. A body that changes nothing records no audit entry. The write is recorded as `receipt_settings.update`, with the changed fields only.
+ * Replaces the header, the footer, the paper width and the order ticket switch of one outlet, so the body names all four. A text that is not null is 1 to 300 characters, with line breaks allowed and no other control character, and an empty text answers 400 `E-100005` on that field: null is how to print nothing. It needs `receipt-settings.manage`, and the outlet must be one the user works in. An archived outlet answers 409 `E-180004`. The change reaches the tills of the outlet at their next pull. Turning the order ticket off stops the second slip and does not touch the daily order number of an order. A body that changes nothing records no audit entry. A cashier device calls it for its staff member, in its own outlet only. The write is recorded as `receipt_settings.update`, with the changed fields only.
  * @summary Replace the receipt settings of an outlet
  */
 export const useUpdateOutletReceiptSettings = <
@@ -10084,7 +10657,7 @@ export const getCreateStockAdjustmentUrl = (outletId: string) => {
 };
 
 /**
- * Adds or takes off a quantity of one item or ingredient with a reason, and writes one `adjustment` movement. It needs `stock.manage`, and the outlet must be one the user works in. The `id` becomes the id of the movement. The movement costs the quantity at the average cost of the level, and the average cost does not change. An item that has no average cost yet costs 0. The reason is `opening_balance`, `correction` or `other`. Another listed reason, such as `expired` or `refund`, answers 400 `E-220005` on `reason`, and so does `other` with no `note`, on `note`. A value that is not a listed reason answers 400 `E-100005`. A change of 0, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `quantityDelta`. The quantity on hand may go below 0, and the movement then shows `isNegativeAfter` true. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `itemId`. An archived item is accepted. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored movement and changes nothing. The same `id` with other values, or the `id` of any other kind of movement, answers 409 `E-100009`. The movement shows the cost fields only to a user with `costs.view`, and they are null otherwise. The write is recorded as `stock_adjustment.create`, without any cost.
+ * Adds or takes off a quantity of one item or ingredient with a reason, and writes one `adjustment` movement. It needs `stock.manage`, and the outlet must be one the user works in. A cashier device calls it for its staff member, in its own outlet only. The `id` becomes the id of the movement. The movement costs the quantity at the average cost of the level, or at the `costAmount` of the item while the average is 0, and the average cost does not change. With neither, the movement costs 0. With `occurredAt` the movement has that time and its business day. The reason is `opening_balance`, `correction` or `other`. Another listed reason, such as `expired` or `refund`, answers 400 `E-220005` on `reason`, and so does `other` with no `note`, on `note`. A value that is not a listed reason answers 400 `E-100005`. A change of 0, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `quantityDelta`. The quantity on hand may go below 0, and the movement then shows `isNegativeAfter` true. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `itemId`. An archived item is accepted. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored movement and changes nothing. The same `id` with other values, or the `id` of any other kind of movement, answers 409 `E-100009`. The movement shows the cost fields only to a person with `costs.view`, and they are null otherwise. The write is recorded as `stock_adjustment.create`, without any cost. From a cashier device the entry names the device too.
  * @summary Correct the stock of an item in an outlet
  */
 export const createStockAdjustment = async (
@@ -10167,7 +10740,7 @@ export type CreateStockAdjustmentMutationVariables = {
 };
 
 /**
- * Adds or takes off a quantity of one item or ingredient with a reason, and writes one `adjustment` movement. It needs `stock.manage`, and the outlet must be one the user works in. The `id` becomes the id of the movement. The movement costs the quantity at the average cost of the level, and the average cost does not change. An item that has no average cost yet costs 0. The reason is `opening_balance`, `correction` or `other`. Another listed reason, such as `expired` or `refund`, answers 400 `E-220005` on `reason`, and so does `other` with no `note`, on `note`. A value that is not a listed reason answers 400 `E-100005`. A change of 0, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `quantityDelta`. The quantity on hand may go below 0, and the movement then shows `isNegativeAfter` true. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `itemId`. An archived item is accepted. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored movement and changes nothing. The same `id` with other values, or the `id` of any other kind of movement, answers 409 `E-100009`. The movement shows the cost fields only to a user with `costs.view`, and they are null otherwise. The write is recorded as `stock_adjustment.create`, without any cost.
+ * Adds or takes off a quantity of one item or ingredient with a reason, and writes one `adjustment` movement. It needs `stock.manage`, and the outlet must be one the user works in. A cashier device calls it for its staff member, in its own outlet only. The `id` becomes the id of the movement. The movement costs the quantity at the average cost of the level, or at the `costAmount` of the item while the average is 0, and the average cost does not change. With neither, the movement costs 0. With `occurredAt` the movement has that time and its business day. The reason is `opening_balance`, `correction` or `other`. Another listed reason, such as `expired` or `refund`, answers 400 `E-220005` on `reason`, and so does `other` with no `note`, on `note`. A value that is not a listed reason answers 400 `E-100005`. A change of 0, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `quantityDelta`. The quantity on hand may go below 0, and the movement then shows `isNegativeAfter` true. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `itemId`. An archived item is accepted. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored movement and changes nothing. The same `id` with other values, or the `id` of any other kind of movement, answers 409 `E-100009`. The movement shows the cost fields only to a person with `costs.view`, and they are null otherwise. The write is recorded as `stock_adjustment.create`, without any cost. From a cashier device the entry names the device too.
  * @summary Correct the stock of an item in an outlet
  */
 export const useCreateStockAdjustment = <
@@ -10222,7 +10795,7 @@ export const getListStockCountsUrl = (
 };
 
 /**
- * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A count from a cashier device has the time it was made there, so a till that was offline adds counts days back. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
  * @summary List the stock counts of an outlet
  */
 export const listStockCounts = async (
@@ -10300,7 +10873,7 @@ export type ListStockCountsQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A count from a cashier device has the time it was made there, so a till that was offline adds counts days back. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
  * @summary List the stock counts of an outlet
  */
 export function useListStockCounts<
@@ -10337,7 +10910,7 @@ export function useListStockCounts<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A count from a cashier device has the time it was made there, so a till that was offline adds counts days back. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
  * @summary List the stock counts of an outlet
  */
 export function useListStockCounts<
@@ -10374,7 +10947,7 @@ export function useListStockCounts<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A count from a cashier device has the time it was made there, so a till that was offline adds counts days back. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
  * @summary List the stock counts of an outlet
  */
 export function useListStockCounts<
@@ -10403,7 +10976,7 @@ export function useListStockCounts<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one page of the counts of the outlet, the newest first, each with an empty `lines`. Read one count to see its lines. It needs `stock.view`, and the outlet must be one the user works in. The date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, and a date that is not written `YYYY-MM-DD` or does not exist, answer 400 `E-100008`. The order is `countedAt`, then `id` in the same direction, so counts with the same time never skip or repeat across pages. A count from a cashier device has the time it was made there, so a till that was offline adds counts days back. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether counts follow, and `meta.nextCursor` is the `cursor` of the next page. `totalDifferenceCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
  * @summary List the stock counts of an outlet
  */
 export function useListStockCounts<
@@ -10450,7 +11023,7 @@ export const getCreateStockCountUrl = (outletId: string) => {
 };
 
 /**
- * Records what was found on the shelf for the items listed, in one step with no draft. For each line the quantity on hand at that moment is `expectedQuantity`, `difference` is `countedQuantity` minus it, and afterwards the quantity on hand is `countedQuantity`. A line with a difference writes one `count` movement of that change at the average cost of the item, and the average cost does not change. A line with no difference writes no movement. Items that are not listed are not changed. The difference is fixed: a sale that syncs later takes stock off afterwards and does not alter it. It needs `stock.manage`, and the outlet must be one the user works in. `pendingDeviceCount` says how many devices of the outlet still held unsent operations, so the back office can warn that the count may be off by sales that arrive later. Each item must be stocked and be named once. An archived item is accepted. An item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `lines.<n>.itemId`. A counted quantity below 0 answers 400 `E-220003` on `lines.<n>.countedQuantity`, and so does one that differs from the quantity on hand by more than 999999999999 thousandths of a unit, which is the most a movement holds, or whose cost is too large to keep (on the line, or on `lines` for the total). Lines that are empty, more than 500, or name an item twice answer 400 `E-220006`, on `lines` or on the second `lines.<n>.itemId`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Nothing is written when any line fails. A repeat of the same `id` with the same outlet, name and lines, in any order, answers 200 with the stored count and changes nothing. The same `id` with other values answers 409 `E-100009`. The cost fields are null without `costs.view`. The write is recorded as `stock_count.create`, with the quantities and without any cost.
+ * Records what was found on the shelf for the items listed, in one step with no draft. For each line the quantity on hand at that moment is `expectedQuantity`, `difference` is `countedQuantity` minus it, and afterwards the quantity on hand is `countedQuantity`. A line with a difference writes one `count` movement of that change at the average cost of the item, or at its `costAmount` while the average is 0, and the average cost does not change. A line with no difference writes no movement. Items that are not listed are not changed. A stocked item with no stock level in the outlet yet is counted from 0, so the first stock of an item can come in by a count. The difference is fixed: a sale or a refund that syncs later changes the stock afterwards and does not alter it. A cashier device sends `occurredAt`, which becomes `countedAt`. Then `expectedQuantity` is the quantity on hand at that time, which is the one now less every movement after it, and the difference is added to the quantity on hand now. So what was sold or came in since stays, and the quantity on hand can end below 0. An item that has a count with a later `countedAt` keeps its quantity on hand, and its line has no movement and a cost of 0. An `occurredAt` more than 5 minutes ahead of the server or more than 7 days back answers 400 `E-100005`, and the shelf has to be counted again. It needs `stock.manage`, and the outlet must be one the user works in. A cashier device calls it for its staff member, in its own outlet only. `pendingDeviceCount` says how many devices of the outlet, the one that calls left out, may still hold unsent operations, so the client can warn that the count may be off by sales and refunds that arrive later. Each item must be stocked and be named once. An archived item is accepted. An item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `lines.<n>.itemId`. A counted quantity below 0 answers 400 `E-220003` on `lines.<n>.countedQuantity`, and so does one that differs from the quantity on hand by more than 999999999999 thousandths of a unit, which is the most a movement holds, or whose cost is too large to keep (on the line, or on `lines` for the total). Lines that are empty, more than 500, or name an item twice answer 400 `E-220006`, on `lines` or on the second `lines.<n>.itemId`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Nothing is written when any line fails. A repeat of the same `id` with the same outlet, name, `occurredAt` and lines, the lines in any order, answers 200 with the stored count and changes nothing. The same `id` with other values answers 409 `E-100009`. The cost fields are null without `costs.view`. The write is recorded as `stock_count.create`, with the quantities and without any cost. From a cashier device the entry names the device too.
  * @summary Record a stock count of an outlet
  */
 export const createStockCount = async (
@@ -10533,7 +11106,7 @@ export type CreateStockCountMutationVariables = {
 };
 
 /**
- * Records what was found on the shelf for the items listed, in one step with no draft. For each line the quantity on hand at that moment is `expectedQuantity`, `difference` is `countedQuantity` minus it, and afterwards the quantity on hand is `countedQuantity`. A line with a difference writes one `count` movement of that change at the average cost of the item, and the average cost does not change. A line with no difference writes no movement. Items that are not listed are not changed. The difference is fixed: a sale that syncs later takes stock off afterwards and does not alter it. It needs `stock.manage`, and the outlet must be one the user works in. `pendingDeviceCount` says how many devices of the outlet still held unsent operations, so the back office can warn that the count may be off by sales that arrive later. Each item must be stocked and be named once. An archived item is accepted. An item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `lines.<n>.itemId`. A counted quantity below 0 answers 400 `E-220003` on `lines.<n>.countedQuantity`, and so does one that differs from the quantity on hand by more than 999999999999 thousandths of a unit, which is the most a movement holds, or whose cost is too large to keep (on the line, or on `lines` for the total). Lines that are empty, more than 500, or name an item twice answer 400 `E-220006`, on `lines` or on the second `lines.<n>.itemId`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Nothing is written when any line fails. A repeat of the same `id` with the same outlet, name and lines, in any order, answers 200 with the stored count and changes nothing. The same `id` with other values answers 409 `E-100009`. The cost fields are null without `costs.view`. The write is recorded as `stock_count.create`, with the quantities and without any cost.
+ * Records what was found on the shelf for the items listed, in one step with no draft. For each line the quantity on hand at that moment is `expectedQuantity`, `difference` is `countedQuantity` minus it, and afterwards the quantity on hand is `countedQuantity`. A line with a difference writes one `count` movement of that change at the average cost of the item, or at its `costAmount` while the average is 0, and the average cost does not change. A line with no difference writes no movement. Items that are not listed are not changed. A stocked item with no stock level in the outlet yet is counted from 0, so the first stock of an item can come in by a count. The difference is fixed: a sale or a refund that syncs later changes the stock afterwards and does not alter it. A cashier device sends `occurredAt`, which becomes `countedAt`. Then `expectedQuantity` is the quantity on hand at that time, which is the one now less every movement after it, and the difference is added to the quantity on hand now. So what was sold or came in since stays, and the quantity on hand can end below 0. An item that has a count with a later `countedAt` keeps its quantity on hand, and its line has no movement and a cost of 0. An `occurredAt` more than 5 minutes ahead of the server or more than 7 days back answers 400 `E-100005`, and the shelf has to be counted again. It needs `stock.manage`, and the outlet must be one the user works in. A cashier device calls it for its staff member, in its own outlet only. `pendingDeviceCount` says how many devices of the outlet, the one that calls left out, may still hold unsent operations, so the client can warn that the count may be off by sales and refunds that arrive later. Each item must be stocked and be named once. An archived item is accepted. An item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `lines.<n>.itemId`. A counted quantity below 0 answers 400 `E-220003` on `lines.<n>.countedQuantity`, and so does one that differs from the quantity on hand by more than 999999999999 thousandths of a unit, which is the most a movement holds, or whose cost is too large to keep (on the line, or on `lines` for the total). Lines that are empty, more than 500, or name an item twice answer 400 `E-220006`, on `lines` or on the second `lines.<n>.itemId`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Nothing is written when any line fails. A repeat of the same `id` with the same outlet, name, `occurredAt` and lines, the lines in any order, answers 200 with the stored count and changes nothing. The same `id` with other values answers 409 `E-100009`. The cost fields are null without `costs.view`. The write is recorded as `stock_count.create`, with the quantities and without any cost. From a cashier device the entry names the device too.
  * @summary Record a stock count of an outlet
  */
 export const useCreateStockCount = <
@@ -10570,7 +11143,7 @@ export const getGetStockCountUrl = (outletId: string, stockCountId: string) => {
 };
 
 /**
- * Returns one count with what it found for each item, ordered by item name. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one count with what it found for each item, ordered by item name without regard to letter case. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
  * @summary Get a stock count with its lines
  */
 export const getStockCount = async (
@@ -10645,7 +11218,7 @@ export type GetStockCountQueryError = ErrorType<
 >;
 
 /**
- * Returns one count with what it found for each item, ordered by item name. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one count with what it found for each item, ordered by item name without regard to letter case. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
  * @summary Get a stock count with its lines
  */
 export function useGetStockCount<
@@ -10678,7 +11251,7 @@ export function useGetStockCount<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one count with what it found for each item, ordered by item name. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one count with what it found for each item, ordered by item name without regard to letter case. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
  * @summary Get a stock count with its lines
  */
 export function useGetStockCount<
@@ -10711,7 +11284,7 @@ export function useGetStockCount<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one count with what it found for each item, ordered by item name. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one count with what it found for each item, ordered by item name without regard to letter case. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
  * @summary Get a stock count with its lines
  */
 export function useGetStockCount<
@@ -10736,7 +11309,7 @@ export function useGetStockCount<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one count with what it found for each item, ordered by item name. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one count with what it found for each item, ordered by item name without regard to letter case. It needs `stock.view`, and the outlet must be one the user works in. A count that does not exist, belongs to another tenant, or was made in another outlet answers 404 `E-220001` on `stockCountId`. The cost fields are null without `costs.view`. It works when the tenant is `read_only`.
  * @summary Get a stock count with its lines
  */
 export function useGetStockCount<
@@ -10794,7 +11367,7 @@ export const getListStockLevelsUrl = (
 };
 
 /**
- * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. It needs `stock.view`, and the outlet must be one the user works in. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
+ * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. A user needs `stock.view`, and the outlet must be one the user works in. A cashier device needs no permission and reads its own outlet, with the costs, so it has them for the time without internet. It shows them only to a staff member whose role has `stock.view`, and the costs only with `costs.view`, because the server does not know here who is signed in on it. Another outlet answers 403 `E-180002`. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null for a user without `costs.view`. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
  * @summary List the stock levels of an outlet
  */
 export const listStockLevels = async (
@@ -10872,7 +11445,7 @@ export type ListStockLevelsQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. It needs `stock.view`, and the outlet must be one the user works in. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
+ * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. A user needs `stock.view`, and the outlet must be one the user works in. A cashier device needs no permission and reads its own outlet, with the costs, so it has them for the time without internet. It shows them only to a staff member whose role has `stock.view`, and the costs only with `costs.view`, because the server does not know here who is signed in on it. Another outlet answers 403 `E-180002`. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null for a user without `costs.view`. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
  * @summary List the stock levels of an outlet
  */
 export function useListStockLevels<
@@ -10909,7 +11482,7 @@ export function useListStockLevels<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. It needs `stock.view`, and the outlet must be one the user works in. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
+ * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. A user needs `stock.view`, and the outlet must be one the user works in. A cashier device needs no permission and reads its own outlet, with the costs, so it has them for the time without internet. It shows them only to a staff member whose role has `stock.view`, and the costs only with `costs.view`, because the server does not know here who is signed in on it. Another outlet answers 403 `E-180002`. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null for a user without `costs.view`. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
  * @summary List the stock levels of an outlet
  */
 export function useListStockLevels<
@@ -10946,7 +11519,7 @@ export function useListStockLevels<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. It needs `stock.view`, and the outlet must be one the user works in. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
+ * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. A user needs `stock.view`, and the outlet must be one the user works in. A cashier device needs no permission and reads its own outlet, with the costs, so it has them for the time without internet. It shows them only to a staff member whose role has `stock.view`, and the costs only with `costs.view`, because the server does not know here who is signed in on it. Another outlet answers 403 `E-180002`. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null for a user without `costs.view`. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
  * @summary List the stock levels of an outlet
  */
 export function useListStockLevels<
@@ -10975,7 +11548,7 @@ export function useListStockLevels<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. It needs `stock.view`, and the outlet must be one the user works in. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
+ * Returns one page of the stock levels of the outlet: the items that have had a movement or a threshold there. A user needs `stock.view`, and the outlet must be one the user works in. A cashier device needs no permission and reads its own outlet, with the costs, so it has them for the time without internet. It shows them only to a staff member whose role has `stock.view`, and the costs only with `costs.view`, because the server does not know here who is signed in on it. Another outlet answers 403 `E-180002`. An item whose `isStocked` was switched off later keeps its level and shows here. `search` finds a part of an item name, whatever the case. `status` `low` lists the levels at or below their threshold and the negative ones, and `negative` lists the ones below 0. The order is `sort`, then the item id, so levels that tie never skip or repeat across pages. `averageCostAmount` is null for a user without `costs.view`. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`. A `sort` or `status` that is not listed, or a page that is out of bounds, answers 400 `E-100008`.
  * @summary List the stock levels of an outlet
  */
 export function useListStockLevels<
@@ -11022,7 +11595,7 @@ export const getGetStockLevelUrl = (outletId: string, itemId: string) => {
 };
 
 /**
- * Returns the level of one item in the outlet. It needs `stock.view`, and the outlet must be one the user works in. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns the level of one item in the outlet. A user needs `stock.view`, and the outlet must be one the user works in. A cashier device needs no permission and reads its own outlet, with the cost, as in `listStockLevels`. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null for a user without `costs.view`. It works when the tenant is `read_only`.
  * @summary Get the stock level of an item in an outlet
  */
 export const getStockLevel = async (
@@ -11094,7 +11667,7 @@ export type GetStockLevelQueryError = ErrorType<
 >;
 
 /**
- * Returns the level of one item in the outlet. It needs `stock.view`, and the outlet must be one the user works in. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns the level of one item in the outlet. A user needs `stock.view`, and the outlet must be one the user works in. A cashier device needs no permission and reads its own outlet, with the cost, as in `listStockLevels`. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null for a user without `costs.view`. It works when the tenant is `read_only`.
  * @summary Get the stock level of an item in an outlet
  */
 export function useGetStockLevel<
@@ -11127,7 +11700,7 @@ export function useGetStockLevel<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the level of one item in the outlet. It needs `stock.view`, and the outlet must be one the user works in. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns the level of one item in the outlet. A user needs `stock.view`, and the outlet must be one the user works in. A cashier device needs no permission and reads its own outlet, with the cost, as in `listStockLevels`. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null for a user without `costs.view`. It works when the tenant is `read_only`.
  * @summary Get the stock level of an item in an outlet
  */
 export function useGetStockLevel<
@@ -11160,7 +11733,7 @@ export function useGetStockLevel<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the level of one item in the outlet. It needs `stock.view`, and the outlet must be one the user works in. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns the level of one item in the outlet. A user needs `stock.view`, and the outlet must be one the user works in. A cashier device needs no permission and reads its own outlet, with the cost, as in `listStockLevels`. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null for a user without `costs.view`. It works when the tenant is `read_only`.
  * @summary Get the stock level of an item in an outlet
  */
 export function useGetStockLevel<
@@ -11185,7 +11758,7 @@ export function useGetStockLevel<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the level of one item in the outlet. It needs `stock.view`, and the outlet must be one the user works in. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns the level of one item in the outlet. A user needs `stock.view`, and the outlet must be one the user works in. A cashier device needs no permission and reads its own outlet, with the cost, as in `listStockLevels`. An item that does not exist, belongs to another tenant, or has no level in the outlet answers 404 `E-220001`. An item whose `isStocked` was switched off later keeps its level and shows here. `averageCostAmount` is null for a user without `costs.view`. It works when the tenant is `read_only`.
  * @summary Get the stock level of an item in an outlet
  */
 export function useGetStockLevel<
@@ -11227,7 +11800,7 @@ export const getSetLowStockThresholdUrl = (
 };
 
 /**
- * Sets the quantity at or below which the item counts as low in the outlet, or removes it with null. It needs `stock.manage`, and the outlet must be one the user works in. The level is made at zero when the item has none yet. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`. A negative threshold, or one that is not a decimal number with up to 9 whole digits and 3 decimals, answers 400 `E-220003` or `E-100005` on `lowStockThreshold`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Setting the value the level has already answers 200 and changes nothing. A write that changes the threshold is recorded as `stock_level.update`. Setting a threshold at or above the quantity on hand does not alert by itself.
+ * Sets the quantity at or below which the item counts as low in the outlet, or removes it with null. It needs `stock.manage`, and the outlet must be one the user works in. A cashier device calls it for its staff member, in its own outlet only. The level is made at zero when the item has none yet. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`. A negative threshold, or one that is not a decimal number with up to 9 whole digits and 3 decimals, answers 400 `E-220003` or `E-100005` on `lowStockThreshold`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Setting the value the level has already answers 200 and changes nothing. A write that changes the threshold is recorded as `stock_level.update`. From a cashier device the entry names the device too. Setting a threshold at or above the quantity on hand does not alert by itself.
  * @summary Set the low-stock threshold of an item in an outlet
  */
 export const setLowStockThreshold = async (
@@ -11312,7 +11885,7 @@ export type SetLowStockThresholdMutationVariables = {
 };
 
 /**
- * Sets the quantity at or below which the item counts as low in the outlet, or removes it with null. It needs `stock.manage`, and the outlet must be one the user works in. The level is made at zero when the item has none yet. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`. A negative threshold, or one that is not a decimal number with up to 9 whole digits and 3 decimals, answers 400 `E-220003` or `E-100005` on `lowStockThreshold`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Setting the value the level has already answers 200 and changes nothing. A write that changes the threshold is recorded as `stock_level.update`. Setting a threshold at or above the quantity on hand does not alert by itself.
+ * Sets the quantity at or below which the item counts as low in the outlet, or removes it with null. It needs `stock.manage`, and the outlet must be one the user works in. A cashier device calls it for its staff member, in its own outlet only. The level is made at zero when the item has none yet. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`. A negative threshold, or one that is not a decimal number with up to 9 whole digits and 3 decimals, answers 400 `E-220003` or `E-100005` on `lowStockThreshold`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Setting the value the level has already answers 200 and changes nothing. A write that changes the threshold is recorded as `stock_level.update`. From a cashier device the entry names the device too. Setting a threshold at or above the quantity on hand does not alert by itself.
  * @summary Set the low-stock threshold of an item in an outlet
  */
 export const useSetLowStockThreshold = <
@@ -11367,7 +11940,7 @@ export const getListStockMovementsUrl = (
 };
 
 /**
- * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A page read oldest first can miss a movement that a slower write commits later with an earlier time, so read the newest first when following the ledger. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A movement from a cashier device has the time it happened there, so a till that was offline adds movements days back. A client that keeps a copy reads the last days again, whatever the order. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
  * @summary List the stock ledger of an outlet
  */
 export const listStockMovements = async (
@@ -11449,7 +12022,7 @@ export type ListStockMovementsQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A page read oldest first can miss a movement that a slower write commits later with an earlier time, so read the newest first when following the ledger. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A movement from a cashier device has the time it happened there, so a till that was offline adds movements days back. A client that keeps a copy reads the last days again, whatever the order. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
  * @summary List the stock ledger of an outlet
  */
 export function useListStockMovements<
@@ -11486,7 +12059,7 @@ export function useListStockMovements<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A page read oldest first can miss a movement that a slower write commits later with an earlier time, so read the newest first when following the ledger. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A movement from a cashier device has the time it happened there, so a till that was offline adds movements days back. A client that keeps a copy reads the last days again, whatever the order. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
  * @summary List the stock ledger of an outlet
  */
 export function useListStockMovements<
@@ -11523,7 +12096,7 @@ export function useListStockMovements<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A page read oldest first can miss a movement that a slower write commits later with an earlier time, so read the newest first when following the ledger. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A movement from a cashier device has the time it happened there, so a till that was offline adds movements days back. A client that keeps a copy reads the last days again, whatever the order. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
  * @summary List the stock ledger of an outlet
  */
 export function useListStockMovements<
@@ -11552,7 +12125,7 @@ export function useListStockMovements<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A page read oldest first can miss a movement that a slower write commits later with an earlier time, so read the newest first when following the ledger. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
+ * Returns one page of the ledger of the outlet, which holds every change of every stock level and is never edited. It needs `stock.view`, and the outlet must be one the user works in. This is also the waste log: filter `type` `waste`, and a `reason` if wanted. The filters combine with and. An `itemId` that no item has lists nothing, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `type` or `reason` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so movements with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A movement from a cashier device has the time it happened there, so a till that was offline adds movements days back. A client that keeps a copy reads the last days again, whatever the order. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether movements follow, and `meta.nextCursor` is the `cursor` of the next page. The cost fields of a movement are null without `costs.view`. It works when the tenant is `read_only`.
  * @summary List the stock ledger of an outlet
  */
 export function useListStockMovements<
@@ -11599,7 +12172,7 @@ export const getCreateStockReceiptUrl = (outletId: string) => {
 };
 
 /**
- * Records one delivery in one step: for each line the quantity on hand goes up and the average cost is worked out again, and one `goods_in` movement is written. It needs `stock.manage`, and the outlet must be one the user works in. The `id` is the id of the receipt, and every movement carries it as `documentId`. The server makes the ids of the movements. With a quantity on hand above 0, the new average cost is the weighted mean of the old average and the price paid, rounded half up to 4 decimals. With 0 or less on hand, it is the price paid. The `reference` and the `note` are kept on every movement. Each item must be stocked and be named once. An archived item is accepted. An item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `lines.<n>.itemId`. A quantity of zero or below, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `lines.<n>.quantity`. A negative unit cost answers 400 `E-220004` on `lines.<n>.unitCostAmount`. Lines that are empty, more than 200, or name an item twice answer 400 `E-220006`, on `lines` or on the second `lines.<n>.itemId`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Nothing is written when any line fails. A repeat of the same `id` with the same outlet, reference, note and lines answers 200 with the stored movements, in the order of this request, and changes nothing. The same `id` with other values answers 409 `E-100009`. Each movement shows the cost fields only to a user with `costs.view`, and they are null otherwise. The write is recorded as `stock_receipt.create`, with the quantities and without any cost.
+ * Records one delivery in one step: for each line the quantity on hand goes up and the average cost is worked out again, and one `goods_in` movement is written. It needs `stock.manage`, and the outlet must be one the user works in. A cashier device calls it for its staff member, in its own outlet only. The `id` is the id of the receipt, and every movement carries it as `documentId`. The server makes the ids of the movements. With a quantity on hand above 0, the new average cost is the weighted mean of the old average and the price paid, rounded half up to 4 decimals. While the average is 0, the `costAmount` of the item takes its place in that mean. With 0 or less on hand, or when neither is known, the new average is the price paid. A line with no `unitCostAmount` leaves the average as it is, and its movement costs that average, or the `costAmount` of the item while the average is 0, or 0 when neither is known. The `reference` and the `note` are kept on every movement. With `occurredAt` the movements have that time and its business day. Each item must be stocked and be named once. An archived item is accepted. An item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `lines.<n>.itemId`. A quantity of zero or below, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `lines.<n>.quantity`. A negative unit cost answers 400 `E-220004` on `lines.<n>.unitCostAmount`. Lines that are empty, more than 200, or name an item twice answer 400 `E-220006`, on `lines` or on the second `lines.<n>.itemId`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Nothing is written when any line fails. A repeat of the same `id` with the same outlet, reference, note, `occurredAt` and lines answers 200 with the stored movements, in the order of this request, and changes nothing. The same `id` with other values answers 409 `E-100009`. Each movement shows the cost fields only to a person with `costs.view`, and they are null otherwise. The write is recorded as `stock_receipt.create`, with the quantities and without any cost. From a cashier device the entry names the device too.
  * @summary Record goods received in an outlet
  */
 export const createStockReceipt = async (
@@ -11682,7 +12255,7 @@ export type CreateStockReceiptMutationVariables = {
 };
 
 /**
- * Records one delivery in one step: for each line the quantity on hand goes up and the average cost is worked out again, and one `goods_in` movement is written. It needs `stock.manage`, and the outlet must be one the user works in. The `id` is the id of the receipt, and every movement carries it as `documentId`. The server makes the ids of the movements. With a quantity on hand above 0, the new average cost is the weighted mean of the old average and the price paid, rounded half up to 4 decimals. With 0 or less on hand, it is the price paid. The `reference` and the `note` are kept on every movement. Each item must be stocked and be named once. An archived item is accepted. An item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `lines.<n>.itemId`. A quantity of zero or below, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `lines.<n>.quantity`. A negative unit cost answers 400 `E-220004` on `lines.<n>.unitCostAmount`. Lines that are empty, more than 200, or name an item twice answer 400 `E-220006`, on `lines` or on the second `lines.<n>.itemId`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Nothing is written when any line fails. A repeat of the same `id` with the same outlet, reference, note and lines answers 200 with the stored movements, in the order of this request, and changes nothing. The same `id` with other values answers 409 `E-100009`. Each movement shows the cost fields only to a user with `costs.view`, and they are null otherwise. The write is recorded as `stock_receipt.create`, with the quantities and without any cost.
+ * Records one delivery in one step: for each line the quantity on hand goes up and the average cost is worked out again, and one `goods_in` movement is written. It needs `stock.manage`, and the outlet must be one the user works in. A cashier device calls it for its staff member, in its own outlet only. The `id` is the id of the receipt, and every movement carries it as `documentId`. The server makes the ids of the movements. With a quantity on hand above 0, the new average cost is the weighted mean of the old average and the price paid, rounded half up to 4 decimals. While the average is 0, the `costAmount` of the item takes its place in that mean. With 0 or less on hand, or when neither is known, the new average is the price paid. A line with no `unitCostAmount` leaves the average as it is, and its movement costs that average, or the `costAmount` of the item while the average is 0, or 0 when neither is known. The `reference` and the `note` are kept on every movement. With `occurredAt` the movements have that time and its business day. Each item must be stocked and be named once. An archived item is accepted. An item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `lines.<n>.itemId`. A quantity of zero or below, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `lines.<n>.quantity`. A negative unit cost answers 400 `E-220004` on `lines.<n>.unitCostAmount`. Lines that are empty, more than 200, or name an item twice answer 400 `E-220006`, on `lines` or on the second `lines.<n>.itemId`. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. Nothing is written when any line fails. A repeat of the same `id` with the same outlet, reference, note, `occurredAt` and lines answers 200 with the stored movements, in the order of this request, and changes nothing. The same `id` with other values answers 409 `E-100009`. Each movement shows the cost fields only to a person with `costs.view`, and they are null otherwise. The write is recorded as `stock_receipt.create`, with the quantities and without any cost. From a cashier device the entry names the device too.
  * @summary Record goods received in an outlet
  */
 export const useCreateStockReceipt = <
@@ -11737,7 +12310,7 @@ export const getListOutletTendersUrl = (
 };
 
 /**
- * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary List the tenders an outlet accepts
  */
 export const listOutletTenders = async (
@@ -11816,7 +12389,7 @@ export type ListOutletTendersQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary List the tenders an outlet accepts
  */
 export function useListOutletTenders<
@@ -11853,7 +12426,7 @@ export function useListOutletTenders<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary List the tenders an outlet accepts
  */
 export function useListOutletTenders<
@@ -11890,7 +12463,7 @@ export function useListOutletTenders<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary List the tenders an outlet accepts
  */
 export function useListOutletTenders<
@@ -11919,7 +12492,7 @@ export function useListOutletTenders<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`.
+ * Returns one page of the tenders the outlet accepts, in the order a cashier sees them. It needs `selling-settings.view`, and the outlet must be one the user works in. A tender that is off is never listed. A new outlet accepts the `cash` tender only. An archived outlet is returned as well. An outlet that exists but is not among the outlets the user works in answers 403 `E-180002`, and an unknown outlet, or one of another tenant, answers 404 `E-180001`. A cashier device calls it for its staff member, in its own outlet only.
  * @summary List the tenders an outlet accepts
  */
 export function useListOutletTenders<
@@ -11966,7 +12539,7 @@ export const getReplaceOutletTendersUrl = (outletId: string) => {
 };
 
 /**
- * Replaces the whole list of the outlet. The order of `tenderIds` is the order a cashier sees. It needs `tenders.manage`, and the outlet must be one the user works in. The list holds 1 to 20 ids, none twice, and a malformed id is refused as `E-100005` on its position. A list that lacks the `cash` tender, or holds an unknown tender or one that is off, answers 400 `E-140005`. An archived outlet answers 409 `E-180004`. The same list in the same order changes nothing and records no audit entry. The change reaches the tills of the outlet at their next pull. The write is recorded as `outlet_tenders.replace`, with the ids before and after.
+ * Replaces the whole list of the outlet. The order of `tenderIds` is the order a cashier sees. It needs `tenders.manage`, and the outlet must be one the user works in. The list holds 1 to 20 ids, none twice, and a malformed id is refused as `E-100005` on its position. A list that lacks the `cash` tender, or holds an unknown tender or one that is off, answers 400 `E-140005`. An archived outlet answers 409 `E-180004`. The same list in the same order changes nothing and records no audit entry. The change reaches the tills of the outlet at their next pull. A cashier device calls it for its staff member, in its own outlet only. The write is recorded as `outlet_tenders.replace`, with the ids before and after.
  * @summary Replace the tenders an outlet accepts
  */
 export const replaceOutletTenders = async (
@@ -12049,7 +12622,7 @@ export type ReplaceOutletTendersMutationVariables = {
 };
 
 /**
- * Replaces the whole list of the outlet. The order of `tenderIds` is the order a cashier sees. It needs `tenders.manage`, and the outlet must be one the user works in. The list holds 1 to 20 ids, none twice, and a malformed id is refused as `E-100005` on its position. A list that lacks the `cash` tender, or holds an unknown tender or one that is off, answers 400 `E-140005`. An archived outlet answers 409 `E-180004`. The same list in the same order changes nothing and records no audit entry. The change reaches the tills of the outlet at their next pull. The write is recorded as `outlet_tenders.replace`, with the ids before and after.
+ * Replaces the whole list of the outlet. The order of `tenderIds` is the order a cashier sees. It needs `tenders.manage`, and the outlet must be one the user works in. The list holds 1 to 20 ids, none twice, and a malformed id is refused as `E-100005` on its position. A list that lacks the `cash` tender, or holds an unknown tender or one that is off, answers 400 `E-140005`. An archived outlet answers 409 `E-180004`. The same list in the same order changes nothing and records no audit entry. The change reaches the tills of the outlet at their next pull. A cashier device calls it for its staff member, in its own outlet only. The write is recorded as `outlet_tenders.replace`, with the ids before and after.
  * @summary Replace the tenders an outlet accepts
  */
 export const useReplaceOutletTenders = <
@@ -12089,7 +12662,7 @@ export const getCreateWasteEntryUrl = (outletId: string) => {
 };
 
 /**
- * Takes a quantity of one item or ingredient off the stock with a reason, and writes one `waste` movement with a negative change. It needs `stock.manage`, and the outlet must be one the user works in. The `id` becomes the id of the movement. The movement costs the quantity at the average cost of the level, so `totalCostAmount` is the value lost, and the average cost does not change. The reason is `expired`, `spoiled`, `damaged`, `mistake`, `staff_meal` or `other`, and `other` needs a `note`. `refund` is written by the server only. A listed reason that does not fit a waste entry, `refund` included, answers 400 `E-220005` on `reason`, and `other` with no note answers it on `note`. A value that is not a listed reason answers 400 `E-100005`. A quantity of 0 or below, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `quantity`. The quantity on hand may go below 0, and the movement then shows `isNegativeAfter` true: waste is recorded, not refused. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `itemId`. An archived item is accepted. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored movement and changes nothing. The same `id` with other values, or the `id` of any other kind of movement, answers 409 `E-100009`. The movement shows the cost fields only to a user with `costs.view`, and they are null otherwise. The write is recorded as `waste_entry.create`, without any cost.
+ * Takes a quantity of one item or ingredient off the stock with a reason, and writes one `waste` movement with a negative change. It needs `stock.manage`, and the outlet must be one the user works in. A cashier device calls it for its staff member, in its own outlet only. The `id` becomes the id of the movement. The movement costs the quantity at the average cost of the level, or at the `costAmount` of the item while the average is 0, so `totalCostAmount` is the value lost, and the average cost does not change. With neither, the movement costs 0. With `occurredAt` the movement has that time and its business day. The reason is `expired`, `spoiled`, `damaged`, `mistake`, `staff_meal` or `other`, and `other` needs a `note`. `refund` is written by the server only. A listed reason that does not fit a waste entry, `refund` included, answers 400 `E-220005` on `reason`, and `other` with no note answers it on `note`. A value that is not a listed reason answers 400 `E-100005`. A quantity of 0 or below, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `quantity`. The quantity on hand may go below 0, and the movement then shows `isNegativeAfter` true: waste is recorded, not refused. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `itemId`. An archived item is accepted. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored movement and changes nothing. The same `id` with other values, or the `id` of any other kind of movement, answers 409 `E-100009`. The movement shows the cost fields only to a person with `costs.view`, and they are null otherwise. The write is recorded as `waste_entry.create`, without any cost. From a cashier device the entry names the device too.
  * @summary Record stock lost as waste in an outlet
  */
 export const createWasteEntry = async (
@@ -12172,7 +12745,7 @@ export type CreateWasteEntryMutationVariables = {
 };
 
 /**
- * Takes a quantity of one item or ingredient off the stock with a reason, and writes one `waste` movement with a negative change. It needs `stock.manage`, and the outlet must be one the user works in. The `id` becomes the id of the movement. The movement costs the quantity at the average cost of the level, so `totalCostAmount` is the value lost, and the average cost does not change. The reason is `expired`, `spoiled`, `damaged`, `mistake`, `staff_meal` or `other`, and `other` needs a `note`. `refund` is written by the server only. A listed reason that does not fit a waste entry, `refund` included, answers 400 `E-220005` on `reason`, and `other` with no note answers it on `note`. A value that is not a listed reason answers 400 `E-100005`. A quantity of 0 or below, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `quantity`. The quantity on hand may go below 0, and the movement then shows `isNegativeAfter` true: waste is recorded, not refused. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `itemId`. An archived item is accepted. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored movement and changes nothing. The same `id` with other values, or the `id` of any other kind of movement, answers 409 `E-100009`. The movement shows the cost fields only to a user with `costs.view`, and they are null otherwise. The write is recorded as `waste_entry.create`, without any cost.
+ * Takes a quantity of one item or ingredient off the stock with a reason, and writes one `waste` movement with a negative change. It needs `stock.manage`, and the outlet must be one the user works in. A cashier device calls it for its staff member, in its own outlet only. The `id` becomes the id of the movement. The movement costs the quantity at the average cost of the level, or at the `costAmount` of the item while the average is 0, so `totalCostAmount` is the value lost, and the average cost does not change. With neither, the movement costs 0. With `occurredAt` the movement has that time and its business day. The reason is `expired`, `spoiled`, `damaged`, `mistake`, `staff_meal` or `other`, and `other` needs a `note`. `refund` is written by the server only. A listed reason that does not fit a waste entry, `refund` included, answers 400 `E-220005` on `reason`, and `other` with no note answers it on `note`. A value that is not a listed reason answers 400 `E-100005`. A quantity of 0 or below, or one that would take the quantity on hand past 999999999999999 in either direction, answers 400 `E-220003` on `quantity`. The quantity on hand may go below 0, and the movement then shows `isNegativeAfter` true: waste is recorded, not refused. The item must be stocked: an item that does not exist answers 404 `E-220001` and one that is not stocked answers 409 `E-220002`, each on `itemId`. An archived item is accepted. An archived outlet answers 409 `E-180004`, and a tenant in `read_only` answers 403 `E-100010`. A repeat of the same `id` with the same values answers 200 with the stored movement and changes nothing. The same `id` with other values, or the `id` of any other kind of movement, answers 409 `E-100009`. The movement shows the cost fields only to a person with `costs.view`, and they are null otherwise. The write is recorded as `waste_entry.create`, without any cost. From a cashier device the entry names the device too.
  * @summary Record stock lost as waste in an outlet
  */
 export const useCreateWasteEntry = <
@@ -12625,7 +13198,7 @@ export const getGetRefundUrl = (refundId: string) => {
 };
 
 /**
- * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and for a line that took no stock out when it was sold. It works when the tenant is `read_only`.
+ * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and when the cost of the sale line is unknown. It works when the tenant is `read_only`.
  * @summary Get a refund with its lines
  */
 export const getRefund = async (
@@ -12688,7 +13261,7 @@ export type GetRefundQueryError = ErrorType<
 >;
 
 /**
- * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and for a line that took no stock out when it was sold. It works when the tenant is `read_only`.
+ * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and when the cost of the sale line is unknown. It works when the tenant is `read_only`.
  * @summary Get a refund with its lines
  */
 export function useGetRefund<
@@ -12720,7 +13293,7 @@ export function useGetRefund<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and for a line that took no stock out when it was sold. It works when the tenant is `read_only`.
+ * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and when the cost of the sale line is unknown. It works when the tenant is `read_only`.
  * @summary Get a refund with its lines
  */
 export function useGetRefund<
@@ -12752,7 +13325,7 @@ export function useGetRefund<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and for a line that took no stock out when it was sold. It works when the tenant is `read_only`.
+ * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and when the cost of the sale line is unknown. It works when the tenant is `read_only`.
  * @summary Get a refund with its lines
  */
 export function useGetRefund<
@@ -12776,7 +13349,7 @@ export function useGetRefund<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and for a line that took no stock out when it was sold. It works when the tenant is `read_only`.
+ * Returns one refund with its lines, the tender it was paid back by, and the shift and device it names. A user needs `sales.view`. A refund that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-400002`. `tenderName` is the name the tender has now, and `itemName` is the name the item had when it was sold. `costAmount` of a line is null without `costs.view`, and when the cost of the sale line is unknown. It works when the tenant is `read_only`.
  * @summary Get a refund with its lines
  */
 export function useGetRefund<
@@ -12809,6 +13382,457 @@ export function useGetRefund<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getListCashMovementReportUrl = (
+  params: ListCashMovementReportParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/reports/cash-movements?${stringifiedParams}`
+    : `/api/reports/cash-movements`;
+};
+
+/**
+ * Returns one page of the pay-ins and pay-outs of the tills, with their notes, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `reason` or a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. `reason` filters before the page is cut. The order is `sort`, then `id`. `meta.total` is the number of records that match, over all pages. The records are those that `getCashSummaryReport` adds up, on the same business dates, so cash refunds are not listed. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the cash records of a range of business dates
+ */
+export const listCashMovementReport = async (
+  params: ListCashMovementReportParams,
+  options?: Parameters<typeof request>[1],
+): Promise<CashMovementReportListBody> => {
+  return request<CashMovementReportListBody>(
+    getListCashMovementReportUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListCashMovementReportQueryKey = (
+  params?: ListCashMovementReportParams,
+) => {
+  return [`/api/reports/cash-movements`, ...(params ? [params] : [])] as const;
+};
+
+export const getListCashMovementReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCashMovementReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: ListCashMovementReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listCashMovementReport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListCashMovementReportQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listCashMovementReport>>
+  > = ({ signal }) =>
+    listCashMovementReport(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listCashMovementReport>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListCashMovementReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCashMovementReport>>
+>;
+export type ListCashMovementReportQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the pay-ins and pay-outs of the tills, with their notes, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `reason` or a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. `reason` filters before the page is cut. The order is `sort`, then `id`. `meta.total` is the number of records that match, over all pages. The records are those that `getCashSummaryReport` adds up, on the same business dates, so cash refunds are not listed. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the cash records of a range of business dates
+ */
+export function useListCashMovementReport<
+  TData = Awaited<ReturnType<typeof listCashMovementReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: ListCashMovementReportParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listCashMovementReport>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCashMovementReport>>,
+          TError,
+          Awaited<ReturnType<typeof listCashMovementReport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the pay-ins and pay-outs of the tills, with their notes, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `reason` or a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. `reason` filters before the page is cut. The order is `sort`, then `id`. `meta.total` is the number of records that match, over all pages. The records are those that `getCashSummaryReport` adds up, on the same business dates, so cash refunds are not listed. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the cash records of a range of business dates
+ */
+export function useListCashMovementReport<
+  TData = Awaited<ReturnType<typeof listCashMovementReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: ListCashMovementReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listCashMovementReport>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCashMovementReport>>,
+          TError,
+          Awaited<ReturnType<typeof listCashMovementReport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the pay-ins and pay-outs of the tills, with their notes, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `reason` or a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. `reason` filters before the page is cut. The order is `sort`, then `id`. `meta.total` is the number of records that match, over all pages. The records are those that `getCashSummaryReport` adds up, on the same business dates, so cash refunds are not listed. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the cash records of a range of business dates
+ */
+export function useListCashMovementReport<
+  TData = Awaited<ReturnType<typeof listCashMovementReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: ListCashMovementReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listCashMovementReport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the pay-ins and pay-outs of the tills, with their notes, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `reason` or a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. `reason` filters before the page is cut. The order is `sort`, then `id`. `meta.total` is the number of records that match, over all pages. The records are those that `getCashSummaryReport` adds up, on the same business dates, so cash refunds are not listed. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List the cash records of a range of business dates
+ */
+export function useListCashMovementReport<
+  TData = Awaited<ReturnType<typeof listCashMovementReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: ListCashMovementReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listCashMovementReport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListCashMovementReportQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetCashSummaryReportUrl = (
+  params: GetCashSummaryReportParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/reports/cash-summary?${stringifiedParams}`
+    : `/api/reports/cash-summary`;
+};
+
+/**
+ * Returns the cash that the tills recorded as put in and taken out of their drawers, added up by reason, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A record counts on the business date and at the outlet of its shift, whatever its own time, as in `getDayCloseReport`, so the pay-ins and pay-outs of all reasons add up to `payIns` and `payOuts` of the same days. A wrong record is taken back by the opposite one, so `netAmount` is what the reason really moved. Cash refunds are not here, because the sales reports hold the refunds. A record of a shift the server does not hold is left out until the shift arrives, and a record on a till that has not synced is missing. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the cash records of a range of business dates by reason
+ */
+export const getCashSummaryReport = async (
+  params: GetCashSummaryReportParams,
+  options?: Parameters<typeof request>[1],
+): Promise<CashSummaryReportBody> => {
+  return request<CashSummaryReportBody>(getGetCashSummaryReportUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCashSummaryReportQueryKey = (
+  params?: GetCashSummaryReportParams,
+) => {
+  return [`/api/reports/cash-summary`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetCashSummaryReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCashSummaryReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: GetCashSummaryReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getCashSummaryReport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetCashSummaryReportQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getCashSummaryReport>>
+  > = ({ signal }) =>
+    getCashSummaryReport(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCashSummaryReport>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetCashSummaryReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCashSummaryReport>>
+>;
+export type GetCashSummaryReportQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns the cash that the tills recorded as put in and taken out of their drawers, added up by reason, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A record counts on the business date and at the outlet of its shift, whatever its own time, as in `getDayCloseReport`, so the pay-ins and pay-outs of all reasons add up to `payIns` and `payOuts` of the same days. A wrong record is taken back by the opposite one, so `netAmount` is what the reason really moved. Cash refunds are not here, because the sales reports hold the refunds. A record of a shift the server does not hold is left out until the shift arrives, and a record on a till that has not synced is missing. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the cash records of a range of business dates by reason
+ */
+export function useGetCashSummaryReport<
+  TData = Awaited<ReturnType<typeof getCashSummaryReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: GetCashSummaryReportParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getCashSummaryReport>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCashSummaryReport>>,
+          TError,
+          Awaited<ReturnType<typeof getCashSummaryReport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the cash that the tills recorded as put in and taken out of their drawers, added up by reason, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A record counts on the business date and at the outlet of its shift, whatever its own time, as in `getDayCloseReport`, so the pay-ins and pay-outs of all reasons add up to `payIns` and `payOuts` of the same days. A wrong record is taken back by the opposite one, so `netAmount` is what the reason really moved. Cash refunds are not here, because the sales reports hold the refunds. A record of a shift the server does not hold is left out until the shift arrives, and a record on a till that has not synced is missing. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the cash records of a range of business dates by reason
+ */
+export function useGetCashSummaryReport<
+  TData = Awaited<ReturnType<typeof getCashSummaryReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: GetCashSummaryReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getCashSummaryReport>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCashSummaryReport>>,
+          TError,
+          Awaited<ReturnType<typeof getCashSummaryReport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the cash that the tills recorded as put in and taken out of their drawers, added up by reason, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A record counts on the business date and at the outlet of its shift, whatever its own time, as in `getDayCloseReport`, so the pay-ins and pay-outs of all reasons add up to `payIns` and `payOuts` of the same days. A wrong record is taken back by the opposite one, so `netAmount` is what the reason really moved. Cash refunds are not here, because the sales reports hold the refunds. A record of a shift the server does not hold is left out until the shift arrives, and a record on a till that has not synced is missing. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the cash records of a range of business dates by reason
+ */
+export function useGetCashSummaryReport<
+  TData = Awaited<ReturnType<typeof getCashSummaryReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: GetCashSummaryReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getCashSummaryReport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the cash that the tills recorded as put in and taken out of their drawers, added up by reason, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A record counts on the business date and at the outlet of its shift, whatever its own time, as in `getDayCloseReport`, so the pay-ins and pay-outs of all reasons add up to `payIns` and `payOuts` of the same days. A wrong record is taken back by the opposite one, so `netAmount` is what the reason really moved. Cash refunds are not here, because the sales reports hold the refunds. A record of a shift the server does not hold is left out until the shift arrives, and a record on a till that has not synced is missing. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the cash records of a range of business dates by reason
+ */
+export function useGetCashSummaryReport<
+  TData = Awaited<ReturnType<typeof getCashSummaryReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: GetCashSummaryReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getCashSummaryReport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetCashSummaryReportQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getListItemSalesReportUrl = (
   params: ListItemSalesReportParams,
 ) => {
@@ -12828,7 +13852,7 @@ export const getListItemSalesReportUrl = (
 };
 
 /**
- * Returns one page of lines, each the sales of one item at one outlet on one business date, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view` and the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the business date, the outlet and the item, so lines that tie never skip or repeat across pages. `meta.total` is the number of lines in the range. The lines come from the same sales and the same dates as `getSalesSummaryReport`, and refunds are not taken off them. A line of a recipe or an option is counted under the item sold, and its ingredients are not listed. A sale on a till that has not synced is missing, as in the summary. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one page of lines, each the sales of one item at one outlet on one business date, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the business date, the outlet and the item, so lines that tie never skip or repeat across pages. `meta.total` is the number of lines in the range. The lines come from the same sales and the same dates as `getSalesSummaryReport`. Refunds are not taken off `quantity`, `itemsAmount` and `discountAmount`. `passThroughAmount`, `costAmount`, `grossProfitAmount` and `uncostedAmount` are after the refunds made on the date, so the lines add up to the summary, and a date on which an item was only refunded has a line with a `quantity` of 0. The last three are null without `costs.view`. A line of a recipe or an option is counted under the item sold, and its ingredients are not listed. A sale on a till that has not synced is missing, as in the summary. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List what each item sold in a range of business dates
  */
 export const listItemSalesReport = async (
@@ -12896,7 +13920,7 @@ export type ListItemSalesReportQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of lines, each the sales of one item at one outlet on one business date, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view` and the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the business date, the outlet and the item, so lines that tie never skip or repeat across pages. `meta.total` is the number of lines in the range. The lines come from the same sales and the same dates as `getSalesSummaryReport`, and refunds are not taken off them. A line of a recipe or an option is counted under the item sold, and its ingredients are not listed. A sale on a till that has not synced is missing, as in the summary. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one page of lines, each the sales of one item at one outlet on one business date, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the business date, the outlet and the item, so lines that tie never skip or repeat across pages. `meta.total` is the number of lines in the range. The lines come from the same sales and the same dates as `getSalesSummaryReport`. Refunds are not taken off `quantity`, `itemsAmount` and `discountAmount`. `passThroughAmount`, `costAmount`, `grossProfitAmount` and `uncostedAmount` are after the refunds made on the date, so the lines add up to the summary, and a date on which an item was only refunded has a line with a `quantity` of 0. The last three are null without `costs.view`. A line of a recipe or an option is counted under the item sold, and its ingredients are not listed. A sale on a till that has not synced is missing, as in the summary. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List what each item sold in a range of business dates
  */
 export function useListItemSalesReport<
@@ -12932,7 +13956,7 @@ export function useListItemSalesReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of lines, each the sales of one item at one outlet on one business date, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view` and the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the business date, the outlet and the item, so lines that tie never skip or repeat across pages. `meta.total` is the number of lines in the range. The lines come from the same sales and the same dates as `getSalesSummaryReport`, and refunds are not taken off them. A line of a recipe or an option is counted under the item sold, and its ingredients are not listed. A sale on a till that has not synced is missing, as in the summary. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one page of lines, each the sales of one item at one outlet on one business date, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the business date, the outlet and the item, so lines that tie never skip or repeat across pages. `meta.total` is the number of lines in the range. The lines come from the same sales and the same dates as `getSalesSummaryReport`. Refunds are not taken off `quantity`, `itemsAmount` and `discountAmount`. `passThroughAmount`, `costAmount`, `grossProfitAmount` and `uncostedAmount` are after the refunds made on the date, so the lines add up to the summary, and a date on which an item was only refunded has a line with a `quantity` of 0. The last three are null without `costs.view`. A line of a recipe or an option is counted under the item sold, and its ingredients are not listed. A sale on a till that has not synced is missing, as in the summary. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List what each item sold in a range of business dates
  */
 export function useListItemSalesReport<
@@ -12968,7 +13992,7 @@ export function useListItemSalesReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of lines, each the sales of one item at one outlet on one business date, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view` and the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the business date, the outlet and the item, so lines that tie never skip or repeat across pages. `meta.total` is the number of lines in the range. The lines come from the same sales and the same dates as `getSalesSummaryReport`, and refunds are not taken off them. A line of a recipe or an option is counted under the item sold, and its ingredients are not listed. A sale on a till that has not synced is missing, as in the summary. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one page of lines, each the sales of one item at one outlet on one business date, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the business date, the outlet and the item, so lines that tie never skip or repeat across pages. `meta.total` is the number of lines in the range. The lines come from the same sales and the same dates as `getSalesSummaryReport`. Refunds are not taken off `quantity`, `itemsAmount` and `discountAmount`. `passThroughAmount`, `costAmount`, `grossProfitAmount` and `uncostedAmount` are after the refunds made on the date, so the lines add up to the summary, and a date on which an item was only refunded has a line with a `quantity` of 0. The last three are null without `costs.view`. A line of a recipe or an option is counted under the item sold, and its ingredients are not listed. A sale on a till that has not synced is missing, as in the summary. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List what each item sold in a range of business dates
  */
 export function useListItemSalesReport<
@@ -12996,7 +14020,7 @@ export function useListItemSalesReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of lines, each the sales of one item at one outlet on one business date, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view` and the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the business date, the outlet and the item, so lines that tie never skip or repeat across pages. `meta.total` is the number of lines in the range. The lines come from the same sales and the same dates as `getSalesSummaryReport`, and refunds are not taken off them. A line of a recipe or an option is counted under the item sold, and its ingredients are not listed. A sale on a till that has not synced is missing, as in the summary. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns one page of lines, each the sales of one item at one outlet on one business date, from `businessDateFrom` to `businessDateTo`, both required and both included. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the business date, the outlet and the item, so lines that tie never skip or repeat across pages. `meta.total` is the number of lines in the range. The lines come from the same sales and the same dates as `getSalesSummaryReport`. Refunds are not taken off `quantity`, `itemsAmount` and `discountAmount`. `passThroughAmount`, `costAmount`, `grossProfitAmount` and `uncostedAmount` are after the refunds made on the date, so the lines add up to the summary, and a date on which an item was only refunded has a line with a `quantity` of 0. The last three are null without `costs.view`. A line of a recipe or an option is counted under the item sold, and its ingredients are not listed. A sale on a till that has not synced is missing, as in the summary. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary List what each item sold in a range of business dates
  */
 export function useListItemSalesReport<
@@ -13033,6 +14057,451 @@ export function useListItemSalesReport<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getListItemSalesTotalsUrl = (
+  params: ListItemSalesTotalsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/reports/item-sales/totals?${stringifiedParams}`
+    : `/api/reports/item-sales/totals`;
+};
+
+/**
+ * Returns one page of lines, one for each item, with the sales of the item added up over the business dates from `businessDateFrom` to `businessDateTo`, both required and both included, and over the outlets. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the item, so items that tie never skip or repeat across pages. `meta.total` is the number of items in the range. The figures of an item are the sums of its lines of `listItemSalesReport` for the same dates and outlets, and are before or after refunds as there. `costAmount`, `grossProfitAmount` and `uncostedAmount` are null without `costs.view`. It is not in `exportReport`. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List what each item sold in total in a range of business dates
+ */
+export const listItemSalesTotals = async (
+  params: ListItemSalesTotalsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<ItemSalesTotalListBody> => {
+  return request<ItemSalesTotalListBody>(getListItemSalesTotalsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListItemSalesTotalsQueryKey = (
+  params?: ListItemSalesTotalsParams,
+) => {
+  return [
+    `/api/reports/item-sales/totals`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListItemSalesTotalsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listItemSalesTotals>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: ListItemSalesTotalsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listItemSalesTotals>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListItemSalesTotalsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listItemSalesTotals>>
+  > = ({ signal }) =>
+    listItemSalesTotals(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listItemSalesTotals>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListItemSalesTotalsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listItemSalesTotals>>
+>;
+export type ListItemSalesTotalsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of lines, one for each item, with the sales of the item added up over the business dates from `businessDateFrom` to `businessDateTo`, both required and both included, and over the outlets. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the item, so items that tie never skip or repeat across pages. `meta.total` is the number of items in the range. The figures of an item are the sums of its lines of `listItemSalesReport` for the same dates and outlets, and are before or after refunds as there. `costAmount`, `grossProfitAmount` and `uncostedAmount` are null without `costs.view`. It is not in `exportReport`. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List what each item sold in total in a range of business dates
+ */
+export function useListItemSalesTotals<
+  TData = Awaited<ReturnType<typeof listItemSalesTotals>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: ListItemSalesTotalsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listItemSalesTotals>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listItemSalesTotals>>,
+          TError,
+          Awaited<ReturnType<typeof listItemSalesTotals>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of lines, one for each item, with the sales of the item added up over the business dates from `businessDateFrom` to `businessDateTo`, both required and both included, and over the outlets. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the item, so items that tie never skip or repeat across pages. `meta.total` is the number of items in the range. The figures of an item are the sums of its lines of `listItemSalesReport` for the same dates and outlets, and are before or after refunds as there. `costAmount`, `grossProfitAmount` and `uncostedAmount` are null without `costs.view`. It is not in `exportReport`. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List what each item sold in total in a range of business dates
+ */
+export function useListItemSalesTotals<
+  TData = Awaited<ReturnType<typeof listItemSalesTotals>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: ListItemSalesTotalsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listItemSalesTotals>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listItemSalesTotals>>,
+          TError,
+          Awaited<ReturnType<typeof listItemSalesTotals>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of lines, one for each item, with the sales of the item added up over the business dates from `businessDateFrom` to `businessDateTo`, both required and both included, and over the outlets. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the item, so items that tie never skip or repeat across pages. `meta.total` is the number of items in the range. The figures of an item are the sums of its lines of `listItemSalesReport` for the same dates and outlets, and are before or after refunds as there. `costAmount`, `grossProfitAmount` and `uncostedAmount` are null without `costs.view`. It is not in `exportReport`. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List what each item sold in total in a range of business dates
+ */
+export function useListItemSalesTotals<
+  TData = Awaited<ReturnType<typeof listItemSalesTotals>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: ListItemSalesTotalsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listItemSalesTotals>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of lines, one for each item, with the sales of the item added up over the business dates from `businessDateFrom` to `businessDateTo`, both required and both included, and over the outlets. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, an `outletId` that is not a UUID, a `sort` that is not listed, and a bad `page` or `pageSize` answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The order is `sort`, then the item, so items that tie never skip or repeat across pages. `meta.total` is the number of items in the range. The figures of an item are the sums of its lines of `listItemSalesReport` for the same dates and outlets, and are before or after refunds as there. `costAmount`, `grossProfitAmount` and `uncostedAmount` are null without `costs.view`. It is not in `exportReport`. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary List what each item sold in total in a range of business dates
+ */
+export function useListItemSalesTotals<
+  TData = Awaited<ReturnType<typeof listItemSalesTotals>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: ListItemSalesTotalsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listItemSalesTotals>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListItemSalesTotalsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetProfitReportUrl = (params: GetProfitReportParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/reports/profit?${stringifiedParams}`
+    : `/api/reports/profit`;
+};
+
+/**
+ * Returns the gross profit, the costs of the shop and the net profit as one row for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, with the outlets added up, and the sum of all the rows. It needs `reports.view`, `costs.view` and `expenses.manage`, and a user who lacks one of them gets 403 `E-110011`. It takes the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The net profit is the gross profit less the cash records with the reason `expense` and the costs entered with `createExpense`. No other cash record lowers it: goods bought for the shop count through the cost of the goods sold, and a bank deposit, the money of the owner, change money and a cash withdrawal are not costs. Sales, refunds and `grossProfitAmount` are those of `getSalesSummaryReport` for the same query. A sale whose cost is unknown is in `uncostedAmount` and in no profit, so above 0 the real profit is not known in full. A cost paid from the drawer counts on the business date and at the outlet of its shift, as in `getCashSummaryReport`, and one of a shift the server does not hold is left out until the shift arrives. An entered cost counts in full on its `businessDate`, so a date with the rent shows a loss: read a month and not a day. A cost of the whole business counts only without `outletId` and for a user who works in all outlets. It is never divided, so the net profits of the outlets add up to more than that of the business by these costs. A cost that is entered or deleted later changes the report of its date. A sale or a cash record on a till that has not synced is missing. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the net profit of a range of business dates
+ */
+export const getProfitReport = async (
+  params: GetProfitReportParams,
+  options?: Parameters<typeof request>[1],
+): Promise<ProfitReportBody> => {
+  return request<ProfitReportBody>(getGetProfitReportUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetProfitReportQueryKey = (params?: GetProfitReportParams) => {
+  return [`/api/reports/profit`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetProfitReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getProfitReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: GetProfitReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProfitReport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetProfitReportQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getProfitReport>>> = ({
+    signal,
+  }) => getProfitReport(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getProfitReport>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetProfitReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getProfitReport>>
+>;
+export type GetProfitReportQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns the gross profit, the costs of the shop and the net profit as one row for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, with the outlets added up, and the sum of all the rows. It needs `reports.view`, `costs.view` and `expenses.manage`, and a user who lacks one of them gets 403 `E-110011`. It takes the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The net profit is the gross profit less the cash records with the reason `expense` and the costs entered with `createExpense`. No other cash record lowers it: goods bought for the shop count through the cost of the goods sold, and a bank deposit, the money of the owner, change money and a cash withdrawal are not costs. Sales, refunds and `grossProfitAmount` are those of `getSalesSummaryReport` for the same query. A sale whose cost is unknown is in `uncostedAmount` and in no profit, so above 0 the real profit is not known in full. A cost paid from the drawer counts on the business date and at the outlet of its shift, as in `getCashSummaryReport`, and one of a shift the server does not hold is left out until the shift arrives. An entered cost counts in full on its `businessDate`, so a date with the rent shows a loss: read a month and not a day. A cost of the whole business counts only without `outletId` and for a user who works in all outlets. It is never divided, so the net profits of the outlets add up to more than that of the business by these costs. A cost that is entered or deleted later changes the report of its date. A sale or a cash record on a till that has not synced is missing. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the net profit of a range of business dates
+ */
+export function useGetProfitReport<
+  TData = Awaited<ReturnType<typeof getProfitReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: GetProfitReportParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProfitReport>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProfitReport>>,
+          TError,
+          Awaited<ReturnType<typeof getProfitReport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the gross profit, the costs of the shop and the net profit as one row for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, with the outlets added up, and the sum of all the rows. It needs `reports.view`, `costs.view` and `expenses.manage`, and a user who lacks one of them gets 403 `E-110011`. It takes the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The net profit is the gross profit less the cash records with the reason `expense` and the costs entered with `createExpense`. No other cash record lowers it: goods bought for the shop count through the cost of the goods sold, and a bank deposit, the money of the owner, change money and a cash withdrawal are not costs. Sales, refunds and `grossProfitAmount` are those of `getSalesSummaryReport` for the same query. A sale whose cost is unknown is in `uncostedAmount` and in no profit, so above 0 the real profit is not known in full. A cost paid from the drawer counts on the business date and at the outlet of its shift, as in `getCashSummaryReport`, and one of a shift the server does not hold is left out until the shift arrives. An entered cost counts in full on its `businessDate`, so a date with the rent shows a loss: read a month and not a day. A cost of the whole business counts only without `outletId` and for a user who works in all outlets. It is never divided, so the net profits of the outlets add up to more than that of the business by these costs. A cost that is entered or deleted later changes the report of its date. A sale or a cash record on a till that has not synced is missing. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the net profit of a range of business dates
+ */
+export function useGetProfitReport<
+  TData = Awaited<ReturnType<typeof getProfitReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: GetProfitReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProfitReport>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProfitReport>>,
+          TError,
+          Awaited<ReturnType<typeof getProfitReport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the gross profit, the costs of the shop and the net profit as one row for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, with the outlets added up, and the sum of all the rows. It needs `reports.view`, `costs.view` and `expenses.manage`, and a user who lacks one of them gets 403 `E-110011`. It takes the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The net profit is the gross profit less the cash records with the reason `expense` and the costs entered with `createExpense`. No other cash record lowers it: goods bought for the shop count through the cost of the goods sold, and a bank deposit, the money of the owner, change money and a cash withdrawal are not costs. Sales, refunds and `grossProfitAmount` are those of `getSalesSummaryReport` for the same query. A sale whose cost is unknown is in `uncostedAmount` and in no profit, so above 0 the real profit is not known in full. A cost paid from the drawer counts on the business date and at the outlet of its shift, as in `getCashSummaryReport`, and one of a shift the server does not hold is left out until the shift arrives. An entered cost counts in full on its `businessDate`, so a date with the rent shows a loss: read a month and not a day. A cost of the whole business counts only without `outletId` and for a user who works in all outlets. It is never divided, so the net profits of the outlets add up to more than that of the business by these costs. A cost that is entered or deleted later changes the report of its date. A sale or a cash record on a till that has not synced is missing. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the net profit of a range of business dates
+ */
+export function useGetProfitReport<
+  TData = Awaited<ReturnType<typeof getProfitReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: GetProfitReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProfitReport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the gross profit, the costs of the shop and the net profit as one row for each business date from `businessDateFrom` to `businessDateTo`, both required and both included, with the outlets added up, and the sum of all the rows. It needs `reports.view`, `costs.view` and `expenses.manage`, and a user who lacks one of them gets 403 `E-110011`. It takes the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. The net profit is the gross profit less the cash records with the reason `expense` and the costs entered with `createExpense`. No other cash record lowers it: goods bought for the shop count through the cost of the goods sold, and a bank deposit, the money of the owner, change money and a cash withdrawal are not costs. Sales, refunds and `grossProfitAmount` are those of `getSalesSummaryReport` for the same query. A sale whose cost is unknown is in `uncostedAmount` and in no profit, so above 0 the real profit is not known in full. A cost paid from the drawer counts on the business date and at the outlet of its shift, as in `getCashSummaryReport`, and one of a shift the server does not hold is left out until the shift arrives. An entered cost counts in full on its `businessDate`, so a date with the rent shows a loss: read a month and not a day. A cost of the whole business counts only without `outletId` and for a user who works in all outlets. It is never divided, so the net profits of the outlets add up to more than that of the business by these costs. A cost that is entered or deleted later changes the report of its date. A sale or a cash record on a till that has not synced is missing. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * @summary Get the net profit of a range of business dates
+ */
+export function useGetProfitReport<
+  TData = Awaited<ReturnType<typeof getProfitReport>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: GetProfitReportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProfitReport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetProfitReportQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getGetSalesSummaryReportUrl = (
   params: GetSalesSummaryReportParams,
 ) => {
@@ -13052,7 +14521,7 @@ export const getGetSalesSummaryReportUrl = (
 };
 
 /**
- * Returns the sales of the outlets the user works in as one row for each outlet and business date from `businessDateFrom` to `businessDateTo`, both required and both included, and the sum of all the rows. It needs `reports.view` and the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A sale counts on its own business date, the one `listSales` filters by, and a refund counts on the business date on which it was made, which can be later than the date of its sale, so a date with only a refund has a row with a `salesCount` of 0. Net sales are `totalAmount` minus `refundAmount`. The current business date is included. A sale is in the report once its push is acknowledged, so a sale on a till that has not synced is missing, and `dataAsOf` says when the figures were read. The report and `getDayCloseReport` count a sale and a refund by different dates, so their figures differ in four cases: a sale made on a shift that opened on another business date, a refund that names a shift that opened on an earlier business date than the refund, a sale of a shift the server does not hold, which the day close leaves out, and a sale flagged `totals_mismatch`, because the day close adds the payments and this report adds the amount of the sale. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the sales of the outlets the user works in as one row for each outlet and business date from `businessDateFrom` to `businessDateTo`, both required and both included, and the sum of all the rows. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A sale counts on its own business date, the one `listSales` filters by, and a refund counts on the business date on which it was made, which can be later than the date of its sale, so a date with only a refund has a row with a `salesCount` of 0. Net sales are `totalAmount` minus `refundAmount`. `grossProfitAmount` is the sales without PBJT and after refunds, less the cost of the goods as it was at the time of the sale, so a later cost changes no past figure. A sale line whose cost is unknown is in `uncostedAmount` and never in the profit. `costAmount`, `grossProfitAmount` and `uncostedAmount` are null without `costs.view`. The current business date is included. A sale is in the report once its push is acknowledged, so a sale on a till that has not synced is missing, and `dataAsOf` says when the figures were read. The report and `getDayCloseReport` count a sale and a refund by different dates, so their figures differ in six cases: a sale made on a shift that opened on another business date, a refund that names a shift that opened on an earlier business date than the refund, a sale or a refund of a shift the server does not hold, which the day close leaves out, a sale flagged `totals_mismatch`, because the day close adds the payments and this report adds the amount of the sale, the money that only passes through, which the tender totals hold, and a refund that the server could not store, whose cash is only in the cash refunds of its shift. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the sales summary of a range of business dates
  */
 export const getSalesSummaryReport = async (
@@ -13120,7 +14589,7 @@ export type GetSalesSummaryReportQueryError = ErrorType<
 >;
 
 /**
- * Returns the sales of the outlets the user works in as one row for each outlet and business date from `businessDateFrom` to `businessDateTo`, both required and both included, and the sum of all the rows. It needs `reports.view` and the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A sale counts on its own business date, the one `listSales` filters by, and a refund counts on the business date on which it was made, which can be later than the date of its sale, so a date with only a refund has a row with a `salesCount` of 0. Net sales are `totalAmount` minus `refundAmount`. The current business date is included. A sale is in the report once its push is acknowledged, so a sale on a till that has not synced is missing, and `dataAsOf` says when the figures were read. The report and `getDayCloseReport` count a sale and a refund by different dates, so their figures differ in four cases: a sale made on a shift that opened on another business date, a refund that names a shift that opened on an earlier business date than the refund, a sale of a shift the server does not hold, which the day close leaves out, and a sale flagged `totals_mismatch`, because the day close adds the payments and this report adds the amount of the sale. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the sales of the outlets the user works in as one row for each outlet and business date from `businessDateFrom` to `businessDateTo`, both required and both included, and the sum of all the rows. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A sale counts on its own business date, the one `listSales` filters by, and a refund counts on the business date on which it was made, which can be later than the date of its sale, so a date with only a refund has a row with a `salesCount` of 0. Net sales are `totalAmount` minus `refundAmount`. `grossProfitAmount` is the sales without PBJT and after refunds, less the cost of the goods as it was at the time of the sale, so a later cost changes no past figure. A sale line whose cost is unknown is in `uncostedAmount` and never in the profit. `costAmount`, `grossProfitAmount` and `uncostedAmount` are null without `costs.view`. The current business date is included. A sale is in the report once its push is acknowledged, so a sale on a till that has not synced is missing, and `dataAsOf` says when the figures were read. The report and `getDayCloseReport` count a sale and a refund by different dates, so their figures differ in six cases: a sale made on a shift that opened on another business date, a refund that names a shift that opened on an earlier business date than the refund, a sale or a refund of a shift the server does not hold, which the day close leaves out, a sale flagged `totals_mismatch`, because the day close adds the payments and this report adds the amount of the sale, the money that only passes through, which the tender totals hold, and a refund that the server could not store, whose cash is only in the cash refunds of its shift. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the sales summary of a range of business dates
  */
 export function useGetSalesSummaryReport<
@@ -13156,7 +14625,7 @@ export function useGetSalesSummaryReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the sales of the outlets the user works in as one row for each outlet and business date from `businessDateFrom` to `businessDateTo`, both required and both included, and the sum of all the rows. It needs `reports.view` and the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A sale counts on its own business date, the one `listSales` filters by, and a refund counts on the business date on which it was made, which can be later than the date of its sale, so a date with only a refund has a row with a `salesCount` of 0. Net sales are `totalAmount` minus `refundAmount`. The current business date is included. A sale is in the report once its push is acknowledged, so a sale on a till that has not synced is missing, and `dataAsOf` says when the figures were read. The report and `getDayCloseReport` count a sale and a refund by different dates, so their figures differ in four cases: a sale made on a shift that opened on another business date, a refund that names a shift that opened on an earlier business date than the refund, a sale of a shift the server does not hold, which the day close leaves out, and a sale flagged `totals_mismatch`, because the day close adds the payments and this report adds the amount of the sale. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the sales of the outlets the user works in as one row for each outlet and business date from `businessDateFrom` to `businessDateTo`, both required and both included, and the sum of all the rows. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A sale counts on its own business date, the one `listSales` filters by, and a refund counts on the business date on which it was made, which can be later than the date of its sale, so a date with only a refund has a row with a `salesCount` of 0. Net sales are `totalAmount` minus `refundAmount`. `grossProfitAmount` is the sales without PBJT and after refunds, less the cost of the goods as it was at the time of the sale, so a later cost changes no past figure. A sale line whose cost is unknown is in `uncostedAmount` and never in the profit. `costAmount`, `grossProfitAmount` and `uncostedAmount` are null without `costs.view`. The current business date is included. A sale is in the report once its push is acknowledged, so a sale on a till that has not synced is missing, and `dataAsOf` says when the figures were read. The report and `getDayCloseReport` count a sale and a refund by different dates, so their figures differ in six cases: a sale made on a shift that opened on another business date, a refund that names a shift that opened on an earlier business date than the refund, a sale or a refund of a shift the server does not hold, which the day close leaves out, a sale flagged `totals_mismatch`, because the day close adds the payments and this report adds the amount of the sale, the money that only passes through, which the tender totals hold, and a refund that the server could not store, whose cash is only in the cash refunds of its shift. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the sales summary of a range of business dates
  */
 export function useGetSalesSummaryReport<
@@ -13192,7 +14661,7 @@ export function useGetSalesSummaryReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the sales of the outlets the user works in as one row for each outlet and business date from `businessDateFrom` to `businessDateTo`, both required and both included, and the sum of all the rows. It needs `reports.view` and the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A sale counts on its own business date, the one `listSales` filters by, and a refund counts on the business date on which it was made, which can be later than the date of its sale, so a date with only a refund has a row with a `salesCount` of 0. Net sales are `totalAmount` minus `refundAmount`. The current business date is included. A sale is in the report once its push is acknowledged, so a sale on a till that has not synced is missing, and `dataAsOf` says when the figures were read. The report and `getDayCloseReport` count a sale and a refund by different dates, so their figures differ in four cases: a sale made on a shift that opened on another business date, a refund that names a shift that opened on an earlier business date than the refund, a sale of a shift the server does not hold, which the day close leaves out, and a sale flagged `totals_mismatch`, because the day close adds the payments and this report adds the amount of the sale. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the sales of the outlets the user works in as one row for each outlet and business date from `businessDateFrom` to `businessDateTo`, both required and both included, and the sum of all the rows. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A sale counts on its own business date, the one `listSales` filters by, and a refund counts on the business date on which it was made, which can be later than the date of its sale, so a date with only a refund has a row with a `salesCount` of 0. Net sales are `totalAmount` minus `refundAmount`. `grossProfitAmount` is the sales without PBJT and after refunds, less the cost of the goods as it was at the time of the sale, so a later cost changes no past figure. A sale line whose cost is unknown is in `uncostedAmount` and never in the profit. `costAmount`, `grossProfitAmount` and `uncostedAmount` are null without `costs.view`. The current business date is included. A sale is in the report once its push is acknowledged, so a sale on a till that has not synced is missing, and `dataAsOf` says when the figures were read. The report and `getDayCloseReport` count a sale and a refund by different dates, so their figures differ in six cases: a sale made on a shift that opened on another business date, a refund that names a shift that opened on an earlier business date than the refund, a sale or a refund of a shift the server does not hold, which the day close leaves out, a sale flagged `totals_mismatch`, because the day close adds the payments and this report adds the amount of the sale, the money that only passes through, which the tender totals hold, and a refund that the server could not store, whose cash is only in the cash refunds of its shift. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the sales summary of a range of business dates
  */
 export function useGetSalesSummaryReport<
@@ -13220,7 +14689,7 @@ export function useGetSalesSummaryReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the sales of the outlets the user works in as one row for each outlet and business date from `businessDateFrom` to `businessDateTo`, both required and both included, and the sum of all the rows. It needs `reports.view` and the session cookie of the back office, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A sale counts on its own business date, the one `listSales` filters by, and a refund counts on the business date on which it was made, which can be later than the date of its sale, so a date with only a refund has a row with a `salesCount` of 0. Net sales are `totalAmount` minus `refundAmount`. The current business date is included. A sale is in the report once its push is acknowledged, so a sale on a till that has not synced is missing, and `dataAsOf` says when the figures were read. The report and `getDayCloseReport` count a sale and a refund by different dates, so their figures differ in four cases: a sale made on a shift that opened on another business date, a refund that names a shift that opened on an earlier business date than the refund, a sale of a shift the server does not hold, which the day close leaves out, and a sale flagged `totals_mismatch`, because the day close adds the payments and this report adds the amount of the sale. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the sales of the outlets the user works in as one row for each outlet and business date from `businessDateFrom` to `businessDateTo`, both required and both included, and the sum of all the rows. It needs `reports.view`, and a bearer token answers 401. Without `outletId` it covers every outlet the user works in, an archived one included. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. A missing parameter, a date that is not written `YYYY-MM-DD` or that no day has, and an `outletId` that is not a UUID answer 400 `E-100008`. `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, and a range of more than 93 days answers 400 `E-600002`. A sale counts on its own business date, the one `listSales` filters by, and a refund counts on the business date on which it was made, which can be later than the date of its sale, so a date with only a refund has a row with a `salesCount` of 0. Net sales are `totalAmount` minus `refundAmount`. `grossProfitAmount` is the sales without PBJT and after refunds, less the cost of the goods as it was at the time of the sale, so a later cost changes no past figure. A sale line whose cost is unknown is in `uncostedAmount` and never in the profit. `costAmount`, `grossProfitAmount` and `uncostedAmount` are null without `costs.view`. The current business date is included. A sale is in the report once its push is acknowledged, so a sale on a till that has not synced is missing, and `dataAsOf` says when the figures were read. The report and `getDayCloseReport` count a sale and a refund by different dates, so their figures differ in six cases: a sale made on a shift that opened on another business date, a refund that names a shift that opened on an earlier business date than the refund, a sale or a refund of a shift the server does not hold, which the day close leaves out, a sale flagged `totals_mismatch`, because the day close adds the payments and this report adds the amount of the sale, the money that only passes through, which the tender totals hold, and a refund that the server could not store, whose cash is only in the cash refunds of its shift. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the sales summary of a range of business dates
  */
 export function useGetSalesSummaryReport<
@@ -13277,7 +14746,7 @@ export const getExportReportUrl = (
 };
 
 /**
- * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads it right, with commas between cells and a CRLF after every record, the last one included. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and the clock of the server for a refund, in UTC with milliseconds. A cell with no value is empty. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows add up to the lines of `listItemSalesReport`, and the `amount` of the refund rows to `refundAmount` of `getSalesSummaryReport`. Money is whole rupiah. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows of the current business date can come from slightly different moments and the rows of past dates are exact. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
+ * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads the letters right, with commas between cells and a CRLF after every record, the last one included. On a PC whose list separator is a semicolon, as with the Indonesian region, a double-click puts each row in one cell, so the client tells the user to open the file with Data, From Text/CSV. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. In both the cells of `costAmount`, `grossProfitAmount` and `uncostedAmount` are empty without `costs.view`. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and for a refund that a till pushed, and the clock of the server for a refund of `createRefund`, in UTC with milliseconds. A cell with no value is empty. `isPassThrough` is `true` for a line of money that the shop only hands on. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows with `isPassThrough` `false` add up to the lines of `listItemSalesReport`. `refundAmount` of `getSalesSummaryReport` is the `amount` of the refund rows without those with `isPassThrough` `true` and `return_to_stock`. `passThroughAmount` is the `amount` of the sale rows with `isPassThrough` `true`, less those refund rows. A pushed refund that paid back more than `createRefund` gives for the units that were left counts there only up to that amount, and the rest is in `refundAmount`. Money is whole rupiah, except `costAmount` and `grossProfitAmount`, which have up to 4 decimals. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A `'` is added in the same way after every `;`, tab and line break inside the text that such a character follows, past any quotes and spaces, because a PC whose list separator is a semicolon starts a new cell there. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows can come from slightly different moments. A sale on a till that has not synced is missing, and it joins its own business date when it arrives. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
  * @summary Export a report of a range of business dates as a CSV file
  */
 export const exportReport = async (
@@ -13343,7 +14812,7 @@ export type ExportReportQueryError = ErrorType<
 >;
 
 /**
- * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads it right, with commas between cells and a CRLF after every record, the last one included. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and the clock of the server for a refund, in UTC with milliseconds. A cell with no value is empty. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows add up to the lines of `listItemSalesReport`, and the `amount` of the refund rows to `refundAmount` of `getSalesSummaryReport`. Money is whole rupiah. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows of the current business date can come from slightly different moments and the rows of past dates are exact. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
+ * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads the letters right, with commas between cells and a CRLF after every record, the last one included. On a PC whose list separator is a semicolon, as with the Indonesian region, a double-click puts each row in one cell, so the client tells the user to open the file with Data, From Text/CSV. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. In both the cells of `costAmount`, `grossProfitAmount` and `uncostedAmount` are empty without `costs.view`. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and for a refund that a till pushed, and the clock of the server for a refund of `createRefund`, in UTC with milliseconds. A cell with no value is empty. `isPassThrough` is `true` for a line of money that the shop only hands on. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows with `isPassThrough` `false` add up to the lines of `listItemSalesReport`. `refundAmount` of `getSalesSummaryReport` is the `amount` of the refund rows without those with `isPassThrough` `true` and `return_to_stock`. `passThroughAmount` is the `amount` of the sale rows with `isPassThrough` `true`, less those refund rows. A pushed refund that paid back more than `createRefund` gives for the units that were left counts there only up to that amount, and the rest is in `refundAmount`. Money is whole rupiah, except `costAmount` and `grossProfitAmount`, which have up to 4 decimals. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A `'` is added in the same way after every `;`, tab and line break inside the text that such a character follows, past any quotes and spaces, because a PC whose list separator is a semicolon starts a new cell there. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows can come from slightly different moments. A sale on a till that has not synced is missing, and it joins its own business date when it arrives. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
  * @summary Export a report of a range of business dates as a CSV file
  */
 export function useExportReport<
@@ -13371,7 +14840,7 @@ export function useExportReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads it right, with commas between cells and a CRLF after every record, the last one included. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and the clock of the server for a refund, in UTC with milliseconds. A cell with no value is empty. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows add up to the lines of `listItemSalesReport`, and the `amount` of the refund rows to `refundAmount` of `getSalesSummaryReport`. Money is whole rupiah. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows of the current business date can come from slightly different moments and the rows of past dates are exact. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
+ * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads the letters right, with commas between cells and a CRLF after every record, the last one included. On a PC whose list separator is a semicolon, as with the Indonesian region, a double-click puts each row in one cell, so the client tells the user to open the file with Data, From Text/CSV. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. In both the cells of `costAmount`, `grossProfitAmount` and `uncostedAmount` are empty without `costs.view`. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and for a refund that a till pushed, and the clock of the server for a refund of `createRefund`, in UTC with milliseconds. A cell with no value is empty. `isPassThrough` is `true` for a line of money that the shop only hands on. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows with `isPassThrough` `false` add up to the lines of `listItemSalesReport`. `refundAmount` of `getSalesSummaryReport` is the `amount` of the refund rows without those with `isPassThrough` `true` and `return_to_stock`. `passThroughAmount` is the `amount` of the sale rows with `isPassThrough` `true`, less those refund rows. A pushed refund that paid back more than `createRefund` gives for the units that were left counts there only up to that amount, and the rest is in `refundAmount`. Money is whole rupiah, except `costAmount` and `grossProfitAmount`, which have up to 4 decimals. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A `'` is added in the same way after every `;`, tab and line break inside the text that such a character follows, past any quotes and spaces, because a PC whose list separator is a semicolon starts a new cell there. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows can come from slightly different moments. A sale on a till that has not synced is missing, and it joins its own business date when it arrives. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
  * @summary Export a report of a range of business dates as a CSV file
  */
 export function useExportReport<
@@ -13399,7 +14868,7 @@ export function useExportReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads it right, with commas between cells and a CRLF after every record, the last one included. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and the clock of the server for a refund, in UTC with milliseconds. A cell with no value is empty. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows add up to the lines of `listItemSalesReport`, and the `amount` of the refund rows to `refundAmount` of `getSalesSummaryReport`. Money is whole rupiah. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows of the current business date can come from slightly different moments and the rows of past dates are exact. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
+ * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads the letters right, with commas between cells and a CRLF after every record, the last one included. On a PC whose list separator is a semicolon, as with the Indonesian region, a double-click puts each row in one cell, so the client tells the user to open the file with Data, From Text/CSV. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. In both the cells of `costAmount`, `grossProfitAmount` and `uncostedAmount` are empty without `costs.view`. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and for a refund that a till pushed, and the clock of the server for a refund of `createRefund`, in UTC with milliseconds. A cell with no value is empty. `isPassThrough` is `true` for a line of money that the shop only hands on. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows with `isPassThrough` `false` add up to the lines of `listItemSalesReport`. `refundAmount` of `getSalesSummaryReport` is the `amount` of the refund rows without those with `isPassThrough` `true` and `return_to_stock`. `passThroughAmount` is the `amount` of the sale rows with `isPassThrough` `true`, less those refund rows. A pushed refund that paid back more than `createRefund` gives for the units that were left counts there only up to that amount, and the rest is in `refundAmount`. Money is whole rupiah, except `costAmount` and `grossProfitAmount`, which have up to 4 decimals. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A `'` is added in the same way after every `;`, tab and line break inside the text that such a character follows, past any quotes and spaces, because a PC whose list separator is a semicolon starts a new cell there. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows can come from slightly different moments. A sale on a till that has not synced is missing, and it joins its own business date when it arrives. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
  * @summary Export a report of a range of business dates as a CSV file
  */
 export function useExportReport<
@@ -13419,7 +14888,7 @@ export function useExportReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads it right, with commas between cells and a CRLF after every record, the last one included. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and the clock of the server for a refund, in UTC with milliseconds. A cell with no value is empty. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows add up to the lines of `listItemSalesReport`, and the `amount` of the refund rows to `refundAmount` of `getSalesSummaryReport`. Money is whole rupiah. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows of the current business date can come from slightly different moments and the rows of past dates are exact. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
+ * Downloads the report named by `report` for the same query as `getSalesSummaryReport`, for `item_sales` every line of `listItemSalesReport` with no paging, and for `sales_refunds` a list of every line of every sale and every refund in the range, one row each. It needs `reports.export` and the session cookie of the back office, and a bearer token answers 401. The file is UTF-8 with a byte order mark, so Excel reads the letters right, with commas between cells and a CRLF after every record, the last one included. On a PC whose list separator is a semicolon, as with the Indonesian region, a double-click puts each row in one cell, so the client tells the user to open the file with Data, From Text/CSV. The first record names the columns, and the others are the rows of the report in the order `businessDate`, `outletId` and, for the item sales, `itemId`. For the sales summary and the item sales each row has the fields of the JSON row and one more, `outletName`, the name the outlet has now, after `outletId`. For the sales summary a row also has `salesExcludingTaxAmount`, and there is no row for the sum. In both the cells of `costAmount`, `grossProfitAmount` and `uncostedAmount` are empty without `costs.view`. The `sales_refunds` list has no JSON report, and its rows are in the order `businessDate`, `outletId`, `occurredAt`, then the sale rows before the refund rows of the same instant, then the id of the sale or the refund and `saleLineId`, so every row has one place. Its `rowType` is `sale_line` or `refund_line`. A sale row has the line as stored: `itemsAmount`, `discountAmount` (order discounts included) and `amount`, the total of the line with PBJT. A flagged sale is written as the till sent it, so its figures can be 0 or negative. A refund row has the `amount` paid back, which is never negative, with `reason` and `stockAction`, and no `itemsAmount` or `discountAmount`. A refund is on the business date on which it was made, whatever the date of its sale, and `occurredAt` is the clock of the till for a sale and for a refund that a till pushed, and the clock of the server for a refund of `createRefund`, in UTC with milliseconds. A cell with no value is empty. `isPassThrough` is `true` for a line of money that the shop only hands on. For the same query, the `quantity`, `itemsAmount` and `discountAmount` of the sale rows with `isPassThrough` `false` add up to the lines of `listItemSalesReport`. `refundAmount` of `getSalesSummaryReport` is the `amount` of the refund rows without those with `isPassThrough` `true` and `return_to_stock`. `passThroughAmount` is the `amount` of the sale rows with `isPassThrough` `true`, less those refund rows. A pushed refund that paid back more than `createRefund` gives for the units that were left counts there only up to that amount, and the rest is in `refundAmount`. Money is whole rupiah, except `costAmount` and `grossProfitAmount`, which have up to 4 decimals. A cell that holds a comma, a quote or a line break is quoted and its quotes doubled, and a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front and is quoted, so a spreadsheet never runs it as a formula. A `'` is added in the same way after every `;`, tab and line break inside the text that such a character follows, past any quotes and spaces, because a PC whose list separator is a semicolon starts a new cell there. A number cell is never changed. `Content-Disposition` names the file with the report, the dates and the `outletId` when there is one. The response is not an envelope. A `report` that is not listed, a missing parameter, a bad date and an `outletId` that is not a UUID answer 400 `E-100008`, `businessDateFrom` after `businessDateTo` answers 400 `E-600001`, a range of more than 93 days answers 400 `E-600002`, and an `outletId` the user does not work in, an unknown one included, answers 403 `E-180002`. Those and the failures before the file begins are an `ErrorBody`. The file is sent as it is read, in chunks, while sales keep arriving, so the rows can come from slightly different moments. A sale on a till that has not synced is missing, and it joins its own business date when it arrives. The server makes one export at a time, so a second waits up to 30 seconds for the first to end and then answers 503 `E-600003` with `Retry-After`. A client that stops reading for 60 seconds ends its own download and frees the slot. A failure after the file has begun, and that stop, end the connection before the body is complete, and the client must treat a download that ends that way as broken. It works when the tenant is `read_only`.
  * @summary Export a report of a range of business dates as a CSV file
  */
 export function useExportReport<
@@ -14190,7 +15659,7 @@ export const getListSalesUrl = (params?: ListSalesParams) => {
 };
 
 /**
- * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. The server does not know who is signed in on the till, so the till shows sales only to a staff member whose role has `sales.refund` or `sales.view`. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
  * @summary List the sales of the outlets the caller can see
  */
 export const listSales = async (
@@ -14250,7 +15719,7 @@ export type ListSalesQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. The server does not know who is signed in on the till, so the till shows sales only to a staff member whose role has `sales.refund` or `sales.view`. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
  * @summary List the sales of the outlets the caller can see
  */
 export function useListSales<
@@ -14282,7 +15751,7 @@ export function useListSales<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. The server does not know who is signed in on the till, so the till shows sales only to a staff member whose role has `sales.refund` or `sales.view`. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
  * @summary List the sales of the outlets the caller can see
  */
 export function useListSales<
@@ -14314,7 +15783,7 @@ export function useListSales<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. The server does not know who is signed in on the till, so the till shows sales only to a staff member whose role has `sales.refund` or `sales.view`. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
  * @summary List the sales of the outlets the caller can see
  */
 export function useListSales<
@@ -14338,7 +15807,7 @@ export function useListSales<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * Returns one page of sales, newest first unless `sort` says otherwise, as the tills have pushed them. A sale is listed once its push is acknowledged, flagged or not, so a sale on a till that has not synced is missing. A user needs `sales.view` and sees the sales of the outlets the user works in. A cashier device needs no permission and sees the sales of its own outlet. The server does not know who is signed in on the till, so the till shows sales only to a staff member whose role has `sales.refund` or `sales.view`. An `outletId` that the caller does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and. The date filters bound `businessDate` and include both days. A sale matches `tenderId` and `tenderKind` when one of its payments matches both, and it is listed once however it was paid. `orderNumber` matches the whole number ignoring letter case, and it is not unique. `receiptNumber` matches the whole number, and several sales can have it, because it is unique per till only. Each of them needs `outletId`, or `businessDateFrom` and `businessDateTo` together, and the outlet of a device counts as `outletId`. Otherwise the call answers 400 `E-100008`, naming the parameter. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort`, `status` or `tenderKind` that is not listed answer 400 `E-100008` too. The order is `sort`, then `id` in the same direction, so sales with the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether sales follow, and `meta.nextCursor` is the `cursor` of the next page. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
  * @summary List the sales of the outlets the caller can see
  */
 export function useListSales<
@@ -14376,7 +15845,7 @@ export const getGetSaleUrl = (saleId: string) => {
 };
 
 /**
- * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. A later change of the catalogue, a price, a staff name or a tender name never changes it. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and for a line that moved no stock. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. `staffName`, `deviceName` and the `tenderName` of each refund are the names now. No other rename or price change shows. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. The server does not know who is signed in on the till, so the till shows sales only to a staff member whose role has `sales.refund` or `sales.view`. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and when the cost is unknown. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
  * @summary Get a sale with its lines, taxes and payments
  */
 export const getSale = async (
@@ -14439,7 +15908,7 @@ export type GetSaleQueryError = ErrorType<
 >;
 
 /**
- * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. A later change of the catalogue, a price, a staff name or a tender name never changes it. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and for a line that moved no stock. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. `staffName`, `deviceName` and the `tenderName` of each refund are the names now. No other rename or price change shows. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. The server does not know who is signed in on the till, so the till shows sales only to a staff member whose role has `sales.refund` or `sales.view`. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and when the cost is unknown. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
  * @summary Get a sale with its lines, taxes and payments
  */
 export function useGetSale<
@@ -14471,7 +15940,7 @@ export function useGetSale<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. A later change of the catalogue, a price, a staff name or a tender name never changes it. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and for a line that moved no stock. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. `staffName`, `deviceName` and the `tenderName` of each refund are the names now. No other rename or price change shows. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. The server does not know who is signed in on the till, so the till shows sales only to a staff member whose role has `sales.refund` or `sales.view`. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and when the cost is unknown. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
  * @summary Get a sale with its lines, taxes and payments
  */
 export function useGetSale<
@@ -14503,7 +15972,7 @@ export function useGetSale<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. A later change of the catalogue, a price, a staff name or a tender name never changes it. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and for a line that moved no stock. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. `staffName`, `deviceName` and the `tenderName` of each refund are the names now. No other rename or price change shows. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. The server does not know who is signed in on the till, so the till shows sales only to a staff member whose role has `sales.refund` or `sales.view`. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and when the cost is unknown. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
  * @summary Get a sale with its lines, taxes and payments
  */
 export function useGetSale<
@@ -14527,7 +15996,7 @@ export function useGetSale<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. A later change of the catalogue, a price, a staff name or a tender name never changes it. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and for a line that moved no stock. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
+ * Returns one sale as the till pushed it, with its lines, the modifiers and discounts of each line, its taxes and its payments. `staffName`, `deviceName` and the `tenderName` of each refund are the names now. No other rename or price change shows. A user needs `sales.view`. A cashier device needs no permission and reads only the sales of its own outlet. The server does not know who is signed in on the till, so the till shows sales only to a staff member whose role has `sales.refund` or `sales.view`. A sale that does not exist, belongs to another tenant, or is in an outlet the caller does not work in answers 404 `E-400001`. `refundedQuantity` and `refundedAmount` of each line show what is refunded so far, and `status` is the refund state of the whole sale. `refunds` lists the refunds of the sale, oldest first, and is empty when there are none. `costAmount` of a line is null without `costs.view`, always for a device, and when the cost is unknown. `flags` lists what the server found odd when it took the sale, in a fixed order. A device that is revoked answers 403 `E-170005`, and one that is locked is served. It works when the tenant is `read_only`.
  * @summary Get a sale with its lines, taxes and payments
  */
 export function useGetSale<
@@ -14565,7 +16034,7 @@ export const getCreateRefundUrl = (saleId: string) => {
 };
 
 /**
- * Pays back the lines of one sale by one tender, in one step. The back office calls it with `sales.refund`, for a sale of an outlet the user works in, an archived one included. A cashier device that is online calls it for a sale of its own outlet, and then `staffId` and `staffPin` name and prove the staff member, whose role needs `sales.refund`. The back office sends neither. For a device the checks run in this order: the shape of the body, the state of the device and of the tenant, the PIN, the staff member, then every other rule. A wrong PIN counts whatever else the refund is refused for, and a profile that does not exist, has no PIN or does not work in the outlet is not told apart from one (403 `E-160005`). The fifth wrong PIN in a row locks the profile for 15 minutes and the tenth until a manager sets a new PIN, and a locked profile answers 403 `E-160006` even for the right PIN. Too many checks from one device answer 429 `E-100007` or `E-110009`, and nothing is counted. The `id` is the id of the refund. Each line names a sale line, a whole `quantity` and a `stockAction`, and the server works out the amount: the line total times the units refunded over the units sold, rounded half up, so the refunds of one line never add up to more than the line total and the last unit takes the rest. A line that was free pays back 0 and can still go back to stock. The tax inside the amount follows from it. `tenderId` is a tender that is on and accepted at the outlet of the sale, which need not be the one the sale was paid with. Cash needs a `shiftId`, an open shift of that outlet, and the cash is taken out of it so its expected cash falls and a cash movement of the kind `cash_refund` is listed for it. From a device the shift must be an open shift of that device, and the device gets the movement with its next pull, not in this answer. Another tender takes a `shiftId` only if the refund should count in that shift. `reason` is `customer_returned`, `wrong_item`, `quality_issue`, `cashier_error` or `other`, and `other` needs a `note`. Each line goes back to stock or is written off as waste, and `costAmount` shows the cost only to a user with `costs.view`, never to a device. The status of the sale becomes `partially_refunded` or `refunded`, and `refundedQuantity` and `refundedAmount` of its lines go up. A line is named once, and a quantity above what remains answers 409 `E-400004` on `lines.<n>.quantity`. A line that is not on the sale answers 400 `E-400003` on `lines.<n>.saleLineId`, a tender that cannot be used 400 `E-400005`, a cash refund without a shift 400 `E-400006`, a shift that is unknown, closed, of another outlet or, from a device, of another device 409 `E-400007`, and `other` without a note 400 `E-400008`. A tenant in `read_only` answers 403 `E-100010`. Nothing of the refund is written when a rule fails, but the count of a PIN stays. A repeat of the same `id` with the same values answers 200 with the stored refund and changes nothing, and from a device it needs the right PIN again. The same `id` with other values, or for another sale, or another `staffId`, answers 409 `E-100009`. The write is recorded as `refund.create`, without any cost, and never with a PIN.
+ * Pays back the lines of one sale by one tender, in one step. The back office calls it with `sales.refund`, for a sale of an outlet the user works in, an archived one included. A cashier device does not need it: it records every refund as `refund.create` of `pushOperations`, with and without internet and without a PIN. One that checks a PIN with the server may call it first, online and for a sale of its own outlet, and then `staffId` and `staffPin` name and prove the staff member, whose role needs `sales.refund`. The back office sends neither. For a device the checks run in this order: the shape of the body, the state of the device and of the tenant, the PIN, the staff member, then every other rule. A wrong PIN counts whatever else the refund is refused for, and a profile that does not exist, has no PIN or does not work in the outlet is not told apart from one (403 `E-160005`). The fifth wrong PIN in a row locks the profile for 15 minutes and the tenth until a manager sets a new PIN, and a locked profile answers 403 `E-160006` even for the right PIN. Too many checks from one device answer 429 `E-100007` or `E-110009`, and nothing is counted. The `id` is the id of the refund. Each line names a sale line, a whole `quantity` and a `stockAction`, and the server works out the amount: the line total times all units refunded so far, these included, over the units sold, rounded half up, less the `refundedAmount` of the line, so the refunds of one line add up to the line total exactly. A line that was free pays back 0 and can still go back to stock. The tax inside the amount follows from it. `tenderId` is a tender that is on and accepted at the outlet of the sale, which need not be the one the sale was paid with. Cash needs a `shiftId`, an open shift of that outlet, and the cash is taken out of it so its expected cash falls and a cash movement of the kind `cash_refund`, with the id of the refund, is listed for it. From a device the shift must be an open shift of that device, and the device gets the movement with its next pull, not in this answer. The till pulls right after a cash refund it made and, while online, before it shows the difference at a close. A till that called it queues `refund.create` with the same `id` and values after a 200 or 201, and when no answer or a 5xx came. An answer from 400 to 499 is a no, so nothing is paid back and nothing is queued, except a 429, after which the till waits, and a 401, after which it refreshes its token. After both it sends the same call again. The same refund by both ways is stored once and takes the cash once. A device names its shift for every tender, and the back office names one for another tender only if the refund should count in that shift. `reason` is `customer_returned`, `wrong_item`, `quality_issue`, `cashier_error` or `other`, and `other` needs a `note`. Each line goes back to stock or is written off as waste, and `costAmount` shows the cost only to a user with `costs.view`, never to a device. The status of the sale becomes `partially_refunded` or `refunded`, and `refundedQuantity` and `refundedAmount` of its lines go up. A line is named once, and a quantity above what remains answers 409 `E-400004` on `lines.<n>.quantity`. A line that is not on the sale answers 400 `E-400003` on `lines.<n>.saleLineId`, a tender that cannot be used 400 `E-400005`, a missing `shiftId` 400 `E-400006`, a shift that is unknown, closed, of another outlet or, from a device, of another device 409 `E-400007`, and `other` without a note 400 `E-400008`. A shift that the back office closed counts as closed, and no pull tells the till: the cashier closes it on the till and opens a new one. A tenant in `read_only` answers 403 `E-100010`. Nothing of the refund is written when a rule fails, but the count of a PIN stays. A repeat of the same `id` with the same values answers 200 with the stored refund and changes nothing, and from a device it needs the right PIN again. The same `id` with other values, or for another sale, or another `staffId`, or the `id` of another cash movement, answers 409 `E-100009`. The write is recorded as `refund.create`, without any cost, and never with a PIN.
  * @summary Refund part or all of a sale
  */
 export const createRefund = async (
@@ -14649,7 +16118,7 @@ export type CreateRefundMutationVariables = {
 };
 
 /**
- * Pays back the lines of one sale by one tender, in one step. The back office calls it with `sales.refund`, for a sale of an outlet the user works in, an archived one included. A cashier device that is online calls it for a sale of its own outlet, and then `staffId` and `staffPin` name and prove the staff member, whose role needs `sales.refund`. The back office sends neither. For a device the checks run in this order: the shape of the body, the state of the device and of the tenant, the PIN, the staff member, then every other rule. A wrong PIN counts whatever else the refund is refused for, and a profile that does not exist, has no PIN or does not work in the outlet is not told apart from one (403 `E-160005`). The fifth wrong PIN in a row locks the profile for 15 minutes and the tenth until a manager sets a new PIN, and a locked profile answers 403 `E-160006` even for the right PIN. Too many checks from one device answer 429 `E-100007` or `E-110009`, and nothing is counted. The `id` is the id of the refund. Each line names a sale line, a whole `quantity` and a `stockAction`, and the server works out the amount: the line total times the units refunded over the units sold, rounded half up, so the refunds of one line never add up to more than the line total and the last unit takes the rest. A line that was free pays back 0 and can still go back to stock. The tax inside the amount follows from it. `tenderId` is a tender that is on and accepted at the outlet of the sale, which need not be the one the sale was paid with. Cash needs a `shiftId`, an open shift of that outlet, and the cash is taken out of it so its expected cash falls and a cash movement of the kind `cash_refund` is listed for it. From a device the shift must be an open shift of that device, and the device gets the movement with its next pull, not in this answer. Another tender takes a `shiftId` only if the refund should count in that shift. `reason` is `customer_returned`, `wrong_item`, `quality_issue`, `cashier_error` or `other`, and `other` needs a `note`. Each line goes back to stock or is written off as waste, and `costAmount` shows the cost only to a user with `costs.view`, never to a device. The status of the sale becomes `partially_refunded` or `refunded`, and `refundedQuantity` and `refundedAmount` of its lines go up. A line is named once, and a quantity above what remains answers 409 `E-400004` on `lines.<n>.quantity`. A line that is not on the sale answers 400 `E-400003` on `lines.<n>.saleLineId`, a tender that cannot be used 400 `E-400005`, a cash refund without a shift 400 `E-400006`, a shift that is unknown, closed, of another outlet or, from a device, of another device 409 `E-400007`, and `other` without a note 400 `E-400008`. A tenant in `read_only` answers 403 `E-100010`. Nothing of the refund is written when a rule fails, but the count of a PIN stays. A repeat of the same `id` with the same values answers 200 with the stored refund and changes nothing, and from a device it needs the right PIN again. The same `id` with other values, or for another sale, or another `staffId`, answers 409 `E-100009`. The write is recorded as `refund.create`, without any cost, and never with a PIN.
+ * Pays back the lines of one sale by one tender, in one step. The back office calls it with `sales.refund`, for a sale of an outlet the user works in, an archived one included. A cashier device does not need it: it records every refund as `refund.create` of `pushOperations`, with and without internet and without a PIN. One that checks a PIN with the server may call it first, online and for a sale of its own outlet, and then `staffId` and `staffPin` name and prove the staff member, whose role needs `sales.refund`. The back office sends neither. For a device the checks run in this order: the shape of the body, the state of the device and of the tenant, the PIN, the staff member, then every other rule. A wrong PIN counts whatever else the refund is refused for, and a profile that does not exist, has no PIN or does not work in the outlet is not told apart from one (403 `E-160005`). The fifth wrong PIN in a row locks the profile for 15 minutes and the tenth until a manager sets a new PIN, and a locked profile answers 403 `E-160006` even for the right PIN. Too many checks from one device answer 429 `E-100007` or `E-110009`, and nothing is counted. The `id` is the id of the refund. Each line names a sale line, a whole `quantity` and a `stockAction`, and the server works out the amount: the line total times all units refunded so far, these included, over the units sold, rounded half up, less the `refundedAmount` of the line, so the refunds of one line add up to the line total exactly. A line that was free pays back 0 and can still go back to stock. The tax inside the amount follows from it. `tenderId` is a tender that is on and accepted at the outlet of the sale, which need not be the one the sale was paid with. Cash needs a `shiftId`, an open shift of that outlet, and the cash is taken out of it so its expected cash falls and a cash movement of the kind `cash_refund`, with the id of the refund, is listed for it. From a device the shift must be an open shift of that device, and the device gets the movement with its next pull, not in this answer. The till pulls right after a cash refund it made and, while online, before it shows the difference at a close. A till that called it queues `refund.create` with the same `id` and values after a 200 or 201, and when no answer or a 5xx came. An answer from 400 to 499 is a no, so nothing is paid back and nothing is queued, except a 429, after which the till waits, and a 401, after which it refreshes its token. After both it sends the same call again. The same refund by both ways is stored once and takes the cash once. A device names its shift for every tender, and the back office names one for another tender only if the refund should count in that shift. `reason` is `customer_returned`, `wrong_item`, `quality_issue`, `cashier_error` or `other`, and `other` needs a `note`. Each line goes back to stock or is written off as waste, and `costAmount` shows the cost only to a user with `costs.view`, never to a device. The status of the sale becomes `partially_refunded` or `refunded`, and `refundedQuantity` and `refundedAmount` of its lines go up. A line is named once, and a quantity above what remains answers 409 `E-400004` on `lines.<n>.quantity`. A line that is not on the sale answers 400 `E-400003` on `lines.<n>.saleLineId`, a tender that cannot be used 400 `E-400005`, a missing `shiftId` 400 `E-400006`, a shift that is unknown, closed, of another outlet or, from a device, of another device 409 `E-400007`, and `other` without a note 400 `E-400008`. A shift that the back office closed counts as closed, and no pull tells the till: the cashier closes it on the till and opens a new one. A tenant in `read_only` answers 403 `E-100010`. Nothing of the refund is written when a rule fails, but the count of a PIN stays. A repeat of the same `id` with the same values answers 200 with the stored refund and changes nothing, and from a device it needs the right PIN again. The same `id` with other values, or for another sale, or another `staffId`, or the `id` of another cash movement, answers 409 `E-100009`. The write is recorded as `refund.create`, without any cost, and never with a PIN.
  * @summary Refund part or all of a sale
  */
 export const useCreateRefund = <
@@ -14699,7 +16168,7 @@ export const getListShiftsUrl = (params?: ListShiftsParams) => {
 };
 
 /**
- * Returns one page of shifts of the outlets the user works in, as the tills have pushed them, so a shift on a till that has not synced is missing or still open. It needs `shifts.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` or `status` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so shifts opened at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether shifts follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
+ * Returns one page of shifts of the outlets the user works in, as the tills have pushed them, so a shift on a till that has not synced is missing or still open. It needs `shifts.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. `hasCashDifference` lists by `cashDifference`: `true` not 0, `false` 0, and a shift with no difference is in neither. The filters combine with and, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` or `status` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so shifts opened at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether shifts follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
  * @summary List the shifts of the outlets the user can see
  */
 export const listShifts = async (
@@ -14759,7 +16228,7 @@ export type ListShiftsQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of shifts of the outlets the user works in, as the tills have pushed them, so a shift on a till that has not synced is missing or still open. It needs `shifts.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` or `status` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so shifts opened at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether shifts follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
+ * Returns one page of shifts of the outlets the user works in, as the tills have pushed them, so a shift on a till that has not synced is missing or still open. It needs `shifts.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. `hasCashDifference` lists by `cashDifference`: `true` not 0, `false` 0, and a shift with no difference is in neither. The filters combine with and, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` or `status` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so shifts opened at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether shifts follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
  * @summary List the shifts of the outlets the user can see
  */
 export function useListShifts<
@@ -14791,7 +16260,7 @@ export function useListShifts<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of shifts of the outlets the user works in, as the tills have pushed them, so a shift on a till that has not synced is missing or still open. It needs `shifts.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` or `status` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so shifts opened at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether shifts follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
+ * Returns one page of shifts of the outlets the user works in, as the tills have pushed them, so a shift on a till that has not synced is missing or still open. It needs `shifts.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. `hasCashDifference` lists by `cashDifference`: `true` not 0, `false` 0, and a shift with no difference is in neither. The filters combine with and, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` or `status` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so shifts opened at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether shifts follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
  * @summary List the shifts of the outlets the user can see
  */
 export function useListShifts<
@@ -14823,7 +16292,7 @@ export function useListShifts<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of shifts of the outlets the user works in, as the tills have pushed them, so a shift on a till that has not synced is missing or still open. It needs `shifts.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` or `status` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so shifts opened at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether shifts follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
+ * Returns one page of shifts of the outlets the user works in, as the tills have pushed them, so a shift on a till that has not synced is missing or still open. It needs `shifts.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. `hasCashDifference` lists by `cashDifference`: `true` not 0, `false` 0, and a shift with no difference is in neither. The filters combine with and, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` or `status` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so shifts opened at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether shifts follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
  * @summary List the shifts of the outlets the user can see
  */
 export function useListShifts<
@@ -14847,7 +16316,7 @@ export function useListShifts<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of shifts of the outlets the user works in, as the tills have pushed them, so a shift on a till that has not synced is missing or still open. It needs `shifts.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. The filters combine with and, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` or `status` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so shifts opened at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether shifts follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
+ * Returns one page of shifts of the outlets the user works in, as the tills have pushed them, so a shift on a till that has not synced is missing or still open. It needs `shifts.view`. An `outletId` that the user does not work in, an unknown one included, answers 403 `E-180002`. A cashier device calls it for its staff member, in its own outlet only. `hasCashDifference` lists by `cashDifference`: `true` not 0, `false` 0, and a shift with no difference is in neither. The filters combine with and, and the date filters bound `businessDate` and include both days. `businessDateFrom` after `businessDateTo`, a date that is not written `YYYY-MM-DD` or does not exist, and a `sort` or `status` that is not listed answer 400 `E-100008`. The order is `sort`, then `id` in the same direction, so shifts opened at the same time never skip or repeat across pages. Send a `cursor` only with the `sort` it came from. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether shifts follow, and `meta.nextCursor` is the `cursor` of the next page. It works when the tenant is `read_only`.
  * @summary List the shifts of the outlets the user can see
  */
 export function useListShifts<
@@ -15322,7 +16791,7 @@ export const getForceCloseShiftUrl = (shiftId: string) => {
 };
 
 /**
- * Closes a shift that sits on a till the manager cannot reach, such as a lost one. It needs `shifts.force-close`. The shift gets `closeSource` `back_office`, `closedBy` the signed-in user and `closedAt` the server clock. `countedCash` is the count the manager gives, and when it is null the shift has no `cashDifference`. A shift that is closed already answers 409 `E-150003`, so a repeat is refused. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. A tenant in `read_only` gets 403 `E-100010`. A close, a cash movement or a sale that the till pushes for this shift later is accepted and flags the shift `ops_after_close`, and a close from the till replaces the count of the manager in the shift. The write is recorded as `shift.force_close`, with the count and the note.
+ * Closes a shift that sits on a till the manager cannot reach, such as a lost one. It needs `shifts.force-close`. The shift gets `closeSource` `back_office`, `closedBy` the signed-in user and `closedAt` the server clock. `countedCash` is the count the manager gives, and when it is null the shift has no `cashDifference`. A shift that is closed already answers 409 `E-150003`, so a repeat is refused. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. A tenant in `read_only` gets 403 `E-100010`. A close, a cash movement, a sale or a refund that the till pushes for this shift later is accepted and flags the shift `ops_after_close`, and a close from the till replaces the count of the manager in the shift. The write is recorded as `shift.force_close`, with the count and the note.
  * @summary Close a shift from the back office
  */
 export const forceCloseShift = async (
@@ -15404,7 +16873,7 @@ export type ForceCloseShiftMutationVariables = {
 };
 
 /**
- * Closes a shift that sits on a till the manager cannot reach, such as a lost one. It needs `shifts.force-close`. The shift gets `closeSource` `back_office`, `closedBy` the signed-in user and `closedAt` the server clock. `countedCash` is the count the manager gives, and when it is null the shift has no `cashDifference`. A shift that is closed already answers 409 `E-150003`, so a repeat is refused. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. A tenant in `read_only` gets 403 `E-100010`. A close, a cash movement or a sale that the till pushes for this shift later is accepted and flags the shift `ops_after_close`, and a close from the till replaces the count of the manager in the shift. The write is recorded as `shift.force_close`, with the count and the note.
+ * Closes a shift that sits on a till the manager cannot reach, such as a lost one. It needs `shifts.force-close`. The shift gets `closeSource` `back_office`, `closedBy` the signed-in user and `closedAt` the server clock. `countedCash` is the count the manager gives, and when it is null the shift has no `cashDifference`. A shift that is closed already answers 409 `E-150003`, so a repeat is refused. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. A tenant in `read_only` gets 403 `E-100010`. A close, a cash movement, a sale or a refund that the till pushes for this shift later is accepted and flags the shift `ops_after_close`, and a close from the till replaces the count of the manager in the shift. The write is recorded as `shift.force_close`, with the count and the note.
  * @summary Close a shift from the back office
  */
 export const useForceCloseShift = <
@@ -15441,7 +16910,7 @@ export const getGetShiftReportUrl = (shiftId: string) => {
 };
 
 /**
- * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund made after the close lowers the cash and the tender totals of the shift it names, and a sale or a cash movement can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. A cashier device calls it for its staff member, in its own outlet only. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund can still name the shift until the close of the till reaches the server, and it then lowers the cash and the tender totals, and a sale, a cash movement or a refund that the till pushes can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the report of a shift
  */
 export const getShiftReport = async (
@@ -15506,7 +16975,7 @@ export type GetShiftReportQueryError = ErrorType<
 >;
 
 /**
- * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund made after the close lowers the cash and the tender totals of the shift it names, and a sale or a cash movement can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. A cashier device calls it for its staff member, in its own outlet only. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund can still name the shift until the close of the till reaches the server, and it then lowers the cash and the tender totals, and a sale, a cash movement or a refund that the till pushes can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the report of a shift
  */
 export function useGetShiftReport<
@@ -15538,7 +17007,7 @@ export function useGetShiftReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund made after the close lowers the cash and the tender totals of the shift it names, and a sale or a cash movement can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. A cashier device calls it for its staff member, in its own outlet only. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund can still name the shift until the close of the till reaches the server, and it then lowers the cash and the tender totals, and a sale, a cash movement or a refund that the till pushes can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the report of a shift
  */
 export function useGetShiftReport<
@@ -15570,7 +17039,7 @@ export function useGetShiftReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund made after the close lowers the cash and the tender totals of the shift it names, and a sale or a cash movement can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. A cashier device calls it for its staff member, in its own outlet only. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund can still name the shift until the close of the till reaches the server, and it then lowers the cash and the tender totals, and a sale, a cash movement or a refund that the till pushes can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the report of a shift
  */
 export function useGetShiftReport<
@@ -15594,7 +17063,7 @@ export function useGetShiftReport<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund made after the close lowers the cash and the tender totals of the shift it names, and a sale or a cash movement can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
+ * Returns the figures of the shift report: the shift with the parts of its expected cash and its totals per tender, the sales of the shift added up, and every cash movement. It needs `shifts.view`. A shift that does not exist, belongs to another tenant, or is in an outlet the user does not work in answers 404 `E-150001`. A cashier device calls it for its staff member, in its own outlet only. The report is computed on every read from what the tills have pushed, so it can differ from the slip the till printed when it closed: a refund can still name the shift until the close of the till reaches the server, and it then lowers the cash and the tender totals, and a sale, a cash movement or a refund that the till pushes can reach the server after the close. A refund counts in the shift it names, whatever day it is made. A sale that names this shift counts here, also when the shift was closed or opened on another till. `timeZone` is the zone the outlet had when the shift opened, and `outletName` is the name now. It works when the tenant is `read_only`. A statement that takes longer than 10 seconds answers 503 `E-100004`.
  * @summary Get the report of a shift
  */
 export function useGetShiftReport<
@@ -15644,7 +17113,7 @@ export const getListStaffUrl = (params?: ListStaffParams) => {
 };
 
 /**
- * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. The order is `sort`, then `id`.
+ * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. A cashier device calls it for its staff member, in its own outlet only, so a profile that works in all outlets is not listed. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. `search` keeps the profiles whose name holds that text, ignoring letter case. The order is `sort`, then `id`.
  * @summary List the staff profiles the user can see
  */
 export const listStaff = async (
@@ -15704,7 +17173,7 @@ export type ListStaffQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. The order is `sort`, then `id`.
+ * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. A cashier device calls it for its staff member, in its own outlet only, so a profile that works in all outlets is not listed. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. `search` keeps the profiles whose name holds that text, ignoring letter case. The order is `sort`, then `id`.
  * @summary List the staff profiles the user can see
  */
 export function useListStaff<
@@ -15736,7 +17205,7 @@ export function useListStaff<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. The order is `sort`, then `id`.
+ * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. A cashier device calls it for its staff member, in its own outlet only, so a profile that works in all outlets is not listed. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. `search` keeps the profiles whose name holds that text, ignoring letter case. The order is `sort`, then `id`.
  * @summary List the staff profiles the user can see
  */
 export function useListStaff<
@@ -15768,7 +17237,7 @@ export function useListStaff<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. The order is `sort`, then `id`.
+ * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. A cashier device calls it for its staff member, in its own outlet only, so a profile that works in all outlets is not listed. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. `search` keeps the profiles whose name holds that text, ignoring letter case. The order is `sort`, then `id`.
  * @summary List the staff profiles the user can see
  */
 export function useListStaff<
@@ -15792,7 +17261,7 @@ export function useListStaff<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. The order is `sort`, then `id`.
+ * Returns one page of the staff profiles of the tenant that the user can see, and `meta.total` counts only those. A user who works in all outlets sees every profile. A user who works in some outlets sees a profile only when it does not work in all outlets and shares an outlet with the user. A cashier device calls it for its staff member, in its own outlet only, so a profile that works in all outlets is not listed. It needs `staff.view`. `outletId` keeps the profiles that work in that outlet, those that work in all outlets included, and an outlet the user does not work in, an unknown one included, answers 403 `E-180002`. `isActive` keeps active or deactivated profiles. Without it the list holds both. `search` keeps the profiles whose name holds that text, ignoring letter case. The order is `sort`, then `id`.
  * @summary List the staff profiles the user can see
  */
 export function useListStaff<
@@ -15830,7 +17299,7 @@ export const getCreateStaffUrl = () => {
 };
 
 /**
- * Creates a staff profile with the `id` the client made, with no account. It needs `staff.manage`. A `roleId` or an outlet that is not one of the tenant is refused as `E-100005` on that field. A role that holds a permission the user lacks answers 403 `E-130005`, so a manager cannot create an owner. An outlet the user does not work in, an unknown one included, and `hasAllOutlets` true from a user who does not work in all outlets, answer 403 `E-180002`. An archived outlet answers 409 `E-180004`. A tenant in `read_only` gets 403 `E-100010`. Two profiles may share a name. A repeat of the same `id` with the same values answers 200 with the stored profile and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `staff.create`.
+ * Creates a staff profile with the `id` the client made, with no account. It needs `staff.manage`. A `roleId` or an outlet that is not one of the tenant is refused as `E-100005` on that field. A role that holds a permission the user lacks answers 403 `E-130005`, so a manager cannot create an owner. An outlet the user does not work in, an unknown one included, and `hasAllOutlets` true from a user who does not work in all outlets, answer 403 `E-180002`. An archived outlet answers 409 `E-180004`. A tenant in `read_only` gets 403 `E-100010`. Two profiles may share a name. A repeat of the same `id` with the same values answers 200 with the stored profile and changes nothing, and the same `id` with other values answers 409 `E-100009`. A cashier device calls it for its staff member, in its own outlet only: `outletIds` holds that outlet and `hasAllOutlets` is false, else 403 `E-180002`. The write is recorded as `staff.create`.
  * @summary Create a staff profile
  */
 export const createStaff = async (
@@ -15908,7 +17377,7 @@ export type CreateStaffMutationError = ErrorType<
 export type CreateStaffMutationVariables = { data: StaffCreate };
 
 /**
- * Creates a staff profile with the `id` the client made, with no account. It needs `staff.manage`. A `roleId` or an outlet that is not one of the tenant is refused as `E-100005` on that field. A role that holds a permission the user lacks answers 403 `E-130005`, so a manager cannot create an owner. An outlet the user does not work in, an unknown one included, and `hasAllOutlets` true from a user who does not work in all outlets, answer 403 `E-180002`. An archived outlet answers 409 `E-180004`. A tenant in `read_only` gets 403 `E-100010`. Two profiles may share a name. A repeat of the same `id` with the same values answers 200 with the stored profile and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `staff.create`.
+ * Creates a staff profile with the `id` the client made, with no account. It needs `staff.manage`. A `roleId` or an outlet that is not one of the tenant is refused as `E-100005` on that field. A role that holds a permission the user lacks answers 403 `E-130005`, so a manager cannot create an owner. An outlet the user does not work in, an unknown one included, and `hasAllOutlets` true from a user who does not work in all outlets, answer 403 `E-180002`. An archived outlet answers 409 `E-180004`. A tenant in `read_only` gets 403 `E-100010`. Two profiles may share a name. A repeat of the same `id` with the same values answers 200 with the stored profile and changes nothing, and the same `id` with other values answers 409 `E-100009`. A cashier device calls it for its staff member, in its own outlet only: `outletIds` holds that outlet and `hasAllOutlets` is false, else 403 `E-180002`. The write is recorded as `staff.create`.
  * @summary Create a staff profile
  */
 export const useCreateStaff = <
@@ -15945,7 +17414,7 @@ export const getGetStaffUrl = (staffId: string) => {
 };
 
 /**
- * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`.
+ * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`. A cashier device calls it for its staff member, in its own outlet only, so a profile that works in all outlets is not found.
  * @summary Get a staff profile
  */
 export const getStaff = async (
@@ -16008,7 +17477,7 @@ export type GetStaffQueryError = ErrorType<
 >;
 
 /**
- * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`.
+ * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`. A cashier device calls it for its staff member, in its own outlet only, so a profile that works in all outlets is not found.
  * @summary Get a staff profile
  */
 export function useGetStaff<
@@ -16040,7 +17509,7 @@ export function useGetStaff<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`.
+ * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`. A cashier device calls it for its staff member, in its own outlet only, so a profile that works in all outlets is not found.
  * @summary Get a staff profile
  */
 export function useGetStaff<
@@ -16072,7 +17541,7 @@ export function useGetStaff<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`.
+ * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`. A cashier device calls it for its staff member, in its own outlet only, so a profile that works in all outlets is not found.
  * @summary Get a staff profile
  */
 export function useGetStaff<
@@ -16096,7 +17565,7 @@ export function useGetStaff<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`.
+ * Returns one staff profile, active or not. It needs `staff.view`. A profile that does not exist, belongs to another tenant, or that the user cannot see, because it works in all outlets or in none the user works in, answers 404 `E-160001`. A cashier device calls it for its staff member, in its own outlet only, so a profile that works in all outlets is not found.
  * @summary Get a staff profile
  */
 export function useGetStaff<
@@ -16134,7 +17603,7 @@ export const getDeleteStaffUrl = (staffId: string) => {
 };
 
 /**
- * Deletes a profile that no record names. It needs `staff.manage`. A profile that a record names, such as an audit entry it made, or that is linked to a back-office account or ever had a PIN set, answers 409 `E-160004`: deactivate it instead. The invitations of a profile that is deleted go with it, so a pending, cancelled or expired invitation does not make it undeletable. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. The last active holder of the Owner role answers 409 `E-130007`. A tenant in `read_only` gets 403 `E-100010`. The write is recorded as `staff.delete`.
+ * Deletes a profile that no record names. It needs `staff.manage`. A profile that a record names, such as an audit entry it made or a discount that names it as beneficiary, or that is linked to a back-office account or ever had a PIN set, answers 409 `E-160004`: deactivate it instead. The invitations of a profile that is deleted go with it, so a pending, cancelled or expired invitation does not make it undeletable. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. The last active holder of the Owner role answers 409 `E-130007`, and a holder that works in all outlets counts only others that do too. A tenant in `read_only` gets 403 `E-100010`. The write is recorded as `staff.delete`.
  * @summary Delete a staff profile that no record names
  */
 export const deleteStaff = async (
@@ -16205,7 +17674,7 @@ export type DeleteStaffMutationError = ErrorType<
 export type DeleteStaffMutationVariables = { staffId: string };
 
 /**
- * Deletes a profile that no record names. It needs `staff.manage`. A profile that a record names, such as an audit entry it made, or that is linked to a back-office account or ever had a PIN set, answers 409 `E-160004`: deactivate it instead. The invitations of a profile that is deleted go with it, so a pending, cancelled or expired invitation does not make it undeletable. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. The last active holder of the Owner role answers 409 `E-130007`. A tenant in `read_only` gets 403 `E-100010`. The write is recorded as `staff.delete`.
+ * Deletes a profile that no record names. It needs `staff.manage`. A profile that a record names, such as an audit entry it made or a discount that names it as beneficiary, or that is linked to a back-office account or ever had a PIN set, answers 409 `E-160004`: deactivate it instead. The invitations of a profile that is deleted go with it, so a pending, cancelled or expired invitation does not make it undeletable. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. The last active holder of the Owner role answers 409 `E-130007`, and a holder that works in all outlets counts only others that do too. A tenant in `read_only` gets 403 `E-100010`. The write is recorded as `staff.delete`.
  * @summary Delete a staff profile that no record names
  */
 export const useDeleteStaff = <
@@ -16241,7 +17710,7 @@ export const getUpdateStaffUrl = (staffId: string) => {
 };
 
 /**
- * Changes the fields that the body names and leaves the others. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. `roleId` and the outlets are refused as `E-100005` on that field when they are not ones of the tenant, and so is a result that breaks the rules of `outletIds` in `createStaff`. An outlet the user does not work in, an unknown one included, and `hasAllOutlets` true from a user who does not work in all outlets, answer 403 `E-180002`. A user who works in some outlets replaces only the part of the profile's outlets that they work in. A profile whose current role or new role holds a permission the user lacks answers 403 `E-130005`, so a manager cannot edit or move an owner. Moving the last active holder of the Owner role to another role answers 409 `E-130007`. An archived outlet that the request adds answers 409 `E-180004`, and one the profile holds already may stay or go. A tenant in `read_only` gets 403 `E-100010`. A body that changes nothing writes nothing and records no audit entry. A role change reaches a signed-in user at their next request, and cancels the pending invitation of the profile in the same transaction, recorded as `invitation.cancel`. A change of the outlets does not. The write is recorded as `staff.update`, with the changed fields only.
+ * Changes the fields that the body names and leaves the others. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. `roleId` and the outlets are refused as `E-100005` on that field when they are not ones of the tenant, and so is a result that breaks the rules of `outletIds` in `createStaff`. An outlet the user does not work in, an unknown one included, and `hasAllOutlets` true from a user who does not work in all outlets, answer 403 `E-180002`. A user who works in some outlets replaces only the part of the profile's outlets that they work in, and cannot change the role of a profile that also works in another outlet, which answers 403 `E-180002`. A profile whose current role or new role holds a permission the user lacks answers 403 `E-130005`, so a manager cannot edit or move an owner. Moving the last active holder of the Owner role to another role answers 409 `E-130007`, and so does taking the last holder that works in all outlets out of all outlets. An archived outlet that the request adds answers 409 `E-180004`, and one the profile holds already may stay or go. A tenant in `read_only` gets 403 `E-100010`. A body that changes nothing writes nothing and records no audit entry. A role change reaches a signed-in user at their next request, and cancels the pending invitation of the profile in the same transaction, recorded as `invitation.cancel`. A change of the outlets does not. A cashier device calls it for its staff member, in its own outlet only, and `hasAllOutlets` or `outletIds` in its body is refused as `E-100005` on that field. A new role from a device for a profile with a back-office account answers 403 `E-130005`. The write is recorded as `staff.update`, with the changed fields only.
  * @summary Change a staff profile
  */
 export const updateStaff = async (
@@ -16323,7 +17792,7 @@ export type UpdateStaffMutationVariables = {
 };
 
 /**
- * Changes the fields that the body names and leaves the others. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. `roleId` and the outlets are refused as `E-100005` on that field when they are not ones of the tenant, and so is a result that breaks the rules of `outletIds` in `createStaff`. An outlet the user does not work in, an unknown one included, and `hasAllOutlets` true from a user who does not work in all outlets, answer 403 `E-180002`. A user who works in some outlets replaces only the part of the profile's outlets that they work in. A profile whose current role or new role holds a permission the user lacks answers 403 `E-130005`, so a manager cannot edit or move an owner. Moving the last active holder of the Owner role to another role answers 409 `E-130007`. An archived outlet that the request adds answers 409 `E-180004`, and one the profile holds already may stay or go. A tenant in `read_only` gets 403 `E-100010`. A body that changes nothing writes nothing and records no audit entry. A role change reaches a signed-in user at their next request, and cancels the pending invitation of the profile in the same transaction, recorded as `invitation.cancel`. A change of the outlets does not. The write is recorded as `staff.update`, with the changed fields only.
+ * Changes the fields that the body names and leaves the others. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. `roleId` and the outlets are refused as `E-100005` on that field when they are not ones of the tenant, and so is a result that breaks the rules of `outletIds` in `createStaff`. An outlet the user does not work in, an unknown one included, and `hasAllOutlets` true from a user who does not work in all outlets, answer 403 `E-180002`. A user who works in some outlets replaces only the part of the profile's outlets that they work in, and cannot change the role of a profile that also works in another outlet, which answers 403 `E-180002`. A profile whose current role or new role holds a permission the user lacks answers 403 `E-130005`, so a manager cannot edit or move an owner. Moving the last active holder of the Owner role to another role answers 409 `E-130007`, and so does taking the last holder that works in all outlets out of all outlets. An archived outlet that the request adds answers 409 `E-180004`, and one the profile holds already may stay or go. A tenant in `read_only` gets 403 `E-100010`. A body that changes nothing writes nothing and records no audit entry. A role change reaches a signed-in user at their next request, and cancels the pending invitation of the profile in the same transaction, recorded as `invitation.cancel`. A change of the outlets does not. A cashier device calls it for its staff member, in its own outlet only, and `hasAllOutlets` or `outletIds` in its body is refused as `E-100005` on that field. A new role from a device for a profile with a back-office account answers 403 `E-130005`. The write is recorded as `staff.update`, with the changed fields only.
  * @summary Change a staff profile
  */
 export const useUpdateStaff = <
@@ -16360,7 +17829,7 @@ export const getDeactivateStaffUrl = (staffId: string) => {
 };
 
 /**
- * Deactivates a profile, which stays for history with its role and outlets. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. The last active holder of the Owner role answers 409 `E-130007`. It ends every session, owner-app access token and refresh token of the linked account at once, so the next request with one answers 401 `E-110006` (`E-110012` for a refresh token), and a new sign-in answers `E-110005`. It also cancels the pending invitation of the profile, recorded as `invitation.cancel`, and ends the enrolment codes the profile made that are still live. A profile that is deactivated already is returned as it is, so a repeat is safe, and only the first deactivation is recorded, as `staff.deactivate`. It works when the tenant is `read_only`.
+ * Deactivates a profile, which stays for history with its role and outlets. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. The last active holder of the Owner role answers 409 `E-130007`, and a holder that works in all outlets counts only others that do too. It ends every session, owner-app access token and refresh token of the linked account at once, so the next request with one answers 401 `E-110006` (`E-110012` for a refresh token), and a new sign-in answers `E-110005`. It also cancels the pending invitation of the profile and the pending invitations the profile made, each recorded as `invitation.cancel`, and ends the enrolment codes the profile made that are still live. A profile that is deactivated already is returned as it is, so a repeat is safe, and only the first deactivation is recorded, as `staff.deactivate`. A cashier device calls it for its staff member, in its own outlet only, and a profile with a back-office account answers it 403 `E-130005`. It works when the tenant is `read_only`.
  * @summary Deactivate a staff profile
  */
 export const deactivateStaff = async (
@@ -16431,7 +17900,7 @@ export type DeactivateStaffMutationError = ErrorType<
 export type DeactivateStaffMutationVariables = { staffId: string };
 
 /**
- * Deactivates a profile, which stays for history with its role and outlets. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. The last active holder of the Owner role answers 409 `E-130007`. It ends every session, owner-app access token and refresh token of the linked account at once, so the next request with one answers 401 `E-110006` (`E-110012` for a refresh token), and a new sign-in answers `E-110005`. It also cancels the pending invitation of the profile, recorded as `invitation.cancel`, and ends the enrolment codes the profile made that are still live. A profile that is deactivated already is returned as it is, so a repeat is safe, and only the first deactivation is recorded, as `staff.deactivate`. It works when the tenant is `read_only`.
+ * Deactivates a profile, which stays for history with its role and outlets. It needs `staff.manage`. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. The last active holder of the Owner role answers 409 `E-130007`, and a holder that works in all outlets counts only others that do too. It ends every session, owner-app access token and refresh token of the linked account at once, so the next request with one answers 401 `E-110006` (`E-110012` for a refresh token), and a new sign-in answers `E-110005`. It also cancels the pending invitation of the profile and the pending invitations the profile made, each recorded as `invitation.cancel`, and ends the enrolment codes the profile made that are still live. A profile that is deactivated already is returned as it is, so a repeat is safe, and only the first deactivation is recorded, as `staff.deactivate`. A cashier device calls it for its staff member, in its own outlet only, and a profile with a back-office account answers it 403 `E-130005`. It works when the tenant is `read_only`.
  * @summary Deactivate a staff profile
  */
 export const useDeactivateStaff = <
@@ -16467,7 +17936,7 @@ export const getSetStaffPinUrl = (staffId: string) => {
 };
 
 /**
- * Sets the PIN of a profile, or replaces it, and releases the hard lock of the profile, so it is also the way to release one. It also clears the timed lock and the count of wrong PINs that a refund on a cashier device counted. It needs `staff.manage`. The PIN is exactly 6 digits and not an easy one, else 400 `E-160002` or `E-160003` on `pin`, and the answer never says which easy rule matched. The PIN is not written to a log or an audit entry. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. A tenant in `read_only` gets 403 `E-100010`. It works on a deactivated profile, and the same PIN as before is accepted. A profile that ever had a PIN set cannot be deleted. The write is recorded as `staff.pin_set`, with `isPinSet` and `lockState` only. Too many PIN sets from one address answer 429 `E-100007`, and too many hashes at once answer 429 `E-110009`: nothing is written, retry later.
+ * Sets the PIN of a profile, or replaces it, and releases the hard lock of the profile, so it is also the way to release one. It also clears the timed lock and the count of wrong PINs that a refund on a cashier device counted. A till takes the new PIN only after its next pull, and ten wrong PINs in a row on a till that has not pulled lock the profile again. The call needs `staff.manage`. The PIN is exactly 6 digits and not an easy one, else 400 `E-160002` or `E-160003` on `pin`, and the answer never says which easy rule matched. The PIN is not written to a log or an audit entry. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. A tenant in `read_only` gets 403 `E-100010`. It works on a deactivated profile, and the same PIN as before is accepted. A profile that ever had a PIN set cannot be deleted. A cashier device calls it for its staff member, in its own outlet only. The write is recorded as `staff.pin_set`, with `isPinSet` and `lockState` only. Too many PIN sets from one address answer 429 `E-100007`, and too many hashes at once answer 429 `E-110009`: nothing is written, retry later.
  * @summary Set the PIN of a staff profile
  */
 export const setStaffPin = async (
@@ -16551,7 +18020,7 @@ export type SetStaffPinMutationVariables = {
 };
 
 /**
- * Sets the PIN of a profile, or replaces it, and releases the hard lock of the profile, so it is also the way to release one. It also clears the timed lock and the count of wrong PINs that a refund on a cashier device counted. It needs `staff.manage`. The PIN is exactly 6 digits and not an easy one, else 400 `E-160002` or `E-160003` on `pin`, and the answer never says which easy rule matched. The PIN is not written to a log or an audit entry. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. A tenant in `read_only` gets 403 `E-100010`. It works on a deactivated profile, and the same PIN as before is accepted. A profile that ever had a PIN set cannot be deleted. The write is recorded as `staff.pin_set`, with `isPinSet` and `lockState` only. Too many PIN sets from one address answer 429 `E-100007`, and too many hashes at once answer 429 `E-110009`: nothing is written, retry later.
+ * Sets the PIN of a profile, or replaces it, and releases the hard lock of the profile, so it is also the way to release one. It also clears the timed lock and the count of wrong PINs that a refund on a cashier device counted. A till takes the new PIN only after its next pull, and ten wrong PINs in a row on a till that has not pulled lock the profile again. The call needs `staff.manage`. The PIN is exactly 6 digits and not an easy one, else 400 `E-160002` or `E-160003` on `pin`, and the answer never says which easy rule matched. The PIN is not written to a log or an audit entry. A profile that the user cannot see answers 404 `E-160001`. A profile whose role holds a permission the user lacks answers 403 `E-130005`. A tenant in `read_only` gets 403 `E-100010`. It works on a deactivated profile, and the same PIN as before is accepted. A profile that ever had a PIN set cannot be deleted. A cashier device calls it for its staff member, in its own outlet only. The write is recorded as `staff.pin_set`, with `isPinSet` and `lockState` only. Too many PIN sets from one address answer 429 `E-100007`, and too many hashes at once answer 429 `E-110009`: nothing is written, retry later.
  * @summary Set the PIN of a staff profile
  */
 export const useSetStaffPin = <
@@ -16708,7 +18177,7 @@ export const getListStockAlertsUrl = (params?: ListStockAlertsParams) => {
 };
 
 /**
- * Returns one page of the levels that are low or below 0 in the outlets the user works in, the list the owner opens after a low-stock alert. It needs `stock.view`. Only stocked, active items in outlets that are not archived are listed, and an item with no threshold is listed only while it is negative. `outletId` limits the list to one outlet. An outlet the user does not work in answers 403 `E-180002`, and an unknown one, or one of another tenant, answers 404 `E-180001`. The order is the outlet name, the item name, then the ids, so levels that tie never skip or repeat across pages. It works when the tenant is `read_only`.
+ * Returns one page of the levels that are low or below 0 in the outlets the user works in, the list the owner opens after a low-stock alert. It needs `stock.view`. A cashier device calls it for its staff member and gets the alerts of its own outlet. Only stocked, active items in outlets that are not archived are listed, and an item with no threshold is listed only while it is negative. `outletId` limits the list to one outlet. `isNegative` `true` lists the levels below 0 only, and `false` those that are low and not below 0. An outlet the user does not work in, or another one than that of the device, answers 403 `E-180002`, and an unknown one, or one of another tenant, answers 404 `E-180001`. The order is the outlet name, the item name, both without regard to letter case, then the ids, so levels that tie never skip or repeat across pages. It works when the tenant is `read_only`.
  * @summary List the items that are low or negative
  */
 export const listStockAlerts = async (
@@ -16772,7 +18241,7 @@ export type ListStockAlertsQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the levels that are low or below 0 in the outlets the user works in, the list the owner opens after a low-stock alert. It needs `stock.view`. Only stocked, active items in outlets that are not archived are listed, and an item with no threshold is listed only while it is negative. `outletId` limits the list to one outlet. An outlet the user does not work in answers 403 `E-180002`, and an unknown one, or one of another tenant, answers 404 `E-180001`. The order is the outlet name, the item name, then the ids, so levels that tie never skip or repeat across pages. It works when the tenant is `read_only`.
+ * Returns one page of the levels that are low or below 0 in the outlets the user works in, the list the owner opens after a low-stock alert. It needs `stock.view`. A cashier device calls it for its staff member and gets the alerts of its own outlet. Only stocked, active items in outlets that are not archived are listed, and an item with no threshold is listed only while it is negative. `outletId` limits the list to one outlet. `isNegative` `true` lists the levels below 0 only, and `false` those that are low and not below 0. An outlet the user does not work in, or another one than that of the device, answers 403 `E-180002`, and an unknown one, or one of another tenant, answers 404 `E-180001`. The order is the outlet name, the item name, both without regard to letter case, then the ids, so levels that tie never skip or repeat across pages. It works when the tenant is `read_only`.
  * @summary List the items that are low or negative
  */
 export function useListStockAlerts<
@@ -16808,7 +18277,7 @@ export function useListStockAlerts<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the levels that are low or below 0 in the outlets the user works in, the list the owner opens after a low-stock alert. It needs `stock.view`. Only stocked, active items in outlets that are not archived are listed, and an item with no threshold is listed only while it is negative. `outletId` limits the list to one outlet. An outlet the user does not work in answers 403 `E-180002`, and an unknown one, or one of another tenant, answers 404 `E-180001`. The order is the outlet name, the item name, then the ids, so levels that tie never skip or repeat across pages. It works when the tenant is `read_only`.
+ * Returns one page of the levels that are low or below 0 in the outlets the user works in, the list the owner opens after a low-stock alert. It needs `stock.view`. A cashier device calls it for its staff member and gets the alerts of its own outlet. Only stocked, active items in outlets that are not archived are listed, and an item with no threshold is listed only while it is negative. `outletId` limits the list to one outlet. `isNegative` `true` lists the levels below 0 only, and `false` those that are low and not below 0. An outlet the user does not work in, or another one than that of the device, answers 403 `E-180002`, and an unknown one, or one of another tenant, answers 404 `E-180001`. The order is the outlet name, the item name, both without regard to letter case, then the ids, so levels that tie never skip or repeat across pages. It works when the tenant is `read_only`.
  * @summary List the items that are low or negative
  */
 export function useListStockAlerts<
@@ -16844,7 +18313,7 @@ export function useListStockAlerts<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the levels that are low or below 0 in the outlets the user works in, the list the owner opens after a low-stock alert. It needs `stock.view`. Only stocked, active items in outlets that are not archived are listed, and an item with no threshold is listed only while it is negative. `outletId` limits the list to one outlet. An outlet the user does not work in answers 403 `E-180002`, and an unknown one, or one of another tenant, answers 404 `E-180001`. The order is the outlet name, the item name, then the ids, so levels that tie never skip or repeat across pages. It works when the tenant is `read_only`.
+ * Returns one page of the levels that are low or below 0 in the outlets the user works in, the list the owner opens after a low-stock alert. It needs `stock.view`. A cashier device calls it for its staff member and gets the alerts of its own outlet. Only stocked, active items in outlets that are not archived are listed, and an item with no threshold is listed only while it is negative. `outletId` limits the list to one outlet. `isNegative` `true` lists the levels below 0 only, and `false` those that are low and not below 0. An outlet the user does not work in, or another one than that of the device, answers 403 `E-180002`, and an unknown one, or one of another tenant, answers 404 `E-180001`. The order is the outlet name, the item name, both without regard to letter case, then the ids, so levels that tie never skip or repeat across pages. It works when the tenant is `read_only`.
  * @summary List the items that are low or negative
  */
 export function useListStockAlerts<
@@ -16872,7 +18341,7 @@ export function useListStockAlerts<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the levels that are low or below 0 in the outlets the user works in, the list the owner opens after a low-stock alert. It needs `stock.view`. Only stocked, active items in outlets that are not archived are listed, and an item with no threshold is listed only while it is negative. `outletId` limits the list to one outlet. An outlet the user does not work in answers 403 `E-180002`, and an unknown one, or one of another tenant, answers 404 `E-180001`. The order is the outlet name, the item name, then the ids, so levels that tie never skip or repeat across pages. It works when the tenant is `read_only`.
+ * Returns one page of the levels that are low or below 0 in the outlets the user works in, the list the owner opens after a low-stock alert. It needs `stock.view`. A cashier device calls it for its staff member and gets the alerts of its own outlet. Only stocked, active items in outlets that are not archived are listed, and an item with no threshold is listed only while it is negative. `outletId` limits the list to one outlet. `isNegative` `true` lists the levels below 0 only, and `false` those that are low and not below 0. An outlet the user does not work in, or another one than that of the device, answers 403 `E-180002`, and an unknown one, or one of another tenant, answers 404 `E-180001`. The order is the outlet name, the item name, both without regard to letter case, then the ids, so levels that tie never skip or repeat across pages. It works when the tenant is `read_only`.
  * @summary List the items that are low or negative
  */
 export function useListStockAlerts<
@@ -17587,7 +19056,7 @@ export const getUpdateTenantUrl = () => {
 };
 
 /**
- * Changes the business name. It needs `outlets.manage`. A tenant in `read_only` gets 403 `E-100010`. A name equal to the current one changes nothing and records no audit entry. Issued invoices keep the name they were issued with. The write is recorded as `tenant.update`.
+ * Changes the business name. It needs `outlets.manage`, and a user who works in some outlets only gets 403 `E-180002`, because the name applies in every outlet. A tenant in `read_only` gets 403 `E-100010`. A name equal to the current one changes nothing and records no audit entry. Issued invoices keep the name they were issued with. The write is recorded as `tenant.update`.
  * @summary Rename the tenant
  */
 export const updateTenant = async (
@@ -17665,7 +19134,7 @@ export type UpdateTenantMutationError = ErrorType<
 export type UpdateTenantMutationVariables = { data: TenantUpdate };
 
 /**
- * Changes the business name. It needs `outlets.manage`. A tenant in `read_only` gets 403 `E-100010`. A name equal to the current one changes nothing and records no audit entry. Issued invoices keep the name they were issued with. The write is recorded as `tenant.update`.
+ * Changes the business name. It needs `outlets.manage`, and a user who works in some outlets only gets 403 `E-180002`, because the name applies in every outlet. A tenant in `read_only` gets 403 `E-100010`. A name equal to the current one changes nothing and records no audit entry. Issued invoices keep the name they were issued with. The write is recorded as `tenant.update`.
  * @summary Rename the tenant
  */
 export const useUpdateTenant = <
@@ -17714,7 +19183,7 @@ export const getListTendersUrl = (params?: ListTendersParams) => {
 };
 
 /**
- * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the tenders of its outlet in the pull of the outlet.
+ * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device calls it for its staff member.
  * @summary List the tenders of the tenant
  */
 export const listTenders = async (
@@ -17774,7 +19243,7 @@ export type ListTendersQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the tenders of its outlet in the pull of the outlet.
+ * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device calls it for its staff member.
  * @summary List the tenders of the tenant
  */
 export function useListTenders<
@@ -17806,7 +19275,7 @@ export function useListTenders<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the tenders of its outlet in the pull of the outlet.
+ * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device calls it for its staff member.
  * @summary List the tenders of the tenant
  */
 export function useListTenders<
@@ -17838,7 +19307,7 @@ export function useListTenders<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the tenders of its outlet in the pull of the outlet.
+ * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device calls it for its staff member.
  * @summary List the tenders of the tenant
  */
 export function useListTenders<
@@ -17862,7 +19331,7 @@ export function useListTenders<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device does not call it: it gets the tenders of its outlet in the pull of the outlet.
+ * Returns one page of the tenders of the tenant, the ones that are off included unless `isActive` says otherwise. It needs `selling-settings.view`. The order is `sort`, then `id`. A cashier device calls it for its staff member.
  * @summary List the tenders of the tenant
  */
 export function useListTenders<
@@ -17900,7 +19369,7 @@ export const getCreateTenderUrl = () => {
 };
 
 /**
- * Creates a tender with the `id` the client made. It needs `tenders.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a tender belongs to the tenant. `kind` is one of `edc_card`, `edc_qris`, `static_qris` and `bank_transfer`: every tenant has its `cash` tender already, so `cash` answers 400 `E-140002`. A name that another tender has, ignoring letter case, answers 409 `E-140001`. A new tender is not offered at any outlet until `replaceOutletTenders` adds it. A repeat of the same `id` with the same values answers 200 with the stored tender and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `tender.create`.
+ * Creates a tender with the `id` the client made. It needs `tenders.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a tender belongs to the tenant. `kind` is one of `edc_card`, `edc_qris`, `static_qris` and `bank_transfer`: every tenant has its `cash` tender already, so `cash` answers 400 `E-140002`. A name that another tender has, ignoring letter case, answers 409 `E-140001`. A new tender is not offered at any outlet until `replaceOutletTenders` adds it. A repeat of the same `id` with the same values answers 200 with the stored tender and changes nothing, and the same `id` with other values answers 409 `E-100009`. A cashier device calls it for its staff member. The write is recorded as `tender.create`.
  * @summary Create a tender
  */
 export const createTender = async (
@@ -17978,7 +19447,7 @@ export type CreateTenderMutationError = ErrorType<
 export type CreateTenderMutationVariables = { data: TenderCreate };
 
 /**
- * Creates a tender with the `id` the client made. It needs `tenders.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a tender belongs to the tenant. `kind` is one of `edc_card`, `edc_qris`, `static_qris` and `bank_transfer`: every tenant has its `cash` tender already, so `cash` answers 400 `E-140002`. A name that another tender has, ignoring letter case, answers 409 `E-140001`. A new tender is not offered at any outlet until `replaceOutletTenders` adds it. A repeat of the same `id` with the same values answers 200 with the stored tender and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded as `tender.create`.
+ * Creates a tender with the `id` the client made. It needs `tenders.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a tender belongs to the tenant. `kind` is one of `edc_card`, `edc_qris`, `static_qris` and `bank_transfer`: every tenant has its `cash` tender already, so `cash` answers 400 `E-140002`. A name that another tender has, ignoring letter case, answers 409 `E-140001`. A new tender is not offered at any outlet until `replaceOutletTenders` adds it. A repeat of the same `id` with the same values answers 200 with the stored tender and changes nothing, and the same `id` with other values answers 409 `E-100009`. A cashier device calls it for its staff member. The write is recorded as `tender.create`.
  * @summary Create a tender
  */
 export const useCreateTender = <
@@ -18015,7 +19484,7 @@ export const getUpdateTenderUrl = (tenderId: string) => {
 };
 
 /**
- * Changes the fields that the body names and leaves the others. The `kind` never changes. It needs `tenders.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a tender belongs to the tenant. A name that another tender has, ignoring letter case, answers 409 `E-140001`, and an unknown tender answers 404 `E-140003`. Turning the `cash` tender off answers 409 `E-140004`. Turning a tender off takes it out of the list of every outlet in the same transaction, and the tills lose it at their next pull. Turning it on again does not put it back: `replaceOutletTenders` does. A sale that a till made offline with the tender is still accepted. A rename reaches the tills of the outlets that accept the tender. A body that changes nothing records no audit entry. The write is recorded as `tender.update`, with the changed fields only.
+ * Changes the fields that the body names and leaves the others. The `kind` never changes. It needs `tenders.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a tender belongs to the tenant. A name that another tender has, ignoring letter case, answers 409 `E-140001`, and an unknown tender answers 404 `E-140003`. Turning the `cash` tender off answers 409 `E-140004`. Turning a tender off takes it out of the list of every outlet in the same transaction, and the tills lose it at their next pull. Turning it on again does not put it back: `replaceOutletTenders` does. A sale that a till made offline with the tender is still accepted. A rename reaches the tills of the outlets that accept the tender. A body that changes nothing records no audit entry. A cashier device calls it for its staff member, and `isActive` in its body is refused as `E-100005` on that field. The write is recorded as `tender.update`, with the changed fields only.
  * @summary Rename, turn on or off, or move a tender
  */
 export const updateTender = async (
@@ -18097,7 +19566,7 @@ export type UpdateTenderMutationVariables = {
 };
 
 /**
- * Changes the fields that the body names and leaves the others. The `kind` never changes. It needs `tenders.manage`, and a user who works in some outlets only gets 403 `E-180002`, because a tender belongs to the tenant. A name that another tender has, ignoring letter case, answers 409 `E-140001`, and an unknown tender answers 404 `E-140003`. Turning the `cash` tender off answers 409 `E-140004`. Turning a tender off takes it out of the list of every outlet in the same transaction, and the tills lose it at their next pull. Turning it on again does not put it back: `replaceOutletTenders` does. A sale that a till made offline with the tender is still accepted. A rename reaches the tills of the outlets that accept the tender. A body that changes nothing records no audit entry. The write is recorded as `tender.update`, with the changed fields only.
+ * Changes the fields that the body names and leaves the others. The `kind` never changes. It needs `tenders.manage`, and a person who works in some outlets only gets 403 `E-180002`, because a tender belongs to the tenant. A name that another tender has, ignoring letter case, answers 409 `E-140001`, and an unknown tender answers 404 `E-140003`. Turning the `cash` tender off answers 409 `E-140004`. Turning a tender off takes it out of the list of every outlet in the same transaction, and the tills lose it at their next pull. Turning it on again does not put it back: `replaceOutletTenders` does. A sale that a till made offline with the tender is still accepted. A rename reaches the tills of the outlets that accept the tender. A body that changes nothing records no audit entry. A cashier device calls it for its staff member, and `isActive` in its body is refused as `E-100005` on that field. The write is recorded as `tender.update`, with the changed fields only.
  * @summary Rename, turn on or off, or move a tender
  */
 export const useUpdateTender = <

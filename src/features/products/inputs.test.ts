@@ -23,6 +23,8 @@ const stored = {
   barcode: "KOPI-1",
   isStocked: true,
   isTaxed: false,
+  saleKind: "open_price" as const,
+  costAmount: "4500",
   unavailableOutletIds: [bintaro.id, sudirman.id],
   currentRecipeVersionId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9300",
   photo: readyPhoto,
@@ -37,6 +39,8 @@ const whole: ItemInput = {
   isIngredient: false,
   isStocked: true,
   isTaxed: false,
+  saleKind: "open_price",
+  costAmount: "4500",
   modifierGroupIds: milkCoffee.modifierGroupIds,
   unavailableOutletIds: [bintaro.id, sudirman.id],
 };
@@ -78,6 +82,8 @@ test("an item without a barcode, a category and groups keeps none", () => {
     isIngredient: false,
     isStocked: true,
     isTaxed: true,
+    saleKind: "goods",
+    costAmount: null,
     modifierGroupIds: [],
     unavailableOutletIds: [],
   });

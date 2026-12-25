@@ -25,6 +25,7 @@ const closedHere: Shift = {
   closeReceivedAt: "2026-12-20T07:32:00.000Z",
   closedBy: me,
   closeSource: "back_office",
+  forceCloseNote: "Tablet rusak",
 };
 /** What the API says about a shift beside its report. */
 const detail = (shift: Shift) => {

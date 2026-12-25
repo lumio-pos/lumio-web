@@ -60,10 +60,10 @@ test("shows that the owner may do everything", async () => {
       "Peran Pemilik selalu punya semua izin dan tidak bisa diubah atau dihapus. Salin peran ini kalau butuh peran yang mirip.",
     ),
   ).toBeInTheDocument();
-  expect(within(card("Izin")).getByText("35 dari 35")).toBeInTheDocument();
+  expect(within(card("Izin")).getByText("37 dari 37")).toBeInTheDocument();
   expect(areas()).toEqual([
-    "Di kasir6 dari 6",
-    "Penjualan dan laporan6 dari 6",
+    "Di kasir7 dari 7",
+    "Penjualan dan laporan7 dari 7",
     "Produk dan stok6 dari 6",
     "Pengaturan jualan5 dari 5",
     "Staf dan perangkat7 dari 7",
@@ -107,7 +107,7 @@ test("shows what another role may do, and where it may do nothing", async () => 
   openRole(seniorCashierRole);
 
   await findTitle("Kasir senior");
-  expect(within(card("Izin")).getByText("8 dari 34")).toBeInTheDocument();
+  expect(within(card("Izin")).getByText("8 dari 36")).toBeInTheDocument();
   expect(areas()).toContain("Staf dan perangkat0 dari 6");
   expect(granted("Penjualan dan laporan")).toEqual([
     "Melihat transaksi",
@@ -206,7 +206,7 @@ test("says when the search finds nothing, and the clear button brings all back",
   const { user } = openRole(ownerRole);
   await user.type(
     await screen.findByRole("searchbox", { name: "Cari izin" }),
-    "gaji",
+    "xyz",
   );
 
   const nothing = await screen.findByRole("heading", {

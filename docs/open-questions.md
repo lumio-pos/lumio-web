@@ -100,7 +100,7 @@ O13 to O20, T14 and T15 came up while the pages were built and were written down
 
 - **Options:**
   - No. Somebody else with the right has to do it.
-  - Yes. The API refuses it only to the last active owner.
+  - Yes. The API refuses it only to the last active owner and to the last one who works in all outlets.
 - **Recommendation:** Assessment: no. It signs the person out at once, and they cannot undo it.
 - **Waits on it:** "Nonaktifkan staf" in the own profile in Staf.
 - **Read more:** `openapi.json`, `deactivateStaff`

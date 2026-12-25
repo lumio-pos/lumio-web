@@ -58,7 +58,7 @@ const box = (name: string) => screen.getByLabelText(name);
 const save = () => screen.getByRole("button", { name: "Simpan perubahan" });
 const card = (name: string) => screen.getByRole("region", { name });
 const total = () =>
-  within(card("Izin")).getByText(/dari 34$/, { selector: "section *" })
+  within(card("Izin")).getByText(/dari 36$/, { selector: "section *" })
     .textContent;
 const ticked = () =>
   screen
@@ -80,9 +80,9 @@ test("starts with what the role may do, who holds it and when it changed", async
     "Melihat transaksi",
     "Melihat shift",
   ]);
-  expect(total()).toBe("8 dari 34");
+  expect(total()).toBe("8 dari 36");
   // Only the owner ever manages roles.
-  expect(screen.getAllByRole("checkbox")).toHaveLength(34);
+  expect(screen.getAllByRole("checkbox")).toHaveLength(36);
   expect(
     screen.queryByRole("checkbox", { name: "Mengelola peran" }),
   ).toBeNull();
@@ -117,7 +117,7 @@ test("a tick also ticks what it needs in another card, and the page says so", as
   expect(
     await screen.findByText("Melihat transaksi ikut dicentang"),
   ).toBeInTheDocument();
-  expect(total()).toBe("6 dari 34");
+  expect(total()).toBe("6 dari 36");
 
   await user.click(box("Melihat transaksi"));
   expect(box("Mengembalikan uang")).not.toBeChecked();
@@ -143,7 +143,7 @@ test("one button ticks a whole card and then clears it", async () => {
   await user.click(button);
   expect(
     within(card("Di kasir")).getAllByRole("checkbox", { checked: true }),
-  ).toHaveLength(6);
+  ).toHaveLength(7);
   expect(box("Melihat transaksi")).toBeChecked();
   expect(
     await screen.findByText("Melihat transaksi ikut dicentang"),
@@ -479,5 +479,5 @@ test("the search also finds what the role does not hold", async () => {
   expect(box("Mengatur printer")).not.toBeChecked();
   // It would also tick what the search hides.
   expect(within(card("Staf dan perangkat")).queryByRole("button")).toBeNull();
-  expect(total()).toBe("5 dari 34");
+  expect(total()).toBe("5 dari 36");
 });

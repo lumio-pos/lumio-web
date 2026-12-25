@@ -58,11 +58,11 @@ test("a new role is a copy, and its form opens", async () => {
   await user.type(nameField(), " Kepala toko ");
   await pick(user, "Pemilik");
   expect(source()).toHaveAccessibleDescription(
-    "34 izin ikut tersalin. Stafnya tidak ikut.",
+    "36 izin ikut tersalin. Stafnya tidak ikut.",
   );
   await pick(user, "Manajer");
   expect(source()).toHaveAccessibleDescription(
-    "31 izin ikut tersalin. Stafnya tidak ikut.",
+    "33 izin ikut tersalin. Stafnya tidak ikut.",
   );
   await user.click(confirm());
 
@@ -79,7 +79,7 @@ test("a new role is a copy, and its form opens", async () => {
   expect(router.state.location.pathname).toBe(`/roles/${id}`);
   await waitFor(() => expect(title).toHaveFocus());
   expect(nameField()).toHaveValue("Kepala toko");
-  expect(screen.getByText("31 dari 34")).toBeInTheDocument();
+  expect(screen.getByText("33 dari 36")).toBeInTheDocument();
 });
 
 test("the menu of a row has already chosen what is copied", async () => {

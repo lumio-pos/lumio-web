@@ -62,7 +62,7 @@ test("asks before it turns a discount off", async () => {
   const { user, sent } = page;
   await press(page, happyHour.name, "Nonaktifkan");
   expect(question()).toHaveAccessibleDescription(
-    "Kasir tidak bisa memilihnya lagi setelah tablet sinkron. Penjualan yang sudah memakainya tetap tercatat. Kamu bisa mengaktifkannya lagi nanti.",
+    "Diskon ini tidak berlaku lagi di kasir setelah tablet sinkron. Penjualan yang sudah memakainya tetap tercatat. Kamu bisa mengaktifkannya lagi nanti.",
   );
 
   await user.click(button("Batal"));

@@ -8,6 +8,8 @@ export default defineConfig({
         // All but those that a browser session cannot use. If each page added
         // its own, branches side by side would conflict in the output.
         mode: "exclude",
+        // The console of the Lumio staff, which has a sign-in of its own.
+        tags: ["platform"],
         operationIds: [
           "createAppSession",
           "refreshAppSession",

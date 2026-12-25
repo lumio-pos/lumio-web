@@ -159,7 +159,7 @@ test("the list of areas leads to a card and follows the page", async ({
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/roles/${ownerRole.id}`);
   const selected = page.locator("button[aria-current=true]");
-  await expect(selected).toHaveText("Di kasir6 dari 6");
+  await expect(selected).toHaveText("Di kasir7 dari 7");
 
   await area(page, "Produk dan stok").click();
   const products = page.getByRole("region", { name: "Produk dan stok" });
@@ -180,7 +180,7 @@ test("the list of areas leads to a card and follows the page", async ({
 
   await page.mouse.move(600, 500);
   await page.mouse.wheel(0, -5000);
-  await expect(selected).toHaveText("Di kasir6 dari 6");
+  await expect(selected).toHaveText("Di kasir7 dari 7");
 });
 
 test("the list of areas stays in sight beside many names", async ({
@@ -244,7 +244,7 @@ test("the search leaves the cards that fit, and its button brings all back", asy
 
   await search.fill("stok");
   await expect(cards).toHaveText(["Izin", "Dipegang", "Produk dan stok"]);
-  await search.fill("gaji");
+  await search.fill("xyz");
   await expect(cards).toHaveText([
     "Izin",
     "Dipegang",
@@ -257,7 +257,7 @@ test("the search leaves the cards that fit, and its button brings all back", asy
   await expect(search).toBeFocused();
   await expect(cards).toHaveCount(8);
 
-  await search.fill("gaji");
+  await search.fill("xyz");
   await expect(cards).toHaveCount(3);
   await search.press("Escape");
   await expect(cards).toHaveCount(8);
