@@ -6,6 +6,7 @@ import { hold } from "../../testing/hold.ts";
 import { textOf } from "../../testing/open-home.tsx";
 import { openReport } from "../../testing/open-report.ts";
 import { bintaro, denpasar } from "../../testing/outlets.ts";
+import { without } from "../../testing/permissions.ts";
 import { salesReportFor, weekRows } from "../../testing/reports.ts";
 import { salesRow, salesSummary } from "../../testing/sales.ts";
 
@@ -418,7 +419,7 @@ test("sales without a known cost stand apart from the profit", async () => {
 
 test("a role that does not see costs sees no profit", async () => {
   // The API leaves the figures out, as the rows of the design do.
-  openReport("/reports");
+  openReport("/reports", { user: { permissions: without("costs.view") } });
 
   await findRows();
 

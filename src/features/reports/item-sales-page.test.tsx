@@ -412,7 +412,9 @@ test("what has no known cost stands apart, beside the money of a service", async
 
 test("a role that does not see costs sees no profit of a product", async () => {
   // The API leaves the figures out, as the lines of the design do.
-  openReport("/reports/items");
+  openReport("/reports/items", {
+    user: { permissions: without("costs.view") },
+  });
 
   await findRows();
 
