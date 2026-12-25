@@ -221,6 +221,44 @@ test.each([
   },
 );
 
+test.each([
+  {
+    what: "the comma and a digit behind it",
+    from: 9,
+    to: 11,
+    left: "Rp 15.000|",
+  },
+  {
+    what: "the comma and a digit in front",
+    from: 8,
+    to: 10,
+    left: "Rp 1.500|",
+  },
+])(
+  "no digit of a fraction becomes rupiah without $what",
+  async ({ from, to, left }) => {
+    const { user } = renderPart(<Price />);
+    await user.keyboard("15000,45");
+    field().setSelectionRange(from, to);
+
+    await user.keyboard("{Backspace}");
+
+    expect(shown()).toBe(left);
+  },
+);
+
+test("a third digit inside a fraction loses none of the others", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(<Price onChange={onChange} />);
+  await user.keyboard("15000,45");
+  field().setSelectionRange(11, 11);
+
+  await user.keyboard("6");
+
+  expect(shown()).toBe("Rp 15.000.46|5");
+  expect(onChange).toHaveBeenLastCalledWith(15_000_465);
+});
+
 test("a minus typed behind a fraction comes first", async () => {
   const onChange = vi.fn();
   const { user } = renderPart(<Price hasSign onChange={onChange} />);

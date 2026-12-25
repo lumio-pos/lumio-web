@@ -94,34 +94,30 @@ export function MoneyField({
       comma >= 0 &&
       cents.length <= 2 &&
       (fraction !== "" || (head !== "" && Number(head) === Number(digits)));
-    // Without its comma the fraction would count as whole rupiah.
-    const isCommaGone =
-      comma < 0 &&
-      fraction.length > 1 &&
-      onlyDigits(text) === digits + fraction.slice(1);
     const end = isFraction ? comma : text.length;
+    const typedText = text.slice(0, Math.min(caret, end));
     const before = onlyDigits(
-      text
-        .slice(0, Math.min(caret, end))
-        // The fraction of a pasted "22.000,00".
-        .replace(/,\d{0,2}$/, ""),
+      // The fraction of a pasted "22.000,00". In one that was there before, a
+      // third digit counts with the two others.
+      fraction ? typedText : typedText.replace(/,\d{0,2}$/, ""),
     ).replace(/^0+(?=\d)/, "");
+    // What is left of a fraction without its comma is no whole rupiah.
+    const isCommaGone = fraction !== "" && comma < 0;
     const behind = isCommaGone ? "" : onlyDigits(text.slice(caret, end));
-    const entered = isCommaGone ? digits : before + behind;
+    const entered = before + behind;
     // A larger amount from outside can still be made smaller.
     const isTooLarge =
       Number(entered) > maxAmount && Number(entered) > Number(digits);
-    const keptFraction = isFraction && entered ? `,${cents}` : "";
     // The long minus comes from texts that somebody copies.
     const hasMinus = hasSign && /[-−]/.test(text);
-    const next = {
-      digits: isTooLarge ? digits : entered,
-      // One of two signs is the old one. The other was typed in its place.
-      isNegative: isTooLarge
-        ? isNegative
-        : hasMinus && !(isNegative && text.includes("+")),
-      fraction: isTooLarge ? fraction : keptFraction,
-    };
+    const next = isTooLarge
+      ? { digits, isNegative, fraction }
+      : {
+          digits: entered,
+          // One of two signs is the old one. The other was typed in its place.
+          isNegative: hasMinus && !(isNegative && text.includes("+")),
+          fraction: isFraction && entered ? `,${cents}` : "",
+        };
     const isInFraction = next.fraction !== "" && comma >= 0 && caret > comma;
     setTyped({
       ...next,
