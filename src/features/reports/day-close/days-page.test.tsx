@@ -153,6 +153,58 @@ test("today is the date of the outlet", async () => {
 
 test.each([
   {
+    of: "both dates",
+    search: "?from=2026-12-20&to=2026-12-21",
+    first: "2026-12-20",
+  },
+  {
+    of: "the later date",
+    search: "?from=2026-12-21&to=2026-12-21",
+    first: "2026-12-20",
+  },
+  {
+    of: "a week",
+    search: "?from=2026-12-15&to=2026-12-21",
+    first: "2026-12-15",
+  },
+])(
+  "$of of all outlets end today where the next date has not begun",
+  async ({ search, first }) => {
+    // The 21st has begun in Denpasar and not in Bintaro.
+    const { router, asked } = openDayClose(`/reports/day-close${search}`, {
+      time: new Date("2026-12-20T16:30:00.000Z"),
+    });
+
+    const [[name]] = await findRows();
+
+    expect(name).toMatch(/^Min, 20 DesHari ini/);
+    expect(requestsIn(asked)).toEqual([
+      `${daysOf(bintaro)}?businessDateFrom=${first}&businessDateTo=2026-12-20&pageSize=93`,
+    ]);
+    // The other tabs still show the dates that were chosen.
+    expect(router.state.location.search).toMatchObject({ to: "2026-12-21" });
+  },
+);
+
+test("a day that has begun for the API stays, also when it has in other outlets", async () => {
+  const { asked } = openDayClose(
+    `/reports/day-close?outletId=${bintaro.id}&from=2026-12-20&to=2026-12-21`,
+    {
+      // The browser is behind the API, for which it is after midnight in Bintaro.
+      time: new Date("2026-12-20T16:57:00.000Z"),
+      outlets: [{ ...bintaro, currentBusinessDate: "2026-12-21" }, denpasar],
+    },
+  );
+
+  await findRows();
+
+  expect(requestsIn(asked)).toEqual([
+    `${daysOf(bintaro)}?businessDateFrom=2026-12-20&businessDateTo=2026-12-21&pageSize=93`,
+  ]);
+});
+
+test.each([
+  {
     of: "a range",
     search: "",
     first: "2026-12-14",
