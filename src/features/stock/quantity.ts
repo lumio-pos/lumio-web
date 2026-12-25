@@ -80,18 +80,25 @@ export function differenceOf(counted: string, onHand: string): string {
   );
 }
 
-/** What quantities are worth at their average cost, in rupiah. */
+/**
+ * What quantities are worth, in rupiah. An unknown cost counts as 0. Each line
+ * is rounded to the decimals of a cost first, or the sum could differ from the
+ * one that the API gives.
+ */
 export function stockValue(
-  levels: Pick<StockLevel, "onHand" | "averageCostAmount">[],
+  levels: Pick<StockLevel, "onHand" | "unitCostAmount">[],
 ): number {
   const parts = levels.reduce(
-    (sum, { onHand, averageCostAmount }) =>
+    (sum, { onHand, unitCostAmount }) =>
       sum +
-      toParts(onHand, quantityDecimals) *
-        toParts(averageCostAmount ?? "0", costDecimals),
+      divide(
+        toParts(onHand, quantityDecimals) *
+          toParts(unitCostAmount ?? "0", costDecimals),
+        10n ** BigInt(quantityDecimals),
+      ),
     0n,
   );
-  return Number(divide(parts, 10n ** BigInt(quantityDecimals + costDecimals)));
+  return Number(divide(parts, 10n ** BigInt(costDecimals)));
 }
 
 /** The cost of one unit out of a total in rupiah, as the API takes it. */

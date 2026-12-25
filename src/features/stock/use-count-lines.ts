@@ -21,7 +21,7 @@ export function useCountLines(
   typedIds: string,
 ) {
   const canViewCatalogue = session.permissions.includes("catalogue.view");
-  const levels = useQuery(allLevelsQuery(outletId, Infinity));
+  const levels = useQuery(allLevelsQuery(outletId));
   const catalogue = useQuery({ ...catalogueQuery, enabled: canViewCatalogue });
   const queries = canViewCatalogue ? [levels, catalogue] : [levels];
   const failed = queries.filter(hasFailed);

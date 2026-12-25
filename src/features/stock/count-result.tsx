@@ -44,7 +44,7 @@ const messages = defineMessages({
   total: { id: "stock.countResult.total", defaultMessage: "Selisih nilai" },
   totalCaption: {
     id: "stock.countResult.totalCaption",
-    defaultMessage: "Dari biaya rata-rata saat opname",
+    defaultMessage: "Dari biaya per satuan saat opname",
   },
   item: { id: "stock.countResult.item", defaultMessage: "Item" },
   recorded: { id: "stock.countResult.recorded", defaultMessage: "Tercatat" },

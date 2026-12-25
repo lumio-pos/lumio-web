@@ -329,6 +329,28 @@ test("Enter goes to the next line that is shown, and never applies the count", a
   expect(asked).not.toContain(addressOf(kemang));
 });
 
+test("before the first goods the question says the same difference as the result", async () => {
+  const { user } = await openFilled(url, {
+    // The milk never came in.
+    levels: [level({ ...beans, costAmount: "260" }, "4250")],
+    items: [
+      { ...beans, costAmount: "260" },
+      { ...milk, costAmount: "18" },
+      caramel,
+    ],
+  });
+  // Nobody knows the cost of this one.
+  await fill(user, caramel, "3");
+  await user.click(apply());
+  const question = await findQuestion(3);
+
+  // 150 g less at Rp 260, and 2.000 ml more at Rp 18.
+  expect(textOf(question)).toContain("Selisih -Rp 3.000");
+  await user.click(within(question).getByRole("button", { name: "Terapkan" }));
+  await findResult();
+  expect(screen.getByText("-Rp 3.000")).toBeInTheDocument();
+});
+
 test("another outlet keeps what is typed and shows its own stock", async () => {
   const { user, router, written } = await openFilled(url, {
     levels: [

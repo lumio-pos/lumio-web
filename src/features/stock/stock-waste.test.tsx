@@ -10,7 +10,7 @@ import { bintaro, kemang } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
 import { product } from "../../testing/products.ts";
 import { session } from "../../testing/session.ts";
-import { items, level, listLevels, milk } from "../../testing/stock.ts";
+import { items, level, listLevels, milk, water } from "../../testing/stock.ts";
 
 const atKemang = `/stock?outletId=${kemang.id}`;
 const address = `/api/outlets/${kemang.id}/waste-entries`;
@@ -123,7 +123,7 @@ test("takes from an item that never came in, below zero", async () => {
   expect(quantityField()).toHaveAccessibleDescription(
     "Stok jadi -0,5\u00a0ml.",
   );
-  // It was never bought, so nobody knows what it was worth.
+  // Nobody has typed its cost, so nobody knows what it was worth.
   expect(drawer).not.toHaveTextContent("Nilai yang hilang");
   await user.click(save());
 
@@ -132,6 +132,23 @@ test("takes from an item that never came in, below zero", async () => {
     { body: { itemId: syrup.id, quantity: "0.5", reason: "staff_meal" } },
   ]);
   await waitFor(async () => expect(await onHand(syrup.name)).toBe("-0,5 ml"));
+});
+
+test.each([
+  ["has a level", [level({ ...milk, costAmount: "7.5" }, "1800")]],
+  ["never came in", []],
+])("the typed cost counts for an item that %s", async (_, levels) => {
+  const { user } = openStock(atKemang, {
+    levels: [...levels, level(water, "48")],
+    items: [{ ...milk, costAmount: "7.5" }],
+  });
+  const drawer = await openEmpty(user);
+  await chooseItem(user, milk.name);
+  await fillIn(user, "500");
+
+  await waitFor(() =>
+    expect(drawer).toHaveTextContent("Nilai yang hilangRp 3.750"),
+  );
 });
 
 test("says at every field what is missing, and goes to the first", async () => {

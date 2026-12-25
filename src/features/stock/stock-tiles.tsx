@@ -9,7 +9,11 @@ import {
   MetricTile,
   MetricTiles,
 } from "../../components/ui/metric-tile/metric-tile.tsx";
-import type { StockAlert } from "../../lib/api/generated/model/index.valibot.ts";
+import type { List } from "../../lib/api/all-pages.ts";
+import type {
+  StockAlert,
+  StockLevel,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../lib/format.ts";
 import { hasFailed } from "../../lib/query-state.ts";
 import { stockValue } from "./quantity.ts";
@@ -29,7 +33,7 @@ const messages = defineMessages({
   value: { id: "stock.tiles.value", defaultMessage: "Nilai stok" },
   valueCaption: {
     id: "stock.tiles.valueCaption",
-    defaultMessage: "Dari biaya rata-rata",
+    defaultMessage: "Dari biaya per satuan",
   },
 });
 const itemsMessage = defineMessage<{ count: number }>({
@@ -52,9 +56,10 @@ export function StockTiles({ outletId, canViewCosts }: StockTilesProps) {
     enabled: isKnown,
   });
   // The API has no field for it, so all levels are added up here.
-  const levels = useQuery({
+  const total = useQuery({
     ...allLevelsQuery(outletId ?? ""),
     enabled: isKnown && canViewCosts,
+    select: toValue,
   });
   // The list stands below, and says by itself what runs low.
   if (hasFailed(alerts)) return null;
@@ -96,10 +101,16 @@ export function StockTiles({ outletId, canViewCosts }: StockTilesProps) {
   );
 
   function describeValue(): string | undefined {
-    if (levels.data?.isComplete) {
-      return formatRupiah(intl, stockValue(levels.data.rows));
-    }
-    // More items than are read, or they did not come.
-    return levels.data || hasFailed(levels) ? "–" : undefined;
+    if (total.data !== undefined) return formatRupiah(intl, total.data);
+    return hasFailed(total) ? "–" : undefined;
   }
 }
+
+/**
+ * A level below zero holds no goods, and the quantity of an item that is not
+ * tracked any more is out of date.
+ */
+const toValue = ({ rows }: List<StockLevel>) =>
+  stockValue(
+    rows.filter(({ isStocked, isNegative }) => isStocked && !isNegative),
+  );

@@ -35,7 +35,7 @@ test("what never came in can be counted, and what nobody tracks cannot", () => {
   const archived = { isActive: false };
   const all = [
     beans,
-    caramel,
+    { ...caramel, costAmount: "35" },
     ice,
     { ...cup, ...archived },
     { ...water, ...archived },
@@ -45,7 +45,7 @@ test("what never came in can be counted, and what nobody tracks cannot", () => {
 
   expect(toCountLines(known, all, [])).toMatchObject([
     { itemId: beans.id, onHand: "10" },
-    { itemId: caramel.id, onHand: "0", averageCostAmount: null },
+    { itemId: caramel.id, onHand: "0", unitCostAmount: "35" },
     { itemId: water.id, onHand: "2" },
   ]);
   // A number that somebody has typed does not go away with its line.

@@ -207,7 +207,8 @@ export function StockWaste({
   // An item that never came in has no level yet.
   const onHand =
     stock.data === undefined ? undefined : (stock.data?.onHand ?? "0");
-  const averageCost = stock.data?.averageCostAmount ?? "0";
+  const unitCost =
+    stock.data === null ? item?.costAmount : stock.data?.unitCostAmount;
   const typed = v.safeParse(quantitySchema(intl), quantity);
   const lost = typed.success ? typed.output : undefined;
 
@@ -350,9 +351,8 @@ export function StockWaste({
           )}
         </form.Field>
       </div>
-      {/* 0 means that nothing was bought yet, and a role without the right to
-          costs gets none. */}
-      {lost !== undefined && Number(averageCost) > 0 && (
+      {/* Nobody knows the cost, or the role has no right to it. */}
+      {lost !== undefined && typeof unitCost === "string" && (
         <p className={styles.loss}>
           <span className={`lumio-text-body-m ${styles.itemDetail}`}>
             <FormattedMessage {...messages.loss} />
@@ -360,7 +360,7 @@ export function StockWaste({
           <span className="lumio-text-title-m">
             {formatRupiah(
               intl,
-              stockValue([{ onHand: lost, averageCostAmount: averageCost }]),
+              stockValue([{ onHand: lost, unitCostAmount: unitCost }]),
             )}
           </span>
         </p>

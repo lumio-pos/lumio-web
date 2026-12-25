@@ -40,7 +40,7 @@ export type CountValues = {
 /** An item to count, with what is recorded of it. */
 export type CountLine = Pick<
   StockLevel,
-  "itemId" | "itemName" | "unit" | "onHand" | "averageCostAmount"
+  "itemId" | "itemName" | "unit" | "onHand" | "unitCostAmount"
 >;
 
 /** As many as the API takes. */
@@ -69,12 +69,12 @@ export function toCountLines(
     .filter(
       ({ id, isActive }) => !inStock.has(id) && (isActive || typed.has(id)),
     )
-    .map(({ id, name, unit }) => ({
+    .map(({ id, name, unit, costAmount }) => ({
       itemId: id,
       itemName: name,
       unit,
       onHand: "0",
-      averageCostAmount: null,
+      unitCostAmount: costAmount,
     }));
   const rank = ({ itemId }: CountLine) => (ingredients.has(itemId) ? 0 : 1);
   return [...levels, ...neverCameIn]
@@ -87,7 +87,7 @@ export function isBlank({ name, counted }: CountValues): boolean {
   return [name, ...Object.values(counted)].every((text) => !text?.trim());
 }
 
-/** How many lines have a number, and what the count changes at average cost. */
+/** How many lines have a number, and what the count changes in rupiah. */
 export function sumUp(lines: CountLine[], counted: Counted) {
   const filled = lines.filter(({ itemId }) => counted[itemId]?.trim());
   const differences = filled.flatMap((line) => {

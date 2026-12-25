@@ -97,7 +97,7 @@ test("shows the stock of an outlet as the design draws it", async ({
 
   const table = page.getByRole("table", { name: "Stok" });
   await expect(table.getByRole("row")).toHaveText([
-    "ItemDi tanganBatas menipisBiaya rata-rataStatusAksi",
+    "ItemDi tanganBatas menipisBiaya per satuanStatusAksi",
     "Aqua 600 mlProduk · botol48 botol12 botolRp 3.500 / botolAmanAksi untuk Aqua 600 ml",
     "Biji kopi house blendBahan baku · g4.250 g2.000 gRp 260 / gAmanAksi untuk Biji kopi house blend",
     "Croissant Cokelat Almond dengan Taburan Gula HalusProduk · pcs6 pcs—Rp 14.000 / pcsAmanAksi untuk Croissant Cokelat Almond dengan Taburan Gula Halus",
@@ -106,9 +106,45 @@ test("shows the stock of an outlet as the design draws it", async ({
     "Susu UHT full creamBahan baku · ml1.800 ml5.000 mlRp 18 / mlMenipisAksi untuk Susu UHT full cream",
     "Teh Botol Sosro 450 mlProduk · botol30 botol12 botolRp 5.200 / botolAmanAksi untuk Teh Botol Sosro 450 ml",
   ]);
-  await expect(page.getByText("Rp 1.554.250")).toBeVisible();
+  await expect(page.getByText("Rp 1.574.650")).toBeVisible();
   await expect(page.getByText("7 item")).toBeVisible();
   await expect(page).toHaveTitle("Stok · Lumio");
+  await checkPage();
+});
+
+test("a new shop sees the typed costs from its first count on", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const typed = { ...water, costAmount: "2800" };
+  const count = stockCount({
+    lines: [countLine(level(typed, "0"), "12")],
+  });
+  let stock = level(typed, "0");
+  api.answer("listItems", ok([typed], { total: 1 }));
+  api.answer("listStockLevels", (url) => {
+    // No level before the first count.
+    const stored = stock.onHand === "0" ? [] : [stock];
+    const { result, meta } = listLevels(stored, url);
+    return ok(result, meta);
+  });
+  api.answer("createStockCount", ok(count));
+  api.answer("getStockCount", ok(count));
+  await page.goto(newCountAtKemang);
+  await countOf(page, typed).fill("12");
+  await page.getByRole("button", { name: "Terapkan opname" }).click();
+  const question = page.getByRole("alertdialog");
+  await expect(question).toContainText("Selisih +Rp 33.600 dicatat di riwayat");
+  stock = level(typed, "12");
+  await question.getByRole("button", { name: "Terapkan" }).click();
+  await expect(
+    page.getByRole("definition").filter({ hasText: "+Rp 33.600" }),
+  ).toBeVisible();
+
+  await page.goto(atKemang);
+  await expect(page.getByText("Rp 33.600")).toBeVisible();
+  await expect(page.getByText("Rp 2.800 / botol")).toBeVisible();
   await checkPage();
 });
 
