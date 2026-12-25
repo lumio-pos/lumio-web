@@ -144,7 +144,7 @@ test("leads a new business through its five steps, with one to do next", async (
     "SelesaiBuat outletKopi Senja · Kemang sudah dibuat.",
     "2Tambah produkMinimal satu produk supaya kasir bisa jualan.Tambah produk",
     "3Tambah staf dan PINStaf masuk ke kasir dengan PIN.Tambah staf",
-    "4Atur pembayaranTunai selalu aktif. Tambah QRIS, kartu, atau transfer, lalu centang di outlet.Atur pembayaran",
+    "4Atur pembayaranTambah QRIS, kartu, atau transfer, lalu centang di outlet.Atur pembayaran",
     "5Hubungkan perangkat kasirBuat kode di sini, lalu ketik di Lumio pada tablet atau komputer kasir.Hubungkan perangkat",
   ]);
   expect(

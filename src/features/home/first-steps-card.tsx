@@ -104,7 +104,7 @@ const stepList = [
     open: defineMessage({
       id: "home.firstSteps.payment.open",
       defaultMessage:
-        "Tunai selalu aktif. Tambah QRIS, kartu, atau transfer, lalu centang di outlet.",
+        "Tambah QRIS, kartu, atau transfer, lalu centang di outlet.",
     }),
     done: defineMessage<Done>({
       id: "home.firstSteps.payment.done",
