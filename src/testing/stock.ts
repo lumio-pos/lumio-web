@@ -43,7 +43,7 @@ type Quantities = Pick<
   "onHand" | "lowStockThreshold" | "averageCostAmount"
 >;
 
-/** With the two marks that the API works out. */
+/** With what the API works out: the cost that counts and the two marks. */
 export function changeLevel(
   before: Omit<StockLevel, "isLow" | "isNegative">,
   changes: Partial<Quantities>,
@@ -53,13 +53,18 @@ export function changeLevel(
   const onHand = Number(after.onHand);
   return {
     ...after,
+    // The typed cost of the item counts until goods come in with a price.
+    unitCostAmount:
+      after.averageCostAmount !== null && Number(after.averageCostAmount) === 0
+        ? after.unitCostAmount
+        : after.averageCostAmount,
     isLow: limit !== null && onHand <= Number(limit),
     isNegative: onHand < 0,
   };
 }
 
 export function level(
-  { id: itemId, name: itemName, unit, isStocked }: Item,
+  { id: itemId, name: itemName, unit, isStocked, costAmount }: Item,
   onHand: string,
   {
     outlet = kemang,
@@ -76,6 +81,7 @@ export function level(
       onHand,
       lowStockThreshold: null,
       averageCostAmount: "0",
+      unitCostAmount: costAmount,
       updatedAt: minutesAgo(30),
     },
     changes,
