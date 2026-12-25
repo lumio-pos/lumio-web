@@ -34,14 +34,13 @@ export const priceChange = auditEvent("item.update", {
   before: { price: 22_000 },
   after: { price: 23_000 },
 });
-/** The contract names the event and not the action, so this one is made up. */
-export const pinLock = auditEvent("staff.pin_locked", {
+export const pinLock = auditEvent("staff.lock", {
   id: idOf("04"),
   at: "2026-12-20T06:47:05.000Z",
   actorStaffId: null,
   actorDeviceId: barTill.id,
   entityId: andi.id,
-  after: { event: "hard_lock" },
+  after: { event: "hard_lock", applied: true },
 });
 
 /** The log that the design draws, the newest first. */
