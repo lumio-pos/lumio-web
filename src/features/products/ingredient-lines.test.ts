@@ -43,8 +43,8 @@ test.each([
   ["+50", "50"],
   ["-30", "-30"],
   ["-0,5", "-0.5"],
-  ["", "Isi angka, misalnya 50 atau -30."],
-  ["-0", "Isi angka, misalnya 50 atau -30."],
+  ["", "Isi angka, misalnya 50 atau −30."],
+  ["-0", "Isi angka, misalnya 50 atau −30."],
   ["-1.000.000.000", "Jumlah terlalu besar."],
 ])("an option with %j of an ingredient reads as %j", (typed, result) => {
   expect(read(typed, { hasSign: true })).toBe(result);
@@ -81,10 +81,10 @@ test("shows stored amounts the way a person types them", () => {
 
   expect(toFormLines(intl, lines)).toEqual([
     { ingredientId: milk.id, quantity: "1.800,5" },
-    { ingredientId: ice.id, quantity: "-30" },
+    { ingredientId: ice.id, quantity: "−30" },
   ]);
   expect(toFormLines(intl, lines, { hasSign: true })).toMatchObject([
     { quantity: "+1.800,5" },
-    { quantity: "-30" },
+    { quantity: "−30" },
   ]);
 });

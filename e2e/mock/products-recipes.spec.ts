@@ -361,11 +361,11 @@ test.describe("on a phone", () => {
     await page.goto("/products/option-groups");
     await button(page, `Aksi untuk ${group.name}`).tap();
     await page.getByRole("menuitem", { name: "Ubah grup pilihan" }).tap();
-    await expect(page.getByRole("dialog")).toContainText("-999.999.999,999");
+    await expect(page.getByRole("dialog")).toContainText("−999.999.999,999");
     await checkPage();
     await button(page, "Atur efek stok").tap();
     await expect(field(page, `Jumlah ${long.name}`)).toHaveValue(
-      "-999.999.999,999",
+      "−999.999.999,999",
     );
     await checkPage();
   });

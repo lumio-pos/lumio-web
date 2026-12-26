@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { columnWidth } from "./column-width.ts";
 
 test("a loss takes the room of its characters and the padding", () => {
-  expect(columnWidth(128, ["-Rp\u00a02.310.000"], 32)).toBe(149);
+  expect(columnWidth(128, ["−Rp\u00a02.310.000"], 32)).toBe(150);
 });
 
 test("eleven digits widen the column, whatever stands beside them", () => {

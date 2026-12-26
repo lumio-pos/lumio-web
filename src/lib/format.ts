@@ -1,12 +1,15 @@
 import type { IntlShape } from "react-intl";
 
+/** U+2212, for reading only. The API and files take "-". */
+export const minusSign = "−";
+
 // Not the currency style of Intl: Safari 27 leaves out the blank after "Rp".
 function withRp(amount: number, digits: string): string {
-  return `${amount < 0 ? "-" : ""}Rp\u00a0${digits}`;
+  return `${amount < 0 ? minusSign : ""}Rp\u00a0${digits}`;
 }
 
 /**
- * "Rp 4.865.000", and "-Rp 54.000" below zero. With `hasSign` it is
+ * "Rp 4.865.000", and "−Rp 54.000" below zero. With `hasSign` it is
  * "+Rp 5.000", for what comes on top of a price.
  */
 export function formatRupiah(

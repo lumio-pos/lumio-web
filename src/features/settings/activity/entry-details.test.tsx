@@ -356,7 +356,7 @@ test("a count shows the differences and the tablets that were behind", async () 
   expect(readFacts().slice(0, 2)).toEqual([
     [
       "Rincian",
-      "Susu UHT full cream · 11.500 ml · selisih -500 ml\nBiji kopi house blend · 2.000 g · selisih 0 g",
+      "Susu UHT full cream · 11.500 ml · selisih −500 ml\nBiji kopi house blend · 2.000 g · selisih 0 g",
     ],
     ["Tablet belum sinkron", "1"],
   ]);

@@ -88,7 +88,7 @@ test("shows a percentage with a comma and without groups", async () => {
 
 test.each([
   ["50", "+50"],
-  ["-1800,5", "-1.800,5"],
+  ["-1800,5", "−1.800,5"],
 ])("shows the change %s as %s", async (typed, shown) => {
   const { user } = renderPart(<Quantity hasSign />);
 

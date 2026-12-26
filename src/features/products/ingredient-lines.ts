@@ -23,7 +23,7 @@ const messages = defineMessages({
   },
   noChange: {
     id: "products.line.noChange",
-    defaultMessage: "Isi angka, misalnya 50 atau -30.",
+    defaultMessage: "Isi angka, misalnya 50 atau −30.",
   },
   decimals: {
     id: "products.line.decimals",

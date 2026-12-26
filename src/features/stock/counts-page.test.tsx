@@ -38,13 +38,13 @@ test("every count names its day, time, person and difference", async () => {
       "Opname mingguan6 item · diterapkan 21.15",
       "20 Des 2026",
       "Rina Wijaya",
-      "-Rp 41.350",
+      "−Rp 41.350",
     ],
     [
       "Opname mingguan12 item · diterapkan 21.40",
       "13 Des 2026",
       "Budi Santoso",
-      "-Rp 18.200",
+      "−Rp 18.200",
     ],
     [
       "Opname akhir bulan34 item · diterapkan 22.05",

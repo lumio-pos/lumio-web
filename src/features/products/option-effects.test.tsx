@@ -178,7 +178,7 @@ test("a line says what is missing", async () => {
   await waitFor(() => expect(select).toHaveFocus());
   for (const name of ["bahan baru", "Susu UHT full cream"]) {
     expect(field(`Jumlah ${name}`)).toHaveAccessibleDescription(
-      /^Isi angka, misalnya 50 atau -30\./,
+      /^Isi angka, misalnya 50 atau −30\./,
     );
   }
   expect(sent).toEqual([]);

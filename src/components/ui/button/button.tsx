@@ -1,8 +1,18 @@
 import { CircleNotchIcon } from "@phosphor-icons/react";
-import { type ReactNode, type Ref, useEffect, useId, useState } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Button as RacButton,
+  TooltipContext,
   TooltipTrigger,
+  useSlottedContext,
   VisuallyHidden,
 } from "react-aria-components";
 import { defineMessages, useIntl } from "react-intl";
@@ -150,6 +160,9 @@ export function Button({
 
 function Reason({ children }: { children: string }) {
   const [isStill, setIsStill] = useState(false);
+  const [placement, setPlacement] = useState<Placement>("bottom end");
+  const buttonRef = useSlottedContext(TooltipContext)?.triggerRef;
+  const tooltipRef = useRef<HTMLDivElement>(null);
 
   // A scroll closes a tooltip of React Aria, and so did the one that brings the
   // button into view when it gets the focus. Safari scrolls only after the
@@ -161,5 +174,44 @@ function Reason({ children }: { children: string }) {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  return isStill && <Tooltip placement="bottom end">{children}</Tooltip>;
+  // Before the first paint, with the size that the text gives the tooltip.
+  useLayoutEffect(() => {
+    if (isStill && buttonRef?.current && tooltipRef.current) {
+      setPlacement(findPlacement(buttonRef.current, tooltipRef.current));
+    }
+  }, [isStill, buttonRef]);
+
+  return (
+    isStill && (
+      <Tooltip ref={tooltipRef} placement={placement} offset={tooltipOffset}>
+        {children}
+      </Tooltip>
+    )
+  );
+}
+
+type Placement = "bottom start" | "bottom end" | "right";
+
+const tooltipOffset = 8;
+/** What React Aria keeps free at the edge of the window. */
+const windowPadding = 12;
+
+/**
+ * The tooltip grows into the card, drawer or page of its button, and not over
+ * what stands beside it.
+ */
+function findPlacement(button: Element, tooltip: HTMLElement): Placement {
+  const place = button.getBoundingClientRect();
+  const around = button
+    .closest("section, [role=dialog], [role=alertdialog], main")
+    ?.getBoundingClientRect();
+  if (!around || place.left - around.left > around.right - place.right) {
+    return "bottom end";
+  }
+  const room = tooltipOffset + windowPadding;
+  const fitsBelow =
+    place.bottom + tooltip.offsetHeight + room <= window.innerHeight;
+  const fitsBeside =
+    place.right + tooltip.offsetWidth + room <= window.innerWidth;
+  return !fitsBelow && fitsBeside ? "right" : "bottom start";
 }

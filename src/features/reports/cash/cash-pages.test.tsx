@@ -36,11 +36,11 @@ test("shows what went in and out for each reason, and the sums", async () => {
   openCash(url);
 
   expect(await findRows()).toEqual([
-    ["Biaya toko5 catatan", "Rp 80.000", "Rp 190.000", "-Rp 110.000", ""],
-    ["Setor ke bank1 catatan", "Rp 0", "Rp 1.500.000", "-Rp 1.500.000", ""],
+    ["Biaya toko5 catatan", "Rp 80.000", "Rp 190.000", "−Rp 110.000", ""],
+    ["Setor ke bank1 catatan", "Rp 0", "Rp 1.500.000", "−Rp 1.500.000", ""],
     ["Tambah uang kembalian1 catatan", "Rp 500.000", "Rp 0", "Rp 500.000", ""],
-    ["Tanpa alasan1 catatan", "Rp 0", "Rp 10.000", "-Rp 10.000", ""],
-    ["Total8 catatan", "Rp 580.000", "Rp 1.700.000", "-Rp 1.120.000", ""],
+    ["Tanpa alasan1 catatan", "Rp 0", "Rp 10.000", "−Rp 10.000", ""],
+    ["Total8 catatan", "Rp 580.000", "Rp 1.700.000", "−Rp 1.120.000", ""],
   ]);
   expect(
     screen.getByText("Data per 14.32 WIB · refund tunai tidak termasuk"),
@@ -62,14 +62,14 @@ test("a press on a reason shows its records, the newest first", async () => {
       "Kopi Senja · Bintaro",
       "Beli es batu 2 karung",
       "Budi Santoso",
-      "-Rp 35.000",
+      "−Rp 35.000",
     ],
     [
       "19 Des, 00.30 WITAHari bisnis 18 Des",
       "Kopi Senja · Denpasar",
       "Kantong plastik",
       "Sari Lestari",
-      "-Rp 25.000",
+      "−Rp 25.000",
     ],
     [
       "17 Des, 11.25 WIB",
@@ -83,14 +83,14 @@ test("a press on a reason shows its records, the newest first", async () => {
       "Kopi Senja · Bintaro",
       "Parkir",
       "Budi Santoso",
-      "-Rp 80.000",
+      "−Rp 80.000",
     ],
     [
       "16 Des, 11.20 WIB",
       "Kopi Senja · Bintaro",
       "Galon 2 buah",
       "Budi Santoso",
-      "-Rp 50.000",
+      "−Rp 50.000",
     ],
   ]);
   expect(router.state.location.search).toEqual({
@@ -135,7 +135,7 @@ test("the records of one outlet have no column for it", async () => {
       "19 Des, 00.30 WITAHari bisnis 18 Des",
       "Kantong plastik",
       "Sari Lestari",
-      "-Rp 25.000",
+      "−Rp 25.000",
     ],
   ]);
 });
@@ -188,7 +188,7 @@ test("a record without a note, a name or a reason is still shown", async () => {
   openCash(`${url}?${week}&reason=none&outletId=${bintaro.id}`);
 
   expect(await findRows()).toEqual([
-    ["20 Des, 11.20", "—", "Tanpa nama", "-Rp 10.000"],
+    ["20 Des, 11.20", "—", "Tanpa nama", "−Rp 10.000"],
   ]);
 });
 

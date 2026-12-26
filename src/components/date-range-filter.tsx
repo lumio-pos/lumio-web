@@ -17,7 +17,7 @@ import {
   useIntl,
 } from "react-intl";
 import { addDays } from "../lib/business-date.ts";
-import { formatDates } from "../lib/format.ts";
+import { formatDates, formatWeekdayDate } from "../lib/format.ts";
 import styles from "./date-range-filter.module.css";
 import { Button } from "./ui/button/button.tsx";
 import { datePart } from "./form/focus-field.ts";
@@ -97,14 +97,19 @@ export function DateRangeFilter({
   ...panelProps
 }: DateRangeFilterProps) {
   const intl = useIntl();
+  const isOneDay = value !== undefined && value.from === value.to;
   return (
     <DialogTrigger>
       <AriaButton ref={ref} className={`lumio-text-body-l ${styles.field}`}>
         <span className={styles.text}>
           <span className={styles.dates}>
-            {value ? formatDates(intl, value.from, value.to) : allLabel}
+            {isOneDay
+              ? formatWeekdayDate(intl, value.from, { hasYear: true })
+              : value
+                ? formatDates(intl, value.from, value.to)
+                : allLabel}
           </span>
-          {value && (
+          {value && !isOneDay && (
             <span className={styles.days}>
               {" · "}
               {intl.formatMessage(daysMessage, { days: countDays(value) })}

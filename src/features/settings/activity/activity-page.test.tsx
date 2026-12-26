@@ -121,7 +121,7 @@ test("a role that may see nothing else reads the log without names", async () =>
     "Seorang staf mengatur PIN baru untuk stafAngka PIN tidak dicatat",
     "Tablet terhubung ke outletHuruf nota A",
     "Seorang staf mencatat barang masuk item12.000",
-    "Seorang staf mengoreksi stok item-250",
+    "Seorang staf mengoreksi stok item−250",
     "Seorang staf mengubah izin peranMengembalikan uang: Tidak menjadi Ya",
   ]);
   expect(textOf(document.body)).not.toMatch(/[\da-f]{8}-[\da-f]{4}/);

@@ -116,7 +116,7 @@ test("asks before it closes a shift, and shows it closed", async () => {
       "Kasir B · Kopi Senja · Bintaro · 19 Des 15.05 sampai 20 Des 14.32 · ditutup dari back office",
     ),
   ).toBeInTheDocument();
-  expect(screen.getByText("-Rp 5.000")).toBeInTheDocument();
+  expect(screen.getByText("−Rp 5.000")).toBeInTheDocument();
   await waitForFocusOnTitle();
   // The page says at once what the answer says, and reads the shift again.
   await waitFor(() =>

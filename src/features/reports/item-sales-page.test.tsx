@@ -298,7 +298,7 @@ test("a day that has not begun for a slow clock is shown all the same", async ()
     "businessDateFrom=2026-12-21&businessDateTo=2026-12-21",
   );
   expect(
-    screen.getByRole("button", { name: /^21 Des 2026/ }),
+    screen.getByRole("button", { name: /^Sen, 21 Des 2026/ }),
   ).toBeInTheDocument();
 });
 
@@ -349,6 +349,20 @@ test("a product without a name says so", async () => {
     "Rp 5.000",
     "Rp 0",
     "Rp 5.000",
+  ]);
+});
+
+test("a quantity below zero has the same minus as the money", async () => {
+  openReport("/reports/items", {
+    items: [itemSales(bintaro, "Americano", -1200, -18_000)],
+  });
+
+  expect((await findRows())[0]).toEqual([
+    "Americano",
+    "−1.200",
+    "−Rp 18.000",
+    "Rp 0",
+    "−Rp 18.000",
   ]);
 });
 

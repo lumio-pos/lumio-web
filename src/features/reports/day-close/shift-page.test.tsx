@@ -61,7 +61,7 @@ test("shows a closed shift with what it took and what is missing", async () => {
     ["Kas keluar", "Rp 35.000"],
     ["Seharusnya ada", "Rp 870.000"],
     ["Dihitung", "Rp 850.000"],
-    ["Selisih", "-Rp 20.000"],
+    ["Selisih", "−Rp 20.000"],
   ]);
   expect(cellsIn(await findCard("Kas masuk dan keluar"))).toEqual([
     [
@@ -69,7 +69,7 @@ test("shows a closed shift with what it took and what is missing", async () => {
       "Kas keluar",
       "Beli es batu 2 karung",
       "Budi Santoso",
-      "-Rp 35.000",
+      "−Rp 35.000",
     ],
   ]);
   expect(linesIn(await findCard("Ringkasan"))).toEqual([
@@ -200,8 +200,8 @@ test("money in, money out and refunds have their direction and their date", asyn
     rows.map(([time, kind, note, , amount]) => [time, kind, note, amount]),
   ).toEqual([
     ["11.20", "Kas masuk", "Beli es batu 2 karung", "+Rp 100.000"],
-    ["11.20", "Refund tunai", "—", "-Rp 24.000"],
-    ["01.2020 Des", "Kas keluar", "Beli es batu 2 karung", "-Rp 35.000"],
+    ["11.20", "Refund tunai", "—", "−Rp 24.000"],
+    ["01.2020 Des", "Kas keluar", "Beli es batu 2 karung", "−Rp 35.000"],
   ]);
 });
 

@@ -122,7 +122,7 @@ test("amounts of eleven digits stay whole on a phone", async ({
 
   await page.goto(summary);
   // Of two reasons and of the total.
-  await expect(page.getByRole("cell", { name: `-${whole}` })).toHaveCount(3);
+  await expect(page.getByRole("cell", { name: `−${whole}` })).toHaveCount(3);
   expect(await cutTexts(page)).toEqual([]);
 
   await page.goto(records);

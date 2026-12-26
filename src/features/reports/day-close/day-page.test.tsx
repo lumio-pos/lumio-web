@@ -73,7 +73,7 @@ test("shows the day as the tills have sent it so far", async () => {
     ["Selisih", "—"],
   ]);
   expect(cellsIn(await findCard("Shift"))).toEqual([
-    ["Budi SantosoKasir A", "07.02–15.10", "-Rp 20.000", "Ditutup", ""],
+    ["Budi SantosoKasir A", "07.02–15.10", "−Rp 20.000", "Ditutup", ""],
     ["Sari LestariKasir B", "Sejak 15.05", "—", "Buka", ""],
   ]);
   expect(cellsIn(await findCard("Tablet"))).toEqual([
@@ -351,7 +351,7 @@ test("a role that sees no shift has no link to one", async () => {
   expect(cellsIn(await findCard("Shift"))[0]).toEqual([
     "Budi SantosoKasir A",
     "07.02–15.10",
-    "-Rp 20.000",
+    "−Rp 20.000",
     "Ditutup",
   ]);
   expect(
@@ -576,7 +576,7 @@ test("a day on which more came back than went in says so", async () => {
     sales: [salesRow(bintaro, "2026-12-19", { passThroughAmount: -500_000 })],
   });
 
-  expect(await screen.findByText("-Rp 500.000")).toBeInTheDocument();
+  expect(await screen.findByText("−Rp 500.000")).toBeInTheDocument();
   expect(screen.getByText(/^Uang titipan minus karena/)).toBeInTheDocument();
   expect(screen.queryByText(/^Diterima juga berisi/)).not.toBeInTheDocument();
 });

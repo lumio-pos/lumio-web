@@ -69,24 +69,24 @@ test("every change names its kind, amount, time, value and person", async () => 
       "20 Des, 14.32",
       milk.name,
       "TerbuangKedaluwarsa",
-      "-500 ml",
-      "-Rp 9.000",
+      "−500 ml",
+      "−Rp 9.000",
       "Rina Wijaya",
     ],
     [
       "20 Des, 14.05",
       beans.name,
       "TerjualEs Kopi Susu Gula Aren",
-      "-36 g",
-      "-Rp 9.360",
+      "−36 g",
+      "−Rp 9.360",
       "Budi Santoso",
     ],
     [
       "20 Des, 13.10",
       "Cup plastik 16 oz",
       "TerjualStok jadi minus",
-      "-2 pcs",
-      "-Rp 1.700",
+      "−2 pcs",
+      "−Rp 1.700",
       "Sari Dewi",
     ],
     [
@@ -101,8 +101,8 @@ test("every change names its kind, amount, time, value and person", async () => 
       "19 Des, 21.40",
       beans.name,
       "KoreksiSalah hitung",
-      "-250 g",
-      "-Rp 65.000",
+      "−250 g",
+      "−Rp 65.000",
       "Rina Wijaya",
     ],
     [
@@ -203,7 +203,7 @@ test("nobody sees a cost or a person without the right to it", async () => {
     "20 Des, 14.32",
     milk.name,
     "TerbuangKedaluwarsa",
-    "-500 ml",
+    "−500 ml",
   ]);
   await untilIdle();
   expect(columns()).toEqual(["Waktu", "Item", "Jenis", "Perubahan"]);
@@ -513,11 +513,11 @@ test("the amounts show without their units when those do not come", async () => 
   );
 
   expect((await findRows()).map((row) => row[3])).toEqual([
-    "-500",
-    "-36",
-    "-2",
+    "−500",
+    "−36",
+    "−2",
     "+12.000",
-    "-250",
+    "−250",
     "+1",
     "+48",
   ]);
@@ -559,7 +559,7 @@ test("waste that is entered here stands on top of the rest, whatever the filter 
       "20 Des, 14.32",
       milk.name,
       "TerbuangBasi",
-      "-20 ml",
+      "−20 ml",
       "—",
       "Rina Wijaya",
     ]),

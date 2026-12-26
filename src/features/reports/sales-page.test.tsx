@@ -162,11 +162,11 @@ test("a date without a sale has a line of zeros, one with only a refund is below
 
   expect(await findRows()).toEqual([
     ["Sel, 15 Des", "0", "Rp 0", "Rp 0", "Rp 0", "Rp 0", "Rp 0"],
-    ["Sen, 14 Des", "0", "Rp 0", "Rp 0", "Rp 32.000", "Rp 0", "-Rp 32.000"],
-    ["Total 2 hari", "0", "Rp 0", "Rp 0", "Rp 32.000", "Rp 0", "-Rp 32.000"],
+    ["Sen, 14 Des", "0", "Rp 0", "Rp 0", "Rp 32.000", "Rp 0", "−Rp 32.000"],
+    ["Total 2 hari", "0", "Rp 0", "Rp 0", "Rp 32.000", "Rp 0", "−Rp 32.000"],
   ]);
   expect(tileTexts().slice(0, 2)).toEqual([
-    ["Penjualan bersih", "-Rp 32.000", "Kotor Rp 0, refund Rp 32.000"],
+    ["Penjualan bersih", "−Rp 32.000", "Kotor Rp 0, refund Rp 32.000"],
     ["Transaksi", "0", "Rata-rata Rp 0 per transaksi"],
   ]);
 });
@@ -337,7 +337,7 @@ test("money that only passes through stands beside the sales", async () => {
   );
   // The net sales, then what is in none of them.
   expect(rows.map((cells) => cells.slice(-2))).toEqual([
-    ["Rp 0", "-Rp 50.000"],
+    ["Rp 0", "−Rp 50.000"],
     ["Rp 5.000", "Rp 300.000"],
     ["Rp 5.000", "Rp 250.000"],
   ]);

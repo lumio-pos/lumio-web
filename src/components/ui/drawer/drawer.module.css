@@ -51,6 +51,11 @@
   padding: var(--lumio-space-24);
 }
 
+/* A banner that comes: 24 to the first field, and the gap has 16 of them. */
+.body > [role="alert"]:first-child:not(:last-child) {
+  margin-bottom: var(--lumio-space-8);
+}
+
 .footer {
   display: flex;
   flex-wrap: wrap;

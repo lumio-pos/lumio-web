@@ -69,7 +69,7 @@ test("shows the business days of the first outlet, and why one can still change"
       "Rp 990.000",
       "Rp 1.150.000",
       "Rp 2.140.000",
-      "-Rp 12.000",
+      "−Rp 12.000",
       "",
     ],
     [

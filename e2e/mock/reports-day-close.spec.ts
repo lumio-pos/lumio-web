@@ -274,9 +274,9 @@ test("amounts of eleven digits stay whole on a phone", async ({
   await page.setViewportSize({ width: 320, height: 640 });
 
   for (const { path, first } of [
-    { path: "/reports/day-close", first: `-${whole}` },
+    { path: "/reports/day-close", first: `−${whole}` },
     { path: dayPath, first: whole },
-    { path: `${dayPath}/non-cash`, first: `-${whole}` },
+    { path: `${dayPath}/non-cash`, first: `−${whole}` },
     { path: `/reports/shifts/${budisShift.id}`, first: whole },
   ]) {
     await page.goto(path);
@@ -399,7 +399,7 @@ test("a shift is closed from the office with the keyboard", async ({
   ).toBeFocused();
   await expect(opener).toBeHidden();
   await expect(page.getByText(/ditutup dari back office$/)).toBeVisible();
-  await expect(page.getByText("-Rp 5.000")).toBeVisible();
+  await expect(page.getByText("−Rp 5.000")).toBeVisible();
   await checkPage();
   expect(api.requests("forceCloseShift").map(({ body }) => body)).toEqual([
     { countedCash: 830_000, note: "Tablet Kasir B rusak" },

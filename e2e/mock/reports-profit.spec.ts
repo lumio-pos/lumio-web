@@ -81,7 +81,7 @@ test("tens of millions a day and a loss as large fit a window of 1280", async ({
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(path);
   await expect(page.getByRole("row").last()).toHaveText(
-    "Total 3 hariRp 115.500.000Rp 46.200.000Rp 69.300.000Rp 850.000Rp 95.000.000-Rp 26.550.000",
+    "Total 3 hariRp 115.500.000Rp 46.200.000Rp 69.300.000Rp 850.000Rp 95.000.000−Rp 26.550.000",
   );
 
   await expect(
@@ -110,9 +110,9 @@ test("amounts of eleven digits stay whole on a phone", async ({
 
   // On the day and in the total.
   await expect(
-    page.getByRole("cell", { name: "-Rp 98.765.432.100" }),
+    page.getByRole("cell", { name: "−Rp 98.765.432.100" }),
   ).toHaveCount(2);
-  await expect(page.getByText("-Rp 296.296.296.300").last()).toBeVisible();
+  await expect(page.getByText("−Rp 296.296.296.300").last()).toBeVisible();
   expect(await cutTexts(page)).toEqual([]);
 });
 

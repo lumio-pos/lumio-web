@@ -49,6 +49,7 @@ test.each([
   ["0", "0"],
   ["2.000", "2000"],
   ["-2", "Jumlah tidak bisa minus."],
+  ["−2", "Jumlah tidak bisa minus."],
   ["1.5", "Pakai koma untuk desimal, misalnya 1,5."],
 ])("a count or a limit of %j reads as %j", (typed, result) => {
   expect(read(optionalQuantitySchema(intl), typed)).toBe(result);
@@ -62,10 +63,10 @@ test("adds quantities without the rounding of floating point numbers", () => {
 });
 
 test.each([
-  ["4100", "4250", "-150\u00a0g"],
+  ["4100", "4250", "−150\u00a0g"],
   ["480", "-24", "+504\u00a0g"],
   ["0.3", "0.1", "+0,2\u00a0g"],
-  ["0", "0.5", "-0,5\u00a0g"],
+  ["0", "0.5", "−0,5\u00a0g"],
   ["13800", "13800", "0"],
 ])("%s counted where %s was on hand is %j", (counted, onHand, shown) => {
   const difference = differenceOf(counted, onHand);
@@ -120,7 +121,7 @@ test("knows a unit cost that is too large for the API", () => {
 });
 
 test("writes quantities and unit costs as the back office shows them", () => {
-  expect(formatQuantity(intl, "-24", "pcs")).toBe("-24\u00a0pcs");
+  expect(formatQuantity(intl, "-24", "pcs")).toBe("−24\u00a0pcs");
   expect(formatQuantity(intl, "1800.5", "ml")).toBe("1.800,5\u00a0ml");
   expect(formatUnitCost(intl, "260", "g")).toBe("Rp\u00a0260 / g");
   expect(formatUnitCost(intl, "17.8571", "ml")).toBe("Rp\u00a017,86 / ml");
@@ -131,12 +132,12 @@ test("writes a change with its sign, and its cost in whole rupiah", () => {
   const change = (quantity: string, unit: string | undefined) =>
     formatQuantity(intl, quantity, unit, { hasSign: true });
   expect(change("12000", "ml")).toBe("+12.000\u00a0ml");
-  expect(change("-0.5", "g")).toBe("-0,5\u00a0g");
+  expect(change("-0.5", "g")).toBe("−0,5\u00a0g");
   expect(change("0", "pcs")).toBe("0\u00a0pcs");
   expect(change("48", undefined)).toBe("+48");
   expect(formatCost(intl, "216000")).toBe("Rp\u00a0216.000");
   // Half a rupiah goes away from zero, as the API rounds.
-  expect(formatCost(intl, "-9000.5")).toBe("-Rp\u00a09.001");
+  expect(formatCost(intl, "-9000.5")).toBe("−Rp\u00a09.001");
   expect(formatCost(intl, "-0.4999")).toBe("Rp\u00a00");
   expect(formatCost(intl, "6500", { hasSign: true })).toBe("+Rp\u00a06.500");
 });

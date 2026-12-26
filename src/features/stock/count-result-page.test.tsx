@@ -48,9 +48,9 @@ test("the result shows what is missing first, then what is too much", async () =
 
   await waitFor(() =>
     expect(readRows().map((row) => row.join(" | "))).toEqual([
-      `${beans.name}Bahan baku · g | 4.250 g | 4.100 g | -150 g | -Rp 39.000`,
-      `${water.name}Produk · botol | 48 botol | 47 botol | -1 botol | -Rp 3.500`,
-      `${palmSugar.name}Bahan baku · ml | 2.650 ml | 2.600 ml | -50 ml | -Rp 2.250`,
+      `${beans.name}Bahan baku · g | 4.250 g | 4.100 g | −150 g | −Rp 39.000`,
+      `${water.name}Produk · botol | 48 botol | 47 botol | −1 botol | −Rp 3.500`,
+      `${palmSugar.name}Bahan baku · ml | 2.650 ml | 2.600 ml | −50 ml | −Rp 2.250`,
       `${cup.name}Bahan baku · pcs | 476 pcs | 480 pcs | +4 pcs | +Rp 3.400`,
       `${milk.name}Bahan baku · ml | 13.800 ml | 13.800 ml | 0 | Rp 0`,
       `${bottledTea.name}Produk · botol | 30 botol | 30 botol | 0 | Rp 0`,
@@ -81,7 +81,7 @@ test("the result shows what is missing first, then what is too much", async () =
     "Item dihitung6 itemItem lain tidak diubah",
   );
   expect(tile("Selisih nilai")).toBe(
-    "Selisih nilai-Rp 41.350Dari biaya per satuan saat opname",
+    "Selisih nilai−Rp 41.350Dari biaya per satuan saat opname",
   );
 });
 
@@ -124,7 +124,7 @@ test("nobody sees a cost or a person without the right to it, and losses stay fi
     `${beans.name}Bahan baku · g`,
     "100 g",
     "90 g",
-    "-10 g",
+    "−10 g",
   ]);
   expect(document.body).not.toHaveTextContent("Rp");
   expect(screen.queryByText("Selisih nilai")).toBeNull();
@@ -146,8 +146,8 @@ test("the numbers show without their units when those do not come", async () => 
   expect(readRows()[0].slice(1)).toEqual([
     "4.250",
     "4.100",
-    "-150",
-    "-Rp 39.000",
+    "−150",
+    "−Rp 39.000",
   ]);
 });
 

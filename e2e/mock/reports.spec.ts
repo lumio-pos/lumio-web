@@ -318,7 +318,7 @@ test("a day with more digits than the total stays whole", async ({
   );
   await page.goto("/reports");
 
-  const net = page.getByRole("cell", { name: "-Rp 9.876.543.210.000" });
+  const net = page.getByRole("cell", { name: "−Rp 9.876.543.210.000" });
   await expect(net).toBeVisible();
   expect(await cutTexts(page)).toEqual([]);
 });

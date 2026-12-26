@@ -76,7 +76,7 @@ test("shows what was sold, how it was paid and what was paid back", async () => 
         "Kartu di mesin EDCRef. 771188",
         "Kualitas buruk",
         "Rina WijayaBack office",
-        "-Rp 28.000",
+        "−Rp 28.000",
       ],
     ]),
   );
@@ -171,7 +171,7 @@ test("a tax on top of the price, a discount and two payments", async () => {
 
   expect(rowsOf("Item")).toEqual([
     [
-      "Nasi Goreng KampungTanpa telur -Rp 2.000",
+      "Nasi Goreng KampungTanpa telur −Rp 2.000",
       "1",
       "Rp 30.000",
       "Rp 30.000",
@@ -180,7 +180,7 @@ test("a tax on top of the price, a discount and two payments", async () => {
   ]);
   expect(amountsOf("Item")).toEqual([
     ["Subtotal", "Rp 30.000"],
-    ["Diskon", "-Rp 10.000"],
+    ["Diskon", "−Rp 10.000"],
     ["PBJT 7,5%", "Rp 1.500"],
     ["Total", "Rp 21.500"],
   ]);
@@ -201,7 +201,7 @@ test("options that take off more than the price make it 0", async () => {
   await findTitle();
 
   expect(rowsOf("Item")).toEqual([
-    ["Es TehGelas sendiri -Rp 22.872", "12", "Rp 0", "Rp 0", "—"],
+    ["Es TehGelas sendiri −Rp 22.872", "12", "Rp 0", "Rp 0", "—"],
   ]);
 });
 
@@ -304,14 +304,14 @@ test("a refund of a till names all its items and the till", async () => {
         "Tunai",
         "Lainnya",
         "Sari LestariKasir B",
-        "-Rp 82.000",
+        "−Rp 82.000",
       ],
       [
         "Croissant Cokelat Almond dengan Taburan Gula Halus × 1Dibuang, stok tidak kembali",
         "Kartu di mesin EDCRef. 771188",
         "Kualitas buruk",
         "Rina Wijaya",
-        "-Rp 28.000",
+        "−Rp 28.000",
       ],
     ]),
   );
@@ -354,7 +354,7 @@ test("the amounts of a refund are there before its details, and these can fail",
   await findTitle();
 
   expect(rowsOf("Refund")).toEqual([
-    ["19 Des, 19.58", "", "", "Kualitas buruk", "", "-Rp 28.000"],
+    ["19 Des, 19.58", "", "", "Kualitas buruk", "", "−Rp 28.000"],
   ]);
   release();
 
