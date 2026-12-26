@@ -16,6 +16,7 @@ import {
 import { SaveFailed } from "../../components/save-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { Checkbox } from "../../components/ui/checkbox/checkbox.tsx";
+import { DateField } from "../../components/ui/date-field/date-field.tsx";
 import { DecimalField } from "../../components/ui/decimal-field/decimal-field.tsx";
 import { CloseButton } from "../../components/ui/dialog/close-button.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
@@ -35,8 +36,10 @@ import {
   discountSchema,
   type DiscountValues,
   newDiscountInput,
+  reversedDaysMessage,
   toDiscountInput,
   wrongAmountMessage,
+  wrongDayMessage,
   wrongPercentMessage,
 } from "./discount-input.ts";
 import { everyOutletMessage } from "./every-outlet-message.ts";
@@ -115,6 +118,20 @@ const messages = defineMessages({
     id: "discounts.drawer.beneficiaryHelper",
     defaultMessage: "Kasir harus memilih staf yang menerima diskon ini.",
   },
+  startsOn: {
+    id: "discounts.drawer.startsOn",
+    defaultMessage: "Hari pertama",
+  },
+  startsOnHelper: {
+    id: "discounts.drawer.startsOnHelper",
+    defaultMessage: "Kosongkan kalau langsung berlaku.",
+  },
+  endsOn: { id: "discounts.drawer.endsOn", defaultMessage: "Hari terakhir" },
+  endsOnHelper: {
+    id: "discounts.drawer.endsOnHelper",
+    defaultMessage:
+      "Kosongkan kalau tanpa batas. Mengikuti hari bisnis tiap outlet.",
+  },
   note: {
     id: "discounts.drawer.note",
     defaultMessage:
@@ -131,6 +148,9 @@ const refusedFieldMessages: Partial<Record<string, MessageDescriptor>> = {
   name: refusedTextMessage,
   percent: wrongPercentMessage,
   amount: wrongAmountMessage,
+  startsOn: wrongDayMessage,
+  // The API refuses it for this reason also when only the first day was sent.
+  endsOn: reversedDaysMessage,
 };
 
 type DiscountDrawerProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
@@ -357,6 +377,30 @@ export function DiscountDrawer({
           />
         )}
       </form.Field>
+      <div className={styles.days}>
+        <form.Field name="startsOn">
+          {(field) => (
+            <DateField
+              label={intl.formatMessage(messages.startsOn)}
+              description={intl.formatMessage(messages.startsOnHelper)}
+              isOptional
+              {...fieldProps(field)}
+              isReadOnly={isSaving}
+            />
+          )}
+        </form.Field>
+        <form.Field name="endsOn">
+          {(field) => (
+            <DateField
+              label={intl.formatMessage(messages.endsOn)}
+              description={intl.formatMessage(messages.endsOnHelper)}
+              isOptional
+              {...fieldProps(field)}
+              isReadOnly={isSaving}
+            />
+          )}
+        </form.Field>
+      </div>
       {!discount && (
         <p className={`lumio-text-caption ${styles.note}`}>
           <FormattedMessage {...messages.note} />

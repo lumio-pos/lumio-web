@@ -1,6 +1,8 @@
 import { parseDate } from "@internationalized/date";
+import { XIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useRef } from "react";
 import {
+  Button,
   DateField as AriaDateField,
   type DateFieldRenderProps,
   DateInput,
@@ -8,13 +10,26 @@ import {
   type DateValue,
   Label,
 } from "react-aria-components";
+import { defineMessage, useIntl } from "react-intl";
 import type { CompactProps, FieldProps } from "../../form/field-props.ts";
+import { datePart } from "../../form/focus-field.ts";
 import { FieldHelp } from "../text-field/field-help.tsx";
 import fieldStyles from "../text-field/text-field.module.css";
 import styles from "./date-field.module.css";
 
+const clearMessage = defineMessage<{ label: string }>({
+  id: "ui.dateField.clear",
+  defaultMessage: "Kosongkan {label}",
+});
+
 type DateFieldProps = Omit<FieldProps<string | undefined>, "autoFocus"> &
-  Pick<CompactProps, "size">;
+  Pick<CompactProps, "size"> & {
+    /**
+     * The value is "" while the field is empty, to tell it from a date that is
+     * not finished, and a button empties the field.
+     */
+    isOptional?: boolean;
+  };
 
 /**
  * One date such as "2026-12-20", typed in its parts. It starts with the value
@@ -29,7 +44,9 @@ export function DateField({
   error,
   isReadOnly = false,
   size = "medium",
+  isOptional = false,
 }: DateFieldProps) {
+  const inputRef = useRef<HTMLDivElement>(null);
   const typedIn = useRef<EventTarget>(null);
   const helperId = useId();
   const helper = error ? undefined : description;
@@ -63,15 +80,36 @@ export function DateField({
     >
       {({ state }) => (
         <>
-          <ShownDate state={state} onChange={onChange} />
+          <ShownDate
+            state={state}
+            onChange={onChange}
+            isOptional={isOptional}
+          />
           <Label className={`lumio-text-body-m ${fieldStyles.label}`}>
             {label}
           </Label>
-          <DateInput className={`lumio-text-body-l ${styles.input}`}>
-            {(segment) => (
-              <DateSegment segment={segment} className={styles.segment} />
+          <div className={styles.box}>
+            <DateInput
+              ref={inputRef}
+              className={`lumio-text-body-l ${styles.input}`}
+            >
+              {(segment) => (
+                <DateSegment segment={segment} className={styles.segment} />
+              )}
+            </DateInput>
+            {isOptional && !isReadOnly && !isEmpty(state) && (
+              <ClearButton
+                label={label}
+                onPress={() => {
+                  state.setValue(null);
+                  // The button goes away.
+                  inputRef.current
+                    ?.querySelector<HTMLElement>(datePart)
+                    ?.focus();
+                }}
+              />
             )}
-          </DateInput>
+          </div>
           <FieldHelp helperId={helperId} helper={helper} error={error} />
         </>
       )}
@@ -79,20 +117,47 @@ export function DateField({
   );
 }
 
-type ShownDateProps = Pick<DateFieldRenderProps, "state"> &
-  Pick<DateFieldProps, "onChange">;
+type ClearButtonProps = { label: string; onPress: () => void };
+
+function ClearButton({ label, onPress }: ClearButtonProps) {
+  const intl = useIntl();
+  return (
+    <Button
+      aria-label={intl.formatMessage(clearMessage, { label })}
+      onPress={onPress}
+      className={styles.clear}
+    >
+      <XIcon aria-hidden className={styles.clearIcon} />
+    </Button>
+  );
+}
+
+type State = DateFieldRenderProps["state"];
+
+function isEmpty({ segments }: State): boolean {
+  return segments.every(
+    ({ isEditable, isPlaceholder }) => !isEditable || isPlaceholder,
+  );
+}
+
+type ShownDateProps = { state: State } & Pick<
+  DateFieldProps,
+  "onChange" | "isOptional"
+>;
 
 /**
  * React Aria itself keeps the date from before, and says nothing, while a part
  * is empty or the month has no such day.
  */
-function ShownDate({ state: { segments, value }, onChange }: ShownDateProps) {
+function ShownDate({ state, onChange, isOptional }: ShownDateProps) {
+  const { segments, value } = state;
   const isShown = segments.every(
     ({ type, text }) =>
       (type !== "day" && type !== "month" && type !== "year") ||
       Number(text) === value?.[type],
   );
-  const date = isShown && value ? toBusinessDate(value) : undefined;
+  const none = isOptional && isEmpty(state) ? "" : undefined;
+  const date = isShown && value ? toBusinessDate(value) : none;
   useEffect(() => onChange(date), [date, onChange]);
   return null;
 }

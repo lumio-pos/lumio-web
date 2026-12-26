@@ -23,6 +23,10 @@ const messages = defineMessages({
     id: "discounts.input.amountEmpty",
     defaultMessage: "Tulis besar potongan.",
   },
+  dayUnfinished: {
+    id: "discounts.input.dayUnfinished",
+    defaultMessage: "Lengkapi tanggalnya, atau kosongkan.",
+  },
 });
 /** Also for a value that the API refuses. */
 export const wrongPercentMessage = defineMessage({
@@ -32,6 +36,14 @@ export const wrongPercentMessage = defineMessage({
 export const wrongAmountMessage = defineMessage({
   id: "discounts.input.wrongAmount",
   defaultMessage: "Potongan paling kecil Rp 1.",
+});
+export const wrongDayMessage = defineMessage({
+  id: "discounts.input.wrongDay",
+  defaultMessage: "Tanggal ini tidak bisa dipakai. Isi tanggal lain.",
+});
+export const reversedDaysMessage = defineMessage({
+  id: "discounts.input.reversedDays",
+  defaultMessage: "Hari terakhir tidak boleh sebelum hari pertama.",
 });
 
 /** What the fields of a discount hold. */
@@ -44,6 +56,9 @@ export type DiscountInput = {
   amount: number | null;
   scope: string | null;
   requiresBeneficiary: boolean;
+  /** Empty without a limit, and undefined while it is no date. */
+  startsOn: string | undefined;
+  endsOn: string | undefined;
 };
 
 /**
@@ -52,6 +67,10 @@ export type DiscountInput = {
  * as in every discount.
  */
 export function discountSchema(intl: IntlShape) {
+  const day = v.pipe(
+    v.string(intl.formatMessage(messages.dayUnfinished)),
+    v.transform((date) => date || null),
+  );
   const shared = {
     name: v.pipe(
       v.string(),
@@ -61,8 +80,10 @@ export function discountSchema(intl: IntlShape) {
     ),
     scope: v.picklist(["line", "order"]),
     requiresBeneficiary: v.boolean(),
+    startsOn: day,
+    endsOn: day,
   };
-  return v.variant("kind", [
+  const byKind = v.variant("kind", [
     v.object({
       ...shared,
       kind: v.literal("percent"),
@@ -92,6 +113,17 @@ export function discountSchema(intl: IntlShape) {
       ),
     }),
   ]);
+  return v.pipe(
+    byKind,
+    v.forward(
+      v.partialCheck(
+        [["startsOn"], ["endsOn"]],
+        ({ startsOn, endsOn }) => !startsOn || !endsOn || startsOn <= endsOn,
+        intl.formatMessage(reversedDaysMessage),
+      ),
+      ["endsOn"],
+    ),
+  );
 }
 
 export type DiscountValues = v.InferOutput<ReturnType<typeof discountSchema>>;
@@ -123,6 +155,8 @@ export const newDiscountInput: DiscountInput = {
   amount: null,
   scope: "line",
   requiresBeneficiary: false,
+  startsOn: "",
+  endsOn: "",
 };
 
 export function toDiscountInput(discount: Discount): DiscountInput {
@@ -133,6 +167,8 @@ export function toDiscountInput(discount: Discount): DiscountInput {
     amount: discount.amount,
     scope: discount.scope,
     requiresBeneficiary: discount.requiresBeneficiary,
+    startsOn: discount.startsOn ?? "",
+    endsOn: discount.endsOn ?? "",
   };
 }
 

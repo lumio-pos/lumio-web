@@ -6,6 +6,7 @@ import {
   happyHour,
   openingDiscount,
 } from "../../src/testing/discounts.ts";
+import { kemang } from "../../src/testing/outlets.ts";
 import { now } from "../../src/testing/now.ts";
 import { allPermissions } from "../../src/testing/permissions.ts";
 import { session } from "../../src/testing/session.ts";
@@ -285,4 +286,54 @@ test("a person of some outlets reads the list, and why it cannot be changed", as
     "Semua status",
   ]);
   await checkPage();
+});
+
+test("the list says when a discount starts and ends, and the days can be changed on a phone", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const yearEnd = discount("0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d06", {
+    name: "Akhir tahun",
+    startsOn: "2026-12-21",
+    endsOn: "2026-12-31",
+  });
+  const independence = discount("0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d07", {
+    name: "Kemerdekaan",
+    endsOn: "2026-08-17",
+  });
+  api.answer("listOutlets", ok([kemang], { total: 1 }));
+  api.answer("listDiscounts", ok([yearEnd, independence], { total: 2 }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/discounts");
+  await expect(page.getByRole("row").nth(1)).toContainText(
+    "Akhir tahun21–31 Des 2026",
+  );
+  await expect(page.getByRole("row").nth(1)).toContainText("Belum mulai");
+  await expect(page.getByRole("row").nth(2)).toContainText("Berakhir");
+  await checkPage();
+
+  await rowMenu(page, yearEnd.name).click();
+  await page.getByRole("menuitem", { name: "Ubah diskon" }).click();
+  const form = drawer(page, yearEnd.name);
+  const lastDay = form.getByRole("group", { name: "Hari terakhir" });
+  await lastDay.getByRole("spinbutton").first().click();
+  await page.keyboard.type("20122026");
+  const save = form.getByRole("button", { name: "Simpan" });
+  await save.click();
+  await expect(
+    form.getByText("Hari terakhir tidak boleh sebelum hari pertama."),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(lastDay.getByRole("spinbutton").first()).toBeFocused();
+  await checkPage();
+
+  const clear = form.getByRole("button", { name: "Kosongkan Hari pertama" });
+  await clear.click();
+  await expect(clear).toBeHidden();
+  api.answer("updateDiscount", ok({ ...yearEnd, startsOn: null }));
+  await save.click();
+  await expect(form).toBeHidden();
+  expect(api.requests("updateDiscount").map(({ body }) => body)).toEqual([
+    { startsOn: null, endsOn: "2026-12-20" },
+  ]);
 });

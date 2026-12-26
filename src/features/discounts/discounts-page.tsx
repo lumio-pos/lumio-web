@@ -27,6 +27,7 @@ import type {
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import emptyDiscounts from "./assets/empty-discounts.svg";
 import { CreateDiscount } from "./create-discount.tsx";
+import { useOutletsToday } from "./discount-days.ts";
 import styles from "./discounts-page.module.css";
 import { discountsQuery } from "./discounts-query.ts";
 import { DiscountsTable } from "./discounts-table.tsx";
@@ -153,6 +154,7 @@ export function DiscountsPage({
   const showToast = useToast();
   const update = useChangeDiscount();
   const discounts = discountList.data;
+  const today = useOutletsToday(session, discounts);
   const isOnAfterAll = discounts?.some(
     ({ id, isActive }) => isActive && id === turnOnFailure?.id,
   );
@@ -315,6 +317,7 @@ export function DiscountsPage({
         <DiscountsTable
           aria-labelledby={titleId}
           discounts={rows}
+          today={today}
           toActions={canManage ? toActions : undefined}
         >
           {discounts?.length === 0 ? (
