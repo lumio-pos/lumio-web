@@ -174,6 +174,9 @@ export function CountNotFoundPage({
     <Page
       documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
     >
+      <BackLink to="/stock/counts" search={{ outletId }}>
+        {intl.formatMessage(countMessage)}
+      </BackLink>
       <StateCard
         illustration={emptySearch}
         title={title}

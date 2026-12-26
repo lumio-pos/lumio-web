@@ -381,6 +381,10 @@ test("a day that has not begun stays unknown while the page asks again", async (
   await isBack;
 
   expect(heading).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Tutup hari" })).toHaveAttribute(
+    "href",
+    `/reports/day-close?outletId=${bintaro.id}`,
+  );
   await user.click(screen.getByRole("link", { name: "Lihat tutup hari" }));
   await waitFor(() =>
     expect(router.state.location.href).toBe("/reports/day-close"),
@@ -388,9 +392,17 @@ test("a day that has not begun stays unknown while the page asks again", async (
 });
 
 test.each([
-  ["a date that is none", `/reports/day-close/${bintaro.id}/2026-02-30`],
-  ["an outlet that is no id", "/reports/day-close/bintaro/2026-12-19"],
-])("%s is not found, and nothing is asked", async (_, url) => {
+  [
+    "a date that is none",
+    `/reports/day-close/${bintaro.id}/2026-02-30`,
+    `/reports/day-close?outletId=${bintaro.id}`,
+  ],
+  [
+    "an outlet that is no id",
+    "/reports/day-close/bintaro/2026-12-19",
+    "/reports/day-close",
+  ],
+])("%s is not found, and nothing is asked", async (_, url, list) => {
   const { asked, untilIdle } = openDayClose(url);
 
   expect(
@@ -398,6 +410,10 @@ test.each([
       name: "Hari bisnis ini tidak ditemukan",
     }),
   ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Tutup hari" })).toHaveAttribute(
+    "href",
+    list,
+  );
   await untilIdle();
   expect(requestsIn(asked)).toEqual([]);
 });

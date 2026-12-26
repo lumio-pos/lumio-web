@@ -192,6 +192,10 @@ test("a count that the outlet does not have stays gone while the page asks again
   release();
   await isBack;
 
+  expect(screen.getByRole("link", { name: "Opname" })).toHaveAttribute(
+    "href",
+    `/stock/counts${atKemang}`,
+  );
   await user.click(screen.getByRole("link", { name: "Ke daftar opname" }));
   await screen.findByRole("heading", { level: 1, name: "Stok" });
   expect(router.state.location.href).toBe(`/stock/counts${atKemang}`);

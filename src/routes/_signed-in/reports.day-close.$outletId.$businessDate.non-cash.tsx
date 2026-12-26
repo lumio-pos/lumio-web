@@ -22,14 +22,17 @@ export const Route = createFileRoute(
 
 function NonCashRoute() {
   const session = useSession();
-  const address = toDayAddress(Route.useParams());
+  const params = Route.useParams();
+  const address = toDayAddress(params);
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
   if (!session) return null;
   if (!session.permissions.includes("day-close-reports.view")) {
     return <NoAccessPage name={item.name} />;
   }
-  if (!address) return <DayNotFoundPage />;
+  if (!address) {
+    return <DayNotFoundPage outletId={v.parse(idParam, params.outletId)} />;
+  }
   return (
     <NonCashPage
       // Nothing of one day may stay when Back leads to another one.

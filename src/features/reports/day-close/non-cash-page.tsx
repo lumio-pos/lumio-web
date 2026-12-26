@@ -121,6 +121,7 @@ export function NonCashPage({
   return (
     <DayFrame
       view={view}
+      outletId={address.outletId}
       backLink={
         <BackLink
           to="/reports/day-close/$outletId/$businessDate"

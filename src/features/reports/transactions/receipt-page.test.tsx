@@ -389,23 +389,31 @@ test("the way back leads to the list as it was", async () => {
 
 const notFound = { name: "Struk ini tidak ditemukan", level: 1 };
 
-test("an address without a receipt says so and leads to the list", async () => {
-  const { user, router } = openReceipt({
-    url: "/reports/transactions/0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b0999",
-  });
+test.each([
+  ["Transaksi", "above"],
+  ["Lihat transaksi", "in the card"],
+])(
+  "an address without a receipt says so, and %s %s leads to the list",
+  async (name) => {
+    const { user, router } = openReceipt({
+      url: "/reports/transactions/0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b0999",
+    });
 
-  expect(await screen.findByRole("heading", notFound)).toBeInTheDocument();
-  expect(
-    screen.getByText(
-      "Tautannya mungkin salah, atau struk ini dari outlet yang tidak bisa kamu buka. Periksa lagi tautannya, atau cari di daftar transaksi.",
-    ),
-  ).toBeInTheDocument();
-  await user.click(screen.getByRole("link", { name: "Lihat transaksi" }));
+    expect(await screen.findByRole("heading", notFound)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Tautannya mungkin salah, atau struk ini dari outlet yang tidak bisa kamu buka. Periksa lagi tautannya, atau cari di daftar transaksi.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(
+      within(screen.getByRole("main")).getByRole("link", { name }),
+    );
 
-  await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/reports/transactions"),
-  );
-});
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/reports/transactions"),
+    );
+  },
+);
 
 test("an address without a receipt still says so while it asks again", async () => {
   const { asked, untilIdle } = openReceipt({

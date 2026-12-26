@@ -5,7 +5,6 @@ import {
   type IntlShape,
   useIntl,
 } from "react-intl";
-import { BackLink } from "../../../components/layout/back-link.tsx";
 import { PendingStatus } from "../../../components/pending-status.tsx";
 import { ButtonLink } from "../../../components/ui/button/button-link.tsx";
 import { SkeletonBar } from "../../../components/ui/skeleton-bar/skeleton-bar.tsx";
@@ -18,7 +17,7 @@ import { hasFailed, useRetry } from "../../../lib/query-state.ts";
 import { salesSummaryQuery } from "../sales-summary.ts";
 import styles from "./cards.module.css";
 import { CashCard } from "./cash-card.tsx";
-import { DayFrame } from "./day-frame.tsx";
+import { DayFrame, DaysLink } from "./day-frame.tsx";
 import { type DayAddress, useDay } from "./day-query.ts";
 import { LeftOutCard } from "./left-out-card.tsx";
 import { formatMoment, formatShortDate } from "./moments.ts";
@@ -29,7 +28,6 @@ import { TabletsCard } from "./tablets-card.tsx";
 import { TenderTotalsCard } from "./tender-totals-card.tsx";
 
 const messages = defineMessages({
-  days: { id: "reports.day.days", defaultMessage: "Tutup hari" },
   notCounted: {
     id: "reports.day.notCounted",
     defaultMessage:
@@ -82,11 +80,8 @@ export function DayPage({ session, address }: DayPageProps) {
   return (
     <DayFrame
       view={view}
-      backLink={
-        <BackLink to="/reports/day-close" search={{ outletId }}>
-          {intl.formatMessage(messages.days)}
-        </BackLink>
-      }
+      outletId={outletId}
+      backLink={<DaysLink outletId={outletId} />}
       title={formatWeekdayDate(intl, businessDate, { hasYear: true })}
       titleRef={titleRef}
       subtitle={

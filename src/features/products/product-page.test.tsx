@@ -673,9 +673,10 @@ test("says why a product cannot come back, and tries again from there", async ()
 });
 
 test.each([
-  ["an address without a product", `/products/${unknownId}`],
-  ["an address that is no id", "/products/kopi"],
-])("%s leads back to the list", async (_, url) => {
+  ["an address without a product", `/products/${unknownId}`, "Produk"],
+  ["an address that is no id", "/products/kopi", "Produk"],
+  ["the card", "/products/kopi", "Ke daftar produk"],
+])("%s leads back to the list", async (_, url, name) => {
   const { user, router, asked } = openProducts(url);
 
   expect(
@@ -684,7 +685,9 @@ test.each([
   expect(document.title).toBe("Produk tidak ditemukan · Lumio");
   expect(asked).not.toContain("/api/items/kopi");
 
-  await user.click(screen.getByRole("link", { name: "Ke daftar produk" }));
+  await user.click(
+    within(screen.getByRole("main")).getByRole("link", { name }),
+  );
   await waitFor(() => expect(router.state.location.href).toBe("/products"));
 });
 

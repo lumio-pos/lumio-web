@@ -347,10 +347,10 @@ test("an address without a role leads back to the list", async () => {
 
   await findTitle("Peran tidak ditemukan");
   expect(document.title).toBe("Peran tidak ditemukan · Lumio");
-  expect(screen.getByRole("link", { name: "Ke daftar peran" })).toHaveAttribute(
-    "href",
-    "/roles",
-  );
+  const main = within(screen.getByRole("main"));
+  for (const name of ["Peran", "Ke daftar peran"]) {
+    expect(main.getByRole("link", { name })).toHaveAttribute("href", "/roles");
+  }
 });
 
 test("a missing role stays missing while the page asks for it again", async () => {
