@@ -1,4 +1,5 @@
 import {
+  defineMessage,
   defineMessages,
   FormattedMessage,
   type IntlShape,
@@ -58,6 +59,10 @@ const reasonMessages = defineMessages<{
     id: "reports.days.pendingDevices",
     defaultMessage: "{count, number} tablet belum sinkron",
   },
+});
+const pendingNamesMessage = defineMessage<{ names: string }>({
+  id: "reports.days.pendingNames",
+  defaultMessage: "{names} belum sinkron",
 });
 
 // With these widths the table fits a window of 1280.
@@ -184,7 +189,12 @@ function toTexts(
 /** Empty for a day that is over and has all its data. */
 function sayWhyItCanChange(
   intl: IntlShape,
-  { businessDate, openShiftCount, pendingDeviceCount }: DayCloseSummary,
+  {
+    businessDate,
+    openShiftCount,
+    pendingDeviceCount,
+    pendingDeviceNames,
+  }: DayCloseSummary,
   today: string,
 ): string {
   if (businessDate === today) {
@@ -202,11 +212,20 @@ function sayWhyItCanChange(
     );
   }
   if (pendingDeviceCount > 0) {
-    reasons.push(
-      intl.formatMessage(reasonMessages.pendingDevices, {
-        count: pendingDeviceCount,
-      }),
-    );
+    reasons.push(sayWhichTablets(intl, pendingDeviceCount, pendingDeviceNames));
   }
   return reasons.join(" · ");
+}
+
+/** Only the number when there are more than two, or when a name is missing. */
+function sayWhichTablets(
+  intl: IntlShape,
+  count: number,
+  names: readonly string[],
+): string {
+  const hasEveryName =
+    names.length === count && names.every((name) => name.trim() !== "");
+  return count <= 2 && hasEveryName
+    ? intl.formatMessage(pendingNamesMessage, { names: intl.formatList(names) })
+    : intl.formatMessage(reasonMessages.pendingDevices, { count });
 }

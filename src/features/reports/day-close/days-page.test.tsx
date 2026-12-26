@@ -37,7 +37,7 @@ test("shows the business days of the first outlet, and why one can still change"
       "",
     ],
     [
-      "Sab, 19 Des1 shift buka · 1 tablet belum sinkron",
+      "Sab, 19 Des1 shift buka · Kasir B belum sinkron",
       "Belum lengkap",
       "Rp 1.240.000",
       "Rp 1.384.000",
@@ -304,6 +304,32 @@ test("a past day tells apart a shift and tablets", async () => {
     ["Sab, 19 Des2 shift buka", "Belum lengkap"],
     ["Jum, 18 Des3 tablet belum sinkron", "Belum lengkap"],
   ]);
+});
+
+test.each([
+  [2, ["Kasir A", "Kasir B"], "Kasir A dan Kasir B belum sinkron"],
+  [2, ["Kasir A"], "2 tablet belum sinkron"],
+  [1, [" "], "1 tablet belum sinkron"],
+  [1, [], "1 tablet belum sinkron"],
+])("%i tablets with the names %j read as %s", async (count, names, text) => {
+  openDayClose("/reports/day-close?from=2026-12-18&to=2026-12-18");
+  const [, , friday] = weekSummaries;
+  apiServer.use(
+    http.get(daysOf(bintaro), () =>
+      ok([
+        {
+          ...friday,
+          isComplete: false,
+          pendingDeviceCount: count,
+          pendingDeviceNames: names,
+        },
+      ]),
+    ),
+  );
+
+  const [[name]] = await findRows();
+
+  expect(name).toBe(`Jum, 18 Des${text}`);
 });
 
 test("a day opens and leads back to the dates of the list", async () => {
