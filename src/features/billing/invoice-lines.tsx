@@ -65,7 +65,10 @@ export function InvoiceLines({ invoice }: { invoice: Invoice }) {
           amount={invoice.taxAmount}
         />
         <tr className="lumio-text-label">
-          <th scope="row" className={`${styles.cell} ${styles.text}`}>
+          <th
+            scope="row"
+            className={`lumio-text-label ${styles.cell} ${styles.text}`}
+          >
             {intl.formatMessage(messages.total)}
           </th>
           <td className={`${styles.cell} ${styles.amount}`}>
