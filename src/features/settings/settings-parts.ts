@@ -1,6 +1,7 @@
 import {
   BankIcon,
   ClockCounterClockwiseIcon,
+  EyeIcon,
   MoneyIcon,
   PrinterIcon,
   ReceiptIcon,
@@ -15,6 +16,8 @@ import type {
 type SettingsPart = SidebarItem & {
   /** The role needs all of them to open the part. */
   permissions: Permission[];
+  /** And the person has to work in all outlets. */
+  needsEveryOutlet?: boolean;
 };
 
 /** In the order of the navigation. Each part has an address of its own. */
@@ -62,12 +65,25 @@ export const settingsParts = {
     }),
     permissions: ["audit.view"],
   },
+  support: {
+    to: "/settings/support-access",
+    icon: EyeIcon,
+    name: defineMessage({
+      id: "settings.part.support",
+      defaultMessage: "Akses tim Lumio",
+    }),
+    permissions: ["support-access.manage"],
+    needsEveryOutlet: true,
+  },
 } satisfies Record<string, SettingsPart>;
 
 export type SettingsPartName = keyof typeof settingsParts;
 
 export function canOpenPart(session: Session, part: SettingsPart): boolean {
-  return part.permissions.every((permission) =>
-    session.permissions.includes(permission),
+  return (
+    (!part.needsEveryOutlet || session.hasAllOutlets) &&
+    part.permissions.every((permission) =>
+      session.permissions.includes(permission),
+    )
   );
 }

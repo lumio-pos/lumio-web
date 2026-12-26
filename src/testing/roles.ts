@@ -35,6 +35,7 @@ export const managerRole = role({
     "billing.view",
     "billing.manage",
     "costs.view",
+    "support-access.manage",
   ),
 });
 export const cashierRole = role({

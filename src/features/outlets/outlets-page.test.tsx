@@ -27,6 +27,7 @@ const stopped = {
   sellingAllowed: false,
   stateEndsAt: null,
   changedAt: "2027-01-08T02:00:00.000Z",
+  suspendedAt: null,
 };
 
 const findTable = () => screen.findByRole("table", { name: "Outlet" });

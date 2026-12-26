@@ -2,8 +2,8 @@ import type {
   Invoice,
   PlanPrice,
   Subscription,
+  SubscriptionStatus,
 } from "../lib/api/generated/model/index.valibot.ts";
-import type { StatusWithSuspension } from "../lib/suspension.ts";
 
 export const planPrice: PlanPrice = {
   monthlyPerOutlet: 199_000,
@@ -22,6 +22,7 @@ export function subscription(
       sellingAllowed: true,
       stateEndsAt: "2027-01-08T02:00:00.000Z",
       changedAt: "2026-12-08T02:00:00.000Z",
+      suspendedAt: null,
     },
     billingInterval: "monthly",
     billableOutlets: 3,
@@ -47,7 +48,7 @@ const december = {
   currentPeriodEnd: firstOfJanuary,
 };
 
-const suspendedStatus: StatusWithSuspension = {
+const suspendedStatus: SubscriptionStatus = {
   state: "read_only",
   sellingAllowed: false,
   stateEndsAt: null,
@@ -63,6 +64,7 @@ export const subscriptions = {
       sellingAllowed: true,
       stateEndsAt: "2027-01-19T09:00:00.000Z",
       changedAt: "2026-12-20T09:00:00.000Z",
+      suspendedAt: null,
     },
     billingInterval: null,
     trialEndsAt: "2027-01-19T09:00:00.000Z",
@@ -76,6 +78,7 @@ export const subscriptions = {
       sellingAllowed: true,
       stateEndsAt: firstOfJanuary,
       changedAt: firstOfDecember,
+      suspendedAt: null,
     },
   }),
   grace: subscription({
@@ -85,6 +88,7 @@ export const subscriptions = {
       sellingAllowed: true,
       stateEndsAt: eighthOfJanuary,
       changedAt: firstOfJanuary,
+      suspendedAt: null,
     },
     graceEndsAt: eighthOfJanuary,
   }),
@@ -95,6 +99,7 @@ export const subscriptions = {
       sellingAllowed: false,
       stateEndsAt: null,
       changedAt: eighthOfJanuary,
+      suspendedAt: null,
     },
     deletionScheduledAt: "2028-01-07T17:00:00.000Z",
   }),

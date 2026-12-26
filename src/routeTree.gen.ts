@@ -47,6 +47,7 @@ import { Route as SignedInSettingsActivityRouteImport } from './routes/_signed-i
 import { Route as SignedInSettingsBusinessRouteImport } from './routes/_signed-in/settings.business'
 import { Route as SignedInSettingsPaymentsRouteImport } from './routes/_signed-in/settings.payments'
 import { Route as SignedInSettingsReceiptRouteImport } from './routes/_signed-in/settings.receipt'
+import { Route as SignedInSettingsSupportAccessRouteImport } from './routes/_signed-in/settings.support-access'
 import { Route as SignedInSettingsTaxRouteImport } from './routes/_signed-in/settings.tax'
 import { Route as SignedInStockIndexRouteImport } from './routes/_signed-in/stock.index'
 import { Route as SignedInStockGoodsInRouteImport } from './routes/_signed-in/stock.goods-in'
@@ -256,6 +257,12 @@ const SignedInSettingsReceiptRoute = SignedInSettingsReceiptRouteImport.update({
   path: '/settings/receipt',
   getParentRoute: () => SignedInRoute,
 } as any)
+const SignedInSettingsSupportAccessRoute =
+  SignedInSettingsSupportAccessRouteImport.update({
+    id: '/settings/support-access',
+    path: '/settings/support-access',
+    getParentRoute: () => SignedInRoute,
+  } as any)
 const SignedInSettingsTaxRoute = SignedInSettingsTaxRouteImport.update({
   id: '/settings/tax',
   path: '/settings/tax',
@@ -364,6 +371,7 @@ export interface FileRoutesByFullPath {
   '/settings/business': typeof SignedInSettingsBusinessRoute
   '/settings/payments': typeof SignedInSettingsPaymentsRoute
   '/settings/receipt': typeof SignedInSettingsReceiptRoute
+  '/settings/support-access': typeof SignedInSettingsSupportAccessRoute
   '/settings/tax': typeof SignedInSettingsTaxRoute
   '/stock/goods-in': typeof SignedInStockGoodsInRoute
   '/stock/history': typeof SignedInStockHistoryRoute
@@ -414,6 +422,7 @@ export interface FileRoutesByTo {
   '/settings/business': typeof SignedInSettingsBusinessRoute
   '/settings/payments': typeof SignedInSettingsPaymentsRoute
   '/settings/receipt': typeof SignedInSettingsReceiptRoute
+  '/settings/support-access': typeof SignedInSettingsSupportAccessRoute
   '/settings/tax': typeof SignedInSettingsTaxRoute
   '/stock/goods-in': typeof SignedInStockGoodsInRoute
   '/stock/history': typeof SignedInStockHistoryRoute
@@ -468,6 +477,7 @@ export interface FileRoutesById {
   '/_signed-in/settings/business': typeof SignedInSettingsBusinessRoute
   '/_signed-in/settings/payments': typeof SignedInSettingsPaymentsRoute
   '/_signed-in/settings/receipt': typeof SignedInSettingsReceiptRoute
+  '/_signed-in/settings/support-access': typeof SignedInSettingsSupportAccessRoute
   '/_signed-in/settings/tax': typeof SignedInSettingsTaxRoute
   '/_signed-in/stock/goods-in': typeof SignedInStockGoodsInRoute
   '/_signed-in/stock/history': typeof SignedInStockHistoryRoute
@@ -522,6 +532,7 @@ export interface FileRouteTypes {
     | '/settings/business'
     | '/settings/payments'
     | '/settings/receipt'
+    | '/settings/support-access'
     | '/settings/tax'
     | '/stock/goods-in'
     | '/stock/history'
@@ -572,6 +583,7 @@ export interface FileRouteTypes {
     | '/settings/business'
     | '/settings/payments'
     | '/settings/receipt'
+    | '/settings/support-access'
     | '/settings/tax'
     | '/stock/goods-in'
     | '/stock/history'
@@ -625,6 +637,7 @@ export interface FileRouteTypes {
     | '/_signed-in/settings/business'
     | '/_signed-in/settings/payments'
     | '/_signed-in/settings/receipt'
+    | '/_signed-in/settings/support-access'
     | '/_signed-in/settings/tax'
     | '/_signed-in/stock/goods-in'
     | '/_signed-in/stock/history'
@@ -921,6 +934,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInSettingsReceiptRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/settings/support-access': {
+      id: '/_signed-in/settings/support-access'
+      path: '/settings/support-access'
+      fullPath: '/settings/support-access'
+      preLoaderRoute: typeof SignedInSettingsSupportAccessRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signed-in/settings/tax': {
       id: '/_signed-in/settings/tax'
       path: '/settings/tax'
@@ -1040,6 +1060,7 @@ interface SignedInRouteChildren {
   SignedInSettingsBusinessRoute: typeof SignedInSettingsBusinessRoute
   SignedInSettingsPaymentsRoute: typeof SignedInSettingsPaymentsRoute
   SignedInSettingsReceiptRoute: typeof SignedInSettingsReceiptRoute
+  SignedInSettingsSupportAccessRoute: typeof SignedInSettingsSupportAccessRoute
   SignedInSettingsTaxRoute: typeof SignedInSettingsTaxRoute
   SignedInStockGoodsInRoute: typeof SignedInStockGoodsInRoute
   SignedInStockHistoryRoute: typeof SignedInStockHistoryRoute
@@ -1084,6 +1105,7 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInSettingsBusinessRoute: SignedInSettingsBusinessRoute,
   SignedInSettingsPaymentsRoute: SignedInSettingsPaymentsRoute,
   SignedInSettingsReceiptRoute: SignedInSettingsReceiptRoute,
+  SignedInSettingsSupportAccessRoute: SignedInSettingsSupportAccessRoute,
   SignedInSettingsTaxRoute: SignedInSettingsTaxRoute,
   SignedInStockGoodsInRoute: SignedInStockGoodsInRoute,
   SignedInStockHistoryRoute: SignedInStockHistoryRoute,

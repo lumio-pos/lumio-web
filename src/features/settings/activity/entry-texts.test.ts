@@ -99,6 +99,27 @@ test("the entries about staff read as they are drawn", () => {
   ]);
 });
 
+test("the entries about support access name who of Lumio it was", () => {
+  const entry = (action: string, after: Record<string, unknown>) =>
+    auditEvent(`support_access.${action}`, { after });
+  const asked = { staffName: "Intan Permata", reason: "Cetak struk gagal" };
+
+  expect(
+    tell(entry("allow", { ...asked, expiresAt: "2026-12-25T07:56:00.000Z" })),
+  ).toEqual([
+    "Rina Wijaya mengizinkan akses tim Lumio",
+    "Intan Permata · Cetak struk gagal",
+  ]);
+  expect(tell(entry("refuse", asked))).toEqual([
+    "Rina Wijaya menolak akses tim Lumio",
+    "Intan Permata · Cetak struk gagal",
+  ]);
+  expect(tell(entry("end", { staffName: "Intan Permata" }))).toEqual([
+    "Rina Wijaya mengakhiri akses tim Lumio",
+    "Intan Permata",
+  ]);
+});
+
 const oddStates: KnownRecord[] = [
   { state: "deleted" },
   { state: "elsewhere" },

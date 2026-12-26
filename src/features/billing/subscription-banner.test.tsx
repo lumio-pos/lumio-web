@@ -5,7 +5,6 @@ import type {
   Subscription,
   SubscriptionStatus,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import type { StatusWithSuspension } from "../../lib/suspension.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import {
   invoice,
@@ -351,7 +350,7 @@ test("sends a role that may not see bills to the owner of a suspended business",
 });
 
 test("dates a suspension by its own start when the grace ended before it", async () => {
-  const status: StatusWithSuspension = {
+  const status: SubscriptionStatus = {
     ...readOnly.status,
     suspendedAt: "2027-01-12T06:00:00.000Z",
   };
@@ -366,7 +365,7 @@ test("dates a suspension by its own start when the grace ended before it", async
 });
 
 test("asks to pay as before when the answer says that nobody suspended the business", async () => {
-  const status: StatusWithSuspension = {
+  const status: SubscriptionStatus = {
     ...readOnly.status,
     suspendedAt: null,
   };

@@ -58,7 +58,7 @@ const box = (name: string) => screen.getByLabelText(name);
 const save = () => screen.getByRole("button", { name: "Simpan perubahan" });
 const card = (name: string) => screen.getByRole("region", { name });
 const total = () =>
-  within(card("Izin")).getByText(/dari 36$/, { selector: "section *" })
+  within(card("Izin")).getByText(/dari 37$/, { selector: "section *" })
     .textContent;
 const ticked = () =>
   screen
@@ -80,9 +80,9 @@ test("starts with what the role may do, who holds it and when it changed", async
     "Melihat transaksi",
     "Melihat shift",
   ]);
-  expect(total()).toBe("8 dari 36");
+  expect(total()).toBe("8 dari 37");
   // Only the owner ever manages roles.
-  expect(screen.getAllByRole("checkbox")).toHaveLength(36);
+  expect(screen.getAllByRole("checkbox")).toHaveLength(37);
   expect(
     screen.queryByRole("checkbox", { name: "Mengelola peran" }),
   ).toBeNull();
@@ -118,7 +118,7 @@ test("a tick also ticks what it needs in another card, and the page says so", as
   expect(
     await screen.findByText("Melihat pengaturan jualan ikut dicentang"),
   ).toBeInTheDocument();
-  expect(total()).toBe("7 dari 36");
+  expect(total()).toBe("7 dari 37");
 
   await user.click(box("Melihat pengaturan jualan"));
   expect(box("Mengatur printer")).not.toBeChecked();
@@ -262,12 +262,20 @@ test("nobody gives a permission that they lack themselves", async () => {
     "Melihat outlet",
     "Mengelola outlet",
     "Melihat riwayat aktivitas",
+    "Mengizinkan akses tim Lumio",
   ]);
 
   await user.click(save());
   await waitFor(() =>
     expect(sent).toEqual([
-      { permissions: ["outlets.view", "outlets.manage", "audit.view"] },
+      {
+        permissions: [
+          "outlets.view",
+          "outlets.manage",
+          "audit.view",
+          "support-access.manage",
+        ],
+      },
     ]),
   );
 });
@@ -486,5 +494,5 @@ test("the search also finds what the role does not hold", async () => {
   expect(box("Mengatur printer")).not.toBeChecked();
   // It would also tick what the search hides.
   expect(within(card("Staf dan perangkat")).queryByRole("button")).toBeNull();
-  expect(total()).toBe("5 dari 36");
+  expect(total()).toBe("5 dari 37");
 });

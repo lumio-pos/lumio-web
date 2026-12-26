@@ -16,6 +16,11 @@ import { SessionCheckFailed } from "../features/auth/session-check.tsx";
 import { requireSession, useSession } from "../features/auth/session.ts";
 import { useSignOut } from "../features/auth/use-sign-out.ts";
 import { SubscriptionBanner } from "../features/billing/subscription-banner.tsx";
+import {
+  canOpenPart,
+  settingsParts,
+} from "../features/settings/settings-parts.ts";
+import { WaitingBanner } from "../features/settings/support-access/waiting-banner.tsx";
 import type { Session } from "../lib/api/generated/model/index.valibot.ts";
 import { useBusinessName, useDisplayName } from "../lib/display-name.ts";
 import { canOpen, navigation, pageAt } from "./-navigation.ts";
@@ -86,6 +91,12 @@ function Shell({ session }: { session: Session }) {
           {(isRefused || page?.to !== "/billing") && (
             <SubscriptionBanner session={session} />
           )}
+          {/* The page of the requests shows them itself. */}
+          {match &&
+            match.routeId !== "/_signed-in/settings/support-access" &&
+            canOpenPart(session, settingsParts.support) && (
+              <WaitingBanner key={match.pathname} />
+            )}
         </>
       }
     >

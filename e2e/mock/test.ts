@@ -132,6 +132,8 @@ export const test = base.extend<{
       answer("listItemSalesReport", ok([], { total: 0 }));
       // The banner of a late business asks on every page whether one is open.
       answer("listInvoices", ok([], { total: 0 }));
+      // The banner of Lumio support asks on every page whether a request waits.
+      answer("listSupportAccessRequests", ok([], { total: 0 }));
 
       const sent: { operationId: string; request: unknown }[] = [];
       const unanswered: string[] = [];

@@ -184,6 +184,9 @@ const figures: Record<string, string[]> = {
   "tenant.create": ["name"],
   "device.enrol": ["deviceLetter"],
   "device.reenrol": ["deviceLetter"],
+  "support_access.allow": ["staffName", "reason"],
+  "support_access.refuse": ["staffName", "reason"],
+  "support_access.end": ["staffName"],
 };
 /** Those that say too little without their label. */
 const labelledFigures = ["openingFloat", "countedCash", "deviceLetter"];

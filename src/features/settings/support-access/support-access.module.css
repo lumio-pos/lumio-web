@@ -1,0 +1,130 @@
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+}
+
+.title,
+.description {
+  margin: 0;
+}
+
+.title {
+  outline: none;
+}
+
+.description,
+.muted {
+  color: var(--lumio-color-text-secondary);
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+}
+
+.reason {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  padding: var(--lumio-space-12) var(--lumio-space-16);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-12);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lumio-space-24);
+}
+
+/* The times share the width of the longest, which can have a date. */
+.reads {
+  display: grid;
+  grid-template-columns: minmax(64px, max-content) minmax(0, 1fr);
+  margin: 0;
+}
+
+.reads > * {
+  margin: 0;
+  padding-block: var(--lumio-space-12);
+  border-bottom: 1px solid var(--lumio-color-border-default);
+}
+
+.reads > dt {
+  padding-right: var(--lumio-space-16);
+}
+
+.reads > dd {
+  overflow-wrap: anywhere;
+}
+
+/* The button brings the height of the line, so all of it can be pressed. */
+.reads > .fold {
+  padding-block: 0;
+}
+
+/* Its background goes past the text on both sides. */
+.foldButton {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  width: calc(100% + 2 * var(--lumio-space-8));
+  margin: 0 calc(-1 * var(--lumio-space-8));
+  padding: var(--lumio-space-12) var(--lumio-space-8);
+  border: 0;
+  border-radius: var(--lumio-radius-8);
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  outline: 0;
+  cursor: pointer;
+}
+
+.foldButton[data-hovered] {
+  background-color: var(--lumio-color-action-neutral-hover);
+}
+
+.foldButton[data-pressed] {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.foldButton[data-focus-visible] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: -2px;
+}
+
+.foldText {
+  flex: 1;
+}
+
+.caret {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+  color: var(--lumio-color-text-secondary);
+}
+
+.reads > .inFold {
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+/* The texts stay in line with those of the other reads. */
+.reads > dt.inFold {
+  margin-left: calc(-1 * var(--lumio-space-8));
+  padding-left: var(--lumio-space-8);
+}
+
+.reads > dd.inFold {
+  margin-right: calc(-1 * var(--lumio-space-8));
+  padding-right: var(--lumio-space-8);
+}

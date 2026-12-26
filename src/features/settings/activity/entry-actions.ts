@@ -133,6 +133,10 @@ const names = defineMessages({
     id: "settings.activity.data.subscription",
     defaultMessage: "Langganan",
   },
+  support_access: {
+    id: "settings.activity.data.support_access",
+    defaultMessage: "Akses tim Lumio",
+  },
 });
 
 /**
@@ -561,6 +565,23 @@ const groups = {
       "subscription.update": {
         id: "settings.activity.subscription.update",
         defaultMessage: "mengubah langganan",
+      },
+    }),
+  },
+  support_access: {
+    name: names.support_access,
+    actions: defineMessages<ActionTexts>({
+      "support_access.allow": {
+        id: "settings.activity.support_access.allow",
+        defaultMessage: "mengizinkan akses tim Lumio",
+      },
+      "support_access.refuse": {
+        id: "settings.activity.support_access.refuse",
+        defaultMessage: "menolak akses tim Lumio",
+      },
+      "support_access.end": {
+        id: "settings.activity.support_access.end",
+        defaultMessage: "mengakhiri akses tim Lumio",
       },
     }),
   },
