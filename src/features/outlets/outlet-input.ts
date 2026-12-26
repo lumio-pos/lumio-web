@@ -4,7 +4,6 @@ import type {
   Outlet,
   OutletUpdate,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import type { OutletWithPrefix } from "../../lib/receipt-prefix.ts";
 
 const messages = defineMessages({
   nameEmpty: {
@@ -45,7 +44,7 @@ export type OutletInput = {
   name: string;
   address: string;
   phone: string;
-  /** Absent for a new outlet, and when the API does not have it. */
+  /** Absent for a new outlet, which cannot have one yet. */
   receiptPrefix?: string;
   timeZone: Outlet["timeZone"];
   businessDayCutoff: string;
@@ -126,14 +125,12 @@ export function newOutletInput(): OutletInput {
   };
 }
 
-export function toOutletInput(outlet: OutletWithPrefix): OutletInput {
+export function toOutletInput(outlet: Outlet): OutletInput {
   return {
     name: outlet.name,
     address: outlet.address ?? "",
     phone: outlet.phone ?? "",
-    ...(outlet.receiptPrefix !== undefined && {
-      receiptPrefix: outlet.receiptPrefix ?? "",
-    }),
+    receiptPrefix: outlet.receiptPrefix ?? "",
     timeZone: outlet.timeZone,
     businessDayCutoff: outlet.businessDayCutoff,
     legalEntityId: outlet.legalEntityId,
@@ -146,7 +143,7 @@ export function toOutletInput(outlet: OutletWithPrefix): OutletInput {
  * sent goes out again, because it can be stored although no answer came.
  */
 export function changesTo(
-  outlet: OutletWithPrefix,
+  outlet: Outlet,
   values: OutletValues,
   sentBefore: OutletUpdate = {},
 ): Partial<OutletValues> {

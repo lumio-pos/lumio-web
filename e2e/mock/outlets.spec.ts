@@ -10,7 +10,6 @@ import {
   outletsAsListed,
   senjaBali,
   sudirman,
-  withPrefix,
 } from "../../src/testing/outlets.ts";
 import { allPermissions } from "../../src/testing/permissions.ts";
 import { session } from "../../src/testing/session.ts";
@@ -323,10 +322,10 @@ for (const width of [1440, 390]) {
     api,
     checkPage,
   }) => {
-    const own = withPrefix(sudirman, "SDR");
-    const other = withPrefix(kemang, "KOPI1");
+    const own = { ...sudirman, receiptPrefix: "SDR" };
+    const other = { ...kemang, receiptPrefix: "KOPI1" };
     api.answer("listOutlets", ok([other, own], { total: 2 }));
-    api.answer("updateOutlet", ok(withPrefix(sudirman, "KOPI1")));
+    api.answer("updateOutlet", ok({ ...sudirman, receiptPrefix: "KOPI1" }));
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/outlets");
     await openFromRow(page, "Ubah");

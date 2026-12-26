@@ -10,10 +10,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed } from "../../lib/query-state.ts";
-import {
-  exampleReceiptNumber,
-  type OutletWithPrefix,
-} from "../../lib/receipt-prefix.ts";
+import { exampleReceiptNumber } from "../../lib/receipt-prefix.ts";
 import { formatCutoff } from "./business-day.ts";
 import styles from "./outlet-fields.module.css";
 import { readReceiptPrefix } from "./outlet-input.ts";
@@ -118,8 +115,7 @@ export function ReceiptPrefixField({
   ...props
 }: ReceiptPrefixFieldProps) {
   const intl = useIntl();
-  const outlets: OutletWithPrefix[] =
-    useQuery(outletsQuery(session)).data ?? [];
+  const outlets = useQuery(outletsQuery(session)).data ?? [];
   const prefix = readReceiptPrefix(value);
   const names = outlets
     .filter(

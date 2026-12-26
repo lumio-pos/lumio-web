@@ -1,8 +1,8 @@
 import type { SubscriptionStatus } from "./api/generated/model/index.valibot.ts";
 
 /**
- * `SubscriptionStatus` of the first contract after v0.2.0. Goes away when
- * `openapi.json` has the field. An API of v0.2.0 does not send it.
+ * `SubscriptionStatus` of the first contract that has LUM-357. Goes away when
+ * `openapi.json` has the field. An API before that does not send it.
  */
 export type StatusWithSuspension = SubscriptionStatus & {
   /** Null while Lumio has not suspended the business. */

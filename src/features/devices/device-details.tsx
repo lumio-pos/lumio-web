@@ -25,10 +25,7 @@ import type {
 import { formatDateTime } from "../../lib/format.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
-import {
-  exampleReceiptNumber,
-  type OutletWithPrefix,
-} from "../../lib/receipt-prefix.ts";
+import { exampleReceiptNumber } from "../../lib/receipt-prefix.ts";
 import { DeviceBadge } from "./device-badge.tsx";
 import styles from "./device-details.module.css";
 import { formatPlace } from "./device-place.ts";
@@ -167,9 +164,7 @@ export function DeviceDetails({
   const known = details.data?.result ?? row;
   const isUnknown = known === undefined && hasFailed(details);
   const device = isLoading(outlets) ? undefined : known;
-  const outlet: OutletWithPrefix | undefined = outlets.data?.find(
-    ({ id }) => id === device?.outletId,
-  );
+  const outlet = outlets.data?.find(({ id }) => id === device?.outletId);
   const failed = [
     ...(isUnknown ? [details] : []),
     ...(hasFailed(outlets) ? [outlets] : []),

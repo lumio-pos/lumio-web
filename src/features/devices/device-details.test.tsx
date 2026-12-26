@@ -12,12 +12,7 @@ import {
 import { hold } from "../../testing/hold.ts";
 import { minutesAgo } from "../../testing/now.ts";
 import { openDevices } from "../../testing/open-devices.ts";
-import {
-  denpasar,
-  kemang,
-  sudirman,
-  withPrefix,
-} from "../../testing/outlets.ts";
+import { denpasar, kemang, sudirman } from "../../testing/outlets.ts";
 import { budi } from "../../testing/people.ts";
 import { without } from "../../testing/permissions.ts";
 
@@ -77,7 +72,7 @@ test.each([
   async ({ prefix, text }) => {
     openDevices({
       url: addressOf(frontTill),
-      outlets: [withPrefix(sudirman, prefix)],
+      outlets: [{ ...sudirman, receiptPrefix: prefix }],
     });
 
     await findDrawer("Kasir depan");
