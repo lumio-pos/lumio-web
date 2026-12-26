@@ -21,10 +21,10 @@ import { Drawer } from "../../components/ui/drawer/drawer.tsx";
 import { TextField } from "../../components/ui/text-field/text-field.tsx";
 import type {
   ErrorDetail,
+  Outlet,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../../lib/api/request.ts";
-import type { OutletWithPrefix } from "../../lib/receipt-prefix.ts";
 import { DayChange } from "./day-change.tsx";
 import styles from "./outlet-drawer.module.css";
 import {
@@ -81,7 +81,7 @@ type OutletDrawerProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
   title: string;
   /** The outlet to change. Without it the form is for a new one. */
-  outlet?: OutletWithPrefix;
+  outlet?: Outlet;
   submitLabel: string;
   isSaving: boolean;
   /** Rejects with the error of the API, and the form shows it. */
@@ -198,7 +198,7 @@ export function OutletDrawer({
           />
         )}
       </form.Field>
-      {outlet?.receiptPrefix !== undefined && (
+      {outlet && (
         <form.Field name="receiptPrefix">
           {(field) => (
             <ReceiptPrefixField

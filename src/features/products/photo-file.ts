@@ -1,4 +1,5 @@
 import { defineMessages, type IntlShape } from "react-intl";
+import { ApiError } from "../../lib/api/request.ts";
 import { sharedReason } from "./catalogue-access.ts";
 
 const messages = defineMessages({
@@ -23,16 +24,29 @@ const messages = defineMessages({
     id: "products.photo.noStorage",
     defaultMessage: "Foto belum bisa disimpan sekarang. Coba lagi nanti.",
   },
+  tooManyUploads: {
+    id: "products.photo.tooManyUploads",
+    defaultMessage: "Foto lain masih dikirim. Coba lagi sebentar lagi.",
+  },
 });
 
 /** What the API can refuse about a photo, by its code. */
-export function describePhotoRefusals(intl: IntlShape) {
+export function describePhotoRefusals(
+  intl: IntlShape,
+  error: Error | null = null,
+) {
+  // Only the limit on uploads at once says how long to wait. It ends soon, and a
+  // missing photo storage does not.
+  const isUploadLimit =
+    error instanceof ApiError && error.retryAfterSeconds !== undefined;
   return {
     "E-210010": intl.formatMessage(messages.wrongType),
     "E-100006": intl.formatMessage(messages.tooManyBytes),
     "E-210018": intl.formatMessage(messages.tooManyPixels),
     "E-210011": intl.formatMessage(messages.unreadable),
-    "E-210019": intl.formatMessage(messages.noStorage),
+    "E-210019": intl.formatMessage(
+      isUploadLimit ? messages.tooManyUploads : messages.noStorage,
+    ),
     "E-180002": sharedReason(intl, "products"),
   };
 }

@@ -16,7 +16,6 @@ import {
   nusantara,
   senjaBali,
   sudirman,
-  withPrefix,
 } from "../../testing/outlets.ts";
 
 const button = (name: string) => screen.getByRole("button", { name });
@@ -337,7 +336,7 @@ const prefixField = () => field("Awalan nomor nota");
 const sharedNote = () => screen.queryByText(/juga memakai awalan ini/);
 
 test("sets the front of receipt numbers in capitals, with an example", async () => {
-  const { user, sent } = await openForm(withPrefix(sudirman, null));
+  const { user, sent } = await openForm(sudirman);
   expect(prefixField()).toHaveValue("");
   expect(prefixField()).toHaveAccessibleDescription(
     "Contoh: FUTURA-A-000001. Kalau kosong, tablet membuatnya dari nama outlet. Nota lama tidak berubah. Tablet memakai awalan baru setelah tersambung lagi.",
@@ -356,7 +355,10 @@ test("sets the front of receipt numbers in capitals, with an example", async () 
 test.each(["", "  "])(
   "the front of receipt numbers left as %j is cleared",
   async (blank) => {
-    const { user, sent } = await openForm(withPrefix(sudirman, "SDR"));
+    const { user, sent } = await openForm({
+      ...sudirman,
+      receiptPrefix: "SDR",
+    });
     expect(prefixField()).toHaveValue("SDR");
 
     await user.clear(prefixField());
@@ -370,7 +372,10 @@ test.each(["", "  "])(
 test.each([null, "SDR"])(
   "a change of the name leaves the front of receipt numbers %j out",
   async (prefix) => {
-    const { user, sent } = await openForm(withPrefix(sudirman, prefix));
+    const { user, sent } = await openForm({
+      ...sudirman,
+      receiptPrefix: prefix,
+    });
 
     await user.type(field("Nama outlet"), " 2{Enter}");
 
@@ -394,7 +399,7 @@ test.each([
   { typed: "SDR.", text: wrongSign },
   { typed: "SDR-/1", text: wrongSign },
 ])("refuses the front $typed before it is sent", async ({ typed, text }) => {
-  const { user, sent } = await openForm(withPrefix(sudirman, null));
+  const { user, sent } = await openForm(sudirman);
 
   await user.type(prefixField(), `${typed}{Enter}`);
 
@@ -404,7 +409,7 @@ test.each([
 });
 
 test("a front that the API refuses is said on its field", async () => {
-  const { user } = await openForm(withPrefix(sudirman, null));
+  const { user } = await openForm(sudirman);
   refuse(400, "E-100005", "receiptPrefix");
 
   await user.type(prefixField(), "SDR{Enter}");
@@ -418,13 +423,13 @@ test("a front that the API refuses is said on its field", async () => {
 });
 
 test("names the outlets with the same front and saves all the same", async () => {
-  const own = withPrefix(sudirman, "SDR");
+  const own = { ...sudirman, receiptPrefix: "SDR" };
   const { user } = await openForm(own, {
     outlets: [
       own,
-      withPrefix(kemang, "KOPI"),
-      { ...withPrefix(denpasar, "KOPI"), isActive: false },
-      withPrefix(bintaro, null),
+      { ...kemang, receiptPrefix: "KOPI" },
+      { ...denpasar, receiptPrefix: "KOPI", isActive: false },
+      bintaro,
     ],
   });
   expect(sharedNote()).not.toBeInTheDocument();
@@ -439,17 +444,4 @@ test("names the outlets with the same front and saves all the same", async () =>
   expect(sharedNote()?.closest("[role=status]")).toBeInTheDocument();
   await user.click(button("Simpan"));
   expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
-});
-
-test("an API without the front of receipt numbers gets no field and no value", async () => {
-  const { user, sent } = await openForm(sudirman);
-  expect(
-    screen.queryByRole("textbox", { name: "Awalan nomor nota" }),
-  ).not.toBeInTheDocument();
-
-  await user.type(field("Alamat"), " B{Enter}");
-
-  await waitFor(() =>
-    expect(sent).toEqual([{ address: `${sudirman.address} B` }]),
-  );
 });

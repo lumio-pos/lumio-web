@@ -2,7 +2,6 @@ import type {
   LegalEntity,
   Outlet,
 } from "../lib/api/generated/model/index.valibot.ts";
-import type { OutletWithPrefix } from "../lib/receipt-prefix.ts";
 import { sunday } from "./now.ts";
 
 const createdAt = "2026-12-01T02:00:00.000Z";
@@ -13,6 +12,7 @@ export function outlet(id: string, changes: Partial<Outlet> = {}): Outlet {
     name: `Kopi Senja · ${id}`,
     address: null,
     phone: null,
+    receiptPrefix: null,
     legalEntityId: null,
     timeZone: "Asia/Jakarta",
     businessDayCutoff: "00:00",
@@ -23,14 +23,6 @@ export function outlet(id: string, changes: Partial<Outlet> = {}): Outlet {
     updatedAt: createdAt,
     ...changes,
   };
-}
-
-/** As an API after v0.2.0 sends it. */
-export function withPrefix(
-  each: Outlet,
-  receiptPrefix: string | null,
-): OutletWithPrefix {
-  return { ...each, receiptPrefix };
 }
 
 export function legalEntity(id: string, name: string): LegalEntity {

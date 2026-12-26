@@ -300,6 +300,25 @@ test.each<[number, ErrorCode, string]>([
   },
 );
 
+test("a photo over the limit of uploads at once can be sent again soon", async () => {
+  const { user, sentPhotos } = await openPhoto(null);
+  apiServer.use(
+    http.put(photoUrl, () => fail(503, "E-210019", { retryAfterSeconds: 30 }), {
+      once: true,
+    }),
+  );
+  await pickPhoto(user, photoFile());
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Foto belum tersimpanFoto lain masih dikirim. Coba lagi sebentar lagi.",
+  );
+
+  await pickPhoto(user, photoFile());
+
+  expect(await screen.findByText("Foto disimpan")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(sentPhotos).toHaveLength(1);
+});
+
 test("after a lost answer the photo can be sent again", async () => {
   const { user, sentPhotos } = await openPhoto(null);
   apiServer.use(http.put(photoUrl, () => HttpResponse.error(), { once: true }));

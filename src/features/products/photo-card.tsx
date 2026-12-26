@@ -278,18 +278,19 @@ export function ItemPhotoCard({
   const showToast = useToast();
   const { changePhoto, isSending, isRemoving, sendError, removeError } =
     itemPhoto;
+  const error = sendError ?? removeError;
   return (
     <PhotoCard
       {...rights}
       photo={isSending ? { status: "sending" } : toShownPhoto(product)}
       failure={
         <SaveFailed
-          error={sendError ?? removeError}
+          error={error}
           session={session}
           title={intl.formatMessage(
             removeError ? messages.notRemoved : messages.notSaved,
           )}
-          messages={describePhotoRefusals(intl)}
+          messages={describePhotoRefusals(intl, error)}
         />
       }
       isRemoving={isRemoving}

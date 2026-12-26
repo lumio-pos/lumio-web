@@ -61,9 +61,16 @@ export function fail(
   const body: ErrorBody = {
     success: false,
     message: "The request failed.",
-    meta: { retryAfterSeconds },
+    // As the API does: only a spent budget has the seconds in the body too.
+    meta: status === 429 ? { retryAfterSeconds } : {},
     errors: [{ code, field, message: "The request failed." }],
     result: null,
   };
-  return HttpResponse.json(body, { status });
+  return HttpResponse.json(body, {
+    status,
+    headers:
+      retryAfterSeconds === undefined
+        ? {}
+        : { "Retry-After": String(retryAfterSeconds) },
+  });
 }
