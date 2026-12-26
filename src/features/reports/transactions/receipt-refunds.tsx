@@ -8,7 +8,6 @@ import {
 } from "react-intl";
 import { LoadFailed } from "../../../components/layout/load-failed.tsx";
 import { PendingStatus } from "../../../components/pending-status.tsx";
-import { Badge } from "../../../components/ui/badge/badge.tsx";
 import { Card } from "../../../components/ui/card/card.tsx";
 import { SkeletonBar } from "../../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import {
@@ -25,9 +24,10 @@ import type {
 } from "../../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah, formatShortDateTime } from "../../../lib/format.ts";
 import { hasFailed, isLoading, useRetry } from "../../../lib/query-state.ts";
-import { checkMessage, describeFlag, reasonMessages } from "./labels.ts";
+import { describeReason, refundColumns } from "./labels.ts";
 import { zoneOf } from "./outlet-zone.ts";
 import styles from "./receipt-refunds.module.css";
+import { RefundFlags } from "./refund-flags.tsx";
 import type { SellerNames } from "./seller-names.ts";
 
 const messages = defineMessages({
@@ -36,15 +36,7 @@ const messages = defineMessages({
     id: "reports.receipt.refunds.failed",
     defaultMessage: "Rincian refund belum bisa dibuka",
   },
-  time: { id: "reports.receipt.refunds.time", defaultMessage: "Waktu" },
   item: { id: "reports.receipt.refunds.item", defaultMessage: "Item" },
-  tender: {
-    id: "reports.receipt.refunds.tender",
-    defaultMessage: "Dibayar lewat",
-  },
-  reason: { id: "reports.receipt.refunds.reason", defaultMessage: "Alasan" },
-  by: { id: "reports.receipt.refunds.by", defaultMessage: "Oleh" },
-  amount: { id: "reports.receipt.refunds.amount", defaultMessage: "Jumlah" },
   backOffice: {
     id: "reports.receipt.refunds.backOffice",
     defaultMessage: "Back office",
@@ -115,22 +107,22 @@ export function ReceiptRefunds({
           <thead>
             <tr>
               <TableHeaderCell width={144}>
-                <FormattedMessage {...messages.time} />
+                <FormattedMessage {...refundColumns.time} />
               </TableHeaderCell>
               <TableHeaderCell>
                 <FormattedMessage {...messages.item} />
               </TableHeaderCell>
               <TableHeaderCell width={148}>
-                <FormattedMessage {...messages.tender} />
+                <FormattedMessage {...refundColumns.tender} />
               </TableHeaderCell>
               <TableHeaderCell width={198}>
-                <FormattedMessage {...messages.reason} />
+                <FormattedMessage {...refundColumns.reason} />
               </TableHeaderCell>
               <TableHeaderCell width={148}>
-                <FormattedMessage {...messages.by} />
+                <FormattedMessage {...refundColumns.by} />
               </TableHeaderCell>
               <TableHeaderCell width={132} align="right">
-                <FormattedMessage {...messages.amount} />
+                <FormattedMessage {...refundColumns.amount} />
               </TableHeaderCell>
             </tr>
           </thead>
@@ -172,7 +164,7 @@ export function ReceiptRefunds({
           {detail ? detail.tenderName : <SkeletonBar width={120} />}
         </TableCell>
         <TableCell isWrapped secondary={renderRemarks(flags, detail?.note)}>
-          {intl.formatMessage(reasonMessages[reason])}
+          {describeReason(intl, reason)}
         </TableCell>
         <TableCell secondary={detail && describePlace(detail)}>
           {detail ? detail.staffName : <SkeletonBar width={90} />}
@@ -191,12 +183,7 @@ export function ReceiptRefunds({
     return (
       <>
         {note}
-        <div className={styles.check}>
-          <Badge tone="warning">
-            <FormattedMessage {...checkMessage} />
-          </Badge>
-          {intl.formatList(flags.map((flag) => describeFlag(intl, flag)))}
-        </div>
+        <RefundFlags flags={flags} />
       </>
     );
   }

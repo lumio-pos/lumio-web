@@ -3,12 +3,12 @@ import { useId, useRef } from "react";
 import { defineMessage, defineMessages, useIntl } from "react-intl";
 import { Toolbar } from "../../../components/layout/toolbar.tsx";
 import { formatOutletTime } from "../../../lib/format.ts";
+import { NoRecords } from "../no-records.tsx";
 import { ReportDates } from "../report-dates.tsx";
 import { ReportFrame, type ReportPageProps } from "../report-frame.tsx";
 import { useReportView } from "../report-view.ts";
 import { cashSummaryQuery } from "./cash-queries.ts";
 import { CashSummaryTable } from "./cash-summary-table.tsx";
-import { NoCash } from "./no-cash.tsx";
 
 const messages = defineMessages({
   failed: {
@@ -72,7 +72,7 @@ export function CashSummaryPage({
         // With its dates, so that the link still means them tomorrow.
         filters={{ outletId: filters.outletId, ...view.range }}
       >
-        <NoCash
+        <NoRecords
           title={intl.formatMessage(messages.empty)}
           datesRef={datesRef}
         />

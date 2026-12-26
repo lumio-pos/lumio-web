@@ -5,6 +5,7 @@ import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { openCash } from "../../testing/open-cash.ts";
 import { openDayClose } from "../../testing/open-day-close.ts";
+import { openRefunds } from "../../testing/open-refunds.ts";
 import { openReport } from "../../testing/open-report.ts";
 import { openTransactions } from "../../testing/open-transactions.ts";
 import {
@@ -226,6 +227,12 @@ test.each([
     open: () => openTransactions("/reports/transactions"),
     address: "/api/sales",
     title: "Daftar transaksi belum bisa dibuka",
+  },
+  {
+    tab: "Refund",
+    open: () => openRefunds("/reports/refunds"),
+    address: "/api/refunds",
+    title: "Daftar refund belum bisa dibuka",
   },
   {
     tab: "Tutup hari",

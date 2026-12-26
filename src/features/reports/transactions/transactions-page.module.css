@@ -2,11 +2,7 @@
   width: 260px;
 }
 
-/* Each as wide as its longest choice. */
-.method {
-  width: 200px;
-}
-
+/* As wide as its longest choice. */
 .status {
   width: 184px;
 }

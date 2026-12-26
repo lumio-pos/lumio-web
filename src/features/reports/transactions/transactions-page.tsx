@@ -23,12 +23,8 @@ import { NoSales } from "../no-sales.tsx";
 import { ReportDates } from "../report-dates.tsx";
 import { ReportFrame, type ReportPageProps } from "../report-frame.tsx";
 import { type ReportFilters, useReportView } from "../report-view.ts";
-import {
-  saleStatuses,
-  statusMessages,
-  tenderKindMessages,
-  tenderKinds,
-} from "./labels.ts";
+import { saleStatuses, statusMessages } from "./labels.ts";
+import { MethodSelect } from "./method-select.tsx";
 import { salesQuery } from "./sales-query.ts";
 import { useSellerNames } from "./seller-names.ts";
 import styles from "./transactions-page.module.css";
@@ -42,14 +38,6 @@ const messages = defineMessages({
   search: {
     id: "reports.transactions.search",
     defaultMessage: "No. struk atau no. pesanan",
-  },
-  methods: {
-    id: "reports.transactions.methods",
-    defaultMessage: "Metode",
-  },
-  allMethods: {
-    id: "reports.transactions.allMethods",
-    defaultMessage: "Semua metode",
   },
   statuses: {
     id: "reports.transactions.statuses",
@@ -198,24 +186,10 @@ export function TransactionsPage({
               onChange={(text) => onFilterChange({ search: text || undefined })}
             />
           </div>
-          <div className={styles.method}>
-            <Select
-              label={intl.formatMessage(messages.methods)}
-              value={method ?? "all"}
-              onChange={(id) =>
-                onFilterChange({
-                  method: tenderKinds.find((kind) => kind === id),
-                })
-              }
-              options={[
-                { id: "all", name: intl.formatMessage(messages.allMethods) },
-                ...tenderKinds.map((kind) => ({
-                  id: kind,
-                  name: intl.formatMessage(tenderKindMessages[kind]),
-                })),
-              ]}
-            />
-          </div>
+          <MethodSelect
+            method={method}
+            onChange={(kind) => onFilterChange({ method: kind })}
+          />
           <div className={styles.status}>
             <Select
               label={intl.formatMessage(messages.statuses)}

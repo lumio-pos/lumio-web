@@ -10,6 +10,7 @@ import type {
   SaleSummary,
   Tender,
 } from "../../../lib/api/generated/model/index.valibot.ts";
+import { newReasonMessage } from "../new-reason.ts";
 import type { LinePart } from "./refund-rules.ts";
 
 /** In the order of the choice, as are the lists below. */
@@ -138,6 +139,28 @@ export const reasonMessages: Record<Refund["reason"], MessageDescriptor> =
     },
     other: { id: "reports.refund.reason.other", defaultMessage: "Lainnya" },
   });
+
+/** A newer API can have a reason that has no name here. */
+export function describeReason(
+  intl: IntlShape,
+  reason: Refund["reason"],
+): string {
+  return Object.hasOwn(reasonMessages, reason)
+    ? intl.formatMessage(reasonMessages[reason])
+    : intl.formatMessage(newReasonMessage, { reason });
+}
+
+/** The columns of a table of refunds. */
+export const refundColumns = defineMessages({
+  time: { id: "reports.receipt.refunds.time", defaultMessage: "Waktu" },
+  tender: {
+    id: "reports.receipt.refunds.tender",
+    defaultMessage: "Dibayar lewat",
+  },
+  reason: { id: "reports.receipt.refunds.reason", defaultMessage: "Alasan" },
+  by: { id: "reports.receipt.refunds.by", defaultMessage: "Oleh" },
+  amount: { id: "reports.receipt.refunds.amount", defaultMessage: "Jumlah" },
+});
 
 export const stockActions = ["waste", "return_to_stock"] as const;
 
