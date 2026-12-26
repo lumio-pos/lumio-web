@@ -8,6 +8,7 @@ import {
   useEffect,
   useEffectEvent,
   useRef,
+  useState,
 } from "react";
 import {
   Dialog as AriaDialog,
@@ -119,6 +120,8 @@ export function Layer({
   const isSecondPress = () =>
     performance.now() - openedAt.current < doubleClick;
 
+  useFieldAboveKeyboard();
+
   const close = () => {
     wasClosedByPerson.current = true;
     onClose();
@@ -169,6 +172,38 @@ export function Layer({
       </Modal>
     </ModalOverlay>
   );
+}
+
+/**
+ * A keyboard on the screen makes the layer lower after a field has got the
+ * focus, and the field can then lie below the part that shows.
+ */
+function useFieldAboveKeyboard() {
+  const [height, setHeight] = useState(() => {
+    const viewport = window.visualViewport;
+    return viewport ? viewport.height * viewport.scale : 0;
+  });
+  const lastHeight = useRef(height);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    // As React Aria does, which sets the height of the layer: not while the
+    // person zooms.
+    const update = () => {
+      if (viewport?.scale === 1) setHeight(viewport.height);
+    };
+    viewport?.addEventListener("resize", update);
+    return () => viewport?.removeEventListener("resize", update);
+  }, []);
+  // The layer has its new height in the same render. With more room the person
+  // stays where they have scrolled to.
+  useEffect(() => {
+    const isLower = height < lastHeight.current;
+    lastHeight.current = height;
+    if (!isLower) return;
+    document.activeElement
+      ?.closest("[role=dialog] [data-field], [role=alertdialog] [data-field]")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [height]);
 }
 
 /**

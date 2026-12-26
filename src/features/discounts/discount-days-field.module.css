@@ -1,28 +1,19 @@
+/* The window can get narrower while it is open. React Aria keeps 12 px free. */
 .popover {
   width: 400px;
-  max-width: calc(100vw - 2 * var(--lumio-space-4));
+  max-width: calc(100vw - 2 * var(--lumio-space-12));
 }
 
-/* Where a keyboard can come up, or the room beside the field is small, the panel
-   has the whole height that is visible. React Aria would keep it beside the
-   field, which can lie behind the keyboard, and sets its place inline. */
-@media (max-width: 599px), (max-height: 479px), (any-pointer: coarse) {
-  .onTop {
-    position: fixed !important;
-    top: calc(var(--visible-top) + var(--lumio-space-4)) !important;
-    right: var(--lumio-space-4) !important;
-    bottom: auto !important;
-    left: auto !important;
-    max-height: calc(
-      var(--visible-height) - 2 * var(--lumio-space-4)
-    ) !important;
-  }
-
-  /* It opens over the field. The second press of a double click would pick the
-     day that lies there. */
-  .dialog > * {
-    animation: not-yet 500ms;
-  }
+/* On a phone or a tablet. Seven days of 44 px need nearly all of the narrowest
+   one. */
+.layer {
+  align-self: start;
+  justify-self: end;
+  width: min(400px, 100% - 2 * var(--lumio-space-4));
+  max-height: calc(100% - 2 * var(--lumio-space-4));
+  margin: var(--lumio-space-4);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
 }
 
 /* The buttons of the panel can lie over those of the drawer. The second press of
@@ -40,13 +31,6 @@
   from,
   to {
     pointer-events: auto;
-  }
-}
-
-@keyframes not-yet {
-  from,
-  to {
-    pointer-events: none;
   }
 }
 
@@ -165,21 +149,17 @@
   }
 }
 
-.oneDay .day[data-selected],
-.day:not(.preview):is([data-selection-start], [data-selection-end]) {
-  border-radius: var(--lumio-radius-8);
-  background-color: var(--lumio-color-action-primary);
-  color: var(--lumio-color-text-on-primary);
-}
-
 :is(.day, .turn)[data-focus-visible] {
   outline: 2px solid var(--lumio-color-border-focus);
   outline-offset: -2px;
 }
 
-/* The ring of the other days is too faint on the orange. */
 .oneDay .day[data-selected],
 .day:not(.preview):is([data-selection-start], [data-selection-end]) {
+  border-radius: var(--lumio-radius-8);
+  background-color: var(--lumio-color-action-primary);
+  color: var(--lumio-color-text-on-primary);
+  /* The ring of the other days is too faint on the orange. */
   outline-color: var(--lumio-color-text-on-primary);
 }
 
@@ -231,18 +211,4 @@
     flex: none;
     overflow-y: visible;
   }
-}
-
-/* Beside the field on a page that is zoomed in there can be as little room. */
-.beside {
-  min-height: 160px;
-}
-
-.beside .dialog {
-  overflow-y: auto;
-}
-
-.beside .body {
-  flex: none;
-  overflow-y: visible;
 }

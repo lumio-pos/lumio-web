@@ -11,7 +11,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import {
-  type CSSProperties,
+  type RefObject,
   useContext,
   useEffect,
   useEffectEvent,
@@ -33,21 +33,21 @@ import {
   Popover,
   RangeCalendar,
   RangeCalendarStateContext,
+  VisuallyHidden,
 } from "react-aria-components";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import type { FieldProps } from "../../components/form/field-props.ts";
-import { datePart } from "../../components/form/focus-field.ts";
-import { speak } from "../../components/speak.ts";
+import { datePart, focusField } from "../../components/form/focus-field.ts";
 import { Button } from "../../components/ui/button/button.tsx";
 import { Checkbox } from "../../components/ui/checkbox/checkbox.tsx";
 import { DateField } from "../../components/ui/date-field/date-field.tsx";
+import { Layer } from "../../components/ui/dialog/layer.tsx";
 import menuStyles from "../../components/ui/menu/menu.module.css";
 import selectStyles from "../../components/ui/select-field/select-field.module.css";
 import fieldStyles from "../../components/ui/text-field/text-field.module.css";
 import styles from "./discount-days-field.module.css";
 import { type Days, formatDiscountDays } from "./discount-days.ts";
 import { reversedDaysMessage } from "./discount-input.ts";
-import { useVisibleArea } from "./use-visible-area.ts";
 
 const messages = defineMessages({
   label: { id: "discounts.daysField.label", defaultMessage: "Masa berlaku" },
@@ -82,6 +82,13 @@ type DiscountDaysFieldProps = Pick<
   "name" | "value" | "onChange" | "error" | "isReadOnly"
 >;
 
+/**
+ * Where the panel has no room beside the field, or a keyboard can come up. The
+ * field can lie behind that one.
+ */
+const layerWindow =
+  "(max-width: 599px), (max-height: 479px), (any-pointer: coarse)";
+
 /** The first and the last day of a discount, and each of them can be missing. */
 export function DiscountDaysField({
   name,
@@ -94,12 +101,14 @@ export function DiscountDaysField({
   const labelId = useId();
   const valueId = useId();
   const helpId = useId();
-  const [isOpen, setIsOpen] = useState(false);
-  const [isBeside, setIsBeside] = useState(false);
-  const [wasOpened, setWasOpened] = useState(false);
-  const visible = useVisibleArea();
-  if (isBeside && !visible.isZoomed) setIsBeside(false);
+  // Undefined until it opens for the first time.
+  const [isOpen, setIsOpen] = useState<boolean>();
+  // Stays while the panel is open. Another container would start it again and
+  // lose the days.
+  const [isInLayer, setIsInLayer] = useState(false);
+  const close = () => setIsOpen(false);
   const label = intl.formatMessage(messages.label);
+  const panel = <Panel value={value} onChange={onChange} onClose={close} />;
   return (
     <div
       data-field={name}
@@ -113,12 +122,11 @@ export function DiscountDaysField({
         {label}
       </span>
       <DialogTrigger
-        isOpen={isOpen}
+        isOpen={isOpen ?? false}
         onOpenChange={(isAsked) => {
-          setIsOpen(isAsked && !isReadOnly);
-          // Somebody who has zoomed in may not see the top of the page.
-          if (isAsked) setIsBeside(visible.isZoomed);
-          setWasOpened(true);
+          if (isAsked && isReadOnly) return;
+          if (isAsked) setIsInLayer(window.matchMedia(layerWindow).matches);
+          setIsOpen(isAsked);
         }}
       >
         <AriaButton
@@ -133,32 +141,27 @@ export function DiscountDaysField({
           </span>
           <CaretDownIcon aria-hidden className={selectStyles.icon} />
         </AriaButton>
-        <Popover
-          offset={4}
-          // On the narrowest phone seven days of 44 px need nearly all of it.
-          containerPadding={4}
-          placement="bottom start"
-          className={`${menuStyles.menu} ${styles.popover} ${isBeside ? styles.beside : styles.onTop}`}
-          style={
-            {
-              "--visible-top": `${visible.top}px`,
-              "--visible-height": `${visible.height}px`,
-            } as CSSProperties
-          }
-        >
-          <Dialog aria-label={label} className={styles.dialog}>
-            {({ close }) => (
-              <Panel
-                value={value}
-                onChange={onChange}
-                visibleHeight={visible.height}
-                onClose={close}
-              />
-            )}
-          </Dialog>
-        </Popover>
+        {!isInLayer && (
+          <Popover
+            offset={4}
+            placement="bottom start"
+            className={`${menuStyles.menu} ${styles.popover}`}
+          >
+            <Dialog aria-label={label} className={styles.dialog}>
+              {panel}
+            </Dialog>
+          </Popover>
+        )}
       </DialogTrigger>
-      {wasOpened && !isOpen && (
+      {isOpen && isInLayer && (
+        <Layer className={styles.layer} isClosedByPressOutside onClose={close}>
+          <VisuallyHidden>
+            <Heading slot="title">{label}</Heading>
+          </VisuallyHidden>
+          {panel}
+        </Layer>
+      )}
+      {isOpen === false && (
         <div
           aria-hidden
           className={styles.shield}
@@ -181,36 +184,33 @@ export function DiscountDaysField({
 
 /** One end of the days while the panel is open. */
 type End = {
-  /** As DateField gives it: "" while empty, undefined while it is no date. */
-  date: string | undefined;
-  hasNone: boolean;
+  /**
+   * Null when there is no such day. Else as DateField gives it: "" while empty,
+   * undefined while it is no date.
+   */
+  date: string | null | undefined;
   /** Another one makes the typed field start again with the date. */
   version: number;
 };
 
-const toEnd = (date: string | null): End => ({
-  date: date ?? "",
-  hasNone: date === null,
-  version: 0,
-});
-const restart = (end: End, date: string): End => ({
+const restart = (end: End, date: string | null): End => ({
   date,
-  hasNone: date === "",
   version: end.version + 1,
 });
 
+const toTyped = ({ date }: End) => (date === null ? "" : date);
+
 type PanelProps = Pick<DiscountDaysFieldProps, "value" | "onChange"> & {
-  visibleHeight: number;
   onClose: () => void;
 };
 
 /** Mounted each time the field opens, so it starts with the value. */
-function Panel({ value, onChange, visibleHeight, onClose }: PanelProps) {
+function Panel({ value, onChange, onClose }: PanelProps) {
   const intl = useIntl();
   const formId = useId();
   const bodyRef = useRef<HTMLDivElement>(null);
-  const [first, setFirst] = useState(() => toEnd(value.startsOn));
-  const [last, setLast] = useState(() => toEnd(value.endsOn));
+  const [first, setFirst] = useState<End>({ date: value.startsOn, version: 0 });
+  const [last, setLast] = useState<End>({ date: value.endsOn, version: 0 });
   const [isChecked, setIsChecked] = useState(false);
   // The first of two days is pressed in the calendar, and the second is not.
   const [isPicking, setIsPicking] = useState(false);
@@ -232,13 +232,6 @@ function Panel({ value, onChange, visibleHeight, onClose }: PanelProps) {
     takesFocus.current = false;
     bodyRef.current?.querySelector<HTMLElement>("td [tabindex='0']")?.focus();
   }, [isRange]);
-
-  // A keyboard on the screen makes the panel lower after a field got the focus.
-  useEffect(() => {
-    const focused = document.activeElement;
-    if (!bodyRef.current?.contains(focused)) return;
-    focused?.closest("[data-field]")?.scrollIntoView({ block: "nearest" });
-  }, [visibleHeight]);
 
   const ends = [
     {
@@ -269,7 +262,7 @@ function Panel({ value, onChange, visibleHeight, onClose }: PanelProps) {
       return;
     }
     setFirst(restart(first, day));
-    setLast({ ...restart(last, ""), hasNone: false });
+    setLast(restart(last, ""));
   };
 
   const submit = () => {
@@ -282,17 +275,13 @@ function Panel({ value, onChange, visibleHeight, onClose }: PanelProps) {
     const field = bodyRef.current?.querySelector(
       `[data-field=${wrong.first ? "from" : "to"}]`,
     );
-    const part = field?.querySelector<HTMLElement>(datePart);
     const error = wrong.first ?? wrong.last;
-    // As focusFirstInvalidField does: a focus that stays reads out no error, and
-    // the error has to be there before the scroll.
-    if (error && part === document.activeElement) {
-      speak(intl.formatMessage(error));
-    }
-    queueMicrotask(() => {
-      part?.focus();
-      field?.scrollIntoView({ block: "nearest" });
-    });
+    if (!field || !error) return;
+    focusField(
+      field,
+      field.querySelector<HTMLElement>(datePart),
+      intl.formatMessage(error),
+    );
   };
 
   return (
@@ -318,11 +307,11 @@ function Panel({ value, onChange, visibleHeight, onClose }: PanelProps) {
                 name={name}
                 size="small"
                 label={intl.formatMessage(label)}
-                value={end.date}
+                value={toTyped(end)}
                 onChange={(date) => {
                   // The field also says its date when nobody has typed.
-                  if (date === end.date) return;
-                  setEnd({ ...end, date, hasNone: date === "" });
+                  if (date === toTyped(end)) return;
+                  setEnd({ ...end, date: date === "" ? null : date });
                   if (date) setFocusedDay(parseDate(date));
                 }}
                 error={error && intl.formatMessage(error)}
@@ -330,9 +319,9 @@ function Panel({ value, onChange, visibleHeight, onClose }: PanelProps) {
               />
               <Checkbox
                 label={intl.formatMessage(noneLabel)}
-                value={end.hasNone}
+                value={end.date === null}
                 onChange={(hasNone) =>
-                  setEnd(hasNone ? restart(end, "") : { ...end, hasNone })
+                  setEnd(hasNone ? restart(end, null) : { ...end, date: "" })
                 }
               />
             </div>
@@ -366,9 +355,9 @@ function Panel({ value, onChange, visibleHeight, onClose }: PanelProps) {
           aria-label={intl.formatMessage(label)}
           value={end.date ? parseDate(end.date) : null}
           onChange={(day) => {
-            // With both days there, the calendar of a range takes its place.
-            takesFocus.current = !first.hasNone && !last.hasNone;
             const other = oneEnd === "first" ? last.date : first.date;
+            // With both days there, the calendar of a range takes its place.
+            takesFocus.current = Boolean(other);
             if (!other) {
               setEnd(restart(end, day.toString()));
               return;
@@ -398,16 +387,20 @@ function Panel({ value, onChange, visibleHeight, onClose }: PanelProps) {
         }}
       >
         <Month />
-        <PressedDay onChange={pickFirst} />
+        <PressedDay bodyRef={bodyRef} onChange={pickFirst} />
       </RangeCalendar>
     );
   }
 }
 
-type PressedDayProps = { onChange: (day: string | undefined) => void };
+type PressedDayProps = {
+  /** In the dialog that keeps its height during a touch. */
+  bodyRef: RefObject<HTMLElement | null>;
+  onChange: (day: string | undefined) => void;
+};
 
 /** Tells the first of the two days, which React Aria keeps for itself. */
-function PressedDay({ onChange }: PressedDayProps) {
+function PressedDay({ bodyRef, onChange }: PressedDayProps) {
   const state = useContext(RangeCalendarStateContext);
   const isPointerDown = useRef(false);
   const isTouch = useRef(false);
@@ -420,26 +413,38 @@ function PressedDay({ onChange }: PressedDayProps) {
   });
   useEffect(() => {
     let timer: number | undefined;
+    const dialog = bodyRef.current?.closest<HTMLElement>("[role=dialog]");
     const press = ({ pointerType }: PointerEvent) => {
+      window.clearTimeout(timer);
       isPointerDown.current = true;
       isTouch.current = pointerType === "touch";
+      // A day that is held takes the focus from a typed field. The keyboard goes
+      // away then, and with more room another day would come under the finger.
+      if (dialog && isTouch.current)
+        dialog.style.maxHeight = `${dialog.offsetHeight}px`;
     };
     // React Aria ends a drag itself, but not when the browser takes over the
-    // touch, for example to scroll. It goes first.
+    // touch, for example to scroll. It goes first, and it can wait 80 ms for the
+    // click.
     const release = () => {
       isPointerDown.current = false;
-      timer = window.setTimeout(() => endDrag());
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        dialog?.style.removeProperty("max-height");
+        endDrag();
+      }, 100);
     };
     window.addEventListener("pointerdown", press, true);
     window.addEventListener("pointerup", release, true);
     window.addEventListener("pointercancel", release, true);
     return () => {
       window.clearTimeout(timer);
+      dialog?.style.removeProperty("max-height");
       window.removeEventListener("pointerdown", press, true);
       window.removeEventListener("pointerup", release, true);
       window.removeEventListener("pointercancel", release, true);
     };
-  }, []);
+  }, [bodyRef]);
   const settle = useEffectEvent(() => {
     if (isDragging) {
       // On touch React Aria starts a drag late, on a slow phone even after the
@@ -526,22 +531,23 @@ function Month() {
 
 /** The end that the next press in the calendar sets, or none when it is both. */
 function findOneEnd(first: End, last: End): "first" | "last" | undefined {
-  if (first.hasNone !== last.hasNone) return first.hasNone ? "last" : "first";
+  const hasNoFirst = first.date === null;
+  if (hasNoFirst !== (last.date === null)) return hasNoFirst ? "last" : "first";
   if (Boolean(first.date) === Boolean(last.date)) return undefined;
   return first.date ? "last" : "first";
 }
 
 function toRange(
-  start: string | undefined,
-  end: string | undefined,
+  start: End["date"],
+  end: End["date"],
 ): { start: CalendarDate; end: CalendarDate } | null {
   if (!start || !end || start > end) return null;
   return { start: parseDate(start), end: parseDate(end) };
 }
 
 function findWrong(first: End, last: End) {
-  const findUnfinished = ({ date, hasNone }: End) =>
-    date || hasNone ? undefined : messages.unfinished;
+  const findUnfinished = ({ date }: End) =>
+    date || date === null ? undefined : messages.unfinished;
   const isReversed = first.date && last.date && first.date > last.date;
   return {
     first: findUnfinished(first),
