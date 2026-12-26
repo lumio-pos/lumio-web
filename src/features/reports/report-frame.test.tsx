@@ -7,6 +7,7 @@ import { openCash } from "../../testing/open-cash.ts";
 import { openDayClose } from "../../testing/open-day-close.ts";
 import { openRefunds } from "../../testing/open-refunds.ts";
 import { openReport } from "../../testing/open-report.ts";
+import { openShifts } from "../../testing/open-shifts.ts";
 import { openTransactions } from "../../testing/open-transactions.ts";
 import {
   bintaro,
@@ -241,6 +242,12 @@ test.each([
     title: "Tutup hari belum bisa dibuka",
   },
   {
+    tab: "Shift",
+    open: () => openShifts("/reports/shifts"),
+    address: "/api/shifts",
+    title: "Daftar shift belum bisa dibuka",
+  },
+  {
     tab: "Kas",
     open: () => openCash("/reports/cash"),
     address: "/api/reports/cash-summary",
@@ -279,6 +286,7 @@ test.each([
       "reports.view",
       "sales.view",
       "day-close-reports.view",
+      "shifts.view",
       "expenses.manage",
     ] as const,
   },

@@ -20,6 +20,7 @@ import { formatRupiah, formatWeekdayDate } from "../../../lib/format.ts";
 import { columnWidth } from "../column-width.ts";
 import styles from "./cells.module.css";
 import type { OutletDays } from "./days-query.ts";
+import { formatDifference } from "./shift-cells.tsx";
 
 const messages = defineMessages({
   date: { id: "reports.days.date", defaultMessage: "Hari bisnis" },
@@ -179,10 +180,7 @@ function toTexts(
     cash: formatRupiah(intl, cash),
     nonCash: formatRupiah(intl, nonCash),
     net: formatRupiah(intl, cash + nonCash),
-    difference:
-      cashDifference === null
-        ? "—"
-        : formatRupiah(intl, cashDifference, { hasSign: true }),
+    difference: formatDifference(intl, cashDifference),
   };
 }
 

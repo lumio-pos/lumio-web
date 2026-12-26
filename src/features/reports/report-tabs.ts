@@ -14,6 +14,7 @@ const messages = defineMessages({
   },
   refunds: { id: "reports.tabs.refunds", defaultMessage: "Refund" },
   days: { id: "reports.tabs.days", defaultMessage: "Tutup hari" },
+  shifts: { id: "reports.tabs.shifts", defaultMessage: "Shift" },
   cash: { id: "reports.tabs.cash", defaultMessage: "Kas" },
   expenses: { id: "reports.tabs.expenses", defaultMessage: "Biaya toko" },
   profit: { id: "reports.tabs.profit", defaultMessage: "Laba" },
@@ -59,6 +60,12 @@ export const reportTabs: ReportTab[] = [
     to: "/reports/day-close",
     name: messages.days,
     permission: "day-close-reports.view",
+  },
+  {
+    id: "shifts",
+    to: "/reports/shifts",
+    name: messages.shifts,
+    permission: "shifts.view",
   },
   {
     id: "cash",
