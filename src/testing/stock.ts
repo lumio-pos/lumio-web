@@ -349,7 +349,7 @@ export function listCounts(
 }
 
 /** The rows of the dates. A cursor is the place of the first row of a part. */
-function partOf<Row extends { businessDate: string }>(
+export function partOf<Row extends { businessDate: string }>(
   stored: Row[],
   searchParams: URLSearchParams,
   limit = Number(searchParams.get("limit") ?? 50),

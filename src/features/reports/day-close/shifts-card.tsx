@@ -1,11 +1,5 @@
 import { useId } from "react";
-import {
-  defineMessage,
-  defineMessages,
-  FormattedMessage,
-  useIntl,
-} from "react-intl";
-import { Badge } from "../../../components/ui/badge/badge.tsx";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { Card } from "../../../components/ui/card/card.tsx";
 import {
   Table,
@@ -20,36 +14,23 @@ import type {
   DayCloseReport,
   Shift,
 } from "../../../lib/api/generated/model/index.valibot.ts";
-import { formatRupiah, formatTime } from "../../../lib/format.ts";
 import { columnWidth } from "../column-width.ts";
 import styles from "./cards.module.css";
-import { otherDate } from "./moments.ts";
 import { personName } from "./person-name.ts";
+import {
+  formatDifference,
+  formatHours,
+  sayOtherCloseDate,
+  ShiftBadge,
+  shiftColumns,
+} from "./shift-cells.tsx";
 
 const messages = defineMessages({
   title: { id: "reports.shifts.title", defaultMessage: "Shift" },
-  openedBy: { id: "reports.shifts.openedBy", defaultMessage: "Dibuka oleh" },
-  hours: { id: "reports.shifts.hours", defaultMessage: "Jam" },
-  difference: {
-    id: "reports.shifts.difference",
-    defaultMessage: "Selisih kas",
-  },
-  status: { id: "reports.shifts.status", defaultMessage: "Status" },
-  open: { id: "reports.shifts.open", defaultMessage: "Buka" },
-  closed: { id: "reports.shifts.closed", defaultMessage: "Ditutup" },
-  toShift: { id: "reports.shifts.toShift", defaultMessage: "Buka" },
   none: {
     id: "reports.shifts.none",
     defaultMessage: "Tidak ada shift di hari ini.",
   },
-});
-const sinceMessage = defineMessage<{ time: string }>({
-  id: "reports.shifts.since",
-  defaultMessage: "Sejak {time}",
-});
-const closedOnMessage = defineMessage<{ date: string }>({
-  id: "reports.shifts.closedOn",
-  defaultMessage: "Ditutup {date}",
 });
 
 type ShiftsCardProps = {
@@ -65,10 +46,7 @@ export function ShiftsCard({ day, hasLinks }: ShiftsCardProps) {
   const titleId = useId();
   const rows = day?.shifts.map((shift) => ({
     shift,
-    difference:
-      shift.cashDifference === null
-        ? "—"
-        : formatRupiah(intl, shift.cashDifference, { hasSign: true }),
+    difference: formatDifference(intl, shift.cashDifference),
   }));
   const differenceWidth = columnWidth(
     120,
@@ -89,20 +67,20 @@ export function ShiftsCard({ day, hasLinks }: ShiftsCardProps) {
           <thead>
             <tr>
               <TableHeaderCell>
-                <FormattedMessage {...messages.openedBy} />
+                <FormattedMessage {...shiftColumns.openedBy} />
               </TableHeaderCell>
               <TableHeaderCell width={150}>
-                <FormattedMessage {...messages.hours} />
+                <FormattedMessage {...shiftColumns.hours} />
               </TableHeaderCell>
               <TableHeaderCell width={differenceWidth} align="right">
-                <FormattedMessage {...messages.difference} />
+                <FormattedMessage {...shiftColumns.difference} />
               </TableHeaderCell>
               <TableHeaderCell width={120}>
-                <FormattedMessage {...messages.status} />
+                <FormattedMessage {...shiftColumns.status} />
               </TableHeaderCell>
               {hasLinks && (
                 <TableHeaderCell width={72} isLabelHidden>
-                  <FormattedMessage {...messages.toShift} />
+                  <FormattedMessage {...shiftColumns.toShift} />
                 </TableHeaderCell>
               )}
             </tr>
@@ -122,19 +100,11 @@ export function ShiftsCard({ day, hasLinks }: ShiftsCardProps) {
       const cells = (
         <>
           <TableCell secondary={sayWhenClosedLate(shift, day)}>
-            {formatHours(shift, day)}
+            {formatHours(intl, shift, { timeZone: day.timeZone })}
           </TableCell>
           <TableCell align="right">{difference}</TableCell>
           <TableCell>
-            {shift.status === "open" ? (
-              <Badge tone="warning">
-                <FormattedMessage {...messages.open} />
-              </Badge>
-            ) : (
-              <Badge tone="neutral">
-                <FormattedMessage {...messages.closed} />
-              </Badge>
-            )}
+            <ShiftBadge status={shift.status} />
           </TableCell>
         </>
       );
@@ -161,29 +131,14 @@ export function ShiftsCard({ day, hasLinks }: ShiftsCardProps) {
     });
   }
 
-  /** Joined by hand: a range of Intl adds both dates past midnight. */
-  function formatHours(
-    { openedAt, closedAt }: Shift,
-    { timeZone }: DayCloseReport,
-  ): string {
-    const from = formatTime(intl, openedAt, { timeZone });
-    return closedAt === null
-      ? intl.formatMessage(sinceMessage, { time: from })
-      : `${from}–${formatTime(intl, closedAt, { timeZone })}`;
-  }
-
   /** After the end of the day, the hours alone would tell of one night. */
   function sayWhenClosedLate(
-    { closedAt }: Shift,
-    { timeZone, businessDate, businessDayEndsAt }: DayCloseReport,
+    shift: Shift,
+    { timeZone, businessDayEndsAt }: DayCloseReport,
   ): string | undefined {
-    if (
-      closedAt === null ||
-      Date.parse(closedAt) < Date.parse(businessDayEndsAt)
-    ) {
-      return undefined;
-    }
-    const date = otherDate(intl, closedAt, timeZone, businessDate);
-    return date && intl.formatMessage(closedOnMessage, { date });
+    const isLate =
+      shift.closedAt !== null &&
+      Date.parse(shift.closedAt) >= Date.parse(businessDayEndsAt);
+    return isLate ? sayOtherCloseDate(intl, shift, timeZone) : undefined;
   }
 }
