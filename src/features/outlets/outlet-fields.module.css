@@ -1,0 +1,8 @@
+/* In the look only: to change the typed text itself would move the cursor. */
+.receiptPrefix input {
+  text-transform: uppercase;
+}
+
+.shared:not(:empty) {
+  margin-top: var(--lumio-space-16);
+}

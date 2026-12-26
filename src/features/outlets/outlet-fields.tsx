@@ -2,12 +2,28 @@ import { useQuery } from "@tanstack/react-query";
 import { defineMessages, useIntl } from "react-intl";
 import type { FieldProps } from "../../components/form/field-props.ts";
 import { SelectField } from "../../components/ui/select-field/select-field.tsx";
-import type { Outlet } from "../../lib/api/generated/model/index.valibot.ts";
+import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
+import { TextField } from "../../components/ui/text-field/text-field.tsx";
+import type {
+  Outlet,
+  Session,
+} from "../../lib/api/generated/model/index.valibot.ts";
+import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed } from "../../lib/query-state.ts";
+import {
+  exampleReceiptNumber,
+  type OutletWithPrefix,
+} from "../../lib/receipt-prefix.ts";
 import { formatCutoff } from "./business-day.ts";
+import styles from "./outlet-fields.module.css";
+import { readReceiptPrefix } from "./outlet-input.ts";
 import { legalEntitiesQuery } from "./outlet-queries.ts";
 
 const messages = defineMessages({
+  receiptPrefix: {
+    id: "outlets.fields.receiptPrefix",
+    defaultMessage: "Awalan nomor nota",
+  },
   timeZone: { id: "outlets.fields.timeZone", defaultMessage: "Zona waktu" },
   wib: {
     id: "outlets.fields.wib",
@@ -55,6 +71,22 @@ const messages = defineMessages({
   },
 });
 
+const prefixMessages = defineMessages<{
+  helper: { example: string };
+  shared: { names: string };
+}>({
+  helper: {
+    id: "outlets.fields.receiptPrefixHelper",
+    defaultMessage:
+      "Contoh: {example}. Kalau kosong, tablet membuatnya dari nama outlet. Nota lama tidak berubah. Tablet memakai awalan baru setelah tersambung lagi.",
+  },
+  shared: {
+    id: "outlets.fields.receiptPrefixShared",
+    defaultMessage:
+      "{names} juga memakai awalan ini, jadi dua nota bisa bernomor sama.",
+  },
+});
+
 const zones = [
   { id: "Asia/Jakarta", places: messages.wibPlaces, name: messages.wib },
   { id: "Asia/Makassar", places: messages.witaPlaces, name: messages.wita },
@@ -73,6 +105,54 @@ const offeredCutoffs = [
 ];
 
 type LabelledFieldProps<Value> = Omit<FieldProps<Value>, "label">;
+
+type ReceiptPrefixFieldProps = LabelledFieldProps<string> & {
+  session: Session;
+  outletId: string;
+};
+
+export function ReceiptPrefixField({
+  session,
+  outletId,
+  value,
+  ...props
+}: ReceiptPrefixFieldProps) {
+  const intl = useIntl();
+  const outlets: OutletWithPrefix[] =
+    useQuery(outletsQuery(session)).data ?? [];
+  const prefix = readReceiptPrefix(value);
+  const names = outlets
+    .filter(
+      ({ id, receiptPrefix }) =>
+        id !== outletId &&
+        prefix !== undefined &&
+        receiptPrefix?.toUpperCase() === prefix,
+    )
+    .map(({ name }) => name);
+  return (
+    <div className={styles.receiptPrefix}>
+      <TextField
+        {...props}
+        label={intl.formatMessage(messages.receiptPrefix)}
+        value={value}
+        description={intl.formatMessage(prefixMessages.helper, {
+          example: exampleReceiptNumber(prefix ?? "FUTURA", "A"),
+        })}
+      />
+      {/* There from the start, because a screen reader stays silent about a
+          live region that arrives together with its message. */}
+      <div role="status" className={styles.shared}>
+        {names.length > 0 && (
+          <StatusBanner tone="warning" isStatic>
+            {intl.formatMessage(prefixMessages.shared, {
+              names: intl.formatList(names),
+            })}
+          </StatusBanner>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export function ZoneField({
   onChange,

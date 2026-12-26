@@ -48,6 +48,20 @@ async function openEntry(
   return { ...app, drawer, readChanges, readFacts };
 }
 
+test("the front of receipt numbers has a name in the details", async () => {
+  const { readChanges } = await openEntry(
+    auditEvent("outlet.update", {
+      entityId: kemang.id,
+      before: { receiptPrefix: "FUTURA" },
+      after: { receiptPrefix: null },
+    }),
+  );
+
+  expect(readChanges()).toEqual([
+    ["Awalan nomor nota", "FUTURA", "Dibuat tablet"],
+  ]);
+});
+
 test("a price that changed shows both and leads on to the product", async () => {
   const { drawer, readChanges, readFacts } = await openEntry(priceChange);
 
