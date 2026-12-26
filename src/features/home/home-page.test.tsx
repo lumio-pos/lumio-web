@@ -141,8 +141,8 @@ async function findBestSellers() {
 }
 
 const checksOfDesign = [
-  "2 stok menipisKopi Senja · Kemang",
-  "1 stok minusCup plastik 16 oz di Kopi Senja · Kemang",
+  "2 bahan baku menipisKopi Senja · Kemang",
+  "1 bahan baku minusCup plastik 16 oz di Kopi Senja · Kemang",
   "Kasir B belum sinkron 26 jamKopi Senja · Sudirman",
   "Kas shift kurang Rp 20.000Shift Budi Santoso, Kopi Senja · Bintaro",
 ];

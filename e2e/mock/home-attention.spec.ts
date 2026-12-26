@@ -69,8 +69,9 @@ const outletsOf = (page: Page) =>
 const productsOf = (page: Page) =>
   page.getByRole("table", { name: "Terlaris hari ini" });
 
-const lowStock = "2 stok menipisKopi Senja · Kemang";
-const negativeStock = "1 stok minusCup plastik 16 oz di Kopi Senja · Kemang";
+const lowStock = "2 bahan baku menipisKopi Senja · Kemang";
+const negativeStock =
+  "1 bahan baku minusCup plastik 16 oz di Kopi Senja · Kemang";
 const silentTill = "Kasir B belum sinkron 26 jamKopi Senja · Sudirman";
 const cashDifference =
   "Kas shift kurang Rp 20.000Shift Budi Santoso, Kopi Senja · Bintaro";
@@ -190,7 +191,7 @@ test("the stock to check is one press away, in its outlet", async ({
   });
   await page.goto("/");
 
-  await page.getByRole("link", { name: "2 stok menipis" }).press("Enter");
+  await page.getByRole("link", { name: "2 bahan baku menipis" }).press("Enter");
 
   await expect(title(page)).toHaveText("Stok");
   await expect(title(page)).toBeFocused();
