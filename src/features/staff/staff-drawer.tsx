@@ -40,6 +40,10 @@ const messages = defineMessages({
     id: "staff.drawer.notSaved",
     defaultMessage: "Profil belum tersimpan",
   },
+  notAdded: {
+    id: "staff.drawer.notAdded",
+    defaultMessage: "Staf belum tersimpan",
+  },
   roleGone: {
     id: "staff.drawer.roleGone",
     defaultMessage: "Peran ini sudah dihapus. Pilih peran lain.",
@@ -149,7 +153,9 @@ export function StaffDrawer({
         <StaffSaveFailed
           error={failure}
           session={session}
-          title={intl.formatMessage(messages.notSaved)}
+          title={intl.formatMessage(
+            staffId === undefined ? messages.notAdded : messages.notSaved,
+          )}
           messages={failureMessages}
         />
       }

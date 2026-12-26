@@ -173,7 +173,7 @@ test("a role that can no longer add people keeps what is typed", async () => {
   await user.click(save());
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Peranmu tidak lagi bisa menambah staf. Isianmu tetap ada di sini. Minta pemilik usaha mengubah peranmu, lalu tekan Simpan lagi.",
+    "Staf belum tersimpanPeranmu tidak lagi bisa menambah staf. Isianmu tetap ada di sini. Minta pemilik usaha mengubah peranmu, lalu tekan Simpan lagi.",
   );
   expect(nameField()).toHaveValue("Bayu Aji");
 });
