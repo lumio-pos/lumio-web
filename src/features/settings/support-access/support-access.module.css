@@ -66,3 +66,65 @@
 .reads > dd {
   overflow-wrap: anywhere;
 }
+
+/* The button brings the height of the line, so all of it can be pressed. */
+.reads > .fold {
+  padding-block: 0;
+}
+
+/* Its background goes past the text on both sides. */
+.foldButton {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  width: calc(100% + 2 * var(--lumio-space-8));
+  margin: 0 calc(-1 * var(--lumio-space-8));
+  padding: var(--lumio-space-12) var(--lumio-space-8);
+  border: 0;
+  border-radius: var(--lumio-radius-8);
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  outline: 0;
+  cursor: pointer;
+}
+
+.foldButton[data-hovered] {
+  background-color: var(--lumio-color-action-neutral-hover);
+}
+
+.foldButton[data-pressed] {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.foldButton[data-focus-visible] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: -2px;
+}
+
+.foldText {
+  flex: 1;
+}
+
+.caret {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+  color: var(--lumio-color-text-secondary);
+}
+
+.reads > .inFold {
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+/* The texts stay in line with those of the other reads. */
+.reads > dt.inFold {
+  margin-left: calc(-1 * var(--lumio-space-8));
+  padding-left: var(--lumio-space-8);
+}
+
+.reads > dd.inFold {
+  margin-right: calc(-1 * var(--lumio-space-8));
+  padding-right: var(--lumio-space-8);
+}

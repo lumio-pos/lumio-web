@@ -59,8 +59,39 @@ const answers = new Set([
   "support_access.end",
 ]);
 
+// Each page of these lists that support opens is an entry of its own.
+const lists = new Map<string, v.GenericSchema>([
+  ["support_access.list_sales", SalesDetails],
+  ["support_access.list_failed_operations", FailedListDetails],
+]);
+
 export function isRead({ action }: SupportAccessEvent): boolean {
   return !answers.has(action);
+}
+
+/** Entries that differ only in their time, the newest first. */
+export type Fold = [SupportAccessEvent, ...SupportAccessEvent[]];
+
+/** Puts together the reads of one list that follow each other. */
+export function foldReads(reads: SupportAccessEvent[]): Fold[] {
+  const folds: Fold[] = [];
+  for (const read of reads) {
+    const last = folds.at(-1);
+    if (last && isSameList(last[0], read)) last.push(read);
+    else folds.push([read]);
+  }
+  return folds;
+}
+
+function isSameList(newest: SupportAccessEvent, read: SupportAccessEvent) {
+  const schema = lists.get(read.action);
+  return (
+    schema !== undefined &&
+    v.is(schema, read.details) &&
+    newest.action === read.action &&
+    newest.requestId === read.requestId &&
+    JSON.stringify(newest.details) === JSON.stringify(read.details)
+  );
 }
 
 /** What support opened. An action that the web app does not know, as it is. */

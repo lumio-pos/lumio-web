@@ -1,8 +1,12 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { expect, test } from "vitest";
-import type { SupportAccessRequest } from "../../../lib/api/generated/model/index.valibot.ts";
+import type {
+  SupportAccessEvent,
+  SupportAccessRequest,
+} from "../../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../../testing/api-server.ts";
+import { hold } from "../../../testing/hold.ts";
 import {
   openSupportAccess,
   supportAddress,
@@ -13,6 +17,7 @@ import {
   running,
   supportEvent,
   supportEvents,
+  supportNow,
 } from "../../../testing/support-access.ts";
 
 const findDrawer = () => screen.findByRole("dialog");
@@ -184,4 +189,158 @@ test("reads that cannot be loaded can be asked for again", async () => {
   expect(
     await within(drawer).findByText("Penjualan SDR-A-000418"),
   ).toBeInTheDocument();
+});
+
+const allSales = {
+  outletId: null,
+  outletName: null,
+  businessDateFrom: "2026-12-20",
+  businessDateTo: "2026-12-24",
+};
+const allSalesText = "Daftar penjualan semua outlet, 20–24 Des";
+const failedText = "Daftar data yang gagal terkirim, semua outlet";
+const listSales = (
+  number: number,
+  minute = 41,
+  details: SupportAccessEvent["details"] = allSales,
+) =>
+  supportEvent(number, "list_sales", {
+    at: `2026-12-24T10:${minute}:00.000Z`,
+    details,
+  });
+const listFailed = (number: number) =>
+  supportEvent(number, "list_failed_operations", {
+    details: { outletId: null, outletName: null },
+  });
+const openSale = (number: number) =>
+  supportEvent(number, "open_sale", { details: { receiptNumber: "KMG-A-1" } });
+
+test("reads of the same list in a row are one line that opens to them", async () => {
+  const { user } = openSupportAccess({
+    url: addressOf(endedByShop),
+    events: [
+      listFailed(5),
+      listFailed(4),
+      listSales(3, 45),
+      listSales(2, 43),
+      listSales(1, 41),
+    ],
+  });
+  const drawer = await findDrawer();
+  const fold = await within(drawer).findByRole("button", {
+    name: `${allSalesText}, 3 kali`,
+  });
+  const closed = [
+    `17.41 ${failedText}, 2 kali`,
+    `17.45 ${allSalesText}, 3 kali`,
+  ];
+  expect(await pairs(drawer, 1)).toEqual(closed);
+  expect(fold).toHaveAttribute("aria-expanded", "false");
+
+  while (document.activeElement !== fold) await user.tab();
+  await user.keyboard("{Enter}");
+  expect(fold).toHaveAttribute("aria-expanded", "true");
+  expect(await pairs(drawer, 1)).toEqual([
+    ...closed,
+    `17.45 ${allSalesText}`,
+    `17.43 ${allSalesText}`,
+    `17.41 ${allSalesText}`,
+  ]);
+
+  await user.keyboard(" ");
+  expect(fold).toHaveAttribute("aria-expanded", "false");
+  expect(fold).toHaveFocus();
+  expect(await pairs(drawer, 1)).toEqual(closed);
+});
+
+test("only equal reads of a known list with nothing in between are one line", async () => {
+  const unknown = { page: 1 };
+  openSupportAccess({
+    url: addressOf(endedByShop),
+    events: [
+      listSales(9),
+      listSales(8, 41, { ...allSales, businessDateFrom: "2026-12-24" }),
+      listSales(7),
+      openSale(6),
+      openSale(5),
+      listSales(4),
+      supportEvent(3, "list_shifts", { details: unknown }),
+      supportEvent(2, "list_shifts", { details: unknown }),
+      // Without what the text needs.
+      listSales(1, 41, unknown),
+      listSales(0, 41, unknown),
+    ],
+  });
+  const drawer = await findDrawer();
+  await within(drawer).findAllByText(allSalesText);
+
+  expect(await pairs(drawer, 1)).toEqual([
+    `17.41 ${allSalesText}`,
+    "17.41 Daftar penjualan semua outlet, 24 Des",
+    `17.41 ${allSalesText}`,
+    "17.41 Penjualan KMG-A-1",
+    "17.41 Penjualan KMG-A-1",
+    `17.41 ${allSalesText}`,
+    "17.41 support_access.list_shifts",
+    "17.41 support_access.list_shifts",
+    "17.41 support_access.list_sales",
+    "17.41 support_access.list_sales",
+  ]);
+});
+
+test("reads that load later join the open line, which keeps the focus", async () => {
+  const events = [
+    openSale(0),
+    ...Array.from({ length: 52 }, (_, index) => listSales(index + 1)),
+    openSale(53),
+  ];
+  const { user } = openSupportAccess({ url: addressOf(endedByShop), events });
+  const drawer = await findDrawer();
+  const fold = await within(drawer).findByRole("button", {
+    name: `${allSalesText}, 49+ kali`,
+  });
+  await user.click(fold);
+  const { released, release } = hold();
+  apiServer.use(
+    http.get("/api/support-access-events", async () => {
+      await released;
+      return ok(events.slice(50), { hasMore: false });
+    }),
+  );
+
+  await user.click(
+    within(drawer).getByRole("button", { name: "Muat lebih banyak" }),
+  );
+  fold.focus();
+  release();
+
+  await waitFor(() =>
+    expect(fold).toHaveAccessibleName(`${allSalesText}, 52 kali`),
+  );
+  expect(fold).toHaveFocus();
+  expect(fold).toHaveAttribute("aria-expanded", "true");
+  expect(await pairs(drawer, 1)).toHaveLength(1 + 1 + 52 + 1);
+});
+
+test("a newer read joins the open line, which keeps the focus", async () => {
+  const events = [listSales(2), listSales(1)];
+  const { user, comeBackAt } = openSupportAccess({
+    url: addressOf(endedByShop),
+    events,
+  });
+  const drawer = await findDrawer();
+  const fold = await within(drawer).findByRole("button", {
+    name: `${allSalesText}, 2 kali`,
+  });
+  await user.click(fold);
+
+  events.unshift(listSales(3, 42));
+  await comeBackAt(supportNow);
+
+  await waitFor(() =>
+    expect(fold).toHaveAccessibleName(`${allSalesText}, 3 kali`),
+  );
+  expect(fold).toHaveFocus();
+  expect((await pairs(drawer, 1))[0]).toBe(`17.42 ${allSalesText}, 3 kali`);
+  expect(await pairs(drawer, 1)).toHaveLength(1 + 3);
 });

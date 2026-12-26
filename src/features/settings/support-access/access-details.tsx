@@ -1,5 +1,4 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Fragment } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -19,7 +18,8 @@ import { LoadMore } from "../../../components/ui/load-more/load-more.tsx";
 import { SkeletonBar } from "../../../components/ui/skeleton-bar/skeleton-bar.tsx";
 import type { SupportAccessRequest } from "../../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, useRetry } from "../../../lib/query-state.ts";
-import { describeRead, isRead } from "./read-texts.ts";
+import { ReadList } from "./read-list.tsx";
+import { isRead } from "./read-texts.ts";
 import { eventsQuery } from "./request-queries.ts";
 import {
   formatHours,
@@ -136,7 +136,6 @@ function OpenedSection({
   zone,
 }: Pick<AccessDetailsProps, "request" | "zone">) {
   const intl = useIntl();
-  const startDate = startDateOf(request, zone);
   const events = useInfiniteQuery(eventsQuery(request.id));
   const { titleRef, retry } = useRetry([events]);
   const reads = events.data?.pages.flatMap(({ result }) =>
@@ -168,16 +167,12 @@ function OpenedSection({
     }
     return (
       <>
-        <dl className={`lumio-text-body-m ${styles.reads}`}>
-          {reads.map((event) => (
-            <Fragment key={event.id}>
-              <dt className={styles.muted}>
-                {formatMoment(intl, event.at, startDate, zone)}
-              </dt>
-              <dd>{describeRead(intl, event)}</dd>
-            </Fragment>
-          ))}
-        </dl>
+        <ReadList
+          reads={reads}
+          hasMore={events.hasNextPage}
+          startDate={startDateOf(request, zone)}
+          zone={zone}
+        />
         <LoadMore
           hasMore={events.hasNextPage}
           isLoading={events.isFetchingNextPage}

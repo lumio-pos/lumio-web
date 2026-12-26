@@ -9,6 +9,7 @@ import {
   otherRunning,
   pastRequests,
   running,
+  supportEvent,
   supportEvents,
   supportNow,
   waiting,
@@ -120,6 +121,52 @@ test("the drawer and the banner fit on a phone", async ({
   ).toBeVisible();
   await expect.poll(async () => (await drawer.boundingBox())!.width).toBe(320);
   await checkPage();
+});
+
+test("repeated reads open on a phone with the keyboard", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  requests = [endedByShop];
+  const events = Array.from({ length: 60 }, (_, index) =>
+    supportEvent(index, "list_sales", {
+      // As long as they get: another day than the access, and two years.
+      at: "2026-12-25T01:00:00.000Z",
+      details: {
+        outletName: null,
+        businessDateFrom: "2025-12-26",
+        businessDateTo: "2026-12-24",
+      },
+    }),
+  );
+  api.answer("listSupportAccessEvents", (url) => {
+    const { result, meta } = listSupportEvents(events, url);
+    return ok(result, meta);
+  });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`${address}?requestId=${endedByShop.id}`);
+  const drawer = page.getByRole("dialog");
+  const fold = drawer.getByRole("button", { name: /50\+ kali$/ });
+  await fold.focus();
+  await page.keyboard.press("Enter");
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
+  await expect(drawer.getByText(/^Daftar penjualan/)).toHaveCount(51);
+  await checkPage();
+  // The drawer itself hides what is too wide for it.
+  const right = Math.max(
+    ...(await drawer
+      .locator("dl *")
+      .evaluateAll((parts) =>
+        parts.map((part) => part.getBoundingClientRect().right),
+      )),
+  );
+  expect(right).toBeLessThanOrEqual(320);
+
+  await drawer.getByRole("button", { name: "Muat lebih banyak" }).click();
+  await expect(
+    drawer.getByRole("button", { name: /, 60 kali$/, expanded: true }),
+  ).toBeVisible();
 });
 
 test("the empty page fits", async ({ page, checkPage }) => {
