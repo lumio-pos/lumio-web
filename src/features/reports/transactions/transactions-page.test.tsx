@@ -644,7 +644,10 @@ test("a role that may see only sales starts here", async () => {
   const tabs = within(
     screen.getByRole("navigation", { name: "Bagian laporan" }),
   );
-  expect(tabs.getAllByRole("link").map(textOf)).toEqual(["Transaksi"]);
+  expect(tabs.getAllByRole("link").map(textOf)).toEqual([
+    "Transaksi",
+    "Refund",
+  ]);
 });
 
 test("a role that may not see sales has no tab and no page", async () => {

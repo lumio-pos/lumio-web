@@ -15,13 +15,9 @@ import type {
   Outlet,
   SaleSummary,
 } from "../../../lib/api/generated/model/index.valibot.ts";
-import {
-  formatRupiah,
-  formatShortDateTime,
-  formatTime,
-} from "../../../lib/format.ts";
+import { formatRupiah } from "../../../lib/format.ts";
 import { describeFlag, orderMessage } from "./labels.ts";
-import { zoneOf } from "./outlet-zone.ts";
+import { formatRowTime } from "./outlet-zone.ts";
 import { SaleBadge } from "./sale-status.tsx";
 import type { SellerNames } from "./seller-names.ts";
 
@@ -64,7 +60,6 @@ export function TransactionsTable({
 }: TransactionsTableProps) {
   const intl = useIntl();
   const columnCount = names.canSeeAny ? 7 : 6;
-  const zones = [...new Set(outlets.map(({ timeZone }) => timeZone))];
   return (
     <Table
       aria-labelledby={labelledBy}
@@ -110,7 +105,13 @@ export function TransactionsTable({
     }
     return sales.map((sale) => (
       <TableRow key={sale.id}>
-        <TableCell>{formatSoldAt(sale)}</TableCell>
+        <TableCell>
+          {formatRowTime(intl, sale.soldAt, sale.outletId, {
+            outlets,
+            hasOutletNames,
+            hasDates,
+          })}
+        </TableCell>
         <TableLinkCell
           to="/reports/transactions/$saleId"
           params={{ saleId: sale.id }}
@@ -139,21 +140,6 @@ export function TransactionsTable({
         <TableArrowCell />
       </TableRow>
     ));
-  }
-
-  function formatSoldAt({ soldAt, outletId }: SaleSummary): string {
-    const outlet = outlets.find(({ id }) => id === outletId);
-    // An outlet that the person has got since the list of them was read.
-    if (!outlet) return "—";
-    const zone = zoneOf(
-      intl,
-      soldAt,
-      outlet.timeZone,
-      hasOutletNames ? zones : undefined,
-    );
-    return hasDates
-      ? formatShortDateTime(intl, soldAt, zone)
-      : formatTime(intl, soldAt, zone);
   }
 
   function describe({ orderNumber, flags, outletId }: SaleSummary): string {

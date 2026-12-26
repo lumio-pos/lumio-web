@@ -13,12 +13,12 @@ import { EmptyState } from "../../../components/ui/empty-state/empty-state.tsx";
 import { Pagination } from "../../../components/ui/pagination/pagination.tsx";
 import type { Session } from "../../../lib/api/generated/model/index.valibot.ts";
 import { ChangeDatesButton } from "../no-sales.tsx";
+import { NoRecords } from "../no-records.tsx";
 import { ReportDates } from "../report-dates.tsx";
 import { ReportFrame } from "../report-frame.tsx";
 import { type ReportFilters, useReportView } from "../report-view.ts";
 import { cashRecordsQuery } from "./cash-queries.ts";
 import { CashRecordsTable } from "./cash-records-table.tsx";
-import { NoCash } from "./no-cash.tsx";
 import { reasonName } from "./reasons.ts";
 
 const messages = defineMessages({
@@ -128,7 +128,7 @@ export function CashRecordsPage({
         hasOutletNames={!view.outletId && session.outletIds.length > 1}
       >
         {isComplete ? (
-          <NoCash
+          <NoRecords
             title={intl.formatMessage(messages.empty)}
             datesRef={datesRef}
           />

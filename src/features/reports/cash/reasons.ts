@@ -5,6 +5,7 @@ import {
   type MessageDescriptor,
 } from "react-intl";
 import type { CashMovementReason } from "../../../lib/api/generated/model/index.valibot.ts";
+import { newReasonMessage } from "../new-reason.ts";
 
 /** Stands in the address for the records without a reason. */
 export const noReason = "none";
@@ -40,10 +41,6 @@ const reasonMessages: Record<CashMovementReason, MessageDescriptor> =
 const noReasonMessage = defineMessage({
   id: "reports.cashReasons.none",
   defaultMessage: "Tanpa alasan",
-});
-const newReasonMessage = defineMessage<{ reason: string }>({
-  id: "reports.cashReasons.new",
-  defaultMessage: "Alasan baru ({reason})",
 });
 
 /**
