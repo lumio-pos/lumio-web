@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 import { defineMessage } from "react-intl";
 import { expect, test } from "vitest";
 import { ApiError, type ErrorCode } from "../lib/api/request.ts";
+import { subscriptions } from "../testing/billing.ts";
 import { renderPart } from "../testing/render-part.tsx";
 import { session } from "../testing/session.ts";
 import { SaveFailed } from "./save-failed.tsx";
@@ -57,6 +58,27 @@ test.each([
       renderBanner({
         error,
         session: session({ permissions: [...permissions] }),
+      }),
+    ).toHaveTextContent(`Outlet belum tersimpan${text}`);
+  },
+);
+
+test.each([
+  [
+    ["billing.view"],
+    "Usahamu dihentikan oleh Lumio. Hubungi Lumio untuk mengubah data.",
+  ],
+  [[], "Minta pemilik menghubungi Lumio."],
+] as const)(
+  "tells a role with %j of a suspended business to contact Lumio",
+  (permissions, text) => {
+    expect(
+      renderBanner({
+        error: refusal(403, "E-100010"),
+        session: session({
+          permissions: [...permissions],
+          subscriptionStatus: subscriptions.suspended.status,
+        }),
       }),
     ).toHaveTextContent(`Outlet belum tersimpan${text}`);
   },

@@ -372,6 +372,37 @@ for (const { name, subscription, time, list, text, link } of states) {
   }
 }
 
+for (const width of [1440, 390]) {
+  test(`a suspended business is sent to Lumio and can still pay, ${width} wide`, async ({
+    page,
+    api,
+    checkPage,
+  }) => {
+    api.answer("getSession", sessionIn(subscriptions.suspended));
+    api.answer("getSubscription", ok(subscriptions.suspended));
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expectSignedIn(page);
+
+    await expect(
+      banner(page).getByText(/^Jualan dihentikan oleh Lumio sejak 18 Des 2026/),
+    ).toBeVisible();
+    await checkPage();
+    await banner(page).getByRole("link", { name: "Lihat tagihan" }).click();
+
+    await expect(title(page)).toHaveText("Langganan");
+    await expect(
+      page.getByRole("region", {
+        name: "Dihentikan oleh Lumio sejak 18 Des 2026",
+      }),
+    ).toContainText("Membayar tagihan saja tidak membuka jualan lagi.");
+    await expect(
+      invoiceCard(page).getByRole("button", { name: "Salin no. rekening" }),
+    ).toBeVisible();
+    await checkPage();
+  });
+}
+
 test("a role that may not see bills learns whom to ask, also on their page", async ({
   page,
   api,

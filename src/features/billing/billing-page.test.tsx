@@ -21,7 +21,7 @@ const SUBSCRIPTION = "/api/subscription";
 const PLAN = "/api/billing/plan";
 const INVOICES = "/api/invoices";
 
-const { trial, active, grace, readOnly } = subscriptions;
+const { trial, active, grace, readOnly, suspended } = subscriptions;
 const paid = invoice();
 
 /** The badge, the headline and the text of the card with the state. */
@@ -247,6 +247,33 @@ test.each<Case & { banner: string[] }>([
     ],
     banner: ["Jualan diblokir", "Laporan tetap bisa dibuka."],
   },
+  {
+    state: "a suspension with an open invoice",
+    subscription: suspended,
+    texts: [
+      "Tidak aktif",
+      "Dihentikan oleh Lumio sejak 18 Des 2026",
+      "Hubungi Lumio untuk membuka jualan lagi. Membayar tagihan saja tidak membuka jualan lagi. Laporan dan ekspor tetap bisa dibuka.",
+    ],
+    banner: [
+      "Jualan dihentikan oleh Lumio",
+      "Hubungi Lumio untuk membuka jualan lagi. Membayar tagihan saja tidak membuka jualan lagi. Laporan dan ekspor tetap bisa dibuka.",
+    ],
+  },
+  {
+    state: "a suspension without an open invoice",
+    subscription: suspended,
+    invoices: [paid],
+    texts: [
+      "Tidak aktif",
+      "Dihentikan oleh Lumio sejak 18 Des 2026",
+      "Hubungi Lumio untuk membuka jualan lagi. Laporan dan ekspor tetap bisa dibuka.",
+    ],
+    banner: [
+      "Jualan dihentikan oleh Lumio",
+      "Hubungi Lumio untuk membuka jualan lagi. Laporan dan ekspor tetap bisa dibuka.",
+    ],
+  },
 ])(
   "$state, with a banner above the cards",
   async ({ subscription, invoices, texts, banner }) => {
@@ -256,6 +283,69 @@ test.each<Case & { banner: string[] }>([
     expect(bannerTexts(banner[0])).toEqual(banner);
   },
 );
+
+test.each([
+  // Midnight in Jakarta, when the period ends that is paid.
+  ["2026-12-31T16:59:59.000Z", "LUM-2026-00142 · bayar sebelum 31 Des 2026"],
+  [
+    "2026-12-31T17:00:00.000Z",
+    "LUM-2026-00142 · lewat jatuh tempo 31 Des 2026",
+  ],
+])(
+  "the invoice of a suspended business is late from its own day on: %s",
+  async (time, text) => {
+    openBilling({ subscription: suspended, time });
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Salin no. rekening" }),
+    ).toBeEnabled();
+  },
+);
+
+test("says when the next invoice of a suspended business comes", async () => {
+  openBilling({
+    subscription: {
+      ...suspended,
+      currentPeriodEnd: "2027-01-31T17:00:00.000Z",
+    },
+    invoices: [paid],
+  });
+
+  const card = await screen.findByRole("region", {
+    name: "Tagihan berikutnya",
+  });
+  expect(card).toHaveTextContent("Terbit 18 Jan 2027.");
+});
+
+test.each([
+  ["2027-01-19T09:00:00.000Z", true],
+  ["2026-12-19T09:00:00.000Z", false],
+])(
+  "a business suspended before its first payment adds outlets for free until its trial ends on %s: %s",
+  async (trialEndsAt, isFree) => {
+    openBilling({
+      subscription: { ...trial, status: suspended.status, trialEndsAt },
+      invoices: [],
+    });
+
+    const card = await screen.findByRole("region", { name: "Tagihan pertama" });
+    expect(card.textContent.includes("selama masa coba")).toBe(isFree);
+  },
+);
+
+test("reads the session again when a suspension came or went since", async () => {
+  const { asked, untilIdle } = openBilling({
+    subscription: suspended,
+    user: { subscriptionStatus: readOnly.status },
+  });
+  await findStatus();
+  await untilIdle();
+
+  expect(
+    asked.filter((each) => each.includes("get-session")).length,
+  ).toBeGreaterThan(1);
+});
 
 // Every sample changes its day at midnight in Jakarta.
 test.each(["America/Los_Angeles", "UTC", "Asia/Jayapura"])(

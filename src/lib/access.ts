@@ -1,5 +1,6 @@
 import { defineMessages, type IntlShape } from "react-intl";
 import type { Session } from "./api/generated/model/index.valibot.ts";
+import { suspendedSince } from "./suspension.ts";
 
 const messages = defineMessages({
   payInvoice: {
@@ -9,6 +10,15 @@ const messages = defineMessages({
   askOwner: {
     id: "app.readOnly.askOwner",
     defaultMessage: "Minta pemilik membayar langganan.",
+  },
+  contactLumio: {
+    id: "app.readOnly.contactLumio",
+    defaultMessage:
+      "Usahamu dihentikan oleh Lumio. Hubungi Lumio untuk mengubah data.",
+  },
+  askOwnerToContact: {
+    id: "app.readOnly.askOwnerToContact",
+    defaultMessage: "Minta pemilik menghubungi Lumio.",
   },
 });
 
@@ -21,9 +31,13 @@ export function readOnlyReason(
   { permissions, subscriptionStatus }: Session,
 ): string | undefined {
   if (subscriptionStatus.sellingAllowed) return undefined;
+  const canViewBills = permissions.includes("billing.view");
+  if (suspendedSince(subscriptionStatus) !== null) {
+    return intl.formatMessage(
+      canViewBills ? messages.contactLumio : messages.askOwnerToContact,
+    );
+  }
   return intl.formatMessage(
-    permissions.includes("billing.view")
-      ? messages.payInvoice
-      : messages.askOwner,
+    canViewBills ? messages.payInvoice : messages.askOwner,
   );
 }

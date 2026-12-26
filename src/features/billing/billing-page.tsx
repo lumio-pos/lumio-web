@@ -19,6 +19,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { invalidateReads } from "../../lib/api/invalidate.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
+import { suspendedSince } from "../../lib/suspension.ts";
 import styles from "./billing-page.module.css";
 import { CardSkeleton } from "./card-skeleton.tsx";
 import cardStyles from "./card.module.css";
@@ -26,7 +27,11 @@ import { InvoiceCard } from "./invoice-card.tsx";
 import { InvoiceDrawer } from "./invoice-drawer.tsx";
 import { InvoiceTable } from "./invoice-table.tsx";
 import { StatusCard } from "./status-card.tsx";
-import { describeBanner, isPastDue, type OpenInvoice } from "./status-texts.ts";
+import {
+  describeBanner,
+  isInvoiceLate,
+  type OpenInvoice,
+} from "./status-texts.ts";
 
 const messages = defineMessages({
   documentTitle: {
@@ -82,11 +87,14 @@ export function BillingPage({
   const isStateOfSessionOld =
     subscription.isSuccess &&
     !subscription.isFetching &&
-    subscription.data.result.status.state !== session.subscriptionStatus.state;
+    (subscription.data.result.status.state !==
+      session.subscriptionStatus.state ||
+      suspendedSince(subscription.data.result.status) !==
+        suspendedSince(session.subscriptionStatus));
   useEffect(() => {
     if (!isStateOfSessionOld) return;
-    // A payment has come in, or a time has run out. The banner above the other
-    // pages and what may be changed there follow the session.
+    // A payment has come in, a time has run out, or Lumio has acted. The banner
+    // above the other pages and what may be changed there follow the session.
     void invalidateReads(queryClient, "/api/auth/get-session");
   }, [isStateOfSessionOld, queryClient]);
 
@@ -183,7 +191,7 @@ export function BillingPage({
         {state && shownInvoice && (
           <InvoiceDrawer
             invoice={shownInvoice}
-            isLate={isPastDue(state.status)}
+            isLate={isInvoiceLate(state.status, shownInvoice, now)}
             onClose={onInvoiceClose}
             returnFocusTo={titleRef}
           />
