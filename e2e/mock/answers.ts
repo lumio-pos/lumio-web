@@ -7,6 +7,7 @@ export type Answer<Body> = {
   status: number | null;
   /** A text is a page that does not come from the API. */
   body: Body | string;
+  headers?: Record<string, string>;
   released?: Promise<void>;
 };
 
@@ -43,10 +44,15 @@ export function fail(
 ): Answer<ErrorBody> {
   return {
     status,
+    headers:
+      retryAfterSeconds === undefined
+        ? {}
+        : { "Retry-After": String(retryAfterSeconds) },
     body: {
       success: false,
       message: "The request failed.",
-      meta: { retryAfterSeconds },
+      // As the API does: only a spent budget has the seconds in the body too.
+      meta: status === 429 ? { retryAfterSeconds } : {},
       errors: [{ code, field, message: "The request failed." }],
       result: null,
     },

@@ -291,8 +291,8 @@ function bodyOf(request: Request): unknown {
 
 async function fulfill(route: Route, answer?: Answer<unknown>) {
   if (!answer || answer.status === null) return route.abort();
-  const { status, body } = answer;
+  const { status, headers, body } = answer;
   return typeof body === "string"
     ? route.fulfill({ status, contentType: "text/html", body })
-    : route.fulfill({ status, json: body });
+    : route.fulfill({ status, headers, json: body });
 }

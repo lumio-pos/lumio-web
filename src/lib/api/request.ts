@@ -53,7 +53,6 @@ export type ErrorType<_Body> = ApiError;
 // one checks only what the request layer reads.
 const Envelope = v.object({
   success: v.boolean(),
-  meta: v.object({ retryAfterSeconds: v.optional(v.number()) }),
   errors: v.array(
     v.object({
       code: v.custom<ErrorCode>((code) => typeof code === "string"),
@@ -153,22 +152,38 @@ function nameOf({ headers }: Response): string {
   return /filename="([^"]+)"/.exec(disposition)?.[1] ?? "laporan.csv";
 }
 
-type Answer = { status: number; ok: boolean; body: unknown };
+type Answer = {
+  status: number;
+  ok: boolean;
+  retryAfterSeconds: number | undefined;
+  body: unknown;
+};
 
 async function readAnswer(response: Response): Promise<Answer> {
   const body = parseJson(await response.text());
-  return { status: response.status, ok: response.ok, body };
+  return {
+    status: response.status,
+    ok: response.ok,
+    retryAfterSeconds: retryAfterOf(response),
+    body,
+  };
+}
+
+/** The body has the seconds only for a spent budget, the header has them always. */
+function retryAfterOf({ headers }: Response): number | undefined {
+  const seconds = Number.parseInt(headers.get("retry-after") ?? "", 10);
+  return Number.isNaN(seconds) ? undefined : seconds;
 }
 
 /** Also ends the session when the answer says that there is none. */
 function toError(
-  { status, body }: Answer,
+  { status, retryAfterSeconds, body }: Answer,
   tokenAtSend: string | null,
 ): ApiError {
   const envelope = v.safeParse(Envelope, body);
   if (!envelope.success) return new ApiError(status);
-  const { errors, meta } = envelope.output;
-  const error = new ApiError(status, errors, meta.retryAfterSeconds);
+  const { errors } = envelope.output;
+  const error = new ApiError(status, errors, retryAfterSeconds);
   // A GET carries no token header but counts too. The comparison keeps a late
   // or second answer of an old session from ending the current one.
   if (
