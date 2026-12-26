@@ -209,6 +209,21 @@ test("an entry keeps the name that its record had then", () => {
   ).toEqual(["Staf yang sudah dihapus membuat diskon Promo sore", "12,5%"]);
 });
 
+test("the front of receipt numbers is named, and without one the tablet makes it", () => {
+  const change = (before: string | null, after: string | null) =>
+    auditEvent("outlet.update", {
+      entityId: kemang.id,
+      before: { receiptPrefix: before },
+      after: { receiptPrefix: after },
+    });
+
+  expect(tell(change(null, "FUTURA"))).toEqual([
+    "Rina Wijaya mengubah awalan nomor nota Kopi Senja · Kemang",
+    "Dibuat tablet menjadi FUTURA",
+  ]);
+  expect(tell(change("FUTURA", null))[1]).toBe("FUTURA menjadi Dibuat tablet");
+});
+
 test("several changes show the first one and how many there are besides", () => {
   expect(
     tell(

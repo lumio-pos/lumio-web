@@ -25,6 +25,10 @@ import type {
 import { formatDateTime } from "../../lib/format.ts";
 import { outletsQuery } from "../../lib/outlets.ts";
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
+import {
+  exampleReceiptNumber,
+  type OutletWithPrefix,
+} from "../../lib/receipt-prefix.ts";
 import { DeviceBadge } from "./device-badge.tsx";
 import styles from "./device-details.module.css";
 import { formatPlace } from "./device-place.ts";
@@ -108,14 +112,14 @@ const messages = defineMessages({
   },
 });
 const messagesWithValues = defineMessages<{
-  letterValue: { letter: string };
+  letterValue: { letter: string; example: string };
   salesUntil: { date: string };
   revoked: { time: string };
   revokedBy: { time: string; name: string };
 }>({
   letterValue: {
     id: "devices.details.letterValue",
-    defaultMessage: "{letter} (nomor nota diawali {letter})",
+    defaultMessage: "{letter} (seperti {example})",
   },
   salesUntil: {
     id: "devices.details.salesUntil",
@@ -163,7 +167,9 @@ export function DeviceDetails({
   const known = details.data?.result ?? row;
   const isUnknown = known === undefined && hasFailed(details);
   const device = isLoading(outlets) ? undefined : known;
-  const outlet = outlets.data?.find(({ id }) => id === device?.outletId);
+  const outlet: OutletWithPrefix | undefined = outlets.data?.find(
+    ({ id }) => id === device?.outletId,
+  );
   const failed = [
     ...(isUnknown ? [details] : []),
     ...(hasFailed(outlets) ? [outlets] : []),
@@ -347,6 +353,15 @@ export function DeviceDetails({
     return formatDateTime(intl, instant, zoneAt(intl, instant, outlet));
   }
 
+  function formatLetter(letter: string) {
+    // Without one the tablet makes it, and only the tablet knows it.
+    if (!outlet?.receiptPrefix) return letter;
+    return intl.formatMessage(messagesWithValues.letterValue, {
+      letter,
+      example: exampleReceiptNumber(outlet.receiptPrefix, letter),
+    });
+  }
+
   function formatRevocation(time: string) {
     return revokerName
       ? intl.formatMessage(messagesWithValues.revokedBy, {
@@ -382,9 +397,7 @@ export function DeviceDetails({
             },
             {
               label: intl.formatMessage(messages.letter),
-              value: intl.formatMessage(messagesWithValues.letterValue, {
-                letter: device.deviceLetter,
-              }),
+              value: formatLetter(device.deviceLetter),
             },
             {
               label: intl.formatMessage(messages.since),

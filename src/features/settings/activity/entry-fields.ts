@@ -300,6 +300,10 @@ const labels = defineMessages({
     id: "settings.activity.field.phone",
     defaultMessage: "Nomor telepon",
   },
+  receiptPrefix: {
+    id: "settings.activity.field.receiptPrefix",
+    defaultMessage: "Awalan nomor nota",
+  },
   timeZone: {
     id: "settings.activity.field.timeZone",
     defaultMessage: "Zona waktu",
@@ -432,6 +436,10 @@ const words = defineMessages({
   phone: {
     id: "settings.activity.word.phone",
     defaultMessage: "nomor telepon",
+  },
+  receiptPrefix: {
+    id: "settings.activity.word.receiptPrefix",
+    defaultMessage: "awalan nomor nota",
   },
   timeZone: {
     id: "settings.activity.word.timeZone",
@@ -892,6 +900,10 @@ const emptyTexts: Record<string, MessageDescriptor> = defineMessages({
   paperWidth: {
     id: "settings.activity.empty.paperWidth",
     defaultMessage: "Ikut outlet",
+  },
+  receiptPrefix: {
+    id: "settings.activity.empty.receiptPrefix",
+    defaultMessage: "Dibuat tablet",
   },
   pbjtRate: {
     id: "settings.activity.empty.pbjtRate",

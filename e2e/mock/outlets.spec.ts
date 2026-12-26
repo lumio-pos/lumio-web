@@ -4,11 +4,13 @@ import { planPrice, subscription } from "../../src/testing/billing.ts";
 import { device } from "../../src/testing/devices.ts";
 import { now } from "../../src/testing/now.ts";
 import {
+  kemang,
   nusantara,
   outlet,
   outletsAsListed,
   senjaBali,
   sudirman,
+  withPrefix,
 } from "../../src/testing/outlets.ts";
 import { allPermissions } from "../../src/testing/permissions.ts";
 import { session } from "../../src/testing/session.ts";
@@ -314,6 +316,44 @@ test("a field that the API refuses is marked, in focus and read out", async ({
     { name: `${sudirman.name} 2` },
   ]);
 });
+
+for (const width of [1440, 390]) {
+  test(`at ${width} wide the front of receipt numbers shows in capitals, and the cursor stays where it is`, async ({
+    page,
+    api,
+    checkPage,
+  }) => {
+    const own = withPrefix(sudirman, "SDR");
+    const other = withPrefix(kemang, "KOPI1");
+    api.answer("listOutlets", ok([other, own], { total: 2 }));
+    api.answer("updateOutlet", ok(withPrefix(sudirman, "KOPI1")));
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/outlets");
+    await openFromRow(page, "Ubah");
+    const prefix = page.getByRole("textbox", { name: "Awalan nomor nota" });
+    const note = page.getByText(
+      `${kemang.name} juga memakai awalan ini, jadi dua nota bisa bernomor sama.`,
+    );
+
+    await prefix.fill("ki1");
+    await expect(prefix).toHaveCSS("text-transform", "uppercase");
+    await expect(page.getByText(/^Contoh: KI1-A-000001\./)).toBeVisible();
+    await expect(note).toBeHidden();
+    await prefix.press("Home");
+    await prefix.press("ArrowRight");
+    await page.keyboard.type("op");
+    await expect(prefix).toHaveValue("kopi1");
+    await expect(note).toBeVisible();
+    await note.scrollIntoViewIfNeeded();
+    await checkPage();
+
+    await prefix.press("Enter");
+    await expect(page.getByText("Perubahan disimpan")).toBeVisible();
+    expect(api.requests("updateOutlet").map(({ body }) => body)).toEqual([
+      { receiptPrefix: "KOPI1" },
+    ]);
+  });
+}
 
 test("the question from a row leads the focus back to the row, and to the title when that has no menu any more", async ({
   page,

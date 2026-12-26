@@ -10,11 +10,13 @@ import type { ErrorCode } from "../../lib/api/request.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { openOutlets } from "../../testing/open-outlets.ts";
 import {
+  bintaro,
   denpasar,
   kemang,
   nusantara,
   senjaBali,
   sudirman,
+  withPrefix,
 } from "../../testing/outlets.ts";
 
 const button = (name: string) => screen.getByRole("button", { name });
@@ -329,4 +331,125 @@ test("a change that takes the outlet out of the filtered list leaves the title i
   ).toBeInTheDocument();
   await waitFor(() => expect(title()).toHaveFocus());
   expect(within(screen.getByRole("table")).queryByText(kemang.name)).toBeNull();
+});
+
+const prefixField = () => field("Awalan nomor nota");
+const sharedNote = () => screen.queryByText(/juga memakai awalan ini/);
+
+test("sets the front of receipt numbers in capitals, with an example", async () => {
+  const { user, sent } = await openForm(withPrefix(sudirman, null));
+  expect(prefixField()).toHaveValue("");
+  expect(prefixField()).toHaveAccessibleDescription(
+    "Contoh: FUTURA-A-000001. Kalau kosong, tablet membuatnya dari nama outlet. Nota lama tidak berubah. Tablet memakai awalan baru setelah tersambung lagi.",
+  );
+
+  await user.type(prefixField(), " sdr/01 ");
+  expect(prefixField()).toHaveAccessibleDescription(
+    /^Contoh: SDR\/01-A-000001\./,
+  );
+  await user.click(button("Simpan"));
+
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+  expect(sent).toEqual([{ receiptPrefix: "SDR/01" }]);
+});
+
+test.each(["", "  "])(
+  "the front of receipt numbers left as %j is cleared",
+  async (blank) => {
+    const { user, sent } = await openForm(withPrefix(sudirman, "SDR"));
+    expect(prefixField()).toHaveValue("SDR");
+
+    await user.clear(prefixField());
+    if (blank) await user.type(prefixField(), blank);
+    await user.click(button("Simpan"));
+
+    await waitFor(() => expect(sent).toEqual([{ receiptPrefix: null }]));
+  },
+);
+
+test.each([null, "SDR"])(
+  "a change of the name leaves the front of receipt numbers %j out",
+  async (prefix) => {
+    const { user, sent } = await openForm(withPrefix(sudirman, prefix));
+
+    await user.type(field("Nama outlet"), " 2{Enter}");
+
+    await waitFor(() => expect(sent).toEqual([{ name: `${sudirman.name} 2` }]));
+  },
+);
+
+const wrongCharacter =
+  "Awalan hanya boleh berisi huruf A sampai Z, angka, dan tanda - / .";
+const wrongSign =
+  "Tanda - / . hanya boleh satu per satu di antara huruf atau angka.";
+
+test.each([
+  {
+    typed: "ABCDEFGHIJKLM",
+    text: "Awalan terlalu panjang. Pakai maksimal 12 karakter.",
+  },
+  { typed: "KOPI SDR", text: wrongCharacter },
+  { typed: "KOPI_1", text: wrongCharacter },
+  { typed: "-SDR", text: wrongSign },
+  { typed: "SDR.", text: wrongSign },
+  { typed: "SDR-/1", text: wrongSign },
+])("refuses the front $typed before it is sent", async ({ typed, text }) => {
+  const { user, sent } = await openForm(withPrefix(sudirman, null));
+
+  await user.type(prefixField(), `${typed}{Enter}`);
+
+  await waitFor(() => expect(prefixField()).toHaveAccessibleDescription(text));
+  expect(prefixField()).toHaveFocus();
+  expect(sent).toEqual([]);
+});
+
+test("a front that the API refuses is said on its field", async () => {
+  const { user } = await openForm(withPrefix(sudirman, null));
+  refuse(400, "E-100005", "receiptPrefix");
+
+  await user.type(prefixField(), "SDR{Enter}");
+
+  await waitFor(() =>
+    expect(prefixField()).toHaveAccessibleDescription(
+      "Tulisan ini tidak bisa dipakai. Tulis ulang.",
+    ),
+  );
+  expect(prefixField()).toHaveFocus();
+});
+
+test("names the outlets with the same front and saves all the same", async () => {
+  const own = withPrefix(sudirman, "SDR");
+  const { user } = await openForm(own, {
+    outlets: [
+      own,
+      withPrefix(kemang, "KOPI"),
+      { ...withPrefix(denpasar, "KOPI"), isActive: false },
+      withPrefix(bintaro, null),
+    ],
+  });
+  expect(sharedNote()).not.toBeInTheDocument();
+
+  await user.clear(prefixField());
+  expect(sharedNote()).not.toBeInTheDocument();
+  await user.type(prefixField(), "kopi");
+
+  expect(sharedNote()).toHaveTextContent(
+    "Kopi Senja · Kemang dan Kopi Senja · Denpasar juga memakai awalan ini, jadi dua nota bisa bernomor sama.",
+  );
+  expect(sharedNote()?.closest("[role=status]")).toBeInTheDocument();
+  await user.click(button("Simpan"));
+  expect(await screen.findByText("Perubahan disimpan")).toBeInTheDocument();
+});
+
+test("an API without the front of receipt numbers gets no field and no value", async () => {
+  const { user, sent } = await openForm(sudirman);
+  expect(
+    screen.queryByRole("textbox", { name: "Awalan nomor nota" }),
+  ).not.toBeInTheDocument();
+
+  await user.type(field("Alamat"), " B{Enter}");
+
+  await waitFor(() =>
+    expect(sent).toEqual([{ address: `${sudirman.address} B` }]),
+  );
 });

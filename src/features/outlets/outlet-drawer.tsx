@@ -21,13 +21,18 @@ import { Drawer } from "../../components/ui/drawer/drawer.tsx";
 import { TextField } from "../../components/ui/text-field/text-field.tsx";
 import type {
   ErrorDetail,
-  Outlet,
   Session,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../../lib/api/request.ts";
+import type { OutletWithPrefix } from "../../lib/receipt-prefix.ts";
 import { DayChange } from "./day-change.tsx";
 import styles from "./outlet-drawer.module.css";
-import { CutoffField, LegalEntityField, ZoneField } from "./outlet-fields.tsx";
+import {
+  CutoffField,
+  LegalEntityField,
+  ReceiptPrefixField,
+  ZoneField,
+} from "./outlet-fields.tsx";
 import {
   newOutletInput,
   outletSchema,
@@ -67,6 +72,7 @@ const refusedFieldMessages: Partial<Record<string, MessageDescriptor>> = {
   name: refusedTextMessage,
   address: refusedTextMessage,
   phone: refusedTextMessage,
+  receiptPrefix: refusedTextMessage,
   businessDayCutoff: messages.cutoffRefused,
   legalEntityId: messages.legalEntityRefused,
 };
@@ -75,7 +81,7 @@ type OutletDrawerProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
   session: Session;
   title: string;
   /** The outlet to change. Without it the form is for a new one. */
-  outlet?: Outlet;
+  outlet?: OutletWithPrefix;
   submitLabel: string;
   isSaving: boolean;
   /** Rejects with the error of the API, and the form shows it. */
@@ -192,6 +198,19 @@ export function OutletDrawer({
           />
         )}
       </form.Field>
+      {outlet?.receiptPrefix !== undefined && (
+        <form.Field name="receiptPrefix">
+          {(field) => (
+            <ReceiptPrefixField
+              session={session}
+              outletId={outlet.id}
+              {...fieldProps(field)}
+              value={field.state.value ?? ""}
+              isReadOnly={isSaving}
+            />
+          )}
+        </form.Field>
+      )}
       <form.Field name="timeZone">
         {(field) => <ZoneField {...fieldProps(field)} isReadOnly={isSaving} />}
       </form.Field>

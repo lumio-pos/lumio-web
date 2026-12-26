@@ -12,7 +12,12 @@ import {
 import { hold } from "../../testing/hold.ts";
 import { minutesAgo } from "../../testing/now.ts";
 import { openDevices } from "../../testing/open-devices.ts";
-import { denpasar, kemang, sudirman } from "../../testing/outlets.ts";
+import {
+  denpasar,
+  kemang,
+  sudirman,
+  withPrefix,
+} from "../../testing/outlets.ts";
 import { budi } from "../../testing/people.ts";
 import { without } from "../../testing/permissions.ts";
 
@@ -48,7 +53,7 @@ test("opens a device beside the list and closes to the same row", async () => {
   expect(facts()).toEqual([
     ["Nama", "Kasir depan"],
     ["Outlet", "Kopi Senja · Sudirman"],
-    ["Huruf nota", "A (nomor nota diawali A)"],
+    ["Huruf nota", "A"],
     ["Terhubung sejak", "2 Des 2026, 09.12"],
     ["Kontak terakhir", "2 menit lalu"],
     ["Sinkron terakhir", "2 menit lalu"],
@@ -63,6 +68,23 @@ test("opens a device beside the list and closes to the same row", async () => {
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(router.state.location.search).toEqual({});
 });
+
+test.each([
+  { prefix: "SDR", text: "A (seperti SDR-A-000001)" },
+  { prefix: null, text: "A" },
+])(
+  "tells where the letter stands when the front part is $prefix",
+  async ({ prefix, text }) => {
+    openDevices({
+      url: addressOf(frontTill),
+      outlets: [withPrefix(sudirman, prefix)],
+    });
+
+    await findDrawer("Kasir depan");
+
+    await waitFor(() => expect(facts()).toContainEqual(["Huruf nota", text]));
+  },
+);
 
 test("opens a device from the menu of its row", async () => {
   const { user } = openDevices();
