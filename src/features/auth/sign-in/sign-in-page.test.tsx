@@ -278,9 +278,9 @@ test("an older session that is found while the form is sent does not open the ap
   await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
   expect(app.router.state.location.pathname).toBe("/sign-in");
 
-  await answer(ok(session({ email: "siti@warungsiti.example" })));
+  await answer(ok(session({ staffName: "Siti Aminah" })));
   await findShell();
-  expect(screen.getByText("siti@warungsiti.example")).toBeInTheDocument();
+  expect(await screen.findByText("Siti Aminah")).toBeInTheDocument();
 });
 
 test("a session of somebody else does not take the place of a refused sign-in", async () => {
