@@ -49,6 +49,21 @@ const texts: Record<string, Record<string, Text>> = {
       `Rentang terpilih: ${startDate} sampai ${endDate}`,
     selectedTimeDescription: ({ time }) => `Jam terpilih: ${time}`,
   },
+  "@react-aria/calendar": {
+    previous: "Bulan sebelumnya",
+    next: "Bulan berikutnya",
+    selectedDateDescription: ({ date }) => `Tanggal terpilih: ${date}`,
+    selectedRangeDescription: ({ dateRange }) =>
+      `Rentang terpilih: ${dateRange}`,
+    todayDate: ({ date }) => `Hari ini, ${date}`,
+    todayDateSelected: ({ date }) => `Hari ini, ${date}, terpilih`,
+    dateSelected: ({ date }) => `${date}, terpilih`,
+    startRangeSelectionPrompt: "Tekan untuk mulai memilih rentang tanggal",
+    finishRangeSelectionPrompt: "Tekan untuk selesai memilih rentang tanggal",
+    minimumDate: "Tanggal pertama yang bisa dipilih",
+    maximumDate: "Tanggal terakhir yang bisa dipilih",
+    dateRange: ({ startDate, endDate }) => `${startDate} sampai ${endDate}`,
+  },
   "@react-aria/spinbutton": { Empty: "Kosong" },
   "@react-stately/datepicker": {
     rangeUnderflow: ({ minValue }) =>

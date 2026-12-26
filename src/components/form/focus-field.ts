@@ -21,18 +21,26 @@ export function focusFirstInvalidField(
     const control = field.querySelector<HTMLElement>(
       `input, textarea, button, ${datePart}`,
     );
-    // A screen reader reads the error when the focus arrives in the field. It
-    // does not notice a focus that stays, nor one that leaves and comes back
-    // at once.
-    if (control === document.activeElement) speak(error.message);
-    // React writes the error of a refused request to the page in a microtask of
-    // its own, which is queued already.
-    queueMicrotask(() => {
-      control?.focus();
-      // Safari scrolls to the text in the control and leaves the error below
-      // the window.
-      field.scrollIntoView({ block: "nearest" });
-    });
+    focusField(field, control, error.message);
     return;
   }
+}
+
+/** Takes the person to the control with an error, and to its message below. */
+export function focusField(
+  field: Element,
+  control: HTMLElement | null,
+  error: string,
+): void {
+  // A screen reader reads the error when the focus arrives in the field. It does
+  // not notice a focus that stays, nor one that leaves and comes back at once.
+  if (control === document.activeElement) speak(error);
+  // React writes the error of a refused request to the page in a microtask of
+  // its own, which is queued already.
+  queueMicrotask(() => {
+    control?.focus();
+    // Safari scrolls to the text in the control and leaves the error below the
+    // window.
+    field.scrollIntoView({ block: "nearest" });
+  });
 }

@@ -1,4 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { http } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import type {
@@ -18,13 +24,30 @@ import { discountStatus } from "./discount-days.ts";
 
 type User = ReturnType<typeof openDiscounts>["user"];
 
+const daysField = () => screen.getByRole("button", { name: /Masa berlaku$/ });
+const panel = () => screen.getByRole("dialog", { name: "Masa berlaku" });
+const parts = (name: string) =>
+  within(within(panel()).getByRole("group", { name })).getAllByRole(
+    "spinbutton",
+  );
 const button = (name: string) => screen.getByRole("button", { name });
-const day = (name: string) => screen.getByRole("group", { name });
-const firstPart = (name: string) =>
-  within(day(name)).getAllByRole("spinbutton")[0];
+const checkbox = (name: string) => screen.getByRole("checkbox", { name });
+/**
+ * A day in the calendar, such as "20 Desember 2026". The names of the chosen
+ * ends start with the whole range.
+ */
+const dayOf = (date: string) =>
+  within(panel()).getByLabelText(new RegExp(` ${date}(, terpilih)?$`));
+
+async function openDays(user: User) {
+  await user.click(daysField());
+  await waitFor(() =>
+    expect(panel()).toContainElement(document.activeElement as HTMLElement),
+  );
+}
 
 async function typeDay(user: User, name: string, digits: string) {
-  await user.click(firstPart(name));
+  await user.click(parts(name)[0]);
   await user.keyboard(digits);
 }
 
@@ -57,74 +80,355 @@ const yearEnd = discount("year-end", {
   endsOn: "2026-12-31",
 });
 
-test("a new discount gets its first and its last day", async () => {
-  const { user, sent } = await openCreate();
-  expect(day("Hari pertama")).toHaveAccessibleDescription(
-    "Kosongkan kalau langsung berlaku.",
-  );
-  expect(day("Hari terakhir")).toHaveAccessibleDescription(
-    "Kosongkan kalau tanpa batas. Mengikuti hari bisnis tiap outlet.",
-  );
+test.each([
+  [null, null, /^Selalu berlaku Masa berlaku$/],
+  ["2027-01-01", null, /^Mulai 1 Jan 2027 Masa berlaku$/],
+  [null, "2027-01-07", /^Sampai 7 Jan 2027 Masa berlaku$/],
+  ["2027-01-01", "2027-01-07", /^1–7 Jan 2027 Masa berlaku$/],
+  ["2027-01-01", "2027-01-01", /^1 Jan 2027 Masa berlaku$/],
+])("from %s until %s the field says it", async (startsOn, endsOn, name) => {
+  await openDiscountForm({ ...yearEnd, startsOn, endsOn });
 
-  await typeDay(user, "Hari pertama", "20122026");
-  await typeDay(user, "Hari terakhir", "20122026");
+  expect(daysField()).toHaveAccessibleName(name);
+  expect(daysField()).toHaveAccessibleDescription(
+    "Hari berganti mengikuti jam pergantian hari tiap outlet.",
+  );
+});
+
+test("a new discount gets the days that two presses in the calendar pick", async () => {
+  vi.setSystemTime("2026-12-10T05:00:00Z");
+  onTestFinished(() => void vi.useRealTimers());
+  const { user, sent } = await openCreate();
+  await openDays(user);
+  expect(checkbox("Langsung berlaku")).toBeChecked();
+  expect(checkbox("Tanpa batas")).toBeChecked();
+  expect(
+    within(panel())
+      .getAllByRole("columnheader", { hidden: true })
+      .map((header) => header.textContent),
+  ).toEqual(["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]);
+
+  await user.click(dayOf("20 Desember 2026"));
+  await user.click(dayOf("24 Desember 2026"));
+
+  expect(parts("Dari").map((part) => part.textContent)).toEqual([
+    "20",
+    "12",
+    "2026",
+  ]);
+  expect(parts("Sampai")[0]).toHaveTextContent("24");
+  expect(checkbox("Langsung berlaku")).not.toBeChecked();
+  expect(checkbox("Tanpa batas")).not.toBeChecked();
+  await user.click(button("Terapkan"));
+  expect(daysField()).toHaveTextContent("20–24 Des 2026");
+  await waitFor(() => expect(daysField()).toHaveFocus());
+  expect(sent).toEqual([]);
   await user.click(button("Buat diskon"));
 
   await waitFor(() =>
     expect(sent).toMatchObject([
-      { startsOn: "2026-12-20", endsOn: "2026-12-20" },
+      { startsOn: "2026-12-20", endsOn: "2026-12-24" },
     ]),
   );
 });
 
-test("a new discount can have a last day alone", async () => {
+test("a typed day shows in the calendar and leaves the other end open", async () => {
   const { user, sent } = await openCreate();
+  await openDays(user);
 
-  await typeDay(user, "Hari terakhir", "31122026");
+  await typeDay(user, "Sampai", "31122027");
+  expect(dayOf("31 Desember 2027")).toHaveAccessibleName(/terpilih$/);
+  expect(checkbox("Tanpa batas")).not.toBeChecked();
+  expect(checkbox("Langsung berlaku")).toBeChecked();
+  // With one end open, one press picks the other.
+  await user.click(dayOf("30 Desember 2027"));
+  await user.click(button("Terapkan"));
+  expect(daysField()).toHaveTextContent("Sampai 30 Des 2027");
   await user.click(button("Buat diskon"));
 
   await waitFor(() => expect(sent).toHaveLength(1));
-  expect(sent[0].endsOn).toBe("2026-12-31");
+  expect(sent[0].endsOn).toBe("2027-12-30");
   expect(sent[0]).not.toHaveProperty("startsOn");
 });
 
-test("a last day before the first one is refused on the last day", async () => {
-  const { user, sent } = await openCreate();
-  await typeDay(user, "Hari pertama", "20122026");
-  await typeDay(user, "Hari terakhir", "19122026");
+test("one press picks no last day, wherever the mouse goes next", async () => {
+  const { user } = await openDiscountForm({
+    ...yearEnd,
+    startsOn: null,
+    endsOn: null,
+  });
+  await openDays(user);
+  const [day, other] = within(panel()).getAllByLabelText(/, 1[23] \w+ \d{4}/);
+  await user.click(day);
+  await user.hover(other);
+  await user.click(button("Terapkan"));
+  expect(within(panel()).getByText("Lengkapi tanggalnya.")).toBeVisible();
 
-  await user.click(button("Buat diskon"));
-
-  expect(day("Hari terakhir")).toHaveAccessibleDescription(
-    /Hari terakhir tidak boleh sebelum hari pertama\.$/,
-  );
-  await waitFor(() => expect(firstPart("Hari terakhir")).toHaveFocus());
-  expect(sent).toEqual([]);
+  await user.click(checkbox("Tanpa batas"));
+  await user.click(button("Terapkan"));
+  expect(daysField()).toHaveTextContent(/^Mulai 12 /);
 });
 
-test("a day that is not finished is no empty day", async () => {
-  const { user, sent } = await openCreate();
-  await typeDay(user, "Hari terakhir", "31");
+test.each([
+  ["24", "22–24 Des 2026"],
+  ["18", "18–22 Des 2026"],
+])("after a break a second press on %s ends the range", async (date, text) => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  await user.click(dayOf("22 Desember 2026"));
+  await user.click(within(panel()).getByText("Sen"));
 
-  await user.click(button("Buat diskon"));
+  await user.click(dayOf(`${date} Desember 2026`));
+  await waitFor(() => expect(dayOf(`${date} Desember 2026`)).toHaveFocus());
+  await user.click(button("Terapkan"));
+  expect(daysField()).toHaveTextContent(text);
+});
 
-  expect(day("Hari terakhir")).toHaveAccessibleDescription(
-    "Lengkapi tanggalnya, atau kosongkan.",
+test.each([
+  ["out of the calendar", () => checkbox("Tanpa batas")],
+  ["to the arrow of a month", () => button("Bulan sebelumnya")],
+])("an end that is dragged %s stays as it was", async (_, findTarget) => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  await user.pointer([
+    { keys: "[MouseLeft>]", target: dayOf("20 Desember 2026") },
+    { target: findTarget() },
+    { keys: "[/MouseLeft]" },
+  ]);
+  await user.click(button("Terapkan"));
+
+  expect(daysField()).toHaveTextContent("20–31 Des 2026");
+});
+
+test("the calendar keeps the focus when the window loses it between two presses", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  await user.keyboard("{Enter}");
+  // The browser tells the element too, and it stays the active one.
+  vi.spyOn(document, "hasFocus").mockReturnValue(false);
+  onTestFinished(() => void vi.restoreAllMocks());
+  fireEvent.focusOut(document.activeElement as HTMLElement);
+
+  await waitFor(() => expect(dayOf("21 Desember 2026")).toHaveFocus());
+  await user.keyboard("{ArrowRight}{Enter}");
+  await user.click(button("Terapkan"));
+  expect(daysField()).toHaveTextContent("20–22 Des 2026");
+});
+
+test("an error on the field that has the focus is read out", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  await user.click(parts("Sampai")[0]);
+  await user.keyboard("{Backspace}{Backspace}{Enter}");
+
+  expect(
+    await screen.findByRole("img", { name: "Lengkapi tanggalnya." }),
+  ).toBeInTheDocument();
+});
+
+// React Aria starts a drag 200 ms after the touch, and only the click stops
+// that. On a slow phone the click comes later than the finger leaves.
+test("a day is picked when the drag starts between the tap and its click", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  const day = dayOf("22 Desember 2026");
+  const touch = { pointerType: "touch", pointerId: 1, width: 20, height: 20 };
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
+  fireEvent.pointerDown(day, touch);
+  act(() => void vi.advanceTimersByTime(150));
+  fireEvent.pointerUp(day, touch);
+  act(() => void vi.advanceTimersByTime(60));
+  fireEvent.click(day, { detail: 1 });
+  // One that is left behind would disturb the next test.
+  act(() => void vi.runAllTimers());
+  vi.useRealTimers();
+  expect(day).toHaveAttribute("data-selection-start");
+  // The drag is over, so a swipe scrolls the panel again.
+  expect(fireEvent.touchMove(day)).toBe(true);
+
+  expect(parts("Dari")[0]).toHaveTextContent("22");
+  await user.click(button("Terapkan"));
+  expect(within(panel()).getByText("Lengkapi tanggalnya.")).toBeVisible();
+});
+
+test("a day is picked when the browser takes over the touch that holds it", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  const day = dayOf("22 Desember 2026");
+  const touch = { pointerType: "touch", pointerId: 1, width: 20, height: 20 };
+  fireEvent.pointerDown(day, touch);
+  await waitFor(() => expect(day).toHaveAttribute("data-selection-start"));
+  fireEvent.pointerCancel(day, touch);
+
+  await waitFor(() => expect(parts("Dari")[0]).toHaveTextContent("22"));
+  expect(fireEvent.touchMove(day)).toBe(true);
+});
+
+test("a pen picks both days", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  const pen = { pointerType: "pen", pointerId: 1, width: 1, height: 1 };
+  for (const date of ["22", "24"]) {
+    const day = dayOf(`${date} Desember 2026`);
+    fireEvent.pointerDown(day, { ...pen, pressure: 0.5 });
+    fireEvent.pointerUp(day, pen);
+    fireEvent.click(day, { detail: 1 });
+    await waitFor(() => expect(day).toHaveFocus());
+  }
+  await user.click(button("Terapkan"));
+
+  expect(daysField()).toHaveTextContent("22–24 Des 2026");
+});
+
+test("the only day of a discount starts a new range when it is pressed", async () => {
+  const { user } = await openDiscountForm({ ...yearEnd, endsOn: "2026-12-20" });
+  await openDays(user);
+  await user.click(dayOf("20 Desember 2026"));
+  await user.click(dayOf("23 Desember 2026"));
+  await user.click(button("Terapkan"));
+
+  expect(daysField()).toHaveTextContent("20–23 Des 2026");
+});
+
+test.each([
+  ["out of the calendar", () => checkbox("Tanpa batas")],
+  ["to the arrow of a month", () => button("Bulan sebelumnya")],
+])(
+  "the only day of a discount that is dragged %s stays as it was",
+  async (_, findTarget) => {
+    const { user } = await openDiscountForm({
+      ...yearEnd,
+      endsOn: "2026-12-20",
+    });
+    await openDays(user);
+    await user.pointer([
+      { keys: "[MouseLeft>]", target: dayOf("20 Desember 2026") },
+      { target: findTarget() },
+      { keys: "[/MouseLeft]" },
+    ]);
+    await user.click(button("Terapkan"));
+
+    expect(daysField()).toHaveTextContent("20 Des 2026");
+  },
+);
+
+test("nor does a drag over the whole range to the arrow change it", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  await user.pointer([
+    { keys: "[MouseLeft>]", target: dayOf("31 Desember 2026") },
+    { target: dayOf("20 Desember 2026") },
+    { target: button("Bulan sebelumnya") },
+    { keys: "[/MouseLeft]" },
+  ]);
+  await user.click(button("Terapkan"));
+
+  expect(daysField()).toHaveTextContent("20–31 Des 2026");
+});
+
+test("a press on an end of the range starts a new one there", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  await user.click(dayOf("20 Desember 2026"));
+  expect(parts("Dari")[0]).toHaveTextContent("20");
+  await user.click(dayOf("22 Desember 2026"));
+  await user.click(button("Terapkan"));
+
+  expect(daysField()).toHaveTextContent("20–22 Des 2026");
+});
+
+test("the hidden button for the next month does not apply the days", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  const [, hidden] = within(panel()).getAllByRole("button", {
+    name: "Bulan berikutnya",
+  });
+  await user.click(hidden);
+
+  expect(within(panel()).getByText("Januari 2027")).toBeVisible();
+});
+
+test("after the first press the keyboard goes on in the typed fields", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  await user.keyboard("{Enter}");
+  await user.click(parts("Sampai")[0]);
+  await user.keyboard("23122026{Enter}");
+
+  expect(daysField()).toHaveTextContent("20–23 Des 2026");
+});
+
+test("a last day is added to a first one in the calendar", async () => {
+  const { user, sent } = await openDiscountForm({ ...yearEnd, endsOn: null });
+  await openDays(user);
+  await user.click(checkbox("Tanpa batas"));
+  await user.click(dayOf("24 Desember 2026"));
+  await user.click(button("Terapkan"));
+  expect(daysField()).toHaveTextContent("20–24 Des 2026");
+  await user.click(button("Simpan"));
+
+  await waitFor(() => expect(sent).toEqual([{ endsOn: "2026-12-24" }]));
+});
+
+test("a last day before the first one is not applied", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  await typeDay(user, "Sampai", "19122026{Enter}");
+
+  expect(
+    within(panel()).getByRole("group", { name: "Sampai" }),
+  ).toHaveAccessibleDescription(
+    /Hari terakhir tidak boleh sebelum hari pertama\.$/,
   );
-  expect(sent).toEqual([]);
+  expect(parts("Sampai")[0]).toHaveFocus();
+});
 
-  await user.click(button("Kosongkan Hari terakhir"));
-  expect(firstPart("Hari terakhir")).toHaveFocus();
-  await user.click(button("Buat diskon"));
+test("a day that is not finished is no open end", async () => {
+  const { user } = await openDiscountForm({ ...yearEnd, endsOn: null });
+  await openDays(user);
+  await typeDay(user, "Sampai", "31");
+  await user.click(button("Terapkan"));
 
-  await waitFor(() => expect(sent).toHaveLength(1));
-  expect(sent[0]).not.toHaveProperty("endsOn");
+  expect(within(panel()).getByText("Lengkapi tanggalnya.")).toBeVisible();
+  await waitFor(() => expect(parts("Sampai")[0]).toHaveFocus());
+
+  await user.click(button("Kosongkan Sampai"));
+  expect(checkbox("Tanpa batas")).toBeChecked();
+  await user.click(button("Terapkan"));
+  expect(daysField()).toHaveTextContent("Mulai 20 Des 2026");
+});
+
+test("without its tick an open end asks for a day", async () => {
+  const { user } = await openDiscountForm({ ...yearEnd, startsOn: null });
+  await openDays(user);
+  await user.click(checkbox("Langsung berlaku"));
+  await user.click(button("Terapkan"));
+
+  expect(within(panel()).getByText("Lengkapi tanggalnya.")).toBeVisible();
+  await waitFor(() => expect(parts("Dari")[0]).toHaveFocus());
+});
+
+test.each([
+  ["Tanpa batas", "Mulai 20 Des 2026", { endsOn: null }],
+  ["Langsung berlaku", "Sampai 31 Des 2026", { startsOn: null }],
+])("%s removes a day and is sent as null", async (name, text, changes) => {
+  const { user, sent } = await openDiscountForm(yearEnd);
+  await openDays(user);
+
+  await user.click(checkbox(name));
+  expect(checkbox(name)).toHaveFocus();
+  await user.click(button("Terapkan"));
+  expect(daysField()).toHaveTextContent(text);
+  await user.click(button("Simpan"));
+
+  await waitFor(() => expect(sent).toEqual([changes]));
 });
 
 test("a save sends only the day that changed", async () => {
   const { user, sent } = await openDiscountForm(yearEnd);
-
-  await typeDay(user, "Hari terakhir", "03012027");
+  await openDays(user);
+  await typeDay(user, "Sampai", "03012027{Enter}");
   await user.click(button("Simpan"));
 
   await waitFor(() => expect(sent).toEqual([{ endsOn: "2027-01-03" }]));
@@ -133,33 +437,37 @@ test("a save sends only the day that changed", async () => {
   ).toBeInTheDocument();
 });
 
-test("an emptied day is sent as null", async () => {
+test("Batal and Escape change nothing and leave the drawer open", async () => {
   const { user, sent } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  await user.click(checkbox("Tanpa batas"));
+  await user.click(within(panel()).getByRole("button", { name: "Batal" }));
+  await waitFor(() => expect(daysField()).toHaveFocus());
 
-  await user.click(button("Kosongkan Hari pertama"));
-  expect(
-    screen.queryByRole("button", { name: "Kosongkan Hari pertama" }),
-  ).not.toBeInTheDocument();
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(dayOf("20 Desember 2026")).toHaveFocus());
+  expect(checkbox("Tanpa batas")).not.toBeChecked();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(daysField()).toHaveFocus());
+
+  await user.keyboard("{Enter}");
+  await typeDay(user, "Dari", "01");
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(daysField()).toHaveFocus());
+
+  expect(daysField()).toHaveTextContent("20–31 Des 2026");
+  // Nothing has changed, so the drawer closes without a question.
   await user.click(button("Simpan"));
-
-  await waitFor(() => expect(sent).toEqual([{ startsOn: null }]));
-});
-
-test("the keyboard empties a day too, and the button sends no form", async () => {
-  const { user, sent } = await openDiscountForm(yearEnd);
-
-  button("Kosongkan Hari terakhir").focus();
-  await user.keyboard("{Enter}");
-
-  expect(firstPart("Hari terakhir")).toHaveFocus();
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
   expect(sent).toEqual([]);
-  await user.keyboard("{Enter}");
-  await waitFor(() => expect(sent).toEqual([{ endsOn: null }]));
 });
 
-test("days that were not touched are no change", async () => {
-  const { user, sent } = await openDiscountForm(yearEnd);
-
+test("an open end that was only looked at is no change", async () => {
+  const { user, sent } = await openDiscountForm({ ...yearEnd, endsOn: null });
+  await openDays(user);
+  await user.click(button("Terapkan"));
   await user.click(button("Simpan"));
 
   await waitFor(() =>
@@ -169,32 +477,40 @@ test("days that were not touched are no change", async () => {
 });
 
 test.each([
-  {
-    field: "startsOn",
-    name: "Hari pertama",
-    message: /Tanggal ini tidak bisa dipakai\. Isi tanggal lain\.$/,
-  },
-  {
-    field: "endsOn",
-    name: "Hari terakhir",
-    message: /Hari terakhir tidak boleh sebelum hari pertama\.$/,
-  },
-])(
-  "a refused $field is said on its field",
-  async ({ field, name, message }) => {
-    const { user } = await openDiscountForm(yearEnd);
-    apiServer.use(
-      http.patch("/api/discounts/:discountId", () =>
-        fail(400, "E-100005", { field }),
-      ),
-    );
-    await typeDay(user, "Hari pertama", "21122026");
-    await user.click(button("Simpan"));
+  ["startsOn", "Hari pertama ini tidak bisa dipakai. Pilih hari lain."],
+  ["endsOn", "Hari terakhir tidak boleh sebelum hari pertama."],
+])("a refused %s is said on the field", async (field, message) => {
+  const { user } = await openDiscountForm(yearEnd);
+  apiServer.use(
+    http.patch("/api/discounts/:discountId", () =>
+      fail(400, "E-100005", { field }),
+    ),
+  );
+  await openDays(user);
+  await typeDay(user, "Dari", "21122026{Enter}");
+  await user.click(button("Simpan"));
 
-    await waitFor(() => expect(day(name)).toHaveAccessibleDescription(message));
-    await waitFor(() => expect(firstPart(name)).toHaveFocus());
-  },
-);
+  await waitFor(() => expect(daysField()).toHaveAccessibleDescription(message));
+  await waitFor(() => expect(daysField()).toHaveFocus());
+});
+
+test("while the discount is saved the days stay closed", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  apiServer.use(
+    http.patch("/api/discounts/:discountId", () => new Promise(() => {})),
+  );
+  await openDays(user);
+  await typeDay(user, "Dari", "21122026{Enter}");
+  await user.click(button("Simpan"));
+
+  await waitFor(() =>
+    expect(daysField()).toHaveAttribute("aria-disabled", "true"),
+  );
+  await user.click(daysField());
+  expect(
+    screen.queryByRole("dialog", { name: "Masa berlaku" }),
+  ).not.toBeInTheDocument();
+});
 
 const jakarta = outlet("jakarta");
 const jayapura = outlet("jayapura", { timeZone: "Asia/Jayapura" });

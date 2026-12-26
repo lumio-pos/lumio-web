@@ -17,7 +17,6 @@ import {
 import { SaveFailed } from "../../components/save-failed.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { Checkbox } from "../../components/ui/checkbox/checkbox.tsx";
-import { DateField } from "../../components/ui/date-field/date-field.tsx";
 import { DecimalField } from "../../components/ui/decimal-field/decimal-field.tsx";
 import { CloseButton } from "../../components/ui/dialog/close-button.tsx";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
@@ -32,6 +31,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../../lib/api/request.ts";
 import { formatRupiah } from "../../lib/format.ts";
+import { DiscountDaysField } from "./discount-days-field.tsx";
 import styles from "./discount-drawer.module.css";
 import {
   discountSchema,
@@ -158,20 +158,6 @@ const messages = defineMessages({
   beneficiaryHelper: {
     id: "discounts.drawer.beneficiaryHelper",
     defaultMessage: "Kasir harus memilih staf yang menerima diskon ini.",
-  },
-  startsOn: {
-    id: "discounts.drawer.startsOn",
-    defaultMessage: "Hari pertama",
-  },
-  startsOnHelper: {
-    id: "discounts.drawer.startsOnHelper",
-    defaultMessage: "Kosongkan kalau langsung berlaku.",
-  },
-  endsOn: { id: "discounts.drawer.endsOn", defaultMessage: "Hari terakhir" },
-  endsOnHelper: {
-    id: "discounts.drawer.endsOnHelper",
-    defaultMessage:
-      "Kosongkan kalau tanpa batas. Mengikuti hari bisnis tiap outlet.",
   },
   note: {
     id: "discounts.drawer.note",
@@ -303,7 +289,11 @@ export function DiscountDrawer({
     if ((code !== "E-100005" && code !== "E-140008") || !message) {
       return undefined;
     }
-    return { name, message: intl.formatMessage(message) };
+    return {
+      // One field holds both days.
+      name: name === "startsOn" || name === "endsOn" ? "days" : name,
+      message: intl.formatMessage(message),
+    };
   }
 
   function isNameOfInactive(name: string) {
@@ -424,30 +414,11 @@ export function DiscountDrawer({
         </form.Field>
       )}
       {isOffer ? renderOffer() : renderPickedByCashier()}
-      <div className={styles.pair}>
-        <form.Field name="startsOn">
-          {(field) => (
-            <DateField
-              label={intl.formatMessage(messages.startsOn)}
-              description={intl.formatMessage(messages.startsOnHelper)}
-              isOptional
-              {...fieldProps(field)}
-              isReadOnly={isSaving}
-            />
-          )}
-        </form.Field>
-        <form.Field name="endsOn">
-          {(field) => (
-            <DateField
-              label={intl.formatMessage(messages.endsOn)}
-              description={intl.formatMessage(messages.endsOnHelper)}
-              isOptional
-              {...fieldProps(field)}
-              isReadOnly={isSaving}
-            />
-          )}
-        </form.Field>
-      </div>
+      <form.Field name="days">
+        {(field) => (
+          <DiscountDaysField {...fieldProps(field)} isReadOnly={isSaving} />
+        )}
+      </form.Field>
       {!discount && (
         <p className={`lumio-text-caption ${styles.note}`}>
           <FormattedMessage {...messages.note} />

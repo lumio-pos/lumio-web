@@ -5,6 +5,7 @@ import type {
   DiscountUpdate,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { parseDecimal } from "../../lib/decimal.ts";
+import type { Days } from "./discount-days.ts";
 
 const messages = defineMessages({
   nameEmpty: {
@@ -31,10 +32,6 @@ const messages = defineMessages({
     id: "discounts.input.noItems",
     defaultMessage: "Pilih minimal satu produk.",
   },
-  dayUnfinished: {
-    id: "discounts.input.dayUnfinished",
-    defaultMessage: "Lengkapi tanggalnya, atau kosongkan.",
-  },
 });
 /** Also for a value that the API refuses. */
 export const wrongPercentMessage = defineMessage({
@@ -51,7 +48,7 @@ export const wrongQuantityMessage = defineMessage({
 });
 export const wrongDayMessage = defineMessage({
   id: "discounts.input.wrongDay",
-  defaultMessage: "Tanggal ini tidak bisa dipakai. Isi tanggal lain.",
+  defaultMessage: "Hari pertama ini tidak bisa dipakai. Pilih hari lain.",
 });
 export const reversedDaysMessage = defineMessage({
   id: "discounts.input.reversedDays",
@@ -74,9 +71,7 @@ export type DiscountInput = {
   itemIds: string[];
   /** What is typed in the search for products and not chosen. */
   itemText: string;
-  /** Empty without a limit, and undefined while it is no date. */
-  startsOn: string | undefined;
-  endsOn: string | undefined;
+  days: Days;
 };
 
 /**
@@ -85,10 +80,6 @@ export type DiscountInput = {
  * as in every discount.
  */
 export function discountSchema(intl: IntlShape) {
-  const day = v.pipe(
-    v.string(intl.formatMessage(messages.dayUnfinished)),
-    v.transform((date) => date || null),
-  );
   const unused = v.pipe(
     v.any(),
     v.transform(() => null),
@@ -101,8 +92,10 @@ export function discountSchema(intl: IntlShape) {
       v.maxCodePoints(60, intl.formatMessage(messages.nameTooLong)),
     ),
     itemText: v.string(),
-    startsOn: day,
-    endsOn: day,
+    days: v.object({
+      startsOn: v.nullable(v.string()),
+      endsOn: v.nullable(v.string()),
+    }),
   };
   const pickedByCashier = {
     ...shared,
@@ -161,21 +154,13 @@ export function discountSchema(intl: IntlShape) {
     byKind,
     v.forward(
       v.partialCheck(
-        [["startsOn"], ["endsOn"]],
-        ({ startsOn, endsOn }) => !startsOn || !endsOn || startsOn <= endsOn,
-        intl.formatMessage(reversedDaysMessage),
-      ),
-      ["endsOn"],
-    ),
-    v.forward(
-      v.partialCheck(
         [["kind"], ["itemText"]],
         ({ kind, itemText }) => kind !== "buy_get" || !itemText.trim(),
         intl.formatMessage(messages.notPicked),
       ),
       ["itemIds"],
     ),
-    v.transform(({ itemText: _, ...values }) => values),
+    v.transform(({ itemText: _, days, ...values }) => ({ ...values, ...days })),
   );
 }
 
@@ -225,8 +210,7 @@ export const newDiscountInput: DiscountInput = {
   getQuantity: "1",
   itemIds: [],
   itemText: "",
-  startsOn: "",
-  endsOn: "",
+  days: { startsOn: null, endsOn: null },
 };
 
 export function toDiscountInput(discount: Discount): DiscountInput {
@@ -241,8 +225,7 @@ export function toDiscountInput(discount: Discount): DiscountInput {
     getQuantity: String(discount.getQuantity ?? ""),
     itemIds: discount.itemIds ?? [],
     itemText: "",
-    startsOn: discount.startsOn ?? "",
-    endsOn: discount.endsOn ?? "",
+    days: { startsOn: discount.startsOn, endsOn: discount.endsOn },
   };
 }
 

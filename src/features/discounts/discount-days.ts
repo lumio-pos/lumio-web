@@ -17,7 +17,7 @@ const messages = defineMessages<{
   until: { id: "discounts.days.until", defaultMessage: "Sampai {date}" },
 });
 
-type Days = Pick<Discount, "startsOn" | "endsOn">;
+export type Days = Pick<Discount, "startsOn" | "endsOn">;
 
 /** Such as "20–31 Des 2026". Undefined for a discount without a limit. */
 export function formatDiscountDays(
