@@ -69,7 +69,7 @@ test("shows who is signed in beside the page", async () => {
   await openShell();
 
   const sidebar = within(screen.getByRole("banner"));
-  expect(sidebar.getByText(email)).toBeInTheDocument();
+  expect(await sidebar.findByText("Rina Wijaya")).toBeInTheDocument();
   expect(sidebar.getByText("Owner")).toBeInTheDocument();
   expect(screen.getAllByRole("main")).toHaveLength(1);
   await waitFor(() => expect(document.title).toBe("Beranda · Lumio"));
@@ -230,13 +230,14 @@ test("another account does not see that the sign-out of the last one failed", as
   await screen.findByRole("alert");
   const next = session({
     accountId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c00",
+    staffName: "Budi Santoso",
     email: "budi@warungbudi.example",
   });
   apiServer.use(http.get(SESSION, () => ok(next)));
 
   window.dispatchEvent(new Event("visibilitychange"));
 
-  await screen.findByText(next.email);
+  await screen.findByText(next.staffName);
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 

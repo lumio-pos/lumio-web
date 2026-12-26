@@ -104,7 +104,7 @@ test("a reload with a live session stays on the page", async () => {
   const { router } = await openStartPage();
 
   expect(router.state.location.pathname).toBe("/");
-  expect(screen.getByText("siti@warungsiti.example")).toBeInTheDocument();
+  expect(await screen.findByText(session().staffName)).toBeInTheDocument();
 });
 
 test("a first load without a session opens the plain sign-in page", async () => {
@@ -202,13 +202,14 @@ test("another account leaves nothing of the last one", async () => {
   const lastPage = screen.getByRole("main");
   const next = session({
     accountId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c00",
+    staffName: "Budi Santoso",
     email: "budi@kopisenja.example",
   });
   answerSession(() => ok(next));
 
   focusWindow();
 
-  await screen.findByText(next.email);
+  await screen.findByText(next.staffName);
   expect(queryClient.getQueryData(["reports"])).toBeUndefined();
   // The page starts again, so nothing that was opened or typed in it stays.
   expect(lastPage).not.toBeInTheDocument();
@@ -255,11 +256,15 @@ async function signIn(queryClient: QueryClient, result: Session) {
 test("a page that is open during a sign-in shows the new session", async () => {
   const { queryClient } = await openStartPage();
   queryClient.setQueryData(["reports"], "data of the old session");
-  const next = session({ csrfToken: tokenB, email: "budi@warungsiti.example" });
+  const next = session({
+    csrfToken: tokenB,
+    staffName: "Budi Santoso",
+    email: "budi@warungsiti.example",
+  });
 
   await signIn(queryClient, next);
 
-  expect(await screen.findByText(next.email)).toBeInTheDocument();
+  expect(await screen.findByText(next.staffName)).toBeInTheDocument();
   expect(queryClient.getQueryData(["reports"])).toBeUndefined();
 });
 
@@ -324,11 +329,12 @@ test.each([
     await waitFor(() => expect(document.title).toBe("Masuk · Lumio"));
     const next = session({
       csrfToken: tokenB,
+      staffName: "Budi Santoso",
       email: "budi@warungsiti.example",
     });
     await signIn(queryClient, next);
     await router.navigate({ to: "/" });
-    await screen.findByText(next.email);
+    await screen.findByText(next.staffName);
 
     await deliver(late);
 
