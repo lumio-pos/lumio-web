@@ -323,26 +323,116 @@ test("the list says when a discount starts and ends, and the days can be changed
   await rowMenu(page, yearEnd.name).click();
   await page.getByRole("menuitem", { name: "Ubah diskon" }).click();
   const form = drawer(page, yearEnd.name);
-  const lastDay = form.getByRole("group", { name: "Hari terakhir" });
+  const days = form.getByRole("button", { name: /Masa berlaku$/ });
+  const panel = page.getByRole("dialog", { name: "Masa berlaku" });
+  await days.click();
+  await expect(panel).toBeInViewport({ ratio: 1 });
+  await checkPage();
+  const lastDay = panel.getByRole("group", { name: "Sampai" });
   await lastDay.getByRole("spinbutton").first().click();
   await page.keyboard.type("20122026");
-  const save = form.getByRole("button", { name: "Simpan" });
-  await save.click();
+  await panel.getByRole("button", { name: "Terapkan" }).click();
   await expect(
-    form.getByText("Hari terakhir tidak boleh sebelum hari pertama."),
+    panel.getByText("Hari terakhir tidak boleh sebelum hari pertama."),
   ).toBeInViewport({ ratio: 1 });
   await expect(lastDay.getByRole("spinbutton").first()).toBeFocused();
   await checkPage();
 
-  const clear = form.getByRole("button", { name: "Kosongkan Hari pertama" });
-  await clear.click();
-  await expect(clear).toBeHidden();
+  await panel.getByText("Langsung berlaku").click();
+  await panel.getByRole("button", { name: "Terapkan" }).click();
+  await expect(panel).toBeHidden();
+  await expect(days).toHaveText("Sampai 20 Des 2026");
+  await expect(days).toBeFocused();
+
+  const save = form.getByRole("button", { name: "Simpan" });
+  api.answer("updateDiscount", fail(400, "E-100005", { field: "endsOn" }));
+  await save.click();
+  await expect(
+    form.getByText("Hari terakhir tidak boleh sebelum hari pertama."),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(days).toBeFocused();
+  await checkPage();
+
   api.answer("updateDiscount", ok({ ...yearEnd, startsOn: null }));
   await save.click();
   await expect(form).toBeHidden();
-  expect(api.requests("updateDiscount").map(({ body }) => body)).toEqual([
-    { startsOn: null, endsOn: "2026-12-20" },
-  ]);
+  expect(api.requests("updateDiscount").at(-1)?.body).toEqual({
+    startsOn: null,
+    endsOn: "2026-12-20",
+  });
+});
+
+test("the keyboard picks the days, and the panel fits the narrowest phone", async ({
+  page,
+  api,
+  tab,
+  checkPage,
+}) => {
+  const yearEnd = discount("0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d06", {
+    name: "Akhir tahun",
+    startsOn: "2026-12-21",
+    endsOn: "2026-12-31",
+  });
+  api.answer("listOutlets", ok([kemang], { total: 1 }));
+  api.answer("listDiscounts", ok([yearEnd], { total: 1 }));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/discounts");
+  await rowMenu(page, yearEnd.name).click();
+  await page.getByRole("menuitem", { name: "Ubah diskon" }).click();
+  const form = drawer(page, yearEnd.name);
+  const days = form.getByRole("button", { name: /Masa berlaku$/ });
+  const panel = page.getByRole("dialog", { name: "Masa berlaku" });
+  await days.press("Enter");
+  const day = (date: string) =>
+    panel.getByRole("button", { name: new RegExp(` ${date}`) });
+  await expect(day("21 Desember 2026")).toBeFocused();
+  await expect(panel).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByRole("button", { name: "Terapkan" })).toBeInViewport({
+    ratio: 1,
+  });
+  const { width } = (await day("21 Desember 2026").boundingBox())!;
+  expect(width).toBeGreaterThanOrEqual(44);
+  await checkPage();
+
+  // React Aria moves on to the next day after the first one is picked.
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(panel.getByRole("group", { name: "Sampai" })).toContainText(
+    "29",
+  );
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(form).toBeVisible();
+  await expect(days).toHaveText("21–31 Des 2026");
+  await expect(days).toBeFocused();
+
+  const firstDay = panel
+    .getByRole("group", { name: "Dari" })
+    .getByRole("spinbutton")
+    .first();
+  await page.keyboard.press("Enter");
+  await expect(day("21 Desember 2026")).toBeFocused();
+  // One press alone, and the field keeps the focus that it then gets.
+  await page.keyboard.press("Enter");
+  await page.keyboard.press(tab);
+  await expect(firstDay).toBeFocused();
+  await page.keyboard.type("22");
+  await expect(firstDay).toHaveText("22");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(days).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(day("21 Desember 2026")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press(tab);
+  await expect(firstDay).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(panel).toBeHidden();
+  await expect(days).toHaveText("21–29 Des 2026");
 });
 
 const answerItems = (url: URL) => {
