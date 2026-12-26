@@ -12,7 +12,6 @@ import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import { TextField } from "../../components/ui/text-field/text-field.tsx";
-import { useWorksInAllOutlets } from "../../lib/access.ts";
 import {
   getGetSessionQueryKey,
   useCreateOutlet,
@@ -153,12 +152,11 @@ export function FirstOutletForm({
     !create.isSuccess && (isCorrected || isSavedBefore(create.error));
   // This page has no way to the invoices. The shell does.
   const isReadOnly = !session.subscriptionStatus.sellingAllowed;
-  const worksInSome = useWorksInAllOutlets(session) === false;
   const isLeaving =
     (hasOutlet && !isUnsaved) ||
     isReadOnly ||
     // Not after a try: a refused form stays, because it says why.
-    (worksInSome && create.isIdle);
+    (!session.hasAllOutlets && create.isIdle);
   const leave = useEffectEvent(onLeave);
   useEffect(() => {
     if (isLeaving) leave();

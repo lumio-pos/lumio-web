@@ -1,5 +1,4 @@
 import { queryOptions, useQueries, useQuery } from "@tanstack/react-query";
-import { useWorksInAllOutlets } from "../../../lib/access.ts";
 import { type List, readAllPages } from "../../../lib/api/all-pages.ts";
 import {
   getCategory,
@@ -168,7 +167,6 @@ export function useNames<Drawn>(
   const needs = (kind: RecordKind) =>
     can(kind) && [...wanted.values()].includes(kind);
 
-  const worksInAllOutlets = useWorksInAllOutlets(session);
   const staff = useQuery({
     ...allStaffQuery(session),
     enabled: needs("staff") || needs("invitee"),
@@ -218,10 +216,11 @@ export function useNames<Drawn>(
   const invitees = useQueries({ queries: invitations.map(inviteeQuery) });
 
   const unknown: KnownRecord = { state: "unknown" };
-  const elsewhere: KnownRecord =
-    worksInAllOutlets === false ? { state: "elsewhere" } : unknown;
+  const elsewhere: KnownRecord = session.hasAllOutlets
+    ? unknown
+    : { state: "elsewhere" };
   // Nobody can delete a tablet or an outlet.
-  const missingPerson: KnownRecord = worksInAllOutlets
+  const missingPerson: KnownRecord = session.hasAllOutlets
     ? { state: "deleted" }
     : elsewhere;
   return draw((kind, id) => {

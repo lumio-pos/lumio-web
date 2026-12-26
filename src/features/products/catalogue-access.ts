@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { defineMessage, defineMessages, type IntlShape } from "react-intl";
-import { useWorksInAllOutlets } from "../../lib/access.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 
 /** The parts of the catalogue, each with a tab of its own. */
@@ -35,8 +34,15 @@ export function sharedReason(intl: IntlShape, part: CataloguePart): string {
  * Whether the person may change the catalogue. All outlets share it, so the API
  * refuses a change by somebody who works in some of them.
  */
-export function useCatalogueAccess(session: Session) {
-  return toAccess(isManager(session), useWorksInAllOutlets(session));
+export function catalogueAccess(
+  { permissions, hasAllOutlets }: Session,
+  permission: ManagePermission = "catalogue.manage",
+) {
+  const mayManage = permissions.includes(permission);
+  return {
+    canManage: mayManage && hasAllOutlets,
+    lacksOutlets: mayManage && !hasAllOutlets,
+  };
 }
 
 /**
@@ -45,28 +51,11 @@ export function useCatalogueAccess(session: Session) {
  */
 export function useAccessAtOpening(
   session: Session,
-  permission: ManagePermission = "catalogue.manage",
+  permission?: ManagePermission,
 ) {
-  const [mayManage] = useState(() => isManager(session, permission));
-  const worksInAllOutlets = useWorksInAllOutlets(session);
-  const [firstAnswer, setFirstAnswer] = useState(worksInAllOutlets);
-  if (firstAnswer === undefined && worksInAllOutlets !== undefined) {
-    setFirstAnswer(worksInAllOutlets);
-  }
-  return toAccess(mayManage, firstAnswer);
+  const [access] = useState(() => catalogueAccess(session, permission));
+  return access;
 }
 
 /** Recipes have one of their own. A role can have either without the other. */
 type ManagePermission = "catalogue.manage" | "recipes.manage";
-
-function isManager(
-  { permissions }: Session,
-  permission: ManagePermission = "catalogue.manage",
-): boolean {
-  return permissions.includes(permission);
-}
-
-function toAccess(mayManage: boolean, worksInAllOutlets: boolean | undefined) {
-  const lacksOutlets = mayManage && worksInAllOutlets === false;
-  return { canManage: mayManage && !lacksOutlets, lacksOutlets };
-}

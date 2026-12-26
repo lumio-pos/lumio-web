@@ -76,7 +76,6 @@ test("shows who is signed in beside the page", async () => {
 });
 
 test("shows the names of the business and the person", async () => {
-  apiServer.use(http.get(STAFF, () => ok(staff())));
   await openShell();
 
   const sidebar = within(screen.getByRole("banner"));
@@ -86,18 +85,8 @@ test("shows the names of the business and the person", async () => {
   expect(sidebar.queryByText(email)).not.toBeInTheDocument();
 });
 
-test.each([
-  {
-    name: "a profile named after the business",
-    answer: () => ok(staff({ name: "Kopi Senja" })),
-  },
-  {
-    name: "a profile that the person cannot see",
-    answer: () => fail(404, "E-160001"),
-  },
-])("$name leaves the email in the sidebar", async ({ answer }) => {
-  apiServer.use(http.get(STAFF, answer));
-  const { queryClient } = await openShell();
+test("a profile named after the business leaves the email in the sidebar", async () => {
+  const { queryClient } = await openShell({ staffName: "Kopi Senja" });
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 
   const sidebar = within(screen.getByRole("banner"));
@@ -109,29 +98,20 @@ test.each([
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
-test("a role that may not read staff does not ask for the profile", async () => {
+test("a role that may not read staff has its name and asks for no profile", async () => {
   const asked = vi.fn(() => ok(staff()));
   apiServer.use(http.get(STAFF, asked));
-  const { queryClient } = await openShell({ permissions: ["reports.view"] });
+  const { queryClient } = await openShell({
+    permissions: without("staff.view"),
+  });
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 
-  expect(screen.getByText("Kopi Senja")).toBeInTheDocument();
-  expect(screen.getByText(email)).toBeInTheDocument();
-  expect(asked).not.toHaveBeenCalled();
-});
-
-test("a role that lost staff.view shows the email again", async () => {
-  apiServer.use(http.get(STAFF, () => ok(staff())));
-  await openShell();
-  await screen.findByText("Rina Wijaya");
-  apiServer.use(
-    http.get(SESSION, () => ok(session({ permissions: ["reports.view"] }))),
+  const sidebar = within(screen.getByRole("banner"));
+  expect(sidebar.getByText("Rina Wijaya")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    /^Selamat \w+, Rina$/,
   );
-
-  window.dispatchEvent(new Event("visibilitychange"));
-
-  expect(await screen.findByText(email)).toBeInTheDocument();
-  expect(screen.queryByText("Rina Wijaya")).not.toBeInTheDocument();
+  expect(asked).not.toHaveBeenCalled();
 });
 
 test("coming back to the tab asks for the names again only after 5 minutes", async () => {
@@ -157,17 +137,9 @@ test("coming back to the tab asks for the names again only after 5 minutes", asy
 
 test("as long as the business has no name, the person has none and nothing complains", async () => {
   const refused = vi.fn(() => fail(503, "E-100004"));
-  apiServer.use(
-    http.get(TENANT, refused),
-    http.get(STAFF, () => ok(staff())),
-  );
-  const { queryClient } = await openShell();
-  await waitFor(() => {
-    expect(refused).toHaveBeenCalled();
-    expect(
-      queryClient.getQueryData([`/api/staff/${session().staffId}`]),
-    ).toBeDefined();
-  });
+  apiServer.use(http.get(TENANT, refused));
+  await openShell();
+  await waitFor(() => expect(refused).toHaveBeenCalled());
 
   const sidebar = within(screen.getByRole("banner"));
   expect(sidebar.getByText("Lumio")).toBeInTheDocument();
@@ -177,7 +149,6 @@ test("as long as the business has no name, the person has none and nothing compl
 });
 
 test("after a change of the account nothing of the last one shows, at any moment", async () => {
-  apiServer.use(http.get(STAFF, () => ok(staff())));
   const { queryClient } = await openShell();
   await screen.findByText("Rina Wijaya");
   const lastAccount = /Kopi Senja|Rina|RW|Owner|siti@/;
@@ -191,17 +162,13 @@ test("after a change of the account nothing of the last one shows, at any moment
     email: "budi@warungbudi.example",
     role: { ...session().role, name: "Manager" },
   });
-  // Late names cannot cover up the old ones.
+  // A late name cannot cover up the old ones.
   const { released, release } = hold();
   apiServer.use(
     http.get(SESSION, () => ok(next)),
     http.get(TENANT, async () => {
       await released;
       return ok(tenant({ name: "Warung Budi" }));
-    }),
-    http.get(STAFF, async () => {
-      await released;
-      return ok(staff({ name: "Budi Santoso" }));
     }),
   );
   const mixedPages: string[] = [];
@@ -237,12 +204,12 @@ test("another account does not get the address of the last one", async () => {
   await findShell();
   const next = session({
     accountId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c00",
-    email: "budi@warungbudi.example",
+    staffName: "Budi Santoso",
   });
   apiServer.use(http.get(SESSION, () => ok(next)));
   const shownWith: string[] = [];
   const observer = new MutationObserver(() => {
-    if (screen.queryByText(next.email)) {
+    if (screen.queryByText(next.staffName)) {
       shownWith.push(router.state.location.href);
     }
   });
@@ -251,7 +218,7 @@ test("another account does not get the address of the last one", async () => {
 
   window.dispatchEvent(new Event("visibilitychange"));
 
-  await screen.findByText(next.email);
+  await screen.findByText(next.staffName);
   expect(new Set(shownWith)).toEqual(new Set(["/"]));
   expect(router.history.length).toBe(1);
 });
@@ -879,7 +846,6 @@ test.each([
       }),
       http.get(SESSION, () => fail(401, "E-110006")),
       http.get(TENANT, askedAfterEnd),
-      http.get(STAFF, askedAfterEnd),
     );
 
     end();
@@ -965,7 +931,7 @@ test.each([
     expect(banner).toHaveTextContent(text);
     expect(screen.getByRole("main")).not.toContainElement(banner);
     expect(router.state.location.pathname).toBe("/");
-    expect(screen.getByText(email)).toBeInTheDocument();
+    expect(screen.getByText("Rina Wijaya")).toBeInTheDocument();
 
     apiServer.use(
       http.post(SIGN_OUT, () => ok(null)),

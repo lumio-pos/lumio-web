@@ -24,7 +24,7 @@ import {
   TableHeaderCell,
   TableSkeleton,
 } from "../../components/ui/table/table.tsx";
-import { readOnlyReason, useWorksInAllOutlets } from "../../lib/access.ts";
+import { readOnlyReason } from "../../lib/access.ts";
 import { useUpdateTender } from "../../lib/api/generated/endpoints.ts";
 import type {
   Session,
@@ -102,8 +102,7 @@ export function TendersCard({
     mutation: { onSettled: () => void readTendersAgain(queryClient) },
   });
   const hasRight = session.permissions.includes("tenders.manage");
-  // While nobody can tell, the API decides.
-  const worksInSome = useWorksInAllOutlets(session) === false;
+  const worksInSome = !session.hasAllOutlets;
   const canManage = hasRight && !worksInSome;
   const locked = readOnlyReason(intl, session);
 

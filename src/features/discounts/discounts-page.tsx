@@ -19,7 +19,7 @@ import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import type { MenuAction } from "../../components/ui/menu/row-menu.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
 import { useToast } from "../../components/ui/toast/toast.tsx";
-import { readOnlyReason, useWorksInAllOutlets } from "../../lib/access.ts";
+import { readOnlyReason } from "../../lib/access.ts";
 import type {
   Discount,
   Session,
@@ -147,8 +147,7 @@ export function DiscountsPage({
     error: Error;
   }>();
   const hasRight = session.permissions.includes("discounts.manage");
-  // While nobody can tell, the API decides.
-  const worksInSome = useWorksInAllOutlets(session) === false;
+  const worksInSome = !session.hasAllOutlets;
   const canManage = hasRight && !worksInSome;
   const locked = readOnlyReason(intl, session);
   const showToast = useToast();

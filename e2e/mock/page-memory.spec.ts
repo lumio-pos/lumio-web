@@ -19,7 +19,7 @@ test("Back from another page does not show who was signed in before", async ({
 }) => {
   api.answer("getSession", ok(session()));
   await page.goto("/");
-  await expect(page.getByText(session().email)).toBeVisible();
+  await expect(page.getByText(session().staffName)).toBeVisible();
   // A browser that loads the page again would pass without the app's help.
   await page.evaluate(() => {
     addEventListener("pageshow", ({ persisted }) => {

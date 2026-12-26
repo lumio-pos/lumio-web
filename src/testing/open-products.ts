@@ -40,7 +40,6 @@ import {
   toPage,
 } from "./products.ts";
 import { session } from "./session.ts";
-import { staff } from "./staff.ts";
 
 type Catalogue = {
   products?: Item[];
@@ -108,7 +107,6 @@ export function openProducts(
     versions = [{ ...version, versionNumber, validFrom }, ...versions];
   };
   apiServer.use(
-    http.get("/api/staff/:staffId", () => ok(staff({ hasAllOutlets }))),
     http.get("/api/outlets", () =>
       ok(allOutlets, { total: allOutlets.length }),
     ),
@@ -257,6 +255,7 @@ export function openProducts(
   );
   const page = openPage(url, {
     outletIds: allOutlets.map(({ id }) => id),
+    hasAllOutlets,
     subscriptionStatus: {
       ...session().subscriptionStatus,
       sellingAllowed: !isReadOnly,

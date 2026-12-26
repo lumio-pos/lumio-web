@@ -232,6 +232,10 @@ test("a shift over midnight, closed from the office, says so", async () => {
       "Kasir A · Kopi Senja · Bintaro · 19 Des 07.02 sampai 20 Des 09.30 · ditutup dari back office",
     ),
   ).toBeInTheDocument();
+  expect(linesIn(await findCard("Ringkasan")).slice(-2)).toEqual([
+    ["Ditutup oleh", "Budi Santoso"],
+    ["Alasan", "Lupa ditutup"],
+  ]);
 });
 
 test("the times are those of the outlet, and name its zone to somebody elsewhere", async () => {

@@ -115,7 +115,7 @@ test("offline, a page whose code is not there keeps the sidebar", async ({
       "Muat ulang halaman ini. Kalau masih terjadi, coba lagi nanti.",
     ),
   ).toBeVisible();
-  await expectSignedIn(page, session().email);
+  await expectSignedIn(page, session().staffName);
   // The illustration is part of the code that is there.
   await expect
     .poll(() =>

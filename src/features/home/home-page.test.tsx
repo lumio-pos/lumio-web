@@ -9,7 +9,7 @@ import { bintaro, denpasar, kemang, sudirman } from "../../testing/outlets.ts";
 import { renderApp } from "../../testing/render-app.tsx";
 import { salesSummary } from "../../testing/sales.ts";
 import { session } from "../../testing/session.ts";
-import { staff } from "../../testing/staff.ts";
+import { openPage } from "../../testing/open-page.tsx";
 
 const OUTLETS = "/api/outlets";
 const SALES = "/api/reports/sales-summary";
@@ -56,8 +56,7 @@ test.each([
   { name: "Ni. Luh Ayu", greeting: "Selamat sore, Ni. Luh Ayu" },
 ])("greets $name with $greeting", async ({ name, greeting }) => {
   setClock("16:00");
-  apiServer.use(http.get("/api/staff/:staffId", () => ok(staff({ name }))));
-  renderApp("/");
+  openPage("/", { staffName: name });
 
   expect(
     await screen.findByRole("heading", { level: 1, name: greeting }),

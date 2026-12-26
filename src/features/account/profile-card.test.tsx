@@ -1,10 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { http } from "msw";
 import { expect, test } from "vitest";
-import type {
-  Outlet,
-  Staff,
-} from "../../lib/api/generated/model/index.valibot.ts";
+import type { Outlet } from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { openPage } from "../../testing/open-page.tsx";
@@ -17,14 +14,10 @@ import {
 } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
 import { session } from "../../testing/session.ts";
-import { staff } from "../../testing/staff.ts";
 
 const { email } = session();
 const failed = "Belum bisa dimuat";
 
-function answerStaff(changes?: Partial<Staff>) {
-  apiServer.use(http.get("/api/staff/:staffId", () => ok(staff(changes))));
-}
 function answerOutlets(...outlets: Outlet[]) {
   apiServer.use(
     http.get("/api/outlets", () => ok(outlets, { total: outlets.length })),
@@ -46,7 +39,6 @@ const facts = () => {
 };
 
 test("shows who signed in", async () => {
-  answerStaff();
   const { asked, untilIdle } = openPage("/account");
 
   await findPage();
@@ -77,29 +69,27 @@ test("shows who signed in", async () => {
 });
 
 test("shows the name as it is stored, also when it is the one of the business", async () => {
-  answerStaff({ name: "Kopi Senja" });
-  openPage("/account");
+  openPage("/account", { staffName: "Kopi Senja" });
 
   await findPage();
 
   await waitFor(() => expect(facts()).toMatchObject({ Nama: "Kopi Senja" }));
 });
 
-test("the email and the role are there before the rest", async () => {
+test("the rest is there before the outlets have their names", async () => {
   const answer = hold();
   apiServer.use(
-    http.get("/api/staff/:staffId", async () => {
+    http.get("/api/outlets", async () => {
       await answer.released;
-      return ok(staff({ hasAllOutlets: false, outletIds: [kemang.id] }));
+      return ok([kemang], { total: 1 });
     }),
   );
-  answerOutlets(kemang);
-  openPage("/account");
+  openPage("/account", { hasAllOutlets: false, outletIds: [kemang.id] });
 
   await findPage();
 
   expect(facts()).toEqual({
-    Nama: undefined,
+    Nama: "Rina Wijaya",
     Email: email,
     Peran: "Owner",
     Outlet: undefined,
@@ -136,40 +126,50 @@ test.each([
   },
 ])("somebody of a few outlets reads $text", async ({ outlets, text }) => {
   const outletIds = outlets.map(({ id }) => id);
-  answerStaff({ hasAllOutlets: false, outletIds });
   answerOutlets(...outlets);
-  openPage("/account", { outletIds });
+  openPage("/account", { hasAllOutlets: false, outletIds });
 
   await findPage();
 
   await waitFor(() => expect(facts()).toMatchObject({ Outlet: text }));
 });
 
-test("without a look at the staff there is no name, and the outlets have theirs", async () => {
-  answerStaff();
-  answerOutlets(kemang, sudirman);
-  const { asked, untilIdle } = openPage("/account", {
-    permissions: ["outlets.view"],
-  });
+test.each([
+  { hasAllOutlets: true, outlets: "Semua outlet" },
+  {
+    hasAllOutlets: false,
+    outlets: "Kopi Senja · Kemang, Kopi Senja · Sudirman",
+  },
+])(
+  "without a look at the staff the name is there, and the outlets read $outlets",
+  async ({ hasAllOutlets, outlets }) => {
+    answerOutlets(kemang, sudirman);
+    const { asked, untilIdle } = openPage("/account", {
+      permissions: ["outlets.view"],
+      hasAllOutlets,
+    });
 
-  await findPage();
+    await findPage();
 
-  await waitFor(() =>
-    expect(facts()).toEqual({
-      Email: email,
-      Peran: "Owner",
-      Outlet: "Kopi Senja · Kemang, Kopi Senja · Sudirman",
-    }),
-  );
-  expect(screen.getByText("Hubungi pemilik untuk mengubahnya.")).toBeVisible();
-  await untilIdle();
-  expect(asked.filter((url) => url.startsWith("/api/staff"))).toEqual([]);
-});
+    await waitFor(() =>
+      expect(facts()).toEqual({
+        Nama: "Rina Wijaya",
+        Email: email,
+        Peran: "Owner",
+        Outlet: outlets,
+      }),
+    );
+    expect(
+      screen.getByText("Hubungi pemilik untuk mengubahnya."),
+    ).toBeVisible();
+    await untilIdle();
+    expect(asked.filter((url) => url.startsWith("/api/staff"))).toEqual([]);
+  },
+);
 
 test.each(["staff.manage", "staff.view"] as const)(
   "without %s nothing leads to the page of the staff",
   async (missing) => {
-    answerStaff();
     answerOutlets(kemang);
     openPage("/account", { permissions: without(missing) });
 
@@ -184,37 +184,15 @@ test.each(["staff.manage", "staff.view"] as const)(
   },
 );
 
-test("a role that may not see the staff any more loses the name as well", async () => {
-  answerStaff();
-  answerOutlets(kemang);
-  openPage("/account");
-  await waitFor(() => expect(facts()).toMatchObject({ Nama: "Rina Wijaya" }));
-
-  apiServer.use(
-    http.get("/api/auth/get-session", () =>
-      ok(session({ permissions: without("staff.view") })),
-    ),
-  );
-  window.dispatchEvent(new Event("visibilitychange"));
-
-  await waitFor(() =>
-    expect(facts()).toEqual({
-      Email: email,
-      Peran: "Owner",
-      Outlet: "Kopi Senja · Kemang",
-    }),
-  );
-});
-
 test.each([
   { hasAllOutlets: true, expected: "Semua outlet" },
   { hasAllOutlets: false, expected: undefined },
 ])(
   "without a look at the outlets, one of all ($hasAllOutlets) reads $expected",
   async ({ hasAllOutlets, expected }) => {
-    answerStaff({ hasAllOutlets, outletIds: hasAllOutlets ? [] : [kemang.id] });
     const { asked, untilIdle } = openPage("/account", {
       permissions: without("outlets.view"),
+      hasAllOutlets,
     });
 
     await findPage();
@@ -239,33 +217,19 @@ test("a role without any permission opens the page, also in a business that may 
 
   await findPage();
 
-  expect(facts()).toEqual({ Email: email, Peran: "Kasir" });
+  expect(facts()).toEqual({
+    Nama: "Rina Wijaya",
+    Email: email,
+    Peran: "Kasir",
+    Outlet: "Semua outlet",
+  });
   await untilIdle();
   expect(asked.toSorted()).toEqual(["/api/auth/get-session", "/api/tenant"]);
 });
 
-test("a profile that does not load leaves the rest, with the outlets by name", async () => {
-  apiServer.use(http.get("/api/staff/:staffId", () => fail(403, "E-110011")));
-  answerOutlets(kemang);
-  openPage("/account");
-
-  await findPage();
-
-  await waitFor(() =>
-    expect(facts()).toEqual({
-      Nama: failed,
-      Email: email,
-      Peran: "Owner",
-      Outlet: "Kopi Senja · Kemang",
-    }),
-  );
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-});
-
 test("outlets that do not load say so in their line", async () => {
-  answerStaff({ hasAllOutlets: false, outletIds: [kemang.id] });
   apiServer.use(http.get("/api/outlets", () => fail(403, "E-110011")));
-  openPage("/account");
+  openPage("/account", { hasAllOutlets: false, outletIds: [kemang.id] });
 
   await findPage();
 

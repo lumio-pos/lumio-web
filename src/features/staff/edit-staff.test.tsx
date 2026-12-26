@@ -37,6 +37,7 @@ const manager: Partial<Session> = {
   staffId: budi.id,
   role: managerRole,
   permissions: managerRole.permissions,
+  hasAllOutlets: false,
 };
 
 const nameField = () => screen.getByRole("textbox", { name: "Nama" });
@@ -296,20 +297,41 @@ test("says that somebody has the same name, and saves it all the same", async ()
   expect(sent).toEqual([{ name: "sari dewi" }]);
 });
 
-test("the last owner keeps the role and can change the rest", async () => {
+/** Beside rina. */
+const secondOwner: Staff = {
+  ...maya,
+  roleId: ownerRole.id,
+  isActive: true,
+  hasAllOutlets: true,
+  outletIds: [],
+};
+
+test("the last owner keeps the role and the outlets, and can change the name", async () => {
   const { user, asked, sent } = await openEdit(rina);
   const form = within(screen.getByRole("dialog"));
 
-  expect(await form.findByText("Peranmu belum bisa diganti")).toBeVisible();
+  expect(
+    await form.findByText("Peran dan outletmu belum bisa diganti"),
+  ).toBeVisible();
   expect(
     form.getByText(
-      "Kamu satu-satunya Pemilik yang aktif. Perlu ada Pemilik lain yang sudah bisa masuk ke back office dulu.",
+      "Kamu satu-satunya Pemilik yang bekerja di semua outlet. Perlu ada Pemilik lain yang bisa masuk ke back office dan bekerja di semua outlet.",
     ),
   ).toBeVisible();
   expect(roleField()).toHaveAttribute("aria-disabled", "true");
   await user.click(roleField());
   expect(screen.queryByRole("option")).not.toBeInTheDocument();
+  for (const name of [ALL_OUTLETS, kemang.name, sudirman.name]) {
+    expect(box(name)).toBeChecked();
+    await user.click(box(name));
+    expect(box(name)).toBeChecked();
+  }
 
+  apiServer.use(
+    http.get("/api/auth/get-session", () =>
+      ok(session({ permissions: ownerRole.permissions, staffName: "Rina W." })),
+    ),
+  );
   asked.length = 0;
   await user.clear(nameField());
   await user.type(nameField(), "Rina W.");
@@ -317,13 +339,91 @@ test("the last owner keeps the role and can change the rest", async () => {
 
   await screen.findByText("Perubahan disimpan");
   expect(sent).toEqual([{ name: "Rina W." }]);
-  // The session holds the role and the outlets of the person.
+  // The session holds the name that the side menu shows.
   await waitFor(() => expect(asked).toContain("/api/auth/get-session"));
+  expect(
+    await within(screen.getByRole("banner", { hidden: true })).findByText(
+      "Rina W.",
+    ),
+  ).toBeInTheDocument();
+});
+
+test("the own name is read again when the answer to its change got lost", async () => {
+  const { user, asked, answerSave } = await openEdit(rina);
+  answerSave(() => HttpResponse.error());
+  asked.length = 0;
+
+  await user.type(nameField(), " W.");
+  await user.click(save());
+
+  await screen.findByRole("alert");
+  await waitFor(() => expect(asked).toContain("/api/auth/get-session"));
+});
+
+test("an owner of one outlet more is not enough to take an outlet away", async () => {
+  await openEdit(rina, {
+    people: [
+      rina,
+      { ...secondOwner, hasAllOutlets: false, outletIds: [kemang.id] },
+    ],
+  });
+
+  await screen.findByText("Peran dan outletmu belum bisa diganti");
+  expect(roleField()).toHaveAttribute("aria-disabled", "true");
+});
+
+test("somebody else reads who the last owner is", async () => {
+  await openEdit(rina, {
+    people: [rina, { ...budi, hasAllOutlets: true, outletIds: [] }],
+    user: {
+      staffId: budi.id,
+      role: { id: managerRole.id, name: "Wakil pemilik" },
+      permissions: ownerRole.permissions,
+    },
+  });
+
+  expect(
+    await screen.findByText("Peran dan outletnya belum bisa diganti"),
+  ).toBeVisible();
+  expect(
+    screen.getByText(
+      "Rina satu-satunya Pemilik yang bekerja di semua outlet. Perlu ada Pemilik lain yang bisa masuk ke back office dan bekerja di semua outlet.",
+    ),
+  ).toBeVisible();
+});
+
+test("the outlets go back when the other owner has lost some in the meantime", async () => {
+  const { user, people, answerSave } = await openEdit(rina, {
+    people: [rina, secondOwner],
+  });
+  answerSave(() => {
+    people[1] = {
+      ...secondOwner,
+      hasAllOutlets: false,
+      outletIds: [kemang.id],
+    };
+    return fail(409, "E-130007");
+  });
+  await waitFor(() => expect(roleField()).not.toHaveAttribute("aria-disabled"));
+
+  await user.click(box(ALL_OUTLETS));
+  await user.click(box(kemang.name));
+  await user.click(save());
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Profil belum tersimpanPerlu ada Pemilik lain yang bisa masuk ke back office dan bekerja di semua outlet.",
+  );
+  await screen.findByText("Peran dan outletmu belum bisa diganti");
+  for (const name of [ALL_OUTLETS, kemang.name]) {
+    expect(box(name)).toBeChecked();
+    await user.click(box(name));
+    expect(box(name)).toBeChecked();
+  }
 });
 
 test("the role of an owner waits until it is known who else is one", async () => {
   const answer = hold();
-  const people = [rina, { ...maya, roleId: ownerRole.id, isActive: true }];
+  const people = [rina, secondOwner];
   const page = openStaff({ url: `/staff?staffId=${rina.id}`, people });
   apiServer.use(
     http.get("/api/staff", async ({ request }) => {
@@ -344,17 +444,16 @@ test("the role of an owner waits until it is known who else is one", async () =>
 
   await waitFor(() => expect(roleField()).not.toHaveAttribute("aria-disabled"));
   expect(
-    screen.queryByText("Peranmu belum bisa diganti"),
+    screen.queryByText("Peran dan outletmu belum bisa diganti"),
   ).not.toBeInTheDocument();
 });
 
 test("the role goes back when the other owner has left in the meantime", async () => {
-  const other = { ...maya, roleId: ownerRole.id, isActive: true };
   const { user, people, answerSave } = await openEdit(rina, {
-    people: [rina, other],
+    people: [rina, secondOwner],
   });
   answerSave(() => {
-    people[1] = { ...other, isActive: false };
+    people[1] = { ...secondOwner, isActive: false };
     return fail(409, "E-130007");
   });
   await waitFor(() => expect(roleField()).not.toHaveAttribute("aria-disabled"));
@@ -364,10 +463,10 @@ test("the role goes back when the other owner has left in the meantime", async (
   await user.click(save());
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Profil belum tersimpanPerlu ada Pemilik lain yang sudah bisa masuk ke back office dulu.",
+    "Profil belum tersimpanPerlu ada Pemilik lain yang bisa masuk ke back office dan bekerja di semua outlet.",
   );
   expect(roleField()).toHaveTextContent("Pemilik");
-  await screen.findByText("Peranmu belum bisa diganti");
+  await screen.findByText("Peran dan outletmu belum bisa diganti");
   expect(roleField()).toHaveAttribute("aria-disabled", "true");
 });
 

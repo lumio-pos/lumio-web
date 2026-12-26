@@ -19,6 +19,7 @@ const messages = defineMessages({
     id: "reports.shiftSummary.closedBy",
     defaultMessage: "Ditutup oleh",
   },
+  reason: { id: "reports.shiftSummary.reason", defaultMessage: "Alasan" },
 });
 
 type ShiftSummaryCardProps = {
@@ -50,6 +51,11 @@ export function ShiftSummaryCard({ report }: ShiftSummaryCardProps) {
           {closedBy === null && "—"}
           {closedBy && personName(intl, closedBy)}
         </Amount>
+        {report?.shift.forceCloseNote && (
+          <Amount label={intl.formatMessage(messages.reason)} isText>
+            {report.shift.forceCloseNote}
+          </Amount>
+        )}
       </AmountList>
     </Card>
   );

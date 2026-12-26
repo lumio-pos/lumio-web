@@ -19,7 +19,14 @@ import {
 } from "./entry-actions.ts";
 import { type LookUp, recordTitle, watched } from "./entry-records.ts";
 import { actionTitle } from "./entry-texts.ts";
-import { dataIn, type LogFilters, onlyActionOf, rangeIn } from "./log-query.ts";
+import {
+  dataIn,
+  isWithoutSales,
+  type LogFilters,
+  onlyActionOf,
+  rangeIn,
+  saleAction,
+} from "./log-query.ts";
 import { useNames } from "./use-names.ts";
 
 const messages = defineMessages({
@@ -45,6 +52,10 @@ const messages = defineMessages({
     id: "settings.activity.filter.allActions",
     defaultMessage: "Semua aktivitas",
   },
+  withoutSales: {
+    id: "settings.activity.filter.withoutSales",
+    defaultMessage: "Tanpa penjualan",
+  },
   clear: {
     id: "settings.activity.filter.clear",
     defaultMessage: "Hapus filter",
@@ -52,6 +63,7 @@ const messages = defineMessages({
 });
 
 const all = "all";
+const withoutSales = "without-sales";
 
 type ActivityToolbarProps = {
   session: Session;
@@ -130,6 +142,7 @@ function DataFilter({
           onFilterChange({
             entityType: dataNames.find((name) => name === id),
             action: undefined,
+            excludeAction: undefined,
             entityId: undefined,
           })
         }
@@ -175,16 +188,29 @@ function ActionFilter({ filters, onFilterChange }: FilterProps) {
       <Select
         label={intl.formatMessage(messages.action)}
         isDisabled={onlyAction !== undefined}
-        value={filters.action ?? onlyAction ?? all}
-        onChange={(id) =>
-          onFilterChange(
-            id === all
-              ? { action: undefined, entityType: data }
-              : { action: id, entityType: undefined },
-          )
+        value={
+          isWithoutSales(filters)
+            ? withoutSales
+            : (filters.action ?? onlyAction ?? all)
         }
+        onChange={(id) => {
+          const isAction = id !== all && id !== withoutSales;
+          onFilterChange({
+            action: isAction ? id : undefined,
+            excludeAction: id === withoutSales ? saleAction : undefined,
+            entityType: isAction ? undefined : data,
+          });
+        }}
         options={[
           { id: all, name: intl.formatMessage(messages.allActions) },
+          ...(data
+            ? []
+            : [
+                {
+                  id: withoutSales,
+                  name: intl.formatMessage(messages.withoutSales),
+                },
+              ]),
           ...actions.map((action) => ({
             id: action,
             name: actionTitle(intl, action),

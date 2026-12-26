@@ -11,7 +11,7 @@ import { apiServer, fail, ok } from "./api-server.ts";
 import { tills } from "./devices.ts";
 import { openPage } from "./open-page.tsx";
 import { kemang, sudirman } from "./outlets.ts";
-import { everybody, listed, rina } from "./people.ts";
+import { everybody, listed } from "./people.ts";
 import { listProducts, milkCoffee } from "./products.ts";
 import { roles } from "./roles.ts";
 import { beans, milk } from "./stock.ts";
@@ -23,8 +23,6 @@ type Log = Partial<Session> & {
   outlets?: Outlet[];
   people?: Staff[];
   items?: Item[];
-  /** Whether the person works in all outlets, and so sees all of the staff. */
-  hasAllOutlets?: boolean;
 };
 
 /** Opens the log that the design draws, with the changes of the test. */
@@ -35,7 +33,6 @@ export function openActivity(
     outlets = [kemang, sudirman],
     people = everybody,
     items = [milkCoffee, milk, beans],
-    hasAllOutlets = true,
     ...user
   }: Log = {},
 ) {
@@ -50,7 +47,6 @@ export function openActivity(
       const { rows, total } = listed(people, new URL(request.url).searchParams);
       return ok(rows, { total });
     }),
-    http.get("/api/staff/:staffId", () => ok({ ...rina, hasAllOutlets })),
     http.get("/api/devices", () => ok(tills, { total: tills.length })),
     http.get("/api/tenders", () => ok(tenders, { total: tenders.length })),
     http.get("/api/items", ({ request }) => {

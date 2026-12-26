@@ -263,9 +263,11 @@ export function describeWay(
   { actorDeviceId }: AuditEvent,
   { intl, lookUp }: EntryContext,
 ): string {
-  return actorDeviceId
-    ? recordTitle(intl, "device", lookUp("device", actorDeviceId))
-    : intl.formatMessage(messages.backOffice);
+  if (!actorDeviceId) return intl.formatMessage(messages.backOffice);
+  const device = lookUp("device", actorDeviceId);
+  // The column has room for the outlet only.
+  const kind = device.state === "elsewhere" ? "outlet" : "device";
+  return recordTitle(intl, kind, device);
 }
 
 type EntryTexts = { sentence: string; detail: string | undefined };

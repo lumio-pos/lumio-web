@@ -117,10 +117,9 @@ export const test = base.extend<{
       };
       // Every auth page asks for the session beside its form.
       answer("getSession", fail(401, "E-110006"));
-      // The sidebar asks for both names on every page behind sign-in. The
-      // person has none here, so that it shows the email of the session.
+      // The sidebar asks for the name of the business on every page behind
+      // sign-in.
       answer("getTenant", ok(tenant()));
-      answer("getStaff", fail(404, "E-160001"));
       // The home page opens after every sign-in and finds no outlet here, and
       // nothing in the other lists, but one sale of long ago. A business
       // without any would get its first steps there.

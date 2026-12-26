@@ -212,6 +212,81 @@ test("the filters stand in the address and in the request", async () => {
   expect(router.history.length).toBe(1);
 });
 
+test("the log without sales stands in the address, in each part and goes away again", async () => {
+  const events = Array.from({ length: 120 }, (_, index) =>
+    auditEvent(index % 2 ? "sale.create" : "shift.open", {
+      id: `entry ${index}`,
+    }),
+  );
+  const { user, router, asked } = openLog("", { events });
+  await findRows();
+
+  await user.click(field("Aktivitas"));
+  const options = await screen.findAllByRole("option");
+  expect(options.slice(0, 2).map(textOf)).toEqual([
+    "Semua aktivitas",
+    "Tanpa penjualan",
+  ]);
+  await user.click(options[1]);
+
+  await waitFor(() =>
+    expect(lastAsked(asked)).toEqual({ excludeAction: "sale.create" }),
+  );
+  expect(router.state.location.search).toEqual({
+    excludeAction: "sale.create",
+  });
+  expect(field("Aktivitas")).toHaveTextContent("Tanpa penjualan");
+  await waitFor(() => expect(readRows()).toHaveLength(50));
+
+  await user.click(screen.getByRole("button", { name: "Muat lebih banyak" }));
+  await waitFor(() => expect(readRows()).toHaveLength(60));
+  expect(lastAsked(asked)).toEqual({
+    excludeAction: "sale.create",
+    cursor: "50",
+  });
+
+  await user.click(screen.getByRole("button", { name: "Hapus filter" }));
+  await waitFor(() =>
+    expect(readRows().join()).toContain("mencatat penjualan"),
+  );
+  expect(router.state.location.search).toEqual({});
+  expect(field("Aktivitas")).toHaveTextContent("Semua aktivitas");
+});
+
+test("the log without sales opens from its address", async () => {
+  const { asked } = openLog("?excludeAction=sale.create");
+  await findRows();
+
+  expect(lastAsked(asked)).toEqual({ excludeAction: "sale.create" });
+  expect(field("Aktivitas")).toHaveTextContent("Tanpa penjualan");
+});
+
+test("only the sales can be left out", async () => {
+  const { asked } = openLog("?excludeAction=shift.open");
+  await findRows();
+
+  expect(lastAsked(asked)).toEqual({});
+  expect(field("Aktivitas")).toHaveTextContent("Semua aktivitas");
+});
+
+test("a kind of data takes the choice without sales away", async () => {
+  const { user, router, asked } = openLog("?excludeAction=sale.create");
+  await findRows();
+
+  await choose(user, "Data", "Staf");
+
+  await waitFor(() =>
+    expect(lastAsked(asked)).toEqual({ entityType: "staff" }),
+  );
+  expect(router.state.location.search).toEqual({ entityType: "staff" });
+  expect(field("Aktivitas")).toHaveTextContent("Semua aktivitas");
+  await user.click(field("Aktivitas"));
+  await screen.findByRole("option", { name: "Mengatur PIN" });
+  expect(
+    screen.queryByRole("option", { name: "Tanpa penjualan" }),
+  ).not.toBeInTheDocument();
+});
+
 test("a kind of data with a single activity leaves nothing to choose", async () => {
   const { user, asked } = openLog();
   await findRows();

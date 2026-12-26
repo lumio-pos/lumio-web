@@ -8,6 +8,9 @@ import type { ListAuditEventsParams } from "../../../lib/api/generated/model/ind
 import { addDays, startOfDate } from "../../../lib/business-date.ts";
 import { actionsOf, type DataName, dataOf } from "./entry-actions.ts";
 
+/** A shop has more entries of this one than of all the others together. */
+export const saleAction = "sale.create";
+
 /** Those of the address. What is left out does not filter. */
 export type LogFilters = {
   from?: string;
@@ -18,6 +21,8 @@ export type LogFilters = {
   /** Left out beside an `action`, which says it too. */
   entityType?: DataName;
   action?: string;
+  /** Counts only where the kind of data is open. */
+  excludeAction?: typeof saleAction;
   /** One record of the `entityType`. */
   entityId?: string;
 };
@@ -40,6 +45,11 @@ export function onlyActionOf(data: DataName | undefined): string | undefined {
   return actions.length === 1 ? actions[0] : undefined;
 }
 
+/** Whether all but the sales show. Of one kind of data it would leave all or nothing. */
+export function isWithoutSales(filters: LogFilters): boolean {
+  return filters.excludeAction !== undefined && dataIn(filters) === undefined;
+}
+
 /** What the API is asked for. The dates are whole days in the zone. */
 export function toParams(
   filters: LogFilters,
@@ -55,6 +65,7 @@ export function toParams(
     actorStaffId: staffId,
     actorDeviceId: staffId === undefined ? deviceId : undefined,
     action,
+    excludeAction: isWithoutSales(filters) ? filters.excludeAction : undefined,
     // The id is enough for all that happened to a record.
     entityType: action || entityId ? undefined : entityType,
     entityId,

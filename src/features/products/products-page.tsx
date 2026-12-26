@@ -24,7 +24,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { ArchiveProduct, useTurnOnProduct } from "./archive-product.tsx";
-import { useCatalogueAccess } from "./catalogue-access.ts";
+import { catalogueAccess } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
 import { FirstProductCard } from "./first-product-card.tsx";
 import styles from "./product-page.module.css";
@@ -83,7 +83,7 @@ export function ProductsPage({
 }: ProductsPageProps) {
   const intl = useIntl();
   const titleId = useId();
-  const { canManage, lacksOutlets } = useCatalogueAccess(session);
+  const { canManage, lacksOutlets } = catalogueAccess(session);
   const locked = readOnlyReason(intl, session);
   const list = useQuery(productsQuery(filters));
   const { titleRef, retry } = useRetry([list]);

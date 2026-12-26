@@ -11,7 +11,7 @@ const messages = defineMessages({
   lastOwner: {
     id: "staff.saveFailed.lastOwner",
     defaultMessage:
-      "Perlu ada Pemilik lain yang sudah bisa masuk ke back office dulu.",
+      "Perlu ada Pemilik lain yang bisa masuk ke back office dan bekerja di semua outlet.",
   },
 });
 

@@ -13,12 +13,11 @@ import { openOutlets } from "../../testing/open-outlets.ts";
 import { kemang, outlet } from "../../testing/outlets.ts";
 import { allPermissions, without } from "../../testing/permissions.ts";
 import { session } from "../../testing/session.ts";
-import { findShell } from "../../testing/signed-in.ts";
 import { staff } from "../../testing/staff.ts";
+import { findShell } from "../../testing/signed-in.ts";
 
 const OUTLETS = "/api/outlets";
 const SESSION = "/api/auth/get-session";
-const STAFF = "/api/staff/:staffId";
 const firstName = "Kopi Senja · Sudirman";
 
 const button = (name: string) => screen.getByRole("button", { name });
@@ -334,13 +333,21 @@ test("a person who works in some outlets only since then is told why it is refus
   await untilIdle();
   apiServer.use(
     http.post(OUTLETS, () => fail(403, "E-180002")),
-    http.get(STAFF, () => ok(staff({ hasAllOutlets: false }))),
+    http.get(SESSION, () =>
+      ok(
+        session({
+          permissions: allPermissions,
+          outletIds: [],
+          hasAllOutlets: false,
+        }),
+      ),
+    ),
   );
 
   await user.keyboard(`${firstName}{Enter}`);
 
   await screen.findByRole("alert");
-  // The profile is read again after this refusal.
+  // The session is read again after this refusal.
   await untilIdle();
   expect(screen.getByRole("alert")).toHaveTextContent(
     "Outlet belum tersimpanKamu hanya bekerja di beberapa outlet, jadi tidak bisa menambah outlet. Minta pemilik usaha menambahkannya.",
@@ -353,7 +360,15 @@ test("a person of some outlets keeps the input at the next press too, and is tol
   const send = vi.fn(() => fail(403, "E-180002"));
   apiServer.use(
     http.post(OUTLETS, send),
-    http.get(STAFF, () => ok(staff({ hasAllOutlets: false }))),
+    http.get(SESSION, () =>
+      ok(
+        session({
+          permissions: allPermissions,
+          outletIds: [],
+          hasAllOutlets: false,
+        }),
+      ),
+    ),
   );
   await user.keyboard(`${firstName}{Enter}`);
   await screen.findByRole("alert");
@@ -372,6 +387,14 @@ test("a person of some outlets keeps the input at the next press too, and is tol
   );
   expect(field("Alamat")).toHaveValue("Jl. Jend. Sudirman No. 12");
   expect(send).toHaveBeenCalledTimes(2);
+});
+
+test("a role that may not see staff makes the first outlet too", async () => {
+  const { router } = await openFirstOutlet({
+    user: { permissions: without("staff.view") },
+  });
+
+  expect(router.state.location.pathname).toBe("/first-outlet");
 });
 
 test("a person of some outlets without one gets Beranda, now and later", async () => {
@@ -415,16 +438,6 @@ test.each([
   {
     who: "whose role may not add one",
     user: { permissions: without("outlets.manage") },
-    url: "/first-outlet",
-  },
-  {
-    who: "whose role may not see staff",
-    user: { permissions: without("staff.view") },
-    url: "/",
-  },
-  {
-    who: "whose role may not see staff",
-    user: { permissions: without("staff.view") },
     url: "/first-outlet",
   },
   {

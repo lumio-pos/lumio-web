@@ -20,7 +20,7 @@ import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import { Pagination } from "../../components/ui/pagination/pagination.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
-import { readOnlyReason, useWorksInAllOutlets } from "../../lib/access.ts";
+import { readOnlyReason } from "../../lib/access.ts";
 import type {
   Session,
   Staff,
@@ -127,7 +127,6 @@ export function StaffPage({
 }: StaffPageProps) {
   const intl = useIntl();
   const titleId = useId();
-  const worksInAllOutlets = useWorksInAllOutlets(session);
   const {
     names,
     invitations,
@@ -178,16 +177,9 @@ export function StaffPage({
         ref={titleRef}
         title={intl.formatMessage(messages.title)}
         titleId={titleId}
-        subtitle={
-          worksInAllOutlets === undefined
-            ? // Keeps the height of the line until somebody can tell.
-              "\u00a0"
-            : intl.formatMessage(
-                worksInAllOutlets
-                  ? messages.wholeBusiness
-                  : messages.ownOutlets,
-              )
-        }
+        subtitle={intl.formatMessage(
+          session.hasAllOutlets ? messages.wholeBusiness : messages.ownOutlets,
+        )}
         actions={canAdd && renderAddButton("primary")}
       />
       <PendingStatus isPending={hasList && isWaiting} />

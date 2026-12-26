@@ -31,7 +31,7 @@ const messages = defineMessages({
 export const Route = createFileRoute("/_signed-in/first-outlet")({
   beforeLoad: ({ context: { queryClient } }) => {
     const session = queryClient.getQueryData(sessionQuery.queryKey);
-    if (session && !needsFirstOutlet(queryClient, session)) {
+    if (session && !needsFirstOutlet(session)) {
       redirect({ to: "/", throw: true });
     }
   },

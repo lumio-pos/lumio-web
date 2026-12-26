@@ -74,7 +74,7 @@ test("the keyboard alone changes the rate and the way it is counted", async ({
   ).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(
-    page.getByRole("radio", { name: "Sudah termasuk di harga" }),
+    page.getByRole("radio", { name: "Termasuk di harga" }),
   ).toBeChecked();
   await button(page, "Simpan").focus();
   await page.keyboard.press("Enter");

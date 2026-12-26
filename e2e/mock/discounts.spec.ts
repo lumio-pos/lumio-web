@@ -9,7 +9,6 @@ import {
 import { now } from "../../src/testing/now.ts";
 import { allPermissions } from "../../src/testing/permissions.ts";
 import { session } from "../../src/testing/session.ts";
-import { staff } from "../../src/testing/staff.ts";
 import { fail, noConnection, ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
 
@@ -27,7 +26,6 @@ const owner = (changes: Partial<Session> = {}) =>
 test.beforeEach(async ({ page, api }) => {
   await page.clock.setFixedTime(now);
   api.answer("getSession", owner());
-  api.answer("getStaff", ok(staff()));
   api.answer("listDiscounts", ok(discounts, { total: 5 }));
 });
 
@@ -273,7 +271,7 @@ test("a person of some outlets reads the list, and why it cannot be changed", as
   api,
   checkPage,
 }) => {
-  api.answer("getStaff", ok(staff({ hasAllOutlets: false })));
+  api.answer("getSession", owner({ hasAllOutlets: false }));
   await page.goto("/discounts");
 
   await expect(

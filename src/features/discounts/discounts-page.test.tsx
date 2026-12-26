@@ -312,19 +312,21 @@ test("without the right to change them, the outlets of the person are no reason"
   ).toBeInTheDocument();
 });
 
-test("when nobody can tell in how many outlets the person works, the API decides", async () => {
-  const { untilIdle } = openDiscounts({
+test("a person of some outlets reads the reason also without a look at the staff", async () => {
+  openDiscounts({
+    hasAllOutlets: false,
     user: { permissions: without("staff.view") },
   });
   await findRows();
-  await untilIdle();
 
-  expect(screen.getByRole("button", { name: "Buat diskon" })).toBeEnabled();
   expect(
     screen.getByText(
-      "Diskon yang bisa dipilih kasir saat jualan. Berlaku di semua outlet.",
+      "Diskon berlaku di semua outlet, jadi hanya bisa diubah oleh orang yang mengelola semua outlet.",
     ),
   ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /Buat/ }),
+  ).not.toBeInTheDocument();
 });
 
 test.each([

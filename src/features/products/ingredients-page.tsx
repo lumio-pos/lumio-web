@@ -36,7 +36,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { hasFailed, useRetry } from "../../lib/query-state.ts";
 import { ArchiveDialog } from "./archive-dialog.tsx";
-import { partNames, useCatalogueAccess } from "./catalogue-access.ts";
+import { partNames, catalogueAccess } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
 import { IngredientDialog } from "./ingredient-dialog.tsx";
 import styles from "./ingredients-page.module.css";
@@ -113,7 +113,7 @@ export function IngredientsPage({
 }: IngredientsPageProps) {
   const intl = useIntl();
   const tableTitleId = useId();
-  const { canManage, lacksOutlets } = useCatalogueAccess(session);
+  const { canManage, lacksOutlets } = catalogueAccess(session);
   const locked = readOnlyReason(intl, session);
   const list = useQuery(ingredientPageQuery(filters));
   const { titleRef, retry } = useRetry([list]);

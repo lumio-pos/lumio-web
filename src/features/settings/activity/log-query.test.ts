@@ -35,6 +35,21 @@ test.each<[string, LogFilters, object]>([
     { action: "waste_entry.create" },
   ],
   ["an activity", { action: "role.update" }, { action: "role.update" }],
+  [
+    "all but the sales",
+    { excludeAction: "sale.create" },
+    { excludeAction: "sale.create" },
+  ],
+  [
+    "data without sales, which leaves none out",
+    { entityType: "staff", excludeAction: "sale.create" },
+    { entityType: "staff" },
+  ],
+  [
+    "the sales, also when they should be left out",
+    { action: "sale.create", excludeAction: "sale.create" },
+    { action: "sale.create" },
+  ],
   ["one record", { entityType: "item", entityId: id }, { entityId: id }],
   [
     "an activity of one record",

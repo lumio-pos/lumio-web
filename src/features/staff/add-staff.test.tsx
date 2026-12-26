@@ -209,6 +209,7 @@ test("a manager adds people to their own outlets, with a role below", async () =
       staffId: budi.id,
       role: managerRole,
       permissions: managerRole.permissions,
+      hasAllOutlets: false,
     },
   });
   expect(
