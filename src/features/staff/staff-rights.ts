@@ -31,9 +31,9 @@ export function mayChange(
 }
 
 /**
- * Whether this is the last owner who can open the back office. The API refuses
- * to give such a profile another role. False when somebody else could be one
- * who is not in the list.
+ * Whether this is the last owner who can open the back office and works in all
+ * outlets. The API refuses to take the role or an outlet from such a profile.
+ * False when somebody else could be one who is not in the list.
  */
 export function isLastOwner(
   profile: Staff,
@@ -54,6 +54,7 @@ export function isLastOwner(
         other.id !== profile.id &&
         other.isActive &&
         other.hasBackOfficeAccess &&
+        other.hasAllOutlets &&
         isOwner(other),
     )
   );

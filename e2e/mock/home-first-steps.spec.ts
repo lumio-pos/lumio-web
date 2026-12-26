@@ -43,7 +43,6 @@ test.beforeEach(async ({ page, api }) => {
     "getSession",
     ok(session({ permissions: allPermissions, outletIds: [kemang.id] })),
   );
-  api.answer("getStaff", ok(staff()));
   // The outlet is there, and the profile and cash are from the sign-up.
   api.answer("listSales", ok([], { hasMore: false }));
   api.answer("listOutlets", ok([kemang], { total: 1 }));
@@ -113,6 +112,7 @@ test("each button opens the page of its step, and after the last one the sales s
   const tenders = [cash];
   const accepted = [cash];
   const devices: Device[] = [];
+  api.answer("getStaff", ok(staff()));
   api.answer("listOutlets", ({ searchParams }) => {
     const found = outlets.filter(
       ({ isActive }) => isActive || !searchParams.has("isActive"),
@@ -266,7 +266,16 @@ for (const { width, hasPicture, isUnderText } of [
   }) => {
     const name = "Kusumowardhani".repeat(8).slice(0, 100);
     api.answer("getTenant", ok(tenant({ name: "Kopi".repeat(25) })));
-    api.answer("getStaff", ok(staff({ name })));
+    api.answer(
+      "getSession",
+      ok(
+        session({
+          staffName: name,
+          permissions: allPermissions,
+          outletIds: [kemang.id],
+        }),
+      ),
+    );
     api.answer("listOutlets", ok([{ ...kemang, name }], { total: 1 }));
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");

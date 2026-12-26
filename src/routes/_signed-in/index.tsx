@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_signed-in/")({
   // without a word.
   beforeLoad: ({ context: { queryClient } }) => {
     const session = queryClient.getQueryData(sessionQuery.queryKey);
-    if (session && needsFirstOutlet(queryClient, session)) {
+    if (session && needsFirstOutlet(session)) {
       redirect({ to: "/first-outlet", throw: true });
     }
     const firstPage =

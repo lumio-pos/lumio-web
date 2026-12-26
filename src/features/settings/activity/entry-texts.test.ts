@@ -359,3 +359,15 @@ test("a person at a tablet is the one who acted, and the tablet the way", () => 
   expect(describeWay(byPerson, context)).toBe("Kasir bar");
   expect(describeWay(auditEvent("shift.open"), context)).toBe("Back office");
 });
+
+test("a tablet that the person may not see is the outlet it is in", () => {
+  const entry = auditEvent("staff.lock", {
+    entityId: andi.id,
+    actorStaffId: null,
+    actorDeviceId: barTill.id,
+  });
+  const lookUp = always({ state: "elsewhere" });
+
+  expect(describeWay(entry, { intl, lookUp, zone })).toBe("Outlet lain");
+  expect(tell(entry, lookUp)[0]).toMatch(/tablet dari outlet lain/i);
+});

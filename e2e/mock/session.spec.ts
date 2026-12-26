@@ -4,8 +4,9 @@ import { fail, held, noConnection, ok } from "./answers.ts";
 import { expect, expectSignedIn, keptInBrowser, test } from "./test.ts";
 
 const email = "budi@kopi.example";
+const staffName = "Budi Santoso";
 const signedOut = fail(401, "E-110006");
-const live = ok(session({ email }));
+const live = ok(session({ email, staffName }));
 
 // A headless browser never hides a tab, so the event of a real return is sent
 // by hand, again as long as an older check still runs and swallows it.
@@ -40,6 +41,7 @@ test.describe("Start page", () => {
   }) => {
     const current = session({
       email,
+      staffName,
       role: { ...session().role, name: "Manajer Toko" },
     });
     api.answer("getSession", ok(current));
@@ -47,13 +49,14 @@ test.describe("Start page", () => {
 
     await expectSignedIn(page);
     await expect(page).toHaveTitle("Beranda · Lumio");
-    await expect(page.getByText(email)).toBeVisible();
+    await expect(page.getByText(staffName)).toBeVisible();
     await expect(page.getByText("Manajer Toko")).toBeVisible();
     await expect(page.getByRole("button", { name: "Keluar" })).toBeEnabled();
     await checkPage();
 
     const kept = await keptInBrowser(page);
     expect(kept).not.toContain(email);
+    expect(kept).not.toContain(staffName);
     expect(kept).not.toContain(current.csrfToken);
   });
 
@@ -130,7 +133,7 @@ test.describe("Session", () => {
     await expectSignedIn(page);
 
     await page.reload();
-    await expectSignedIn(page, email);
+    await expectSignedIn(page, staffName);
   });
 
   test("gives no notice when it ended before a reload", async ({
@@ -216,12 +219,12 @@ test.describe("Session", () => {
       await expect(page).toHaveURL("/sign-in");
       const entries = await page.evaluate(() => history.length);
 
-      const next = ok(session({ accountId, email }));
+      const next = ok(session({ accountId, email, staffName }));
       api.answer("createSession", [next]);
       api.answer("getSession", next);
       await page.keyboard.press("Enter");
 
-      await expectSignedIn(page, email);
+      await expectSignedIn(page, staffName);
       await expect(page).toHaveURL(address);
       expect(await page.evaluate(() => history.length)).toBe(entries);
     });
@@ -390,14 +393,14 @@ test.describe("Sign out", () => {
     await signOut.click();
     await expectFreshSignIn(page);
 
-    const next = ok(session({ email, csrfToken: "b".repeat(64) }));
+    const next = ok(session({ email, staffName, csrfToken: "b".repeat(64) }));
     api.answer("createSession", [next]);
     await page.getByRole("textbox", { name: "Email" }).fill(email);
     const password = page.getByRole("textbox", { name: "Kata sandi" });
     await password.fill("kopi-tubruk-pagi");
     api.answer("getSession", next);
     await page.keyboard.press("Enter");
-    await expect(page.getByText(email)).toBeVisible();
+    await expect(page.getByText(staffName)).toBeVisible();
 
     late.release();
     // A round trip after the late answer: by then the app has dealt with it.

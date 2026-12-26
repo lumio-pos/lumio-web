@@ -61,7 +61,6 @@ function answerBusiness({
     http.get(OUTLETS, listOf(outlets)),
     http.get(ITEMS, listOf(items)),
     http.get(STAFF, listOf(people)),
-    http.get(`${STAFF}/:staffId`, () => ok(people[0])),
     http.get(TENDERS, listOf(tenders)),
     http.get<{ outletId: string }>(
       `${OUTLETS}/:outletId/tenders`,
@@ -494,14 +493,13 @@ test("a role that may not do every step gets the page of the others, and nothing
 test("somebody who works in some outlets cannot tell how far the business is, and nothing is asked", async () => {
   const { released, release } = hold();
   const { asked, untilIdle } = openNewHome({
-    people: [staff({ hasAllOutlets: false })],
+    user: { hasAllOutlets: false },
   });
   apiServer.use(
     http.get(REPORT, async () => {
       await released;
     }),
   );
-  // The name comes from the same profile as the outlets.
   await screen.findByRole("heading", { level: 1, name: "Selamat sore, Rina" });
 
   release();
@@ -509,20 +507,6 @@ test("somebody who works in some outlets cannot tell how far the business is, an
   await findSalesOfToday();
   await untilIdle();
   expect(extraLists(asked)).toEqual([]);
-});
-
-test("a late profile of somebody who works in some outlets does not make an old business new", async () => {
-  const { released, release } = hold();
-  openNewHome({ people: [staff({ hasAllOutlets: false })] });
-  apiServer.use(
-    http.get(`${STAFF}/:staffId`, async () => {
-      await released;
-    }),
-  );
-
-  await findSalesOfToday();
-  expect(queryCard()).not.toBeInTheDocument();
-  release();
 });
 
 test("an outlet of somebody else in the address asks for no steps", async () => {
@@ -811,7 +795,7 @@ test("a business that stopped without an outlet can still make one, to get an in
 });
 
 test("welcomes an owner whose profile has the name of the business", async () => {
-  openNewHome({ people: [staff({ name: "Kopi Senja" })] });
+  openNewHome({ user: { staffName: "Kopi Senja" } });
 
   await findSteps();
   expect(title()).toHaveTextContent(/^Selamat datang di Lumio$/);

@@ -168,9 +168,9 @@ test("the return of the connection finds a session that ended", async () => {
 
 test("the focus of the window shows a session that changed, and no outage", async () => {
   const { queryClient } = await openStartPage();
-  answerSession(() => ok(session({ email: "budi@warungsiti.example" })));
+  answerSession(() => ok(session({ staffName: "Budi Santoso" })));
   focusWindow();
-  await screen.findByText("budi@warungsiti.example");
+  await screen.findByText("Budi Santoso");
 
   answerSession(() => fail(503, "E-100003"));
   focusWindow();
@@ -178,7 +178,7 @@ test("the focus of the window shows a session that changed, and no outage", asyn
     expect(queryClient.getQueryState([SESSION])?.status).toBe("error"),
   );
 
-  expect(screen.getByText("budi@warungsiti.example")).toBeInTheDocument();
+  expect(screen.getByText("Budi Santoso")).toBeInTheDocument();
 });
 
 test("a check that failed does not close the next page", async () => {
@@ -268,7 +268,7 @@ test("a session request that runs during sign-in brings nothing old back", async
   answerSession(old.answer);
   const { router, queryClient } = renderApp("/sign-in");
   await waitFor(() => expect(old.sent).toHaveBeenCalled());
-  const next = session({ csrfToken: tokenB, email: "budi@warungsiti.example" });
+  const next = session({ csrfToken: tokenB, staffName: "Budi Santoso" });
 
   await signIn(queryClient, next);
   await deliver(old);
@@ -276,7 +276,7 @@ test("a session request that runs during sign-in brings nothing old back", async
   expect(await sentCsrfToken()).toBe(tokenB);
   expect(queryClient.getQueryData([SESSION])).toEqual(next);
   await router.navigate({ to: "/" });
-  expect(await screen.findByText(next.email)).toBeInTheDocument();
+  expect(await screen.findByText(next.staffName)).toBeInTheDocument();
 });
 
 test("a forgotten session leaves no data and no CSRF token", async () => {

@@ -6,16 +6,14 @@ import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { billSettings } from "../../testing/bill-settings.ts";
 import { hold } from "../../testing/hold.ts";
 import { now } from "../../testing/now.ts";
-import { without } from "../../testing/permissions.ts";
+import { allPermissions, without } from "../../testing/permissions.ts";
 import { session } from "../../testing/session.ts";
 import { openTax } from "../../testing/settings.ts";
-import { staff } from "../../testing/staff.ts";
 
 const card = () => within(screen.getByRole("region", { name: "PBJT" }));
 const rate = () => card().getByRole("textbox", { name: "Tarif PBJT (%)" });
 const added = () => card().getByRole("radio", { name: "Ditambahkan di struk" });
-const included = () =>
-  card().getByRole("radio", { name: "Sudah termasuk di harga" });
+const included = () => card().getByRole("radio", { name: "Termasuk di harga" });
 const save = () => card().getByRole("button", { name: "Simpan" });
 const question = () => within(screen.getByRole("alertdialog"));
 /** With the blank of an amount, which does not break. */
@@ -293,7 +291,9 @@ test("says so when the person has just lost some of the outlets", async () => {
   await untilIdle();
   refuse(403, "E-180002");
   apiServer.use(
-    http.get("/api/staff/:staffId", () => ok(staff({ hasAllOutlets: false }))),
+    http.get("/api/auth/get-session", () =>
+      ok(session({ permissions: allPermissions, hasAllOutlets: false })),
+    ),
   );
   asked.length = 0;
 
@@ -305,9 +305,7 @@ test("says so when the person has just lost some of the outlets", async () => {
   expect(alert).toHaveTextContent(
     "Berlaku untuk semua outlet, jadi hanya bisa diubah oleh orang yang mengelola semua outlet.",
   );
-  await waitFor(() =>
-    expect(asked.some((url) => url.startsWith("/api/staff/"))).toBe(true),
-  );
+  await waitFor(() => expect(asked).toContain("/api/auth/get-session"));
   await untilIdle();
   expect(rate()).toHaveValue("5");
   expect(rate()).not.toHaveAttribute("readonly");

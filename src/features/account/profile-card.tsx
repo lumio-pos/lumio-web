@@ -11,7 +11,6 @@ import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { Card } from "../../components/ui/card/card.tsx";
 import { DetailList } from "../../components/ui/detail-list/detail-list.tsx";
 import { SkeletonBar } from "../../components/ui/skeleton-bar/skeleton-bar.tsx";
-import { useGetStaff } from "../../lib/api/generated/endpoints.ts";
 import type {
   Outlet,
   Session,
@@ -61,23 +60,15 @@ const shownOutlets = 5;
 /** Leaves out what the role may not see. */
 export function ProfileCard({ session }: { session: Session }) {
   const intl = useIntl();
-  const { permissions } = session;
-  const canViewStaff = permissions.includes("staff.view");
+  const { permissions, hasAllOutlets } = session;
   const canViewOutlets = permissions.includes("outlets.view");
-  const canChange = canViewStaff && permissions.includes("staff.manage");
-  const staff = useGetStaff(session.staffId, {
-    query: { staleTime: 5 * 60_000, enabled: canViewStaff },
-  });
-  // A role that lost the permission can still have the profile in the cache.
-  const profile = canViewStaff ? staff.data?.result : undefined;
-  const isProfileLoading = canViewStaff && isLoading(staff);
-  const needsOutlets =
-    canViewOutlets && !isProfileLoading && !profile?.hasAllOutlets;
+  const canChange =
+    permissions.includes("staff.view") && permissions.includes("staff.manage");
+  const needsOutlets = canViewOutlets && !hasAllOutlets;
   const outlets = useQuery({
     ...outletsQuery(session),
     enabled: needsOutlets,
   });
-  const failed = intl.formatMessage(messages.failed);
   const outletNames = renderOutlets();
 
   return (
@@ -89,18 +80,12 @@ export function ProfileCard({ session }: { session: Session }) {
         />
       }
     >
-      <PendingStatus
-        isPending={isProfileLoading || (needsOutlets && isLoading(outlets))}
-      />
+      <PendingStatus isPending={needsOutlets && isLoading(outlets)} />
       <DetailList
         items={[
-          canViewStaff && {
+          {
             label: intl.formatMessage(messages.name),
-            value: isProfileLoading ? (
-              <SkeletonBar width={96} />
-            ) : (
-              (profile?.name ?? failed)
-            ),
+            value: session.staffName,
           },
           { label: intl.formatMessage(messages.email), value: session.email },
           {
@@ -127,9 +112,9 @@ export function ProfileCard({ session }: { session: Session }) {
   );
 
   function renderOutlets() {
-    if (profile?.hasAllOutlets) return intl.formatMessage(messages.allOutlets);
+    if (hasAllOutlets) return intl.formatMessage(messages.allOutlets);
     if (!canViewOutlets) return undefined;
-    if (hasFailed(outlets)) return failed;
+    if (hasFailed(outlets)) return intl.formatMessage(messages.failed);
     if (!outlets.data) return <SkeletonBar width={160} />;
     return describeOutlets(intl, outlets.data);
   }

@@ -166,6 +166,40 @@ test("the filters are in the address and stay after a reload", async ({
   );
 });
 
+test("the log without sales stays after a reload and for the older entries", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  // The sale is in the first part, and those without it need a second one too.
+  api.answer("listAuditEvents", ({ searchParams }) => {
+    const asked = new URLSearchParams(searchParams);
+    asked.set("limit", "8");
+    const { result, meta } = listEvents(events, asked);
+    return ok(result, meta);
+  });
+  const sales = page.getByRole("link", { name: /mencatat penjualan/ });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(address);
+  await expect(sales).toHaveCount(1);
+  await filter(page, "Aktivitas").click();
+  await expect(page.getByRole("option").nth(1)).toHaveText("Tanpa penjualan");
+  await checkPage();
+  await page.getByRole("option").nth(1).click();
+  await expect(sales).toHaveCount(0);
+
+  await page.reload();
+  await expect(filter(page, "Aktivitas")).toContainText("Tanpa penjualan");
+  await expect(page).toHaveURL(`${address}?excludeAction=sale.create`);
+  await page.getByRole("button", { name: "Muat lebih banyak" }).click();
+  await expect(rowLinks(page)).toHaveCount(events.length - 1);
+  await expect(sales).toHaveCount(0);
+  expect(api.requests("listAuditEvents").at(-1)?.path).toContain(
+    "excludeAction=sale.create",
+  );
+  await checkPage();
+});
+
 test("the history of a record is one step from the list, and Back returns", async ({
   page,
 }) => {

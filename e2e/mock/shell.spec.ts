@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 import { session } from "../../src/testing/session.ts";
-import { staff } from "../../src/testing/staff.ts";
 import { tenant } from "../../src/testing/tenant.ts";
 import { fail, held, ok } from "./answers.ts";
 import { expect, expectSignedIn, test } from "./test.ts";
@@ -24,12 +23,6 @@ async function fillMenu(page: Page) {
 test.beforeEach(async ({ page, api }) => {
   await page.clock.setFixedTime("2026-12-20T15:32:00+07:00");
   api.answer("getSession", ok(session({ staffId })));
-  // Like the API, which finds no profile for the id of something else.
-  api.answer("getStaff", (url) =>
-    url.pathname === `/api/staff/${staffId}`
-      ? ok(staff())
-      : fail(404, "E-160001"),
-  );
 });
 
 for (const { width, height } of [
@@ -262,8 +255,9 @@ test("a window that gets narrow keeps the place in the page, and the focus is no
 });
 
 test("does not flash the email before the name", async ({ page, api }) => {
-  const names = held(ok(staff()));
-  api.answer("getStaff", names);
+  // Until the business has its name, the person could be called the same.
+  const names = held(ok(tenant()));
+  api.answer("getTenant", names);
   await page.goto("/");
   await expectSignedIn(page);
   const email = page.getByText(session().email);
@@ -340,9 +334,11 @@ for (const width of [1440, 320]) {
     checkPage,
   }) => {
     const role = { ...session().role, name: longNames.role };
-    api.answer("getSession", ok(session({ role })));
+    api.answer(
+      "getSession",
+      ok(session({ role, staffName: longNames.person })),
+    );
     api.answer("getTenant", ok(tenant({ name: longNames.business })));
-    api.answer("getStaff", ok(staff({ name: longNames.person })));
     await page.setViewportSize({ width, height: 700 });
     await page.goto("/");
     await expectSignedIn(page);

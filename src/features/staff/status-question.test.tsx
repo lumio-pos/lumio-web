@@ -131,7 +131,7 @@ test("one owner with access always stays", async () => {
   await user.click(await screen.findByRole("button", { name: "Nonaktifkan" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Perubahan belum tersimpanPerlu ada Pemilik lain yang sudah bisa masuk ke back office dulu.",
+    "Perubahan belum tersimpanPerlu ada Pemilik lain yang bisa masuk ke back office dan bekerja di semua outlet.",
   );
 });
 

@@ -10,7 +10,6 @@ import { planPrice, subscription } from "./billing.ts";
 import { now } from "./now.ts";
 import { openPage } from "./open-page.tsx";
 import { nusantara, outletsAsListed, senjaBali } from "./outlets.ts";
-import { staff } from "./staff.ts";
 
 type Outlets = {
   url?: string;
@@ -37,9 +36,12 @@ export function openOutlets({
     http.get("/api/legal-entities", () =>
       ok(legalEntities, { total: legalEntities.length }),
     ),
-    http.get("/api/staff/:staffId", () => ok(staff({ hasAllOutlets }))),
     http.get("/api/billing/plan", () => ok(planPrice)),
     http.get("/api/subscription", () => ok(subscription())),
   );
-  return openPage(url, { outletIds: outlets.map(({ id }) => id), ...user });
+  return openPage(url, {
+    outletIds: outlets.map(({ id }) => id),
+    hasAllOutlets,
+    ...user,
+  });
 }

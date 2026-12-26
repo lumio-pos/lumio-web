@@ -11,7 +11,6 @@ import {
   getStaff,
   listStaff,
 } from "../../lib/api/generated/endpoints.ts";
-import { useWorksInAllOutlets } from "../../lib/access.ts";
 import type {
   Outlet,
   Role,
@@ -118,7 +117,7 @@ export function useStaffChoices(
     // The boxes stay while those of other outlets are on their way.
     placeholderData: keepPreviousData,
   });
-  const canGiveAll = useWorksInAllOutlets(session) !== false;
+  const canGiveAll = session.hasAllOutlets;
   const given = rolesToGive(roles, session);
   return {
     roles: roles.filter(

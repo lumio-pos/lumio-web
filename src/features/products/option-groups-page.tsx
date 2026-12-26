@@ -38,7 +38,7 @@ import type {
 import { hasFailed, isLoading, useRetry } from "../../lib/query-state.ts";
 import { ArchiveDialog } from "./archive-dialog.tsx";
 import emptyOptionGroups from "./assets/empty-option-groups.svg";
-import { partNames, useCatalogueAccess } from "./catalogue-access.ts";
+import { partNames, catalogueAccess } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
 import { OptionGroupDrawer } from "./option-group-drawer.tsx";
 import { useChangeOptionGroup } from "./option-group-writes.ts";
@@ -130,7 +130,7 @@ export function OptionGroupsPage({
 }: OptionGroupsPageProps) {
   const intl = useIntl();
   const tableTitleId = useId();
-  const { canManage, lacksOutlets } = useCatalogueAccess(session);
+  const { canManage, lacksOutlets } = catalogueAccess(session);
   const locked = readOnlyReason(intl, session);
   const list = useQuery(optionGroupsPageQuery({ status, page }));
   const counts = useQuery(optionGroupCountsQuery);

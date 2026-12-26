@@ -6,7 +6,6 @@ import type {
 import { apiServer, ok } from "./api-server.ts";
 import { discounts as designDiscounts } from "./discounts.ts";
 import { openPage } from "./open-page.tsx";
-import { staff } from "./staff.ts";
 
 type Discounts = {
   url?: string;
@@ -28,7 +27,6 @@ export function openDiscounts({
     http.get("/api/discounts", () =>
       ok(discounts, { total: discounts.length }),
     ),
-    http.get("/api/staff/:staffId", () => ok(staff({ hasAllOutlets }))),
   );
-  return openPage(url, user);
+  return openPage(url, { hasAllOutlets, ...user });
 }

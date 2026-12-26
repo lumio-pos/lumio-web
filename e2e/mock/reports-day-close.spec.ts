@@ -179,6 +179,50 @@ for (const { name, path, last } of pages) {
   });
 }
 
+for (const { name, reason } of [
+  {
+    name: "a long reason",
+    reason: "Tablet rusak kena air dan kasir sudah pulang. ".repeat(4).trim(),
+  },
+  { name: "a reason without a space", reason: "rusak".repeat(40) },
+]) {
+  test(`${name} of a forced close stands at the right and wraps`, async ({
+    page,
+    api,
+    checkPage,
+  }) => {
+    const shift = {
+      ...budisShift,
+      closeSource: "back_office" as const,
+      forceCloseNote: reason,
+    };
+    api.answer("getShiftReport", ok(shiftReport({ shift })));
+    const line = page.getByRole("definition").filter({ hasText: reason });
+    const above = page
+      .getByRole("region", { name: "Ringkasan" })
+      .getByRole("definition")
+      .first();
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(`/reports/shifts/${budisShift.id}`);
+      await line.scrollIntoViewIfNeeded();
+      const rightOf = async (part: typeof line) => {
+        const { x, width: size } = (await part.boundingBox())!;
+        return x + size;
+      };
+      expect(await rightOf(line)).toBeCloseTo(await rightOf(above), 0);
+      expect(await line.evaluate((e) => getComputedStyle(e).textAlign)).toBe(
+        "right",
+      );
+      const term = page.getByRole("term").filter({ hasText: "Alasan" });
+      // Beside its name, like the other values.
+      expect((await line.boundingBox())!.y).toBe((await term.boundingBox())!.y);
+      await checkPage();
+      expect(await cutTexts(page), `cut at ${width}`).toEqual([]);
+    }
+  });
+}
+
 test("a day and a shift say why more was received than sold", async ({
   page,
   api,
@@ -400,6 +444,7 @@ test("a shift is closed from the office with the keyboard", async ({
   await expect(opener).toBeHidden();
   await expect(page.getByText(/ditutup dari back office$/)).toBeVisible();
   await expect(page.getByText("−Rp 5.000")).toBeVisible();
+  await expect(page.getByText("Tablet Kasir B rusak")).toBeVisible();
   await checkPage();
   expect(api.requests("forceCloseShift").map(({ body }) => body)).toEqual([
     { countedCash: 830_000, note: "Tablet Kasir B rusak" },

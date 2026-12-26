@@ -7,6 +7,7 @@ import {
   actionNames,
   dataNames,
 } from "../../features/settings/activity/entry-actions.ts";
+import { saleAction } from "../../features/settings/activity/log-query.ts";
 import {
   canOpenPart,
   settingsParts,
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_signed-in/settings/activity")({
     deviceId: idParam,
     entityType: choiceParam(...dataNames),
     action: choiceParam(...actionNames),
+    excludeAction: choiceParam(saleAction),
     entityId: idParam,
     eventId: idParam,
   }),

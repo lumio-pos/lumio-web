@@ -17,7 +17,7 @@ import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
 import { NoResults } from "../../components/ui/empty-state/no-results.tsx";
 import type { MenuAction } from "../../components/ui/menu/row-menu.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
-import { readOnlyReason, useWorksInAllOutlets } from "../../lib/access.ts";
+import { readOnlyReason } from "../../lib/access.ts";
 import type {
   Outlet,
   Session,
@@ -139,8 +139,7 @@ export function OutletsPage({
   // could never pay, so the API lets it add one.
   const hasNoneInUse = outletList.data?.every(({ isActive }) => !isActive);
   const addLocked = hasNoneInUse ? undefined : locked;
-  const worksInAll = useWorksInAllOutlets(session);
-  const canAdd = canManage && worksInAll !== false;
+  const canAdd = canManage && session.hasAllOutlets;
 
   // Only those who see the filter can take it off again.
   const legalEntityId = canManage ? filters.legalEntityId : undefined;
@@ -219,7 +218,7 @@ export function OutletsPage({
         <LegalEntities
           session={session}
           // The API gives everybody the own outlets only.
-          outlets={worksInAll ? outletList.data : undefined}
+          outlets={session.hasAllOutlets ? outletList.data : undefined}
           onClose={closeLayer}
           returnFocusTo={titleRef}
         />

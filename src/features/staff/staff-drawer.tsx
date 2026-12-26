@@ -67,8 +67,8 @@ type StaffDrawerProps = Pick<
   staffId?: string;
   defaultValues: StaffInput;
   choices: StaffChoices;
-  /** Nobody can change it now. */
-  isRoleFixed?: boolean;
+  /** Nobody can change the role and the outlets now. The name stays free. */
+  areRightsFixed?: boolean;
   /** What to know about the role that is chosen, below it. */
   roleNotice?: (roleId: string | null) => ReactNode;
   /** What happens after saving, below the fields. */
@@ -87,7 +87,7 @@ export function StaffDrawer({
   staffId,
   defaultValues,
   choices,
-  isRoleFixed = false,
+  areRightsFixed = false,
   roleNotice,
   note,
   isSaving,
@@ -114,8 +114,9 @@ export function StaffDrawer({
         const toField = (detail: ErrorDetail) => toRefusedField(detail, values);
         if (showRefusal(formRef.current, formApi, error, toField)) return;
         if (error instanceof ApiError && error.hasCode("E-130007")) {
-          // From now on the field is locked, and nobody could change it back.
+          // From now on the fields are locked, and nobody could change them back.
           formApi.setFieldValue("roleId", defaultValues.roleId);
+          formApi.setFieldValue("outlets", defaultValues.outlets);
         }
         setFailure(error as Error);
       }
@@ -198,7 +199,7 @@ export function StaffDrawer({
                 // One that is gone by now has no name to show.
                 value={isOffered ? value : null}
                 options={choices.roles}
-                isReadOnly={isSaving || isRoleFixed}
+                isReadOnly={isSaving || areRightsFixed}
               />
             );
           }}
@@ -216,7 +217,7 @@ export function StaffDrawer({
                 value={offeredOutlets(value, choices)}
                 outlets={choices.outlets}
                 canGiveAll={choices.canGiveAll}
-                isReadOnly={isSaving}
+                isReadOnly={isSaving || areRightsFixed}
               />
             );
           }}

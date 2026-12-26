@@ -129,7 +129,8 @@ export function listEvents(events: AuditEvent[], asked: URLSearchParams) {
       isAsked("entityId", event.entityId) &&
       isAsked("actorStaffId", event.actorStaffId) &&
       isAsked("actorDeviceId", event.actorDeviceId) &&
-      isAsked("action", event.action),
+      isAsked("action", event.action) &&
+      event.action !== asked.get("excludeAction"),
   );
   const start = Number(asked.get("cursor"));
   const end = start + Number(asked.get("limit"));

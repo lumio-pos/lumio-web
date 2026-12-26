@@ -1,5 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  useIntl,
+} from "react-intl";
 import type { LayerProps } from "../../components/ui/dialog/layer.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import { useToast } from "../../components/ui/toast/toast.tsx";
@@ -33,12 +38,16 @@ const messages = defineMessages({
   },
   lastOwnerTitle: {
     id: "staff.edit.lastOwnerTitle",
-    defaultMessage: "Peranmu belum bisa diganti",
+    defaultMessage: "Peran dan outletmu belum bisa diganti",
   },
   lastOwner: {
     id: "staff.edit.lastOwner",
     defaultMessage:
-      "Kamu satu-satunya Pemilik yang aktif. Perlu ada Pemilik lain yang sudah bisa masuk ke back office dulu.",
+      "Kamu satu-satunya Pemilik yang bekerja di semua outlet. Perlu ada Pemilik lain yang bisa masuk ke back office dan bekerja di semua outlet.",
+  },
+  otherLastOwnerTitle: {
+    id: "staff.edit.otherLastOwnerTitle",
+    defaultMessage: "Peran dan outletnya belum bisa diganti",
   },
   missingRight: {
     id: "staff.edit.missingRight",
@@ -53,6 +62,11 @@ const roleMessages = defineMessages<{ elsewhere: { name: string } }>({
     defaultMessage:
       "Hanya orang yang mengelola semua outlet {name} yang bisa mengganti perannya.",
   },
+});
+const otherLastOwnerMessage = defineMessage<{ name: string }>({
+  id: "staff.edit.otherLastOwner",
+  defaultMessage:
+    "{name} satu-satunya Pemilik yang bekerja di semua outlet. Perlu ada Pemilik lain yang bisa masuk ke back office dan bekerja di semua outlet.",
 });
 const invitationMessages = defineMessages<{
   title: { name: string };
@@ -103,16 +117,18 @@ export function EditStaff({
             status: "cancelled",
           });
         }
+      },
+      onSettled: (_, error) => {
+        void readStaffAgain(queryClient, error);
         if (profile.id === session.staffId) {
-          // It holds the role and the outlets of the person.
+          // It holds the name, the role and the outlets of the person. After an
+          // error too, because the answer to a stored change can get lost.
           void invalidateReads(queryClient, "/api/auth/get-session");
         }
       },
-      onSettled: (_, error) => void readStaffAgain(queryClient, error),
     },
   });
 
-  // Only an owner can change an owner, so the last one is always the person.
   const isOwner = choices.roles.some(
     (role) => role.isOwner && role.id === profile.roleId,
   );
@@ -128,7 +144,7 @@ export function EditStaff({
       staffId={profile.id}
       defaultValues={toStaffInput(profile)}
       choices={choices}
-      isRoleFixed={isLast || (isOwner && isLoading(everybody))}
+      areRightsFixed={isLast || (isOwner && isLoading(everybody))}
       roleNotice={renderRoleNotice}
       note={intl.formatMessage(messages.note)}
       isSaving={update.isPending}
@@ -165,13 +181,21 @@ export function EditStaff({
 
   function renderRoleNotice(roleId: string | null) {
     if (isLast) {
+      // Somebody else can hold every permission in a role of their own.
+      const isSelf = profile.id === session.staffId;
       return (
         <StatusBanner
           tone="neutral"
-          title={intl.formatMessage(messages.lastOwnerTitle)}
+          title={intl.formatMessage(
+            isSelf ? messages.lastOwnerTitle : messages.otherLastOwnerTitle,
+          )}
           isStatic
         >
-          <FormattedMessage {...messages.lastOwner} />
+          {isSelf ? (
+            <FormattedMessage {...messages.lastOwner} />
+          ) : (
+            <FormattedMessage {...otherLastOwnerMessage} values={{ name }} />
+          )}
         </StatusBanner>
       );
     }

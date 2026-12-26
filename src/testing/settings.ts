@@ -17,7 +17,6 @@ import { billSettings, outletBillSettings } from "./bill-settings.ts";
 import { openPage } from "./open-page.tsx";
 import { sudirman } from "./outlets.ts";
 import { receiptSettings } from "./receipt-settings.ts";
-import { staff } from "./staff.ts";
 import { cash, tender, tenders } from "./tenders.ts";
 
 /** By name, as the API sorts them. */
@@ -33,7 +32,6 @@ type PaymentsOptions = Partial<Session> & {
   rows?: Tender[];
   /** The outlets of the person, and what each accepts. */
   accepted?: [Outlet, Tender[]][];
-  hasAllOutlets?: boolean;
 };
 
 /** Opens the payment methods, with an API that keeps what it is sent. */
@@ -41,7 +39,6 @@ export function openPayments({
   url = "/settings/payments",
   rows = tenders,
   accepted = [[sudirman, [cash]]],
-  hasAllOutlets = true,
   ...user
 }: PaymentsOptions = {}) {
   let saved = rows;
@@ -72,7 +69,6 @@ export function openPayments({
   };
 
   apiServer.use(
-    http.get("/api/staff/:staffId", () => ok(staff({ hasAllOutlets }))),
     http.get("/api/outlets", () =>
       listOutlets(accepted.map(([outlet]) => outlet)),
     ),
@@ -136,14 +132,12 @@ type TaxOptions = Partial<Session> & {
   business?: Partial<BillSettings>;
   /** The outlets of the person, and the rate that each has of its own. */
   rates?: [Outlet, string | null][];
-  hasAllOutlets?: boolean;
 };
 
 /** Opens the tax, with an API that keeps what it is sent. */
 export function openTax({
   business,
   rates = [[sudirman, null]],
-  hasAllOutlets = true,
   ...user
 }: TaxOptions = {}) {
   let saved = billSettings(business);
@@ -151,7 +145,6 @@ export function openTax({
   const sent: BillSettingsUpdate[] = [];
   const sentRates: [outletId: string, OutletBillSettingsUpdate][] = [];
   apiServer.use(
-    http.get("/api/staff/:staffId", () => ok(staff({ hasAllOutlets }))),
     http.get("/api/bill-settings", () => ok(saved)),
     http.patch<never, BillSettingsUpdate>(
       "/api/bill-settings",

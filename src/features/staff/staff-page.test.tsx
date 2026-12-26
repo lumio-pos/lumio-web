@@ -306,6 +306,7 @@ test("a manager of some outlets reads whom the page is about", async () => {
       staffId: budi.id,
       role: managerRole,
       permissions: managerRole.permissions,
+      hasAllOutlets: false,
     },
   });
 

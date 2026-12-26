@@ -188,7 +188,10 @@ test("without the right to see staff the API decides", async () => {
 
 test("a person of some outlets cannot tell that nobody holds a role", async () => {
   answerRoles(roles, [{ ...rina, hasAllOutlets: false }, yoga]);
-  const app = await askInList(cashierRole);
+  const app = await askInList(cashierRole, {
+    ...asOwner,
+    hasAllOutlets: false,
+  });
 
   expect(await screen.findByRole("alertdialog")).toHaveAccessibleDescription(
     "Peran yang dihapus tidak bisa dikembalikan.",

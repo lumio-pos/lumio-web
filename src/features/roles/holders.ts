@@ -10,7 +10,6 @@ import type {
   Session,
   Staff,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { useWorksInAllOutlets } from "../../lib/access.ts";
 import { isLoading } from "../../lib/query-state.ts";
 import { allStaffQuery } from "../../lib/staff.ts";
 
@@ -64,9 +63,8 @@ export function useHolders(session: Session, { staleTime = 60 * 1000 } = {}) {
   const people =
     canView && staff.data?.isComplete ? staff.data.rows : undefined;
   // A person of some outlets sees only the staff of those, and nobody who works
-  // in all of them. Until the own profile is there, the page claims no more than
-  // that.
-  const isScoped = useWorksInAllOutlets(session) !== true;
+  // in all of them.
+  const isScoped = !session.hasAllOutlets;
   /** Undefined when nobody can tell. */
   const of = (role: Role) => people?.filter(({ roleId }) => roleId === role.id);
   return {

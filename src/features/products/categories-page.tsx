@@ -42,7 +42,7 @@ import { ArchiveCategory } from "./archive-category.tsx";
 import {
   partNames,
   sharedReason,
-  useCatalogueAccess,
+  catalogueAccess,
 } from "./catalogue-access.ts";
 import { CatalogueHeader } from "./catalogue-header.tsx";
 import { CategoryDialog } from "./category-dialog.tsx";
@@ -121,7 +121,7 @@ export function CategoriesPage({
 }: CategoriesPageProps) {
   const intl = useIntl();
   const tableTitleId = useId();
-  const { canManage, lacksOutlets } = useCatalogueAccess(session);
+  const { canManage, lacksOutlets } = catalogueAccess(session);
   const locked = readOnlyReason(intl, session);
   const list = useQuery(categoriesQuery);
   const counts = useQuery(productCountsQuery);

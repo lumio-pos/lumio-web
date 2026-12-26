@@ -9,6 +9,7 @@ import {
   sari,
   yoga,
 } from "../../testing/people.ts";
+import { kemang } from "../../testing/outlets.ts";
 import { without } from "../../testing/permissions.ts";
 import {
   cashierRole,
@@ -71,18 +72,30 @@ test("a role that nobody can look up may hold more", () => {
 
 const read = (rows = everybody, isComplete = true) => ({ rows, isComplete });
 
-test("the only owner with access is the last one", () => {
+test("the only owner with access to all outlets is the last one", () => {
   expect(isLastOwner(rina, read(), roles)).toBe(true);
   // Not an owner.
   expect(isLastOwner(budi, read(), roles)).toBe(false);
 });
 
 test.each([
-  ["is active and has access", {}, false],
+  ["is active, has access and works in all outlets", {}, false],
+  [
+    "works in one outlet",
+    { hasAllOutlets: false, outletIds: [kemang.id] },
+    true,
+  ],
   ["is inactive", { isActive: false }, true],
   ["has no account yet", { hasBackOfficeAccess: false }, true],
 ])("another owner who %s", (_, changes, isLast) => {
-  const other = { ...maya, isActive: true, roleId: ownerRole.id, ...changes };
+  const other = {
+    ...maya,
+    isActive: true,
+    roleId: ownerRole.id,
+    hasAllOutlets: true,
+    outletIds: [],
+    ...changes,
+  };
   expect(isLastOwner(rina, read([...everybody, other]), roles)).toBe(isLast);
 });
 

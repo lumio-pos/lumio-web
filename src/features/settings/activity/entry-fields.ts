@@ -696,7 +696,7 @@ const papers = defineMessages({
 const taxModes = defineMessages({
   true: {
     id: "settings.activity.taxMode.true",
-    defaultMessage: "Sudah termasuk di harga",
+    defaultMessage: "Termasuk di harga",
   },
   false: {
     id: "settings.activity.taxMode.false",

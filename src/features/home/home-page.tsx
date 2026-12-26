@@ -14,7 +14,6 @@ import { Page } from "../../components/layout/page.tsx";
 import { OutletSelect } from "../../components/outlet-select.tsx";
 import { PendingStatus } from "../../components/pending-status.tsx";
 import { EmptyState } from "../../components/ui/empty-state/empty-state.tsx";
-import { useWorksInAllOutlets } from "../../lib/access.ts";
 import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { todayRange } from "../../lib/business-date.ts";
 import {
@@ -111,8 +110,8 @@ export function HomePage({ session, outletId, onOutletChange }: HomePageProps) {
   const isForeign =
     outletId !== undefined && !session.outletIds.includes(outletId);
   // The answer for somebody who works in some outlets is always null.
-  const worksInSome = useWorksInAllOutlets(session) === false;
-  const mayGetSteps = !isForeign && !worksInSome && mayDoFirstSteps(session);
+  const mayGetSteps =
+    !isForeign && session.hasAllOutlets && mayDoFirstSteps(session);
   const stepsQuery = firstStepsQuery(session);
   const hasSteps = Boolean(useQueryClient().getQueryData(stepsQuery.queryKey));
   // One row in the report tells that the business is not new, and a shop that

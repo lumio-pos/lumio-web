@@ -24,6 +24,15 @@
   gap: 0 var(--lumio-space-16);
 }
 
+/* An amount moves below a long name. A text stays beside its short one. */
+.text {
+  flex-wrap: nowrap;
+}
+
+.text > .label {
+  flex: none;
+}
+
 .total {
   padding-top: var(--lumio-space-12);
   border-top: 1px solid var(--lumio-color-border-default);

@@ -25,16 +25,23 @@ type AmountProps = {
   label: string;
   /** Adds up what stands above it. */
   isTotal?: boolean;
+  /** Somebody wrote it, and it can take several lines. */
+  isText?: boolean;
   children: ReactNode;
 };
 
-export function Amount({ label, isTotal = false, children }: AmountProps) {
+export function Amount({
+  label,
+  isTotal = false,
+  isText = false,
+  children,
+}: AmountProps) {
   return (
     <div
       className={
         isTotal
           ? `lumio-text-label ${styles.amount} ${styles.total}`
-          : `lumio-text-body-m ${styles.amount}`
+          : `lumio-text-body-m ${styles.amount} ${isText ? styles.text : ""}`
       }
     >
       <dt className={styles.label}>{label}</dt>

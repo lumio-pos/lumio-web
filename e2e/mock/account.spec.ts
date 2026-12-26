@@ -43,7 +43,6 @@ async function expectPasswordsNowhere(page: Page) {
 test.beforeEach(async ({ page, api }) => {
   await page.clock.setFixedTime("2026-12-20T15:32:00+07:00");
   api.answer("getSession", ok(session({ permissions: allPermissions })));
-  api.answer("getStaff", ok(staff()));
 });
 
 test("changes the password from the sidebar, with the keyboard alone", async ({
@@ -177,6 +176,7 @@ test("the own profile in Staf is one press away, and Back returns", async ({
   api,
   checkPage,
 }) => {
+  api.answer("getStaff", ok(staff()));
   api.answer("listStaff", ok([staff()], { total: 1 }));
   api.answer("listInvitations", ok([], { total: 0 }));
   api.answer("listRoles", ok([], { total: 0 }));
@@ -213,11 +213,15 @@ test.describe("on a phone", () => {
     const outletIds = outlets.map(({ id }) => id);
     api.answer(
       "getSession",
-      ok(session({ role, outletIds, permissions: allPermissions })),
-    );
-    api.answer(
-      "getStaff",
-      ok(staff({ name, hasAllOutlets: false, outletIds })),
+      ok(
+        session({
+          staffName: name,
+          role,
+          hasAllOutlets: false,
+          outletIds,
+          permissions: allPermissions,
+        }),
+      ),
     );
     api.answer("listOutlets", ok(outlets, { total: outlets.length }));
     api.answer("changePassword", [ok(null)]);
