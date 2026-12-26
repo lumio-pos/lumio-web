@@ -3,6 +3,7 @@ import type {
   PlanPrice,
   Subscription,
 } from "../lib/api/generated/model/index.valibot.ts";
+import type { StatusWithSuspension } from "../lib/suspension.ts";
 
 export const planPrice: PlanPrice = {
   monthlyPerOutlet: 199_000,
@@ -44,6 +45,14 @@ const december = {
   billableOutlets: 4,
   currentPeriodStart: firstOfDecember,
   currentPeriodEnd: firstOfJanuary,
+};
+
+const suspendedStatus: StatusWithSuspension = {
+  state: "read_only",
+  sellingAllowed: false,
+  stateEndsAt: null,
+  changedAt: "2026-12-18T03:00:00.000Z",
+  suspendedAt: "2026-12-18T03:00:00.000Z",
 };
 
 /** The business in each state, as the design draws it. */
@@ -89,6 +98,8 @@ export const subscriptions = {
     },
     deletionScheduledAt: "2028-01-07T17:00:00.000Z",
   }),
+  /** By Lumio, in the middle of a period that is paid. */
+  suspended: subscription({ ...december, status: suspendedStatus }),
 };
 
 /** An invoice that is paid, unless the changes say otherwise. */

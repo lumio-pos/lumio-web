@@ -8,11 +8,9 @@ import {
 import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import { useListInvoices } from "../../lib/api/generated/endpoints.ts";
-import type {
-  Session,
-  SubscriptionStatus,
-} from "../../lib/api/generated/model/index.valibot.ts";
+import type { Session } from "../../lib/api/generated/model/index.valibot.ts";
 import { browserZone, formatTime } from "../../lib/format.ts";
+import { suspendedSince } from "../../lib/suspension.ts";
 import {
   billZone,
   formatBillDate,
@@ -33,7 +31,9 @@ const texts = defineMessages<
     | "graceWithoutInvoice"
     | "graceForOthers"
     | "readOnly"
-    | "readOnlyForOthers",
+    | "readOnlyForOthers"
+    | "suspended"
+    | "suspendedForOthers",
     { date: string }
   >
 >({
@@ -67,6 +67,16 @@ const texts = defineMessages<
     defaultMessage:
       "Jualan diblokir sejak {date}. Minta pemilik usaha membayar langganan.",
   },
+  suspended: {
+    id: "billing.shell.suspended",
+    defaultMessage:
+      "Jualan dihentikan oleh Lumio sejak {date}. Hubungi Lumio untuk membukanya lagi. Laporan tetap bisa dibuka.",
+  },
+  suspendedForOthers: {
+    id: "billing.shell.suspendedForOthers",
+    defaultMessage:
+      "Jualan dihentikan oleh Lumio sejak {date}. Minta pemilik usaha menghubungi Lumio.",
+  },
 });
 const todayMessage = defineMessage<{ time: string }>({
   id: "billing.shell.today",
@@ -79,11 +89,12 @@ const tones = {
   read_only: "error",
 } as const;
 
-/** Stands above every page while the business has to pay. */
+/** Stands above every page while the business has to pay or is suspended. */
 export function SubscriptionBanner({ session }: { session: Session }) {
   const intl = useIntl();
   const now = Date.now();
-  const { state, stateEndsAt } = session.subscriptionStatus;
+  const { state, stateEndsAt, changedAt } = session.subscriptionStatus;
+  const suspendedAt = suspendedSince(session.subscriptionStatus);
   const canView = session.permissions.includes("billing.view");
   const isLate = isPastDue(session.subscriptionStatus);
   // A trial stays one after its first invoice is paid, so the state alone would
@@ -125,10 +136,16 @@ export function SubscriptionBanner({ session }: { session: Session }) {
   );
 
   function describe(): string {
+    if (suspendedAt !== null) {
+      return intl.formatMessage(
+        canView ? texts.suspended : texts.suspendedForOthers,
+        { date: formatStart(intl, suspendedAt, now) },
+      );
+    }
     if (state === "read_only") {
       return intl.formatMessage(
         canView ? texts.readOnly : texts.readOnlyForOthers,
-        { date: formatStart(intl, session.subscriptionStatus, now) },
+        { date: formatStart(intl, changedAt, now) },
       );
     }
     const date = formatLastDay(intl, stateEndsAt);
@@ -145,19 +162,15 @@ export function SubscriptionBanner({ session }: { session: Session }) {
  * "8 Jan 2027", or "hari ini pukul 13.00" on the day itself. It names the zone
  * when the browser has another time.
  */
-function formatStart(
-  intl: IntlShape,
-  { changedAt }: SubscriptionStatus,
-  now: number,
-): string {
+function formatStart(intl: IntlShape, start: string, now: number): string {
   const here = { timeZone: browserZone() };
   const isToday = [billZone, here].every(
-    (zone) => intl.formatDate(changedAt, zone) === intl.formatDate(now, zone),
+    (zone) => intl.formatDate(start, zone) === intl.formatDate(now, zone),
   );
-  if (!isToday) return formatBillDate(intl, changedAt);
+  if (!isToday) return formatBillDate(intl, start);
   const hasZoneLabel =
-    formatTime(intl, changedAt, billZone) !== formatTime(intl, changedAt, here);
+    formatTime(intl, start, billZone) !== formatTime(intl, start, here);
   return intl.formatMessage(todayMessage, {
-    time: formatTime(intl, changedAt, { ...billZone, hasZoneLabel }),
+    time: formatTime(intl, start, { ...billZone, hasZoneLabel }),
   });
 }

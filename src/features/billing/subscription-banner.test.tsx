@@ -5,6 +5,7 @@ import type {
   Subscription,
   SubscriptionStatus,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import type { StatusWithSuspension } from "../../lib/suspension.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import {
   invoice,
@@ -17,7 +18,7 @@ import { answerInvoices, openBilling } from "../../testing/open-billing.ts";
 import { allPermissions, without } from "../../testing/permissions.ts";
 import { session } from "../../testing/session.ts";
 
-const { trial, active, grace, readOnly } = subscriptions;
+const { trial, active, grace, readOnly, suspended } = subscriptions;
 const paid = invoice();
 const withoutBilling = { permissions: without("billing.view") };
 // The first invoice of the trial comes at 16.00 in Jakarta on 5 January.
@@ -317,6 +318,69 @@ test.each([
     expect(banner).not.toHaveTextContent("Bayar");
   },
 );
+
+test.each([
+  { name: "an open invoice", invoices: [openInvoice] },
+  { name: "no open invoice", invoices: [paid] },
+])(
+  "sends the owner of a suspended business with $name to Lumio",
+  async ({ invoices }) => {
+    const { asked, untilIdle } = openElsewhere({
+      subscription: suspended,
+      invoices,
+    });
+
+    const banner = await findBanner();
+    await untilIdle();
+    expect(banner).toHaveTextContent(
+      "Jualan dihentikan oleh Lumio sejak 18 Des 2026. Hubungi Lumio untuk membukanya lagi. Laporan tetap bisa dibuka.",
+    );
+    expect(within(banner).getByRole("link")).toHaveTextContent("Lihat tagihan");
+    expect(asked.join()).not.toMatch(/invoices/);
+  },
+);
+
+test("sends a role that may not see bills to the owner of a suspended business", async () => {
+  openElsewhere({ subscription: suspended, user: withoutBilling });
+
+  const banner = await findBanner();
+  expect(banner).toHaveTextContent(
+    /^Jualan dihentikan oleh Lumio sejak 18 Des 2026\. Minta pemilik usaha menghubungi Lumio\.$/,
+  );
+  expect(within(banner).queryByRole("link")).not.toBeInTheDocument();
+});
+
+test("dates a suspension by its own start when the grace ended before it", async () => {
+  const status: StatusWithSuspension = {
+    ...readOnly.status,
+    suspendedAt: "2027-01-12T06:00:00.000Z",
+  };
+  openElsewhere({
+    subscription: subscription({ status }),
+    time: "2027-01-12T07:32:00.000Z",
+  });
+
+  expect(await findBanner()).toHaveTextContent(
+    "Jualan dihentikan oleh Lumio sejak hari ini pukul 13.00.",
+  );
+});
+
+test("asks to pay as before when the answer says that nobody suspended the business", async () => {
+  const status: StatusWithSuspension = {
+    ...readOnly.status,
+    suspendedAt: null,
+  };
+  openElsewhere({
+    subscription: subscription({ status }),
+    invoices: [openInvoice],
+  });
+
+  const banner = await findBanner();
+  expect(banner).toHaveTextContent(
+    "Jualan diblokir sejak 8 Jan 2027. Laporan tetap bisa dibuka; perubahan data ditutup.",
+  );
+  expect(within(banner).getByRole("link")).toHaveTextContent("Bayar tagihan");
+});
 
 // Blocked at 13.00 in Jakarta on 8 January.
 test.each([

@@ -19,7 +19,7 @@ import { opensRecord } from "../../lib/record-in-address.ts";
 import { formatLastDay, formatNextInvoiceDate } from "./billing-dates.ts";
 import cardStyles from "./card.module.css";
 import styles from "./invoice-card.module.css";
-import { isPastDue } from "./status-texts.ts";
+import { isInvoiceLate, isPastDue } from "./status-texts.ts";
 import { TransferDetails } from "./transfer-details.tsx";
 
 const titles = defineMessages({
@@ -122,11 +122,16 @@ export function InvoiceCard({
   now,
 }: InvoiceCardProps) {
   const intl = useIntl();
-  const isLate = isPastDue(subscription.status);
+  const { status } = subscription;
   if (openInvoice) {
-    return <OpenInvoice invoice={openInvoice} isLate={isLate} />;
+    return (
+      <OpenInvoice
+        invoice={openInvoice}
+        isLate={isInvoiceLate(status, openInvoice, now)}
+      />
+    );
   }
-  if (isLate || subscription.billableOutlets === 0) {
+  if (isPastDue(status) || subscription.billableOutlets === 0) {
     return (
       <Frame
         title={titles.none}
@@ -225,9 +230,12 @@ type EstimateProps = {
 /** What the next invoice comes to with the outlets of today. */
 function Estimate({ subscription, price, now }: EstimateProps) {
   const intl = useIntl();
-  const { billableOutlets: count, currentPeriodStart, status } = subscription;
+  const { billableOutlets: count, currentPeriodStart } = subscription;
   const interval = subscription.billingInterval ?? "monthly";
-  const isFirst = status.state === "trial" && currentPeriodStart === null;
+  const isFirst = currentPeriodStart === null;
+  // A business can be suspended before its first payment and stay so for longer
+  // than its trial.
+  const isFree = isFirst && now < Date.parse(subscription.trialEndsAt);
   const date = formatNextInvoiceDate(intl, subscription, now);
   return (
     <Frame
@@ -251,7 +259,7 @@ function Estimate({ subscription, price, now }: EstimateProps) {
     >
       <p className={`lumio-text-caption ${cardStyles.secondary}`}>
         <FormattedMessage
-          {...(isFirst ? messages.freeInTrial : messages.newOutlets)}
+          {...(isFree ? messages.freeInTrial : messages.newOutlets)}
         />
       </p>
     </Frame>

@@ -4,6 +4,7 @@ import type {
   Subscription,
   SubscriptionStatus,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { suspendedSince } from "../../lib/suspension.ts";
 import {
   formatBillDate,
   formatLastDay,
@@ -20,6 +21,7 @@ const headlines = defineMessages<{
   payBefore: Dated;
   grace: Dated;
   readOnly: Dated;
+  suspended: Dated;
 }>({
   trial: {
     id: "billing.status.trialUntil",
@@ -40,6 +42,10 @@ const headlines = defineMessages<{
   readOnly: {
     id: "billing.status.blockedSince",
     defaultMessage: "Jualan diblokir sejak {date}",
+  },
+  suspended: {
+    id: "billing.status.suspendedSince",
+    defaultMessage: "Dihentikan oleh Lumio sejak {date}",
   },
 });
 
@@ -77,6 +83,14 @@ const sentences = defineMessages({
   newPeriod: {
     id: "billing.status.newPeriod",
     defaultMessage: "Setelah dibayar, periode baru mulai dari tanggal bayar.",
+  },
+  contactLumio: {
+    id: "billing.status.contactLumio",
+    defaultMessage: "Hubungi Lumio untuk membuka jualan lagi.",
+  },
+  payingIsNotEnough: {
+    id: "billing.status.payingIsNotEnough",
+    defaultMessage: "Membayar tagihan saja tidak membuka jualan lagi.",
   },
 });
 const sentencesWithValues = defineMessages<{
@@ -132,6 +146,10 @@ const banner = defineMessages({
     id: "billing.banner.readOnlyTitle",
     defaultMessage: "Jualan diblokir",
   },
+  suspendedTitle: {
+    id: "billing.banner.suspendedTitle",
+    defaultMessage: "Jualan dihentikan oleh Lumio",
+  },
   payToSell: {
     id: "billing.banner.payToSell",
     defaultMessage: "Kasir tidak bisa jualan sampai tagihan dibayar.",
@@ -146,11 +164,25 @@ const banner = defineMessages({
 export type OpenInvoice = Invoice | null | undefined;
 
 /**
- * An invoice that is still open now is late. The days of grace start when it is
- * due, so the clock of the browser does not matter.
+ * Whether the state says that a payment is late. The days of grace start when
+ * the invoice is due, so the clock of the browser does not matter. A suspension
+ * can start at any time, so its state says nothing about a payment.
  */
-export function isPastDue({ state }: SubscriptionStatus): boolean {
-  return state === "grace" || state === "read_only";
+export function isPastDue(status: SubscriptionStatus): boolean {
+  return (
+    suspendedSince(status) === null &&
+    (status.state === "grace" || status.state === "read_only")
+  );
+}
+
+/** Whether this open invoice is late. In a suspension only its own date tells. */
+export function isInvoiceLate(
+  status: SubscriptionStatus,
+  { dueAt }: Invoice,
+  now: number,
+): boolean {
+  const isSuspended = suspendedSince(status) !== null;
+  return isSuspended ? Date.parse(dueAt) <= now : isPastDue(status);
 }
 
 /**
@@ -179,6 +211,16 @@ export function describeStatus(
       ? intl.formatMessage(sentencesWithValues.comes, { invoice, date })
       : intl.formatMessage(sentences.inPreparation);
   };
+
+  const suspendedAt = suspendedSince(status);
+  if (suspendedAt !== null) {
+    return {
+      headline: intl.formatMessage(headlines.suspended, {
+        date: formatBillDate(intl, suspendedAt),
+      }),
+      body: describeSuspension(intl, openInvoice),
+    };
+  }
 
   switch (status.state) {
     case "trial":
@@ -244,12 +286,19 @@ export function describeStatus(
   }
 }
 
-/** What stands above the cards while the business is late with a payment. */
+/** What stands above the cards while the business is late or suspended. */
 export function describeBanner(
   intl: IntlShape,
   { status }: Subscription,
   openInvoice: OpenInvoice,
 ): { tone: "warning" | "error"; title: string; text: string } | undefined {
+  if (suspendedSince(status) !== null) {
+    return {
+      tone: "error",
+      title: intl.formatMessage(banner.suspendedTitle),
+      text: describeSuspension(intl, openInvoice),
+    };
+  }
   const hasNothingToPay = openInvoice === null;
   if (status.state === "grace") {
     return {
@@ -273,6 +322,14 @@ export function describeBanner(
     };
   }
   return undefined;
+}
+
+function describeSuspension(intl: IntlShape, openInvoice: OpenInvoice): string {
+  return join(
+    intl.formatMessage(sentences.contactLumio),
+    openInvoice ? intl.formatMessage(sentences.payingIsNotEnough) : undefined,
+    intl.formatMessage(sentences.reportsStay),
+  );
 }
 
 function join(...parts: (string | undefined)[]): string {
