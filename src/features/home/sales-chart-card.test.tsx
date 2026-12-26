@@ -61,8 +61,8 @@ test("a day with more refunds than sales is below zero", async () => {
     },
   });
 
-  expect((await findBars()).at(-1)).toBe("Minggu, 20 Des: -Rp 54.000");
-  expect(await findChart()).toHaveTextContent(/Total -Rp\s54\.000/);
+  expect((await findBars()).at(-1)).toBe("Minggu, 20 Des: −Rp 54.000");
+  expect(await findChart()).toHaveTextContent(/Total −Rp\s54\.000/);
   expect(await findChart()).toHaveTextContent("Hari ini masih berjalan.");
 });
 

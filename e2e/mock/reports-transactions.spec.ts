@@ -142,7 +142,7 @@ test("shows the list, a receipt and its refund as the design draws them", async 
     /^Rp\s54\.000$/,
   ]);
   await expect(page.getByRole("row").last()).toHaveText(
-    /^19 Des, 19\.58Croissant .* × 1Dibuang, stok tidak kembaliKartu di mesin EDCRef\. 771188Kualitas burukRina WijayaBack office-Rp\s28\.000$/,
+    /^19 Des, 19\.58Croissant .* × 1Dibuang, stok tidak kembaliKartu di mesin EDCRef\. 771188Kualitas burukRina WijayaBack office−Rp\s28\.000$/,
   );
   // The mouse shows all of it.
   expect(await cutTexts(page.getByRole("main"))).toEqual([croissant.itemName]);
@@ -297,7 +297,7 @@ test.describe("with a finger", () => {
       await expect(total).toBeInViewport({ ratio: 1 });
 
       await page.getByRole("link", { name: "BTR-B-000470" }).tap();
-      const paidBack = page.getByRole("cell", { name: /^-Rp\s28\.000$/ });
+      const paidBack = page.getByRole("cell", { name: /^−Rp\s28\.000$/ });
       await expect(paidBack).toBeVisible();
       await checkPage();
       await paidBack.scrollIntoViewIfNeeded();

@@ -41,14 +41,14 @@ test.each([
   [4_865_000, "Rp 4.865.000"],
   [26_156, "Rp 26.156"],
   [0, "Rp 0"],
-  [-54_000, "-Rp 54.000"],
+  [-54_000, "−Rp 54.000"],
 ])("writes the amount %d as %s", (amount, text) => {
   expect(withPlainBlanks(formatRupiah(intl, amount))).toBe(text);
 });
 
 test.each([
   [5_000, "+Rp 5.000"],
-  [-2_000, "-Rp 2.000"],
+  [-2_000, "−Rp 2.000"],
   [0, "Rp 0"],
 ])("writes the change %d as %s", (amount, text) => {
   const shown = formatRupiah(intl, amount, { hasSign: true });
@@ -69,7 +69,7 @@ test.each([
   [950_000, "Rp 950 rb"],
   [1_300_000_000, "Rp 1,3 M"],
   [0, "Rp 0"],
-  [-54_000, "-Rp 54 rb"],
+  [-54_000, "−Rp 54 rb"],
 ])("shortens the amount %d to %s", (amount, text) => {
   expect(withPlainBlanks(formatCompactRupiah(intl, amount))).toBe(text);
 });

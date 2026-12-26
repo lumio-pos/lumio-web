@@ -1,4 +1,5 @@
 import { defineMessage, type IntlShape } from "react-intl";
+import { minusSign } from "./format.ts";
 
 type ParsedDecimal =
   /** As the API takes it, such as "1800.5". */
@@ -11,7 +12,7 @@ type DecimalRules = {
   decimals: number;
   /** For quantities. Without it, as for a percentage, a dot is a comma. */
   hasThousands?: boolean;
-  /** For what is added or taken away, such as "+50" and "-30". */
+  /** For what is added or taken away, such as "+50" and "−30". */
   hasSign?: boolean;
 };
 
@@ -26,7 +27,7 @@ export function parseDecimal(
   text: string,
   { decimals, hasThousands = false, hasSign = false }: DecimalRules,
 ): ParsedDecimal {
-  // The long minus comes from texts that somebody copies.
+  // People type the short minus, and the app writes the long one.
   const [sign] = (hasSign && /^\s*[-−+]/.exec(text)) || [""];
   const unsigned = text.slice(sign.length).trim();
   const typed = hasThousands ? unsigned : unsigned.replace(".", ",");
@@ -47,8 +48,8 @@ export function parseDecimal(
 }
 
 /**
- * "1.800,5" for "1800.5", the way the API writes a decimal. With `hasSign` it is
- * "+1.800,5".
+ * "1.800,5" for "1800.5", the way the API writes a decimal, and "−30" for "-30".
+ * With `hasSign` it is "+1.800,5".
  */
 export function formatDecimal(
   intl: IntlShape,
@@ -58,7 +59,7 @@ export function formatDecimal(
   // As text, because a number of JavaScript changes the last of many digits.
   const [whole, fraction = ""] = decimal.split(".");
   const plus = hasSign && /[1-9]/.test(decimal) ? "+" : "";
-  const sign = whole.startsWith("-") ? "-" : plus;
+  const sign = whole.startsWith("-") ? minusSign : plus;
   const units = intl.formatNumber(BigInt(whole.replace("-", "")));
   const digits = fraction.replace(/0+$/, "");
   return `${sign}${units}${digits && `,${digits}`}`;

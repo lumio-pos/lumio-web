@@ -107,7 +107,7 @@ test("replaces what is recorded with what was counted, and shows what it found",
   await fill(user, bottledTea, "30");
 
   expect(lineOf(beans)).toContain("Tercatat sekarang 4.250 g");
-  expect(lineOf(beans)).toContain("Selisih -150 g");
+  expect(lineOf(beans)).toContain("Selisih −150 g");
   expect(lineOf(cup)).toContain("Selisih +24 pcs");
   expect(lineOf(milk)).toContain("Selisih +0,5 ml");
   expect(lineOf(bottledTea)).toMatch(/Selisih 0$/);
@@ -116,12 +116,12 @@ test("replaces what is recorded with what was counted, and shows what it found",
   expect(
     screen.getByText("4 item dihitung · 3 item tidak diubah"),
   ).toBeInTheDocument();
-  expect(screen.getByText("-Rp 18.591")).toBeInTheDocument();
+  expect(screen.getByText("−Rp 18.591")).toBeInTheDocument();
 
   await user.click(apply());
   const question = await findQuestion(4);
   expect(textOf(question)).toContain(
-    "Stok tercatat diganti dengan jumlah yang kamu hitung. Selisih -Rp 18.591 dicatat di riwayat dan tidak bisa dibatalkan.",
+    "Stok tercatat diganti dengan jumlah yang kamu hitung. Selisih −Rp 18.591 dicatat di riwayat dan tidak bisa dibatalkan.",
   );
   expect(written).toEqual([]);
   await user.click(within(question).getByRole("button", { name: "Terapkan" }));
@@ -345,10 +345,10 @@ test("before the first goods the question says the same difference as the result
   const question = await findQuestion(3);
 
   // 150 g less at Rp 260, and 2.000 ml more at Rp 18.
-  expect(textOf(question)).toContain("Selisih -Rp 3.000");
+  expect(textOf(question)).toContain("Selisih −Rp 3.000");
   await user.click(within(question).getByRole("button", { name: "Terapkan" }));
   await findResult();
-  expect(screen.getByText("-Rp 3.000")).toBeInTheDocument();
+  expect(screen.getByText("−Rp 3.000")).toBeInTheDocument();
 });
 
 test("another outlet keeps what is typed and shows its own stock", async () => {
@@ -408,11 +408,11 @@ test("the question counts with the stock of now, and can be answered with no", a
   );
   await user.click(apply());
   const question = await findQuestion(2);
-  await waitFor(() => expect(textOf(question)).toContain("Selisih -Rp 30.720"));
+  await waitFor(() => expect(textOf(question)).toContain("Selisih −Rp 30.720"));
 
   await user.click(within(question).getByRole("button", { name: "Batal" }));
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-  expect(lineOf(beans)).toContain("Selisih -132 g");
+  expect(lineOf(beans)).toContain("Selisih −132 g");
   expect(field(beans)).toHaveValue("4.100");
   expect(written).toEqual([]);
 });
@@ -574,7 +574,7 @@ test("nobody sees a cost without the right to it", async () => {
   const { user } = await openFilled(url, {
     user: { permissions: without("costs.view") },
   });
-  expect(lineOf(beans)).toContain("Selisih -150 g");
+  expect(lineOf(beans)).toContain("Selisih −150 g");
   await user.click(apply());
   const question = await findQuestion(2);
   expect(textOf(question)).toContain(

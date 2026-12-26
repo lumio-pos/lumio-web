@@ -45,7 +45,7 @@ test("a refund of an older sale can bring the day below zero", async () => {
   });
 
   expect(await findTiles()).toEqual([
-    ["Penjualan bersih hari ini", "-Rp 54.000", "Senin lalu Rp 50.000"],
+    ["Penjualan bersih hari ini", "−Rp 54.000", "Senin lalu Rp 50.000"],
     ["Transaksi", "0", "Senin lalu 3"],
     ["Rata-rata per transaksi", "Rp 0", "Senin lalu Rp 16.667"],
     ["Refund", "Rp 54.000", "Senin lalu Rp 0"],

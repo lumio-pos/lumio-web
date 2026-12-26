@@ -129,7 +129,7 @@ export function formatQuantity(
   return unit === undefined ? digits : `${digits}\u00a0${unit}`;
 }
 
-/** "-150 g" and "+4 pcs", but "0" when a count found what was on hand. */
+/** "−150 g" and "+4 pcs", but "0" when a count found what was on hand. */
 export function formatDifference(
   intl: IntlShape,
   difference: string,
@@ -141,7 +141,7 @@ export function formatDifference(
 }
 
 /**
- * "-Rp 9.000" for "-9000.25", which is a cost of the API. With `hasSign` it is
+ * "−Rp 9.000" for "-9000.25", which is a cost of the API. With `hasSign` it is
  * "+Rp 6.500" above zero.
  */
 export function formatCost(
@@ -171,7 +171,7 @@ type Problem =
 
 function readQuantity(text: string): { value: string } | { problem: Problem } {
   // parseDecimal knows no sign, and a number below zero gets a hint of its own.
-  if (/^\s*-/.test(text)) return { problem: "negative" };
+  if (/^\s*[-−]/.test(text)) return { problem: "negative" };
   const parsed = parseDecimal(text, {
     decimals: quantityDecimals,
     hasThousands: true,

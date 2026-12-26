@@ -87,7 +87,7 @@ test("shows what an outlet has and what runs low", async () => {
     ],
     [
       "Cup plastik 16 ozBahan baku · pcs",
-      "-24 pcs",
+      "−24 pcs",
       "100 pcs",
       "Rp 850 / pcs",
       "Minus",

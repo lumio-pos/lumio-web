@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import {
   Tooltip as RacTooltip,
   type TooltipProps as RacTooltipProps,
@@ -9,6 +10,7 @@ type TooltipProps = Pick<
   "placement" | "offset" | "triggerRef"
 > & {
   children: string;
+  ref?: Ref<HTMLDivElement>;
 };
 
 /**

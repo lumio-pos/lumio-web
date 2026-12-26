@@ -74,7 +74,7 @@ test("shows the profit of each day: sales less goods, drawer and entered costs",
       "Rp 2.190.000",
       "Rp 0",
       "Rp 4.500.000",
-      "-Rp 2.310.000",
+      "−Rp 2.310.000",
     ],
     [
       "Total 3 hari",

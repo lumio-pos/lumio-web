@@ -121,7 +121,7 @@ test("takes from an item that never came in, below zero", async () => {
   );
   await fillIn(user, "0,5", "Makan staf");
   expect(quantityField()).toHaveAccessibleDescription(
-    "Stok jadi -0,5\u00a0ml.",
+    "Stok jadi −0,5\u00a0ml.",
   );
   // Nobody has typed its cost, so nobody knows what it was worth.
   expect(drawer).not.toHaveTextContent("Nilai yang hilang");
@@ -131,7 +131,7 @@ test("takes from an item that never came in, below zero", async () => {
   expect(written).toMatchObject([
     { body: { itemId: syrup.id, quantity: "0.5", reason: "staff_meal" } },
   ]);
-  await waitFor(async () => expect(await onHand(syrup.name)).toBe("-0,5 ml"));
+  await waitFor(async () => expect(await onHand(syrup.name)).toBe("−0,5 ml"));
 });
 
 test.each([

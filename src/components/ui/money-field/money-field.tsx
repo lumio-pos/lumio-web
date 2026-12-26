@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
+import { minusSign } from "../../../lib/format.ts";
 import type { CompactProps, FieldProps } from "../../form/field-props.ts";
 import { TextField } from "../text-field/text-field.tsx";
 
@@ -38,7 +39,7 @@ type MoneyFieldProps = FieldProps<number | null> &
   CompactProps & {
     /** False when the label says it, as in "Besar potongan (Rp)". */
     hasCurrency?: boolean;
-    /** For what comes on top of a price or goes off it: "+Rp 6.000", "-Rp 500". */
+    /** For what comes on top of a price or goes off it: "+Rp 6.000", "−Rp 500". */
     hasSign?: boolean;
     /** What the column of a small field is about, such as "Rp 0". */
     placeholder?: string;
@@ -108,7 +109,7 @@ export function MoneyField({
     // A larger amount from outside can still be made smaller.
     const isTooLarge =
       Number(entered) > maxAmount && Number(entered) > Number(digits);
-    // The long minus comes from texts that somebody copies.
+    // People type the short minus, and the field writes the long one.
     const hasMinus = hasSign && /[-−]/.test(text);
     const next = isTooLarge
       ? { digits, isNegative, fraction }
@@ -131,7 +132,7 @@ export function MoneyField({
   }
 
   const plus = hasSign && digits ? "+" : "";
-  const sign = isNegative ? "-" : plus;
+  const sign = isNegative ? minusSign : plus;
   const amount =
     digits &&
     `${hasCurrency ? "Rp\u00a0" : ""}${intl.formatNumber(Number(digits), {

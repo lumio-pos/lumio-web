@@ -32,5 +32,5 @@ test("the options stand in their order with what each adds to the price", () => 
         option("62", "Gelas plastik"),
       ]),
     ),
-  ).toBe("Bawa sendiri -Rp 2.000, Gelas plastik");
+  ).toBe("Bawa sendiri −Rp 2.000, Gelas plastik");
 });

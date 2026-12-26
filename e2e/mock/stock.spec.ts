@@ -101,7 +101,7 @@ test("shows the stock of an outlet as the design draws it", async ({
     "Aqua 600 mlProduk · botol48 botol12 botolRp 3.500 / botolAmanAksi untuk Aqua 600 ml",
     "Biji kopi house blendBahan baku · g4.250 g2.000 gRp 260 / gAmanAksi untuk Biji kopi house blend",
     "Croissant Cokelat Almond dengan Taburan Gula HalusProduk · pcs6 pcs—Rp 14.000 / pcsAmanAksi untuk Croissant Cokelat Almond dengan Taburan Gula Halus",
-    "Cup plastik 16 ozBahan baku · pcs-24 pcs100 pcsRp 850 / pcsMinusAksi untuk Cup plastik 16 oz",
+    "Cup plastik 16 ozBahan baku · pcs−24 pcs100 pcsRp 850 / pcsMinusAksi untuk Cup plastik 16 oz",
     "Gula aren cairBahan baku · ml650 ml1.000 mlRp 45 / mlMenipisAksi untuk Gula aren cair",
     "Susu UHT full creamBahan baku · ml1.800 ml5.000 mlRp 18 / mlMenipisAksi untuk Susu UHT full cream",
     "Teh Botol Sosro 450 mlProduk · botol30 botol12 botolRp 5.200 / botolAmanAksi untuk Teh Botol Sosro 450 ml",
@@ -543,11 +543,11 @@ test("shows every change of the stock as the design draws it", async ({
   const rows = page.getByRole("table", { name: "Stok" }).getByRole("row");
   await expect(rows).toHaveText([
     "WaktuItemJenisPerubahanNilaiOleh",
-    "20 Des, 14.32Susu UHT full creamTerbuangKedaluwarsa-500 ml-Rp 9.000Rina Wijaya",
-    "20 Des, 14.05Biji kopi house blendTerjualEs Kopi Susu Gula Aren-36 g-Rp 9.360Budi Santoso",
-    "20 Des, 13.10Cup plastik 16 ozTerjualStok jadi minus-2 pcs-Rp 1.700Sari Dewi",
+    "20 Des, 14.32Susu UHT full creamTerbuangKedaluwarsa−500 ml−Rp 9.000Rina Wijaya",
+    "20 Des, 14.05Biji kopi house blendTerjualEs Kopi Susu Gula Aren−36 g−Rp 9.360Budi Santoso",
+    "20 Des, 13.10Cup plastik 16 ozTerjualStok jadi minus−2 pcs−Rp 1.700Sari Dewi",
     "20 Des, 09.12Susu UHT full creamBarang masukINV/2026/12/0412+12.000 mlRp 216.000Rina Wijaya",
-    "19 Des, 21.40Biji kopi house blendKoreksiSalah hitung-250 g-Rp 65.000Rina Wijaya",
+    "19 Des, 21.40Biji kopi house blendKoreksiSalah hitung−250 g−Rp 65.000Rina Wijaya",
     "19 Des, 16.02Croissant Cokelat Almond dengan Taburan Gula HalusRefundKembali ke stok+1 pcsRp 14.000Budi Santoso",
     "18 Des, 08.00Aqua 600 mlKoreksiStok awal+48 botolRp 0Rina Wijaya",
   ]);
@@ -714,8 +714,8 @@ test("shows the counts of an outlet and what one has found as the design draws t
   const rows = page.getByRole("table").getByRole("row");
   await expect(rows).toHaveText([
     "OpnameHari bisnisDihitung olehSelisih nilai",
-    "Opname mingguan6 item · diterapkan 21.1520 Des 2026Rina Wijaya-Rp 41.350",
-    "Opname mingguan12 item · diterapkan 21.4013 Des 2026Budi Santoso-Rp 18.200",
+    "Opname mingguan6 item · diterapkan 21.1520 Des 2026Rina Wijaya−Rp 41.350",
+    "Opname mingguan12 item · diterapkan 21.4013 Des 2026Budi Santoso−Rp 18.200",
     "Opname akhir bulan34 item · diterapkan 22.0530 Nov 2026Rina Wijaya+Rp 6.500",
   ]);
   await expect(page).toHaveTitle("Opname · Lumio");
@@ -726,9 +726,9 @@ test("shows the counts of an outlet and what one has found as the design draws t
   await page.getByRole("link", { name: "Opname mingguan" }).first().click();
   await expect(rows).toHaveText([
     "ItemTercatatDihitungSelisihNilai selisih",
-    "Biji kopi house blendBahan baku · g4.250 g4.100 g-150 g-Rp 39.000",
-    "Aqua 600 mlProduk · botol48 botol47 botol-1 botol-Rp 3.500",
-    "Gula aren cairBahan baku · ml2.650 ml2.600 ml-50 ml-Rp 2.250",
+    "Biji kopi house blendBahan baku · g4.250 g4.100 g−150 g−Rp 39.000",
+    "Aqua 600 mlProduk · botol48 botol47 botol−1 botol−Rp 3.500",
+    "Gula aren cairBahan baku · ml2.650 ml2.600 ml−50 ml−Rp 2.250",
     "Cup plastik 16 ozBahan baku · pcs476 pcs480 pcs+4 pcs+Rp 3.400",
     "Susu UHT full creamBahan baku · ml13.800 ml13.800 ml0Rp 0",
     "Teh Botol Sosro 450 mlProduk · botol30 botol30 botol0Rp 0",
@@ -795,13 +795,13 @@ test("counts the shelf as the design draws it, asks, and shows what it found", a
     has: page.getByRole("textbox"),
   });
   await expect(lines).toHaveText([
-    "Biji kopi house blendBahan baku · gTercatat sekarang 4.250 gJumlah dihitungSelisih -150 g",
+    "Biji kopi house blendBahan baku · gTercatat sekarang 4.250 gJumlah dihitungSelisih −150 g",
     "Cup plastik 16 ozBahan baku · pcsTercatat sekarang 476 pcsJumlah dihitungSelisih +4 pcs",
-    "Gula aren cairBahan baku · mlTercatat sekarang 2.650 mlJumlah dihitungSelisih -50 ml",
+    "Gula aren cairBahan baku · mlTercatat sekarang 2.650 mlJumlah dihitungSelisih −50 ml",
     // This one never came in, and nobody has counted it.
     "Sirup karamelBahan baku · mlTercatat sekarang 0 mlJumlah dihitungSelisih —",
     "Susu UHT full creamBahan baku · mlTercatat sekarang 13.800 mlJumlah dihitungSelisih 0",
-    "Aqua 600 mlProduk · botolTercatat sekarang 48 botolJumlah dihitungSelisih -1 botol",
+    "Aqua 600 mlProduk · botolTercatat sekarang 48 botolJumlah dihitungSelisih −1 botol",
     "Croissant Cokelat Almond dengan Taburan Gula HalusProduk · pcsTercatat sekarang 0 pcsJumlah dihitungSelisih —",
     "Teh Botol Sosro 450 mlProduk · botolTercatat sekarang 30 botolJumlah dihitungSelisih 0",
   ]);
@@ -809,7 +809,7 @@ test("counts the shelf as the design draws it, asks, and shows what it found", a
   await expect(
     page.getByText("6 item dihitung · 2 item tidak diubah"),
   ).toBeVisible();
-  await expect(page.getByText("-Rp 41.350")).toBeVisible();
+  await expect(page.getByText("−Rp 41.350")).toBeVisible();
   await expect(page).toHaveTitle("Stock opname · Lumio");
   await checkPage();
 
@@ -817,7 +817,7 @@ test("counts the shelf as the design draws it, asks, and shows what it found", a
   const question = page.getByRole("alertdialog", {
     name: "Terapkan opname ke 6 item?",
   });
-  await expect(question).toContainText("Selisih -Rp 41.350 dicatat di riwayat");
+  await expect(question).toContainText("Selisih −Rp 41.350 dicatat di riwayat");
   await checkPage();
   api.answer("createStockCount", ok(weeklyCount));
   api.answer("getStockCount", ok(weeklyCount));

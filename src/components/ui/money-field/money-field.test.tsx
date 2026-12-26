@@ -265,13 +265,13 @@ test("a minus typed behind a fraction comes first", async () => {
 
   await user.keyboard("6000,50-");
 
-  expect(shown()).toBe("-Rp 6.000,50|");
+  expect(shown()).toBe("−Rp 6.000,50|");
   expect(onChange).toHaveBeenLastCalledWith(-6000);
 });
 
 test.each([
   { what: "upwards", keys: "0", to: "+Rp 10.000.000.000.000|", sign: 1 },
-  { what: "downwards", keys: "0-", to: "-Rp 10.000.000.000.000|", sign: -1 },
+  { what: "downwards", keys: "0-", to: "−Rp 10.000.000.000.000|", sign: -1 },
 ])("takes no amount beyond 10 trillion, $what", async ({ keys, to, sign }) => {
   const onChange = vi.fn();
   const { user } = renderPart(
@@ -375,10 +375,10 @@ test("stands small in a column that names it, with a hint while it is empty", as
 
 test.each([
   { what: "nothing for a plus", keys: "6000", to: "+Rp 6.000|", amount: 6000 },
-  { what: "a minus first", keys: "-2000", to: "-Rp 2.000|", amount: -2000 },
-  { what: "a minus last", keys: "6000-", to: "-Rp 6.000|", amount: -6000 },
+  { what: "a minus first", keys: "-2000", to: "−Rp 2.000|", amount: -2000 },
+  { what: "a minus last", keys: "6000-", to: "−Rp 6.000|", amount: -6000 },
   { what: "a plus for the minus", keys: "-60+0", to: "+Rp 600|", amount: 600 },
-  { what: "a minus alone", keys: "-", to: "-|", amount: null },
+  { what: "a minus alone", keys: "-", to: "−|", amount: null },
 ])("a change of a price takes $what", async ({ keys, to, amount }) => {
   const onChange = vi.fn();
   const { user } = renderPart(<Price hasSign onChange={onChange} />);
@@ -396,7 +396,7 @@ test("the sign of a change can be deleted, and no minus stays without a digit", 
   );
   // The number pad of an iPhone has no minus.
   expect(field()).not.toHaveAttribute("inputmode");
-  expect(field()).toHaveValue("-Rp\u00a02.000");
+  expect(field()).toHaveValue("−Rp\u00a02.000");
 
   field().setSelectionRange(1, 1);
   await user.keyboard("{Backspace}");

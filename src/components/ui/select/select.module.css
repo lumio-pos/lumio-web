@@ -12,6 +12,7 @@
   background-color: var(--lumio-color-bg-surface);
   color: var(--lumio-color-text-primary);
   text-align: start;
+  outline: 0;
   cursor: pointer;
 }
 
@@ -72,4 +73,16 @@
 
 .menu {
   width: var(--trigger-width);
+}
+
+/* Eight options, and half of the next one to show that there are more. */
+.list {
+  --row: calc(var(--lumio-control-40) + var(--lumio-space-4));
+  max-height: calc(var(--lumio-space-4) + 8.5 * var(--row));
+}
+
+@media (pointer: coarse) {
+  .list {
+    --row: calc(var(--lumio-control-48) + var(--lumio-space-4));
+  }
 }

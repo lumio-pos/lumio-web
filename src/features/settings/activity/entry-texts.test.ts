@@ -60,7 +60,7 @@ test("the entries of the design read as they are drawn", () => {
     ],
     ["Tablet Kasir utama terhubung ke Kopi Senja · Kemang", "Huruf nota A"],
     ["Rina Wijaya mencatat barang masuk Susu UHT full cream", "12.000 ml"],
-    ["Rina Wijaya mengoreksi stok Biji kopi house blend", "-250 g"],
+    ["Rina Wijaya mengoreksi stok Biji kopi house blend", "−250 g"],
     [
       "Rina Wijaya mengubah izin peran yang sudah dihapus",
       "Nama peran tidak ditemukan lagi",

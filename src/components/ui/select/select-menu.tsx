@@ -8,12 +8,8 @@ export type SelectOption = { id: string; name: string };
 /** Belongs in a Select of React Aria. As wide as the field that opens it. */
 export function SelectMenu({ options }: { options: SelectOption[] }) {
   return (
-    <Popover
-      offset={4}
-      maxHeight={320}
-      className={`${menuStyles.menu} ${styles.menu}`}
-    >
-      <ListBox items={options} className={menuStyles.list}>
+    <Popover offset={4} className={`${menuStyles.menu} ${styles.menu}`}>
+      <ListBox items={options} className={`${menuStyles.list} ${styles.list}`}>
         {({ name }) => (
           <ListBoxItem
             textValue={name}

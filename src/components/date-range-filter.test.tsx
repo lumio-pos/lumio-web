@@ -58,6 +58,12 @@ test("the button shows the range and its days", () => {
   expect(trigger()).toHaveTextContent("14–20 Des 2026 · 7 hari");
 });
 
+test("one day shows its weekday and no number of days", () => {
+  renderPart(<Filter value={{ from: "2026-12-19", to: "2026-12-19" }} />);
+
+  expect(trigger()).toHaveTextContent(/^Sab, 19 Des 2026Tanggal$/);
+});
+
 test("the panel starts at the preset with the same dates", async () => {
   const { panel } = await openFilter({ value: lastWeek });
 

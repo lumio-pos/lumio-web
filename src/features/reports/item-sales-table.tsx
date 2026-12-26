@@ -12,6 +12,7 @@ import {
   TableMessage,
   TableSkeleton,
 } from "../../components/ui/table/table.tsx";
+import { formatDecimal } from "../../lib/decimal.ts";
 import { formatRupiah } from "../../lib/format.ts";
 import { columnWidth } from "./column-width.ts";
 import {
@@ -153,7 +154,9 @@ function ProductRow({ product, extras }: ProductRowProps) {
       <TableCell isRowHeader>
         {name || intl.formatMessage(messages.noName)}
       </TableCell>
-      <TableCell align="right">{intl.formatNumber(quantity)}</TableCell>
+      <TableCell align="right">
+        {formatDecimal(intl, String(quantity))}
+      </TableCell>
       <TableCell align="right">{formatRupiah(intl, itemsAmount)}</TableCell>
       <TableCell align="right">{formatRupiah(intl, discountAmount)}</TableCell>
       <TableCell align="right">

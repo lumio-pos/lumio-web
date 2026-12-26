@@ -100,7 +100,13 @@
   background-color: var(--background-pressed);
 }
 
-.button:focus-visible {
+/* React Aria knows whether the keyboard led here. The browser also shows its ring
+   when a script moves the focus after a click. */
+.button:focus {
+  outline: 0;
+}
+
+.button:is([data-focus-visible], a:focus-visible) {
   outline: 2px solid var(--lumio-color-border-focus);
   outline-offset: var(--lumio-space-2);
 }

@@ -81,7 +81,7 @@ test("shows every payment of the day without cash, the latest first", async () =
       "Kartu di mesin EDC",
       "771188",
       "Refund",
-      "-Rp 28.000",
+      "−Rp 28.000",
     ],
     [
       "18.12",
