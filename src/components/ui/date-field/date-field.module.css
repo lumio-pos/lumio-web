@@ -20,6 +20,42 @@
   outline-offset: -2px;
 }
 
+.box {
+  position: relative;
+}
+
+/* Over the end of the field, which a date never reaches. */
+.clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--height);
+  height: var(--height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lumio-radius-12);
+  outline: 0;
+  background: none;
+  color: var(--lumio-color-text-secondary);
+  cursor: pointer;
+}
+
+.clear:is([data-hovered], [data-pressed]) {
+  color: var(--lumio-color-text-primary);
+}
+
+.clear[data-focus-visible] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: -2px;
+}
+
+.clearIcon {
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
 .segment {
   border-radius: var(--lumio-space-4);
   outline: 0;

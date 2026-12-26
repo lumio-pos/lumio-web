@@ -1,12 +1,8 @@
 import { screen, waitFor } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { http } from "msw";
 import { expect, test } from "vitest";
-import type {
-  Discount,
-  DiscountUpdate,
-} from "../../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../../lib/api/request.ts";
-import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { apiServer, fail } from "../../testing/api-server.ts";
 import {
   discount,
   employeeDiscount,
@@ -15,49 +11,13 @@ import {
   openingDiscount,
 } from "../../testing/discounts.ts";
 import { hold } from "../../testing/hold.ts";
-import { openDiscounts } from "../../testing/open-discounts.ts";
+import { openDiscountForm, openFromRow } from "../../testing/open-discounts.ts";
 
 const button = (name: string) => screen.getByRole("button", { name });
 const field = (name: string) => screen.getByRole("textbox", { name });
 const card = (name: string) => screen.getByRole("radio", { name });
 const form = (name: string) => screen.queryByRole("dialog", { name });
 const title = () => screen.getByRole("heading", { level: 1 });
-
-/**
- * Opens the form of a discount, and stores a change the way the API does. The
- * first answers can get lost.
- */
-async function openForm(first: Discount, { lostAnswers = 0 } = {}) {
-  const discounts = [first];
-  const page = openDiscounts({ discounts });
-  const sent: DiscountUpdate[] = [];
-  apiServer.use(
-    http.patch<never, DiscountUpdate>(
-      `/api/discounts/${first.id}`,
-      async ({ request }) => {
-        const changes = await request.json();
-        sent.push(changes);
-        discounts[0] = { ...discounts[0], ...changes } as Discount;
-        return sent.length <= lostAnswers
-          ? HttpResponse.error()
-          : ok(discounts[0]);
-      },
-    ),
-  );
-  await openFromRow(page.user, first.name);
-  return { ...page, sent };
-}
-
-async function openFromRow(
-  user: ReturnType<typeof openDiscounts>["user"],
-  name: string,
-) {
-  await user.click(
-    await screen.findByRole("button", { name: `Aksi untuk ${name}` }),
-  );
-  await user.click(screen.getByRole("menuitem", { name: "Ubah diskon" }));
-  await waitFor(() => expect(field("Nama diskon")).toHaveFocus());
-}
 
 function refuse(status: number, code: ErrorCode, name?: string) {
   apiServer.use(
@@ -68,7 +28,7 @@ function refuse(status: number, code: ErrorCode, name?: string) {
 }
 
 test("sends only what differs, and the list shows it", async () => {
-  const { user, sent } = await openForm(employeeDiscount);
+  const { user, sent } = await openDiscountForm(employeeDiscount);
   expect(form("Diskon karyawan")).toBeInTheDocument();
   expect(field("Nama diskon")).toHaveValue("Diskon karyawan");
   expect(field("Besar diskon (%)")).toHaveValue("30");
@@ -89,7 +49,7 @@ test("sends only what differs, and the list shows it", async () => {
 });
 
 test("the list and the form have the new value before the list has answered", async () => {
-  const { user } = await openForm(happyHour);
+  const { user } = await openDiscountForm(happyHour);
   const list = hold();
   apiServer.use(
     http.get("/api/discounts", () => list.released.then(() => undefined)),
@@ -106,7 +66,7 @@ test("the list and the form have the new value before the list has answered", as
 });
 
 test("changes the amount, what it applies to and who has to be chosen", async () => {
-  const { user, sent } = await openForm(memberDiscount);
+  const { user, sent } = await openDiscountForm(memberDiscount);
   expect(field("Besar potongan (Rp)")).toHaveValue("5.000");
 
   await user.clear(field("Besar potongan (Rp)"));
@@ -126,7 +86,7 @@ test.each([
   { first: employeeDiscount, kind: "Persen" },
   { first: memberDiscount, kind: "Potongan harga" },
 ])("the kind $kind can be read and not changed", async ({ first, kind }) => {
-  await openForm(first);
+  await openDiscountForm(first);
 
   expect(field("Jenis")).toHaveValue(kind);
   expect(field("Jenis")).toHaveAttribute("readonly");
@@ -137,7 +97,9 @@ test.each([
 });
 
 test("with nothing changed it sends nothing and closes", async () => {
-  const { user, sent } = await openForm(discount("teman", { percent: "7.5" }));
+  const { user, sent } = await openDiscountForm(
+    discount("teman", { percent: "7.5" }),
+  );
   const percent = field("Besar diskon (%)");
   expect(percent).toHaveValue("7,5");
 
@@ -151,7 +113,7 @@ test("with nothing changed it sends nothing and closes", async () => {
 });
 
 test("a change that was stored without an answer can be taken back", async () => {
-  const { user, sent } = await openForm(happyHour, { lostAnswers: 1 });
+  const { user, sent } = await openDiscountForm(happyHour, { lostAnswers: 1 });
   await user.type(field("Nama diskon"), " 2{Enter}");
   await screen.findByRole("alert");
 
@@ -165,7 +127,7 @@ test("a change that was stored without an answer can be taken back", async () =>
 });
 
 test("a change that was stored without an answer shows in the list", async () => {
-  const { user } = await openForm(happyHour, { lostAnswers: 1 });
+  const { user } = await openDiscountForm(happyHour, { lostAnswers: 1 });
   await user.type(field("Nama diskon"), " 2{Enter}");
   await screen.findByRole("alert");
 
@@ -178,7 +140,7 @@ test("a change that was stored without an answer shows in the list", async () =>
 });
 
 test("the next press takes the last failure away", async () => {
-  const { user } = await openForm(happyHour, { lostAnswers: 1 });
+  const { user } = await openDiscountForm(happyHour, { lostAnswers: 1 });
   await user.type(field("Nama diskon"), " 2{Enter}");
   await screen.findByRole("alert");
 
@@ -194,7 +156,7 @@ test("the next press takes the last failure away", async () => {
 });
 
 test("a value out of range is refused here too", async () => {
-  const { user, sent } = await openForm(happyHour);
+  const { user, sent } = await openDiscountForm(happyHour);
 
   await user.clear(field("Besar diskon (%)"));
   await user.type(field("Besar diskon (%)"), "150{Enter}");
@@ -209,7 +171,7 @@ test("a value out of range is refused here too", async () => {
 });
 
 test("a taken name is refused on its field", async () => {
-  const { user } = await openForm(happyHour);
+  const { user } = await openDiscountForm(happyHour);
   refuse(409, "E-140007", "name");
 
   await user.clear(field("Nama diskon"));
@@ -243,7 +205,7 @@ test.each<{ status: number; code: ErrorCode; text: string }>([
 ])(
   "says why it was refused with $code and keeps what was typed",
   async ({ status, code, text }) => {
-    const { user } = await openForm(happyHour);
+    const { user } = await openDiscountForm(happyHour);
     refuse(status, code);
 
     await user.type(field("Nama diskon"), " 2{Enter}");
@@ -261,7 +223,7 @@ test.each([
 ])(
   "$action waits until what is typed is saved or dropped",
   async ({ first, action }) => {
-    const { user, sent } = await openForm(first);
+    const { user, sent } = await openDiscountForm(first);
     await user.type(field("Nama diskon"), " 2");
 
     await user.click(button(action));
@@ -279,7 +241,7 @@ test.each([
 );
 
 test("unsaved input is lost only after a question, and the row has the focus again", async () => {
-  const { user, sent } = await openForm(happyHour);
+  const { user, sent } = await openDiscountForm(happyHour);
   await user.type(field("Nama diskon"), " 2{Escape}");
 
   await user.click(button("Lanjut mengisi"));

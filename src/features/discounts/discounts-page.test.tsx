@@ -100,7 +100,7 @@ test("a discount that gives an item free says how many to buy", async () => {
   expect((await findRows())[0][2]).toBe("Beli 2 gratis 1");
 });
 
-test("a discount that gives an item free can be turned off, not changed", async () => {
+test("a discount that gives an item free can be changed and turned off", async () => {
   const { user } = openDiscounts({ discounts: [buyTwo] });
   await findRows();
 
@@ -109,7 +109,7 @@ test("a discount that gives an item free can be turned off, not changed", async 
   );
   expect(
     screen.getByRole("menuitem", { name: "Ubah diskon" }),
-  ).toHaveAccessibleDescription("Diskon jenis ini belum bisa diubah.");
+  ).not.toHaveAttribute("aria-disabled");
 
   await user.click(screen.getByRole("menuitem", { name: "Nonaktifkan" }));
   expect(

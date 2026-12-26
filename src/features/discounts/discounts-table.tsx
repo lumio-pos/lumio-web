@@ -21,6 +21,11 @@ import {
 import type { Discount } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatDecimal } from "../../lib/decimal.ts";
 import { formatRupiah } from "../../lib/format.ts";
+import {
+  discountStatus,
+  formatDiscountDays,
+  type Today,
+} from "./discount-days.ts";
 
 const messages = defineMessages({
   name: { id: "discounts.table.name", defaultMessage: "Nama" },
@@ -35,6 +40,8 @@ const messages = defineMessages({
   order: { id: "discounts.table.order", defaultMessage: "Per pesanan" },
   active: { id: "discounts.table.active", defaultMessage: "Aktif" },
   inactive: { id: "discounts.table.inactive", defaultMessage: "Nonaktif" },
+  waiting: { id: "discounts.table.waiting", defaultMessage: "Belum mulai" },
+  over: { id: "discounts.table.over", defaultMessage: "Berakhir" },
   actions: { id: "discounts.table.actions", defaultMessage: "Aksi" },
 });
 const buyGetMessage = defineMessage<
@@ -44,11 +51,17 @@ const buyGetMessage = defineMessage<
   defaultMessage: "Beli {buyQuantity, number} gratis {getQuantity, number}",
 });
 
+const itemsMessage = defineMessage<{ count: number }>({
+  id: "discounts.table.items",
+  defaultMessage: "{count, number} produk",
+});
+
 type DiscountsTableProps = {
   /** The id of the heading that names the table. */
   "aria-labelledby": string;
   /** Undefined while they load. */
   discounts: Discount[] | undefined;
+  today: Today;
   /** What the person can do with a discount. Undefined without the right. */
   toActions?: (discount: Discount) => MenuAction[];
   /** Takes the place of the rows when there is none. */
@@ -58,6 +71,7 @@ type DiscountsTableProps = {
 export function DiscountsTable({
   "aria-labelledby": labelledBy,
   discounts,
+  today,
   toActions,
   children,
 }: DiscountsTableProps) {
@@ -94,6 +108,7 @@ export function DiscountsTable({
           <DiscountRow
             key={discount.id}
             discount={discount}
+            today={today}
             actions={toActions?.(discount)}
           />
         ))}
@@ -104,26 +119,34 @@ export function DiscountsTable({
 
 type DiscountRowProps = {
   discount: Discount;
+  today: Today;
   /** Undefined when the table has no column for them. */
   actions: MenuAction[] | undefined;
 };
 
-function DiscountRow({ discount, actions }: DiscountRowProps) {
+function DiscountRow({ discount, today, actions }: DiscountRowProps) {
   const intl = useIntl();
-  const { name, percent, amount, scope, requiresBeneficiary, isActive } =
+  const { name, percent, amount, scope, requiresBeneficiary, itemIds } =
     discount;
+  const status = discountStatus(discount, today);
+  const facts = [
+    requiresBeneficiary && intl.formatMessage(messages.hasBeneficiary),
+    formatDiscountDays(intl, discount),
+  ].filter(Boolean);
   return (
     <tr>
-      <TableCell
-        isRowHeader
-        secondary={
-          requiresBeneficiary && intl.formatMessage(messages.hasBeneficiary)
-        }
-      >
+      <TableCell isRowHeader secondary={facts.join(" · ")}>
         {name}
       </TableCell>
       <TableCell>
-        <FormattedMessage {...messages[scope]} />
+        {itemIds ? (
+          <FormattedMessage
+            {...itemsMessage}
+            values={{ count: itemIds.length }}
+          />
+        ) : (
+          <FormattedMessage {...messages[scope]} />
+        )}
       </TableCell>
       <TableCell align="right">
         {/* A discount has a percent, an amount or the two quantities. */}
@@ -134,10 +157,8 @@ function DiscountRow({ discount, actions }: DiscountRowProps) {
         )}
       </TableCell>
       <TableCell>
-        <Badge tone={isActive ? "success" : "neutral"}>
-          <FormattedMessage
-            {...(isActive ? messages.active : messages.inactive)}
-          />
+        <Badge tone={status === "active" ? "success" : "neutral"}>
+          <FormattedMessage {...messages[status]} />
         </Badge>
       </TableCell>
       {actions && (

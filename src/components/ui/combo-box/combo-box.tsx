@@ -56,6 +56,11 @@ type ComboBoxProps = FieldProps<ComboBoxOption | null> &
      * item of a barcode. Without it the browser filters by name.
      */
     onSearch?: (text: string) => void;
+    /**
+     * The text also fits something that `options` leave out. Enter then takes
+     * nothing, because the only one shown may not be the one that was meant.
+     */
+    hasHiddenMatch?: boolean;
     /** `options` are not the answer yet. Shows as long as there are none. */
     isLoading?: boolean;
     /** What the menu says when nothing fits, such as "Item tidak ditemukan". */
@@ -86,6 +91,7 @@ export function ComboBox({
   text: keptText = "",
   onTextChange,
   onSearch,
+  hasHiddenMatch = false,
   isLoading = false,
   emptyText,
   failure,
@@ -100,13 +106,20 @@ export function ComboBox({
   const [typed, setTyped] = useState<{ text: string; isEntered: boolean }>();
   const search = (typed?.text ?? keptText).trim();
   const [sent, setSent] = useState("");
+  // React Aria closes the menu only when the value changes to something, and
+  // some fields never keep the choice. So it is the value for one moment.
+  const [justChosen, setJustChosen] = useState<ComboBoxOption | null>(null);
+  useEffect(() => {
+    if (justChosen) setJustChosen(null);
+  }, [justChosen]);
+  const shown = justChosen ?? value;
   // Not in place of the message that they are still to come or did not come.
   const choices =
     allLabel !== undefined && !search && options.length > 0
       ? [{ id: allId, name: allLabel }, ...options]
       : options;
   // React Aria closes the menu only after the choice of something.
-  const chosenId = value?.id ?? (allLabel === undefined ? null : allId);
+  const chosenId = shown?.id ?? (allLabel === undefined ? null : allId);
 
   const sendSearch = useEffectEvent(() => {
     if (search === sent) return;
@@ -122,7 +135,7 @@ export function ComboBox({
   const isAnswered = search === sent && !isLoading;
   const isEntered = typed?.isEntered && isAnswered;
   const takeOnlyOption = useEffectEvent(() => {
-    if (options.length === 1) choose(options[0].id);
+    if (options.length === 1 && !hasHiddenMatch) choose(options[0].id);
   });
   useEffect(() => {
     if (isEntered) takeOnlyOption();
@@ -132,7 +145,9 @@ export function ComboBox({
     // Also called with the same option, when the person leaves the field or
     // presses Escape in the middle of a search.
     if (id !== chosenId) {
-      onChange(options.find((option) => option.id === id) ?? null);
+      const option = options.find((choice) => choice.id === id) ?? null;
+      setJustChosen(option);
+      onChange(option);
       onTextChange?.("");
     } else if (typed?.isEntered && !isAnswered) {
       // The answer is still to take the place of the barcode.
@@ -163,7 +178,7 @@ export function ComboBox({
       data-field={name}
       value={chosenId}
       onChange={(id) => choose(id === null ? null : String(id))}
-      inputValue={typed?.text ?? value?.name ?? keptText}
+      inputValue={typed?.text ?? shown?.name ?? keptText}
       onInputChange={(text) => {
         // React Aria writes the choice into the field, which stays empty here.
         setTyped(text === allLabel ? undefined : { text, isEntered: false });
