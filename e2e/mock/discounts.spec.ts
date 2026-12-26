@@ -370,6 +370,8 @@ test("the keyboard makes an offer, and picks its products by name", async ({
   await page.keyboard.press(tab);
   await page.keyboard.press(tab);
   await expect(search(page)).toBeFocused();
+  // The focus scrolls the drawer, and a menu that is open by then closes again.
+  await expect(search(page)).toBeInViewport({ ratio: 1 });
 
   for (const { name } of [milkCoffee, americano]) {
     await page.keyboard.type(name.slice(0, 5));
