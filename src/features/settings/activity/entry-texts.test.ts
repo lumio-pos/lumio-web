@@ -314,6 +314,58 @@ test("the account, the business and the costs say what happened", () => {
   ]);
 });
 
+test.each([
+  ["expense.create", "after", "mencatat pengeluaran"],
+  ["expense.delete", "before", "menghapus pengeluaran"],
+])(
+  "a hidden cost of %s has no amount in its line",
+  (action, side, activity) => {
+    const tellCost = (outletId: string | null, lookUp = inBusiness) =>
+      tell(
+        auditEvent(action, {
+          [side]: { outletId, businessDate: "2026-12-01", isCostHidden: true },
+        }),
+        lookUp,
+      );
+    const sentence = `Rina Wijaya ${activity}`;
+    const elsewhere: LookUp = (kind, id) =>
+      kind === "outlet" ? { state: "elsewhere" } : inBusiness(kind, id);
+
+    expect(tellCost(kemang.id)).toEqual([
+      sentence,
+      "Kopi Senja · Kemang · 1 Des 2026 · Rincian disembunyikan",
+    ]);
+    expect(tellCost(kemang.id, elsewhere)).toEqual([
+      sentence,
+      "Outlet lain · 1 Des 2026 · Rincian disembunyikan",
+    ]);
+    expect(tellCost(null)).toEqual([
+      sentence,
+      "1 Des 2026 · Rincian disembunyikan",
+    ]);
+  },
+);
+
+test.each([undefined, false, null, "true", 1])(
+  "a cost whose isCostHidden is %j shows its amount in the line",
+  (isCostHidden) => {
+    const cost = {
+      outletId: null,
+      businessDate: "2026-12-01",
+      kind: "rent",
+      amount: 2_000_000,
+      isCostHidden,
+    };
+
+    expect(tell(auditEvent("expense.create", { after: cost }))[1]).toBe(
+      "Sewa · Rp 2.000.000",
+    );
+    expect(tell(auditEvent("expense.delete", { before: cost }))[1]).toBe(
+      "Sewa · Rp 2.000.000",
+    );
+  },
+);
+
 test("a lock of an event that the web app does not know still says what it is", () => {
   const entry = { ...pinLock, after: { event: "soft_lock", applied: false } };
 

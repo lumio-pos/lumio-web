@@ -185,6 +185,8 @@ const figures: Record<string, string[]> = {
   "device.enrol": ["deviceLetter"],
   "device.reenrol": ["deviceLetter"],
 };
+/** Of a cost that the person may not read, in place of its kind and amount. */
+const hiddenCostFigures = ["outletId", "businessDate", "isCostHidden"];
 /** Those that say too little without their label. */
 const labelledFigures = ["openingFloat", "countedCash", "deviceLetter"];
 
@@ -442,7 +444,11 @@ function describeFigures(
         : undefined;
     }
     default: {
-      const texts = (readOwn(figures, entry.action) ?? []).flatMap((field) => {
+      const fields =
+        values.isCostHidden === true
+          ? hiddenCostFigures
+          : (readOwn(figures, entry.action) ?? []);
+      const texts = fields.flatMap((field) => {
         const value = tell(field);
         if (!value) return [];
         const label = fieldLabel(intl, field);

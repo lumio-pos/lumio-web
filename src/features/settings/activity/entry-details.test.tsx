@@ -200,6 +200,73 @@ test("a deleted cost shows what it was", async () => {
   );
 });
 
+test.each([
+  ["expense.create", "after", "Mencatat pengeluaran"],
+  ["expense.delete", "before", "Menghapus pengeluaran"],
+])(
+  "the details of a hidden cost of %s hold no amount",
+  async (action, side, title) => {
+    const { drawer, readFacts } = await openEntry(
+      auditEvent(action, {
+        [side]: {
+          outletId: kemang.id,
+          businessDate: "2026-12-01",
+          isCostHidden: true,
+        },
+      }),
+    );
+
+    expect(drawer.getByRole("heading", { name: title })).toBeVisible();
+    expect(readFacts()).toEqual([
+      ["Pengeluaran", "Rincian disembunyikan"],
+      ["Tanggal bisnis", "1 Des 2026"],
+      ["Di outlet", "Kopi Senja · Kemang"],
+      ["Dicatat oleh", "Rina Wijaya"],
+      ["Lewat", "Back office"],
+      ["Waktu", expect.any(String)],
+    ]);
+  },
+);
+
+test("the details of a hidden cost of the whole business name no outlet", async () => {
+  const { readFacts } = await openEntry(
+    auditEvent("expense.create", {
+      after: { outletId: null, businessDate: "2026-12-01", isCostHidden: true },
+    }),
+  );
+
+  expect(readFacts().slice(0, 3)).toEqual([
+    ["Pengeluaran", "Rincian disembunyikan"],
+    ["Tanggal bisnis", "1 Des 2026"],
+    ["Dicatat oleh", "Rina Wijaya"],
+  ]);
+});
+
+test.each([false, "true"])(
+  "a cost whose isCostHidden is %j shows its values and not the field",
+  async (isCostHidden) => {
+    const { readFacts } = await openEntry(
+      auditEvent("expense.create", {
+        after: {
+          outletId: null,
+          businessDate: "2026-12-01",
+          kind: "rent",
+          amount: 2_000_000,
+          note: null,
+          isCostHidden,
+        },
+      }),
+    );
+
+    expect(readFacts().slice(0, 4)).toEqual([
+      ["Jenis", "Sewa"],
+      ["Nominal", "Rp 2.000.000"],
+      ["Tanggal bisnis", "1 Des 2026"],
+      ["Dicatat oleh", "Rina Wijaya"],
+    ]);
+  },
+);
+
 test("a cancelled invitation shows whose it was", async () => {
   const entityId = "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8ce1";
   const cancelled = auditEvent("invitation.cancel", {

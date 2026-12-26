@@ -124,6 +124,10 @@ const labels = defineMessages({
   kind: { id: "settings.activity.field.kind", defaultMessage: "Jenis" },
   percent: { id: "settings.activity.field.percent", defaultMessage: "Persen" },
   amount: { id: "settings.activity.field.amount", defaultMessage: "Nominal" },
+  isCostHidden: {
+    id: "settings.activity.field.isCostHidden",
+    defaultMessage: "Pengeluaran",
+  },
   buyQuantity: {
     id: "settings.activity.field.buyQuantity",
     defaultMessage: "Jumlah beli",
@@ -650,6 +654,11 @@ const otherFlagMessage = defineMessage({
   defaultMessage: "Masalah lain",
 });
 
+const hiddenCostMessage = defineMessage({
+  id: "settings.activity.value.costHidden",
+  defaultMessage: "Rincian disembunyikan",
+});
+
 const closeSources = defineMessages({
   device: {
     id: "settings.activity.closeSource.device",
@@ -843,6 +852,7 @@ const formats: Record<string, Format> = {
   kind: choice(kinds),
   percent,
   amount: money,
+  isCostHidden: (_, { intl }) => intl.formatMessage(hiddenCostMessage),
   itemIds: recordsOf("product"),
   scope: choice(discountScopes),
   startsOn: day,
@@ -1075,7 +1085,11 @@ function valuesToTell(entry: AuditEvent): Record<string, unknown> {
 
 /** Those with a label in the order of the labels, and then the others. */
 function fieldsOf(...sides: Record<string, unknown>[]): string[] {
-  const fields = [...new Set(sides.flatMap(Object.keys))];
+  const fields = [...new Set(sides.flatMap(Object.keys))].filter(
+    // Any other value than true hides nothing, so there is nothing to tell.
+    (field) =>
+      field !== "isCostHidden" || sides.some((side) => side[field] === true),
+  );
   const known = Object.keys(labels);
   return [
     ...known.filter((field) => fields.includes(field)),
