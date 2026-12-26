@@ -51,6 +51,7 @@ const messages = defineMessages({
   allKinds: { id: "discounts.page.allKinds", defaultMessage: "Semua jenis" },
   percent: { id: "discounts.page.percent", defaultMessage: "Persen" },
   amount: { id: "discounts.page.amount", defaultMessage: "Potongan harga" },
+  buyGet: { id: "discounts.page.buyGet", defaultMessage: "Beli dan gratis" },
   status: { id: "discounts.page.status", defaultMessage: "Status" },
   allStatuses: {
     id: "discounts.page.allStatuses",
@@ -85,10 +86,6 @@ const messages = defineMessages({
   },
   create: { id: "discounts.page.create", defaultMessage: "Buat diskon" },
   edit: { id: "discounts.page.edit", defaultMessage: "Ubah diskon" },
-  notEditable: {
-    id: "discounts.page.notEditable",
-    defaultMessage: "Diskon jenis ini belum bisa diubah.",
-  },
   turnOff: { id: "discounts.page.turnOff", defaultMessage: "Nonaktifkan" },
   turnOn: { id: "discounts.page.turnOn", defaultMessage: "Aktifkan lagi" },
 });
@@ -111,7 +108,7 @@ const countMessage = defineMessage<{ count: number }>({
 });
 
 type Filters = {
-  kind?: "percent" | "amount";
+  kind?: Discount["kind"];
   status?: "active" | "inactive";
 };
 
@@ -249,14 +246,11 @@ export function DiscountsPage({
   }
 
   function toActions(discount: Discount): MenuAction[] {
-    const hasForm = discount.kind === "percent" || discount.kind === "amount";
     return [
       {
         id: "edit",
         label: intl.formatMessage(messages.edit),
-        unavailableReason: hasForm
-          ? locked
-          : intl.formatMessage(messages.notEditable),
+        unavailableReason: locked,
         onAction: () => setLayer({ kind: "edit", discount }),
       },
       discount.isActive
@@ -357,7 +351,10 @@ export function DiscountsPage({
             value={filters.kind ?? all}
             onChange={(id) =>
               onFilterChange({
-                kind: id === "percent" || id === "amount" ? id : undefined,
+                kind:
+                  id === "percent" || id === "amount" || id === "buy_get"
+                    ? id
+                    : undefined,
               })
             }
             isDisabled={!discounts}
@@ -365,6 +362,7 @@ export function DiscountsPage({
               { id: all, name: intl.formatMessage(messages.allKinds) },
               { id: "percent", name: intl.formatMessage(messages.percent) },
               { id: "amount", name: intl.formatMessage(messages.amount) },
+              { id: "buy_get", name: intl.formatMessage(messages.buyGet) },
             ]}
           />
         </div>

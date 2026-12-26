@@ -6,7 +6,7 @@ import { choiceParam } from "../../lib/search-params.ts";
 
 export const Route = createFileRoute("/_signed-in/discounts")({
   validateSearch: v.object({
-    kind: choiceParam("percent", "amount"),
+    kind: choiceParam("percent", "amount", "buy_get"),
     status: choiceParam("active", "inactive"),
   }),
   component: DiscountsRoute,

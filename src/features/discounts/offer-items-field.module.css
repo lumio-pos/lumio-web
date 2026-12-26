@@ -1,0 +1,43 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+}
+
+.count {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}
+
+/* An offer can have 200 of them, and the form goes on below. */
+.items {
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  padding: var(--lumio-space-4) var(--lumio-space-8) var(--lumio-space-4)
+    var(--lumio-space-16);
+}
+
+.item + .item {
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.loading {
+  padding: var(--lumio-space-12) 0;
+}

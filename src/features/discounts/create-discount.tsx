@@ -59,13 +59,23 @@ export function CreateDiscount({
       discounts={discounts}
       submitLabel={intl.formatMessage(messages.title)}
       isSaving={create.isPending}
-      onSave={async ({ percent, amount, startsOn, endsOn, ...values }) => {
+      onSave={async ({ name, kind, scope, requiresBeneficiary, ...values }) => {
+        const { startsOn, endsOn } = values;
         await create.mutateAsync({
           data: {
             id,
-            ...values,
-            // The contract wants the value of the kind, and only that one.
-            ...(values.kind === "percent" ? { percent } : { amount }),
+            name,
+            kind,
+            scope,
+            requiresBeneficiary,
+            // The contract wants the values of the kind, and only those.
+            ...(values.percent !== null && { percent: values.percent }),
+            ...(values.amount !== null && { amount: values.amount }),
+            ...(values.itemIds !== null && {
+              buyQuantity: values.buyQuantity,
+              getQuantity: values.getQuantity,
+              itemIds: values.itemIds,
+            }),
             ...(startsOn && { startsOn }),
             ...(endsOn && { endsOn }),
           },

@@ -1,6 +1,7 @@
 import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import {
+  defineMessage,
   defineMessages,
   FormattedMessage,
   type MessageDescriptor,
@@ -36,19 +37,27 @@ import {
   discountSchema,
   type DiscountValues,
   newDiscountInput,
+  parseQuantity,
   reversedDaysMessage,
   toDiscountInput,
   wrongAmountMessage,
   wrongDayMessage,
   wrongPercentMessage,
+  wrongQuantityMessage,
 } from "./discount-input.ts";
 import { everyOutletMessage } from "./every-outlet-message.ts";
+import { OfferItemsField } from "./offer-items-field.tsx";
+import { useOfferItems } from "./use-offer-items.ts";
 
 const messages = defineMessages({
   name: { id: "discounts.drawer.name", defaultMessage: "Nama diskon" },
   nameHelper: {
     id: "discounts.drawer.nameHelper",
     defaultMessage: "Nama ini yang dipilih kasir dan muncul di struk.",
+  },
+  offerNameHelper: {
+    id: "discounts.drawer.offerNameHelper",
+    defaultMessage: "Nama ini muncul di struk.",
   },
   nameTaken: {
     id: "discounts.drawer.nameTaken",
@@ -74,6 +83,38 @@ const messages = defineMessages({
   amountDescription: {
     id: "discounts.drawer.amountDescription",
     defaultMessage: "Potong jumlah tetap",
+  },
+  buyGet: { id: "discounts.drawer.buyGet", defaultMessage: "Beli dan gratis" },
+  buyGetDescription: {
+    id: "discounts.drawer.buyGetDescription",
+    defaultMessage: "Beli sekian, gratis sekian",
+  },
+  newestApp: {
+    id: "discounts.drawer.newestApp",
+    defaultMessage:
+      "Tablet harus memakai aplikasi kasir versi terbaru untuk memberi diskon ini.",
+  },
+  buyQuantity: {
+    id: "discounts.drawer.buyQuantity",
+    defaultMessage: "Jumlah beli",
+  },
+  getQuantity: {
+    id: "discounts.drawer.getQuantity",
+    defaultMessage: "Jumlah gratis",
+  },
+  automatic: {
+    id: "discounts.drawer.automatic",
+    defaultMessage:
+      "Aplikasi kasir memberi diskon ini otomatis. Tiap produk dihitung sendiri, dan yang termurah gratis.",
+  },
+  wrongItems: {
+    id: "discounts.drawer.wrongItems",
+    defaultMessage: "Daftar produk ini tidak bisa dipakai. Pilih lagi.",
+  },
+  hiddenItems: {
+    id: "discounts.drawer.hiddenItems",
+    defaultMessage:
+      "Peranmu tidak bisa melihat produk, jadi pilihan produk tidak bisa diubah di sini.",
   },
   percentValue: {
     id: "discounts.drawer.percentValue",
@@ -144,13 +185,32 @@ const messages = defineMessages({
   },
 });
 
+const exampleMessage = defineMessage<{ total: number; buy: number }>({
+  id: "discounts.drawer.example",
+  defaultMessage:
+    "Contoh: ambil {total, number} produk yang sama, bayar {buy, number}.",
+});
+const unusableItemMessage = defineMessage<{ name: string }>({
+  id: "discounts.drawer.unusableItem",
+  defaultMessage: "{name} tidak bisa ikut diskon ini. Hapus dari pilihan.",
+});
+
 const refusedFieldMessages: Partial<Record<string, MessageDescriptor>> = {
   name: refusedTextMessage,
   percent: wrongPercentMessage,
   amount: wrongAmountMessage,
+  buyQuantity: wrongQuantityMessage,
+  getQuantity: wrongQuantityMessage,
+  itemIds: messages.wrongItems,
   startsOn: wrongDayMessage,
   // The API refuses it for this reason also when only the first day was sent.
   endsOn: reversedDaysMessage,
+};
+
+const kindNames = {
+  percent: messages.percent,
+  amount: messages.amount,
+  buy_get: messages.buyGet,
 };
 
 type DiscountDrawerProps = Pick<LayerProps, "onClose" | "returnFocusTo"> & {
@@ -187,6 +247,13 @@ export function DiscountDrawer({
   const intl = useIntl();
   const formRef = useRef<HTMLFormElement>(null);
   const [failure, setFailure] = useState<Error | null>(null);
+  const offerNoteId = useId();
+  // As it was at the opening: a refused save reads the rights again, and what is
+  // chosen must not go away with them.
+  const [canViewItems] = useState(() =>
+    session.permissions.includes("catalogue.view"),
+  );
+  const offerItems = useOfferItems(discount?.itemIds ?? [], canViewItems);
   const [defaultValues] = useState(() =>
     discount ? toDiscountInput(discount) : newDiscountInput,
   );
@@ -209,6 +276,7 @@ export function DiscountDrawer({
   });
   const isDirty = useStore(form.store, (state) => !state.isDefaultValue);
   const kind = useStore(form.store, (state) => state.values.kind);
+  const isOffer = kind === "buy_get";
   const scope = useStore(form.store, (state) => state.values.scope);
 
   function toRefusedField({ code, field }: ErrorDetail) {
@@ -218,11 +286,24 @@ export function DiscountDrawer({
         : messages.nameTaken;
       return { name: "name", message: intl.formatMessage(message) };
     }
-    const message = refusedFieldMessages[field];
+    // A place in a list comes behind its name, such as "itemIds.1".
+    const [name, place] = field.split(".");
+    if (code === "E-210007") {
+      const item = offerItems.items.get(
+        form.state.values.itemIds[Number(place)],
+      );
+      return {
+        name,
+        message: item
+          ? intl.formatMessage(unusableItemMessage, { name: item.name })
+          : intl.formatMessage(messages.wrongItems),
+      };
+    }
+    const message = refusedFieldMessages[name];
     if ((code !== "E-100005" && code !== "E-140008") || !message) {
       return undefined;
     }
-    return { name: field, message: intl.formatMessage(message) };
+    return { name, message: intl.formatMessage(message) };
   }
 
   function isNameOfInactive(name: string) {
@@ -272,7 +353,12 @@ export function DiscountDrawer({
         {(field) => (
           <TextField
             label={intl.formatMessage(messages.name)}
-            description={!discount && intl.formatMessage(messages.nameHelper)}
+            description={
+              !discount &&
+              intl.formatMessage(
+                isOffer ? messages.offerNameHelper : messages.nameHelper,
+              )
+            }
             autoFocus
             {...fieldProps(field)}
             isReadOnly={isSaving}
@@ -282,12 +368,19 @@ export function DiscountDrawer({
       {discount ? (
         <TextField
           label={intl.formatMessage(messages.kind)}
-          // The list opens this form for no other kind.
-          value={intl.formatMessage(
-            kind === "percent" ? messages.percent : messages.amount,
-          )}
+          value={intl.formatMessage(kindNames[discount.kind])}
           onChange={() => {}}
-          description={intl.formatMessage(messages.kindIsFixed)}
+          description={
+            <>
+              <FormattedMessage {...messages.kindIsFixed} />
+              {isOffer && (
+                <>
+                  {" "}
+                  <FormattedMessage {...messages.newestApp} />
+                </>
+              )}
+            </>
+          }
           isReadOnly
         />
       ) : (
@@ -295,6 +388,7 @@ export function DiscountDrawer({
           {(field) => (
             <OptionCards
               label={intl.formatMessage(messages.kind)}
+              description={isOffer && intl.formatMessage(messages.newestApp)}
               // The figures are examples, whatever stands in the field below.
               options={[
                 {
@@ -309,6 +403,19 @@ export function DiscountDrawer({
                   figure: formatRupiah(intl, 5000),
                   description: intl.formatMessage(messages.amountDescription),
                 },
+                // Its products could not be chosen.
+                ...(canViewItems
+                  ? [
+                      {
+                        id: "buy_get",
+                        title: intl.formatMessage(messages.buyGet),
+                        figure: "2 + 1",
+                        description: intl.formatMessage(
+                          messages.buyGetDescription,
+                        ),
+                      },
+                    ]
+                  : []),
               ]}
               {...fieldProps(field)}
               isReadOnly={isSaving}
@@ -316,68 +423,8 @@ export function DiscountDrawer({
           )}
         </form.Field>
       )}
-      {kind === "percent" ? (
-        <form.Field name="percent">
-          {(field) => (
-            <DecimalField
-              label={intl.formatMessage(messages.percentValue)}
-              description={
-                !discount &&
-                intl.formatMessage(
-                  scope === "order" ? messages.freeOrder : messages.freeItem,
-                )
-              }
-              {...fieldProps(field)}
-              isReadOnly={isSaving}
-            />
-          )}
-        </form.Field>
-      ) : (
-        <form.Field name="amount">
-          {(field) => (
-            <MoneyField
-              label={intl.formatMessage(messages.amountValue)}
-              hasCurrency={false}
-              {...fieldProps(field)}
-              isReadOnly={isSaving}
-            />
-          )}
-        </form.Field>
-      )}
-      <form.Field name="scope">
-        {(field) => (
-          <OptionCards
-            label={intl.formatMessage(messages.scope)}
-            options={[
-              {
-                id: "line",
-                title: intl.formatMessage(messages.line),
-                figure: intl.formatMessage(messages.lineFigure),
-                description: intl.formatMessage(messages.lineDescription),
-              },
-              {
-                id: "order",
-                title: intl.formatMessage(messages.order),
-                figure: intl.formatMessage(messages.orderFigure),
-                description: intl.formatMessage(messages.orderDescription),
-              },
-            ]}
-            {...fieldProps(field)}
-            isReadOnly={isSaving}
-          />
-        )}
-      </form.Field>
-      <form.Field name="requiresBeneficiary">
-        {(field) => (
-          <Checkbox
-            label={intl.formatMessage(messages.requiresBeneficiary)}
-            description={intl.formatMessage(messages.beneficiaryHelper)}
-            {...fieldProps(field)}
-            isReadOnly={isSaving}
-          />
-        )}
-      </form.Field>
-      <div className={styles.days}>
+      {isOffer ? renderOffer() : renderPickedByCashier()}
+      <div className={styles.pair}>
         <form.Field name="startsOn">
           {(field) => (
             <DateField
@@ -409,4 +456,138 @@ export function DiscountDrawer({
       {children}
     </Drawer>
   );
+
+  function renderPickedByCashier() {
+    return (
+      <>
+        {kind === "percent" ? (
+          <form.Field name="percent">
+            {(field) => (
+              <DecimalField
+                label={intl.formatMessage(messages.percentValue)}
+                description={
+                  !discount &&
+                  intl.formatMessage(
+                    scope === "order" ? messages.freeOrder : messages.freeItem,
+                  )
+                }
+                {...fieldProps(field)}
+                isReadOnly={isSaving}
+              />
+            )}
+          </form.Field>
+        ) : (
+          <form.Field name="amount">
+            {(field) => (
+              <MoneyField
+                label={intl.formatMessage(messages.amountValue)}
+                hasCurrency={false}
+                {...fieldProps(field)}
+                isReadOnly={isSaving}
+              />
+            )}
+          </form.Field>
+        )}
+        <form.Field name="scope">
+          {(field) => (
+            <OptionCards
+              label={intl.formatMessage(messages.scope)}
+              options={[
+                {
+                  id: "line",
+                  title: intl.formatMessage(messages.line),
+                  figure: intl.formatMessage(messages.lineFigure),
+                  description: intl.formatMessage(messages.lineDescription),
+                },
+                {
+                  id: "order",
+                  title: intl.formatMessage(messages.order),
+                  figure: intl.formatMessage(messages.orderFigure),
+                  description: intl.formatMessage(messages.orderDescription),
+                },
+              ]}
+              {...fieldProps(field)}
+              isReadOnly={isSaving}
+            />
+          )}
+        </form.Field>
+        <form.Field name="requiresBeneficiary">
+          {(field) => (
+            <Checkbox
+              label={intl.formatMessage(messages.requiresBeneficiary)}
+              description={intl.formatMessage(messages.beneficiaryHelper)}
+              {...fieldProps(field)}
+              isReadOnly={isSaving}
+            />
+          )}
+        </form.Field>
+      </>
+    );
+  }
+
+  function renderOffer() {
+    return (
+      <>
+        <div className={styles.pair}>
+          {(["buyQuantity", "getQuantity"] as const).map((name) => (
+            <form.Field key={name} name={name}>
+              {(field) => (
+                <TextField
+                  label={intl.formatMessage(messages[name])}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  aria-describedby={offerNoteId}
+                  {...fieldProps(field)}
+                  isReadOnly={isSaving}
+                />
+              )}
+            </form.Field>
+          ))}
+        </div>
+        <p id={offerNoteId} className={`lumio-text-body-m ${styles.note}`}>
+          <FormattedMessage {...messages.automatic} />
+          <form.Subscribe
+            selector={({ values }) => ({
+              buy: parseQuantity(values.buyQuantity),
+              get: parseQuantity(values.getQuantity),
+            })}
+          >
+            {({ buy, get }) =>
+              buy !== undefined &&
+              get !== undefined && (
+                <>
+                  {" "}
+                  <FormattedMessage
+                    {...exampleMessage}
+                    values={{ total: buy + get, buy }}
+                  />
+                </>
+              )
+            }
+          </form.Subscribe>
+        </p>
+        {canViewItems ? (
+          <form.Field name="itemIds">
+            {(field) => (
+              <form.Field name="itemText">
+                {(text) => (
+                  <OfferItemsField
+                    {...fieldProps(field)}
+                    text={text.state.value}
+                    onTextChange={text.handleChange}
+                    known={offerItems}
+                    isReadOnly={isSaving}
+                  />
+                )}
+              </form.Field>
+            )}
+          </form.Field>
+        ) : (
+          <p className={`lumio-text-body-m ${styles.note}`}>
+            <FormattedMessage {...messages.hiddenItems} />
+          </p>
+        )}
+      </>
+    );
+  }
 }

@@ -55,6 +55,29 @@ test("typing shows what fits, and the keyboard chooses", async () => {
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 });
 
+test("the menu closes and the field is empty again when the form keeps no choice", async () => {
+  const onChange = vi.fn();
+  const { user } = renderPart(
+    <ComboBox
+      label="Item"
+      value={null}
+      onChange={onChange}
+      options={[milk, caramel, vanilla]}
+      emptyText="Item tidak ditemukan"
+    />,
+  );
+
+  for (const option of [milk, caramel, caramel]) {
+    onChange.mockClear();
+    await user.type(field(), option.name);
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onChange).toHaveBeenCalledWith(option);
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(field()).toHaveValue("");
+    expect(field()).toHaveFocus();
+  }
+});
+
 test("the button opens all options with the chosen one marked", async () => {
   const onChange = vi.fn();
   const { user } = renderPart(<Item value={milk} onChange={onChange} />);

@@ -51,6 +51,11 @@ const buyGetMessage = defineMessage<
   defaultMessage: "Beli {buyQuantity, number} gratis {getQuantity, number}",
 });
 
+const itemsMessage = defineMessage<{ count: number }>({
+  id: "discounts.table.items",
+  defaultMessage: "{count, number} produk",
+});
+
 type DiscountsTableProps = {
   /** The id of the heading that names the table. */
   "aria-labelledby": string;
@@ -121,7 +126,8 @@ type DiscountRowProps = {
 
 function DiscountRow({ discount, today, actions }: DiscountRowProps) {
   const intl = useIntl();
-  const { name, percent, amount, scope, requiresBeneficiary } = discount;
+  const { name, percent, amount, scope, requiresBeneficiary, itemIds } =
+    discount;
   const status = discountStatus(discount, today);
   const facts = [
     requiresBeneficiary && intl.formatMessage(messages.hasBeneficiary),
@@ -133,7 +139,14 @@ function DiscountRow({ discount, today, actions }: DiscountRowProps) {
         {name}
       </TableCell>
       <TableCell>
-        <FormattedMessage {...messages[scope]} />
+        {itemIds ? (
+          <FormattedMessage
+            {...itemsMessage}
+            values={{ count: itemIds.length }}
+          />
+        ) : (
+          <FormattedMessage {...messages[scope]} />
+        )}
       </TableCell>
       <TableCell align="right">
         {/* A discount has a percent, an amount or the two quantities. */}

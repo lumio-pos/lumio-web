@@ -6,9 +6,16 @@ import {
   happyHour,
   openingDiscount,
 } from "../../src/testing/discounts.ts";
-import { kemang } from "../../src/testing/outlets.ts";
 import { now } from "../../src/testing/now.ts";
+import { kemang } from "../../src/testing/outlets.ts";
 import { allPermissions } from "../../src/testing/permissions.ts";
+import {
+  americano,
+  listProducts,
+  matcha,
+  milkCoffee,
+  products,
+} from "../../src/testing/products.ts";
 import { session } from "../../src/testing/session.ts";
 import { fail, noConnection, ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
@@ -335,5 +342,110 @@ test("the list says when a discount starts and ends, and the days can be changed
   await expect(form).toBeHidden();
   expect(api.requests("updateDiscount").map(({ body }) => body)).toEqual([
     { startsOn: null, endsOn: "2026-12-20" },
+  ]);
+});
+
+const answerItems = (url: URL) => {
+  const { result, meta } = listProducts(products, url);
+  return ok(result, meta);
+};
+const search = (page: Page) =>
+  page.getByRole("combobox", { name: "Produk", exact: true });
+
+test("the keyboard makes an offer, and picks its products by name", async ({
+  page,
+  api,
+  checkPage,
+  tab,
+}) => {
+  api.answer("listItems", answerItems);
+  await page.goto("/discounts");
+  await createButton(page).click();
+  await page.keyboard.type("Beli 2 gratis 1");
+  await page.keyboard.press(tab);
+  await page.keyboard.press("ArrowLeft");
+  await expect(card(page, "Beli dan gratis")).toBeChecked();
+  await page.keyboard.press(tab);
+  await expect(field(page, "Jumlah beli")).toBeFocused();
+  await page.keyboard.press(tab);
+  await page.keyboard.press(tab);
+  await expect(search(page)).toBeFocused();
+
+  for (const { name } of [milkCoffee, americano]) {
+    await page.keyboard.type(name.slice(0, 5));
+    await expect(page.getByRole("option")).toHaveText([name]);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    // The menu goes and the field is free for the next one.
+    await expect(page.getByRole("listbox")).toBeHidden();
+    await expect(search(page)).toHaveValue("");
+    await expect(search(page)).toBeFocused();
+  }
+  const chosen = page.getByRole("list", { name: "Produk yang dipilih" });
+  await expect(chosen.getByRole("button")).toHaveText([
+    `Hapus ${americano.name}`,
+    `Hapus ${milkCoffee.name}`,
+  ]);
+  await checkPage();
+
+  api.answer("createDiscount", ok(discounts[0]));
+  await drawer(page).getByRole("button", { name: "Buat diskon" }).click();
+  await expect(drawer(page)).toBeHidden();
+  const [{ body }] = api.requests("createDiscount");
+  expect(body).toEqual({
+    id: body.id,
+    name: "Beli 2 gratis 1",
+    kind: "buy_get",
+    scope: "line",
+    requiresBeneficiary: false,
+    buyQuantity: 2,
+    getQuantity: 1,
+    itemIds: [milkCoffee.id, americano.id],
+  });
+});
+
+test("an offer can be changed on a phone, and a refused product is named", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const offer = discount("0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d08", {
+    name: "Beli 2 gratis 1",
+    kind: "buy_get",
+    percent: null,
+    buyQuantity: 2,
+    getQuantity: 1,
+    itemIds: [americano.id, milkCoffee.id, matcha.id],
+  });
+  api.answer("listItems", answerItems);
+  api.answer("listDiscounts", ok([offer], { total: 1 }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/discounts");
+  await expect(page.getByRole("row").nth(1)).toContainText("3 produk");
+  await rowMenu(page, offer.name).click();
+  await page.getByRole("menuitem", { name: "Ubah diskon" }).click();
+  const form = drawer(page, offer.name);
+  await expect(form.getByText("Diarsipkan")).toBeVisible();
+  await checkPage();
+
+  await form.getByRole("button", { name: `Hapus ${americano.name}` }).click();
+  api.answer("updateDiscount", fail(400, "E-210007", { field: "itemIds.1" }));
+  const save = form.getByRole("button", { name: "Simpan" });
+  await save.click();
+  await expect(search(page)).toBeFocused();
+  await expect(
+    form.getByText(
+      `${matcha.name} tidak bisa ikut diskon ini. Hapus dari pilihan.`,
+    ),
+  ).toBeInViewport({ ratio: 1 });
+  await checkPage();
+
+  await form.getByRole("button", { name: `Hapus ${matcha.name}` }).click();
+  api.answer("updateDiscount", ok({ ...offer, itemIds: [milkCoffee.id] }));
+  await save.click();
+  await expect(form).toBeHidden();
+  expect(api.requests("updateDiscount").map(({ body }) => body)).toEqual([
+    { itemIds: [milkCoffee.id, matcha.id] },
+    { itemIds: [milkCoffee.id] },
   ]);
 });
