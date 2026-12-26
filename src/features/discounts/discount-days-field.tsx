@@ -11,6 +11,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import {
+  type CSSProperties,
   useContext,
   useEffect,
   useEffectEvent,
@@ -46,6 +47,7 @@ import fieldStyles from "../../components/ui/text-field/text-field.module.css";
 import styles from "./discount-days-field.module.css";
 import { type Days, formatDiscountDays } from "./discount-days.ts";
 import { reversedDaysMessage } from "./discount-input.ts";
+import { useVisibleArea } from "./use-visible-area.ts";
 
 const messages = defineMessages({
   label: { id: "discounts.daysField.label", defaultMessage: "Masa berlaku" },
@@ -93,6 +95,10 @@ export function DiscountDaysField({
   const valueId = useId();
   const helpId = useId();
   const [isOpen, setIsOpen] = useState(false);
+  const [isBeside, setIsBeside] = useState(false);
+  const [wasOpened, setWasOpened] = useState(false);
+  const visible = useVisibleArea();
+  if (isBeside && !visible.isZoomed) setIsBeside(false);
   const label = intl.formatMessage(messages.label);
   return (
     <div
@@ -108,7 +114,12 @@ export function DiscountDaysField({
       </span>
       <DialogTrigger
         isOpen={isOpen}
-        onOpenChange={(isAsked) => setIsOpen(isAsked && !isReadOnly)}
+        onOpenChange={(isAsked) => {
+          setIsOpen(isAsked && !isReadOnly);
+          // Somebody who has zoomed in may not see the top of the page.
+          if (isAsked) setIsBeside(visible.isZoomed);
+          setWasOpened(true);
+        }}
       >
         <AriaButton
           aria-labelledby={`${valueId} ${labelId}`}
@@ -127,15 +138,33 @@ export function DiscountDaysField({
           // On the narrowest phone seven days of 44 px need nearly all of it.
           containerPadding={4}
           placement="bottom start"
-          className={`${menuStyles.menu} ${styles.popover}`}
+          className={`${menuStyles.menu} ${styles.popover} ${isBeside ? styles.beside : styles.onTop}`}
+          style={
+            {
+              "--visible-top": `${visible.top}px`,
+              "--visible-height": `${visible.height}px`,
+            } as CSSProperties
+          }
         >
           <Dialog aria-label={label} className={styles.dialog}>
             {({ close }) => (
-              <Panel value={value} onChange={onChange} onClose={close} />
+              <Panel
+                value={value}
+                onChange={onChange}
+                visibleHeight={visible.height}
+                onClose={close}
+              />
             )}
           </Dialog>
         </Popover>
       </DialogTrigger>
+      {wasOpened && !isOpen && (
+        <div
+          aria-hidden
+          className={styles.shield}
+          onMouseDown={(event) => event.preventDefault()}
+        />
+      )}
       {error ? (
         <div id={helpId} className={`lumio-text-body-m ${fieldStyles.error}`}>
           <WarningCircleIcon aria-hidden className={fieldStyles.errorIcon} />
@@ -171,11 +200,12 @@ const restart = (end: End, date: string): End => ({
 });
 
 type PanelProps = Pick<DiscountDaysFieldProps, "value" | "onChange"> & {
+  visibleHeight: number;
   onClose: () => void;
 };
 
 /** Mounted each time the field opens, so it starts with the value. */
-function Panel({ value, onChange, onClose }: PanelProps) {
+function Panel({ value, onChange, visibleHeight, onClose }: PanelProps) {
   const intl = useIntl();
   const formId = useId();
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -202,6 +232,13 @@ function Panel({ value, onChange, onClose }: PanelProps) {
     takesFocus.current = false;
     bodyRef.current?.querySelector<HTMLElement>("td [tabindex='0']")?.focus();
   }, [isRange]);
+
+  // A keyboard on the screen makes the panel lower after a field got the focus.
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (!bodyRef.current?.contains(focused)) return;
+    focused?.closest("[data-field]")?.scrollIntoView({ block: "nearest" });
+  }, [visibleHeight]);
 
   const ends = [
     {
@@ -372,28 +409,73 @@ type PressedDayProps = { onChange: (day: string | undefined) => void };
 /** Tells the first of the two days, which React Aria keeps for itself. */
 function PressedDay({ onChange }: PressedDayProps) {
   const state = useContext(RangeCalendarStateContext);
-  const isEndDragged = useRef(false);
+  const isPointerDown = useRef(false);
+  const isTouch = useRef(false);
   const isDragging = state?.isDragging;
-  const day = state?.anchorDate?.toString();
+  const anchor = state?.anchorDate;
+  // The drag of an end starts from the other end of the range.
+  const draggedFrom = useRef<typeof anchor>(null);
+  const endDrag = useEffectEvent(() => {
+    if (!isPointerDown.current) state?.setDragging(false);
+  });
+  useEffect(() => {
+    let timer: number | undefined;
+    const press = ({ pointerType }: PointerEvent) => {
+      isPointerDown.current = true;
+      isTouch.current = pointerType === "touch";
+    };
+    // React Aria ends a drag itself, but not when the browser takes over the
+    // touch, for example to scroll. It goes first.
+    const release = () => {
+      isPointerDown.current = false;
+      timer = window.setTimeout(() => endDrag());
+    };
+    window.addEventListener("pointerdown", press, true);
+    window.addEventListener("pointerup", release, true);
+    window.addEventListener("pointercancel", release, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("pointerup", release, true);
+      window.removeEventListener("pointercancel", release, true);
+    };
+  }, []);
   const settle = useEffectEvent(() => {
     if (isDragging) {
-      // Such a drag starts from the other end of the range.
-      isEndDragged.current = day !== state?.focusedDate.toString();
+      // On touch React Aria starts a drag late, on a slow phone even after the
+      // finger has left.
+      endDrag();
+      const { start, end } = state?.value ?? {};
+      const isEnd =
+        anchor && (start?.compare(anchor) === 0 || end?.compare(anchor) === 0);
+      if (!isEnd) return;
+      // A finger that starts on an end wants to scroll more often than to drag,
+      // and React Aria would not wait to find out. A tap still starts a range.
+      if (isTouch.current) {
+        state?.setDragging(false);
+        state?.setAnchorDate(null);
+      } else draggedFrom.current ??= anchor;
       return;
     }
-    // It has no result when it stops on the arrow of a month.
-    if (isEndDragged.current && day) state?.setAnchorDate(null);
-    else onChange(day);
-    isEndDragged.current = false;
+    // It has no result when it stops on the arrow of a month. A press on an end
+    // sets an anchor of its own, also when that is the same day.
+    if (anchor && anchor === draggedFrom.current) state?.setAnchorDate(null);
+    else onChange(anchor?.toString());
+    draggedFrom.current = null;
   });
   useEffect(() => {
     settle();
-  }, [isDragging, day]);
+  }, [isDragging, anchor]);
   return null;
 }
 
 /** What stands in a calendar of one day and in one of a range. */
 function Month() {
+  const range = useContext(RangeCalendarStateContext);
+  const isFirstOfPen = useRef(false);
+  // React Aria marks the days up to the mouse or the focus as if they were
+  // picked, also after a turn of the month.
+  const picked = range?.isDragging ? null : range?.anchorDate;
   return (
     <>
       <div className={styles.head}>
@@ -420,7 +502,19 @@ function Month() {
             {(date) => (
               <CalendarCell
                 date={date}
-                className={`lumio-text-body-m ${styles.day}`}
+                className={`lumio-text-body-m ${styles.day} ${picked && picked.compare(date) !== 0 ? styles.preview : ""}`}
+                // React Aria starts a range with every pointer but a pen.
+                onPointerDown={({ pointerType }) => {
+                  isFirstOfPen.current =
+                    pointerType === "pen" && range?.anchorDate === null;
+                }}
+                onClick={() => {
+                  if (!isFirstOfPen.current) return;
+                  isFirstOfPen.current = false;
+                  range?.selectDate(date);
+                  range?.setFocusedDate(date);
+                  range?.setFocused(true);
+                }}
               />
             )}
           </CalendarGridBody>

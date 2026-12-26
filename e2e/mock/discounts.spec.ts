@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { Session } from "../../src/lib/api/generated/model/index.valibot.ts";
 import {
   discount,
@@ -433,6 +433,407 @@ test("the keyboard picks the days, and the panel fits the narrowest phone", asyn
   await page.keyboard.press("Enter");
   await expect(panel).toBeHidden();
   await expect(days).toHaveText("21–29 Des 2026");
+});
+
+test.describe("the days on a touch screen", () => {
+  test.use({ hasTouch: true });
+
+  const promo = discount("0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d06", {
+    name: "Promo",
+    startsOn: "2027-01-01",
+    endsOn: "2027-01-07",
+  });
+  const daysPanel = (page: Page) =>
+    page.getByRole("dialog", { name: "Masa berlaku" });
+
+  async function openDays(page: Page, press = (days: Locator) => days.tap()) {
+    await page.goto("/discounts");
+    await rowMenu(page, promo.name).tap();
+    await page.getByRole("menuitem", { name: "Ubah diskon" }).tap();
+    await expect(field(page, "Nama diskon")).toBeFocused();
+    // The drawer lets no press through in its first half second.
+    await page.waitForTimeout(600);
+    const days = page.getByRole("button", { name: /Masa berlaku$/ });
+    await days.scrollIntoViewIfNeeded();
+    await press(days);
+    await expect(daysPanel(page)).toBeVisible();
+  }
+
+  /** Puts a finger on a day of the calendar. */
+  async function touch(page: Page, name: RegExp) {
+    const day = daysPanel(page).getByRole("button", { name }).last();
+    // Waits until the panel lets a press through.
+    await day.tap({ trial: true });
+    const box = (await day.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const devTools = await page.context().newCDPSession(page);
+    await devTools.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    return {
+      moveUp: (by: number) =>
+        devTools.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x, y: y - by }],
+        }),
+      lift: () =>
+        devTools.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        }),
+    };
+  }
+
+  test.beforeEach(({ api }) => {
+    api.answer("listOutlets", ok([kemang], { total: 1 }));
+    api.answer("listDiscounts", ok([promo], { total: 1 }));
+  });
+
+  /**
+   * No browser here has a keyboard on the screen. It leaves the page as high as
+   * it was, and makes the visual viewport lower and moves it down.
+   */
+  async function mockKeyboard(page: Page, visible: number) {
+    await page.addInitScript((left) => {
+      let isOpen = false;
+      const viewport = Object.defineProperties(new EventTarget(), {
+        width: { get: () => window.innerWidth },
+        height: { get: () => (isOpen ? left : window.innerHeight) },
+        scale: { value: 1 },
+        offsetTop: { get: () => (isOpen ? window.innerHeight - left : 0) },
+        offsetLeft: { value: 0 },
+        pageTop: { get: () => (isOpen ? window.innerHeight - left : 0) },
+        pageLeft: { value: 0 },
+      });
+      Object.defineProperty(window, "visualViewport", { value: viewport });
+      window.addEventListener("keyboard", (event) => {
+        isOpen = (event as CustomEvent<boolean>).detail;
+        viewport.dispatchEvent(new Event("resize"));
+      });
+    }, visible);
+  }
+  const setKeyboard = (page: Page, isOpen: boolean) =>
+    page.evaluate(
+      (detail) => window.dispatchEvent(new CustomEvent("keyboard", { detail })),
+      isOpen,
+    );
+
+  test("only the day that was picked is marked as one", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDays(page);
+    const day = (name: RegExp) => daysPanel(page).getByRole("button", { name });
+    const colorOf = (locator: Locator) =>
+      locator.evaluate((element) => getComputedStyle(element).backgroundColor);
+    const plain = await colorOf(day(/ 20 Januari 2027/));
+    await day(/ 5 Januari 2027/).tap();
+    expect(await colorOf(day(/ 5 Januari 2027/))).not.toBe(plain);
+    // React Aria goes to the same day of the month and marks the days up to it.
+    await daysPanel(page)
+      .getByRole("button", { name: "Bulan berikutnya" })
+      .first()
+      .tap();
+    await expect(day(/ 5 Februari 2027/)).toBeVisible();
+    expect(await colorOf(day(/ 5 Februari 2027/))).toBe(plain);
+    expect(await colorOf(day(/ 3 Februari 2027/))).toBe(plain);
+
+    await day(/ 9 Februari 2027/).tap();
+    await daysPanel(page).getByRole("button", { name: "Terapkan" }).tap();
+    await expect(
+      page.getByRole("button", { name: /Masa berlaku$/ }),
+    ).toHaveText("5 Jan – 9 Feb 2027");
+  });
+
+  test("the picked days can be seen when Windows sets the colours", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDays(page);
+    const day = (name: RegExp) => daysPanel(page).getByRole("button", { name });
+    await day(/ 12 Januari 2027/).tap();
+    const between = day(/ 13 Januari 2027/);
+    const plain = await between.screenshot();
+    await day(/ 14 Januari 2027/).tap();
+    await expect(between).toHaveAttribute("data-selected");
+    expect(plain.equals(await between.screenshot())).toBe(false);
+  });
+
+  test("a double tap on Terapkan does not save the discount", async ({
+    page,
+    api,
+  }) => {
+    api.answer("updateDiscount", ok(promo));
+    // So low that "Simpan" lies under "Terapkan".
+    await page.setViewportSize({ width: 375, height: 550 });
+    await openDays(page);
+    await daysPanel(page).getByText("Tanpa batas").tap();
+    const apply = daysPanel(page).getByRole("button", { name: "Terapkan" });
+    const box = (await apply.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+    await expect(daysPanel(page)).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: /Masa berlaku$/ }),
+    ).toHaveText("Mulai 1 Jan 2027");
+    await page.waitForTimeout(300);
+    expect(api.requests("updateDiscount")).toHaveLength(0);
+
+    await page.getByRole("button", { name: "Simpan" }).tap();
+    await expect.poll(() => api.requests("updateDiscount")).toHaveLength(1);
+  });
+
+  test("a swipe from the last day scrolls and does not change it", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "Only Chromium can hold a touch");
+    await page.setViewportSize({ width: 390, height: 480 });
+    await openDays(page);
+    // The first day names the last one too.
+    const last = daysPanel(page)
+      .getByRole("button", { name: / 7 Januari 2027/ })
+      .last();
+    const before = (await last.boundingBox())!.y;
+    const finger = await touch(page, / 7 Januari 2027/);
+    for (const by of [10, 20, 30, 40, 50]) await finger.moveUp(by);
+    await finger.lift();
+    await expect
+      .poll(async () => (await last.boundingBox())!.y)
+      .toBeLessThan(before - 20);
+    await expect(
+      daysPanel(page).getByRole("group", { name: "Dari" }),
+    ).toHaveText("1/1/2027");
+    await expect(
+      daysPanel(page).getByRole("group", { name: "Sampai" }),
+    ).toHaveText("7/1/2027");
+  });
+
+  /** A page that is zoomed in to twice its size, on its lower right. */
+  async function mockZoom(page: Page) {
+    await page.addInitScript(() => {
+      const { innerHeight } = window;
+      let zoom = 1;
+      let offsetTop = 0;
+      let offsetLeft = 0;
+      const viewport = Object.defineProperties(new EventTarget(), {
+        width: { get: () => window.innerWidth / zoom },
+        // Not a whole number after a zoom, as in a browser.
+        height: { get: () => innerHeight / zoom + (zoom - 1) / 1000 },
+        scale: { get: () => zoom },
+        offsetTop: { get: () => offsetTop },
+        offsetLeft: { get: () => offsetLeft },
+        pageTop: { get: () => offsetTop },
+        pageLeft: { get: () => offsetLeft },
+      });
+      Object.defineProperty(window, "visualViewport", { value: viewport });
+      window.addEventListener("zoom", () => {
+        zoom = zoom === 1 ? 2 : 1;
+        offsetTop = zoom === 1 ? 0 : innerHeight / 2;
+        offsetLeft = zoom === 1 ? 0 : window.innerWidth / 2;
+        viewport.dispatchEvent(new Event("resize"));
+      });
+    });
+  }
+  const toggleZoom = (page: Page) =>
+    page.evaluate(() => window.dispatchEvent(new Event("zoom")));
+
+  test("on a page that is zoomed in the panel opens beside the field", async ({
+    page,
+  }) => {
+    await mockZoom(page);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await openDays(page, async (days) => {
+      await toggleZoom(page);
+      await days.tap();
+    });
+    const panel = (await daysPanel(page).boundingBox())!;
+    const days = (await page
+      .getByRole("button", { name: /Masa berlaku$/, includeHidden: true })
+      .boundingBox())!;
+    const gap = Math.max(
+      panel.y - (days.y + days.height),
+      days.y - (panel.y + panel.height),
+    );
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(20);
+
+    // At its own size again the page needs the room for a keyboard.
+    await toggleZoom(page);
+    await expect
+      .poll(async () => (await daysPanel(page).boundingBox())?.y)
+      .toBeLessThan(10);
+  });
+
+  test("on a phone that is zoomed out again the whole panel can be seen", async ({
+    page,
+  }) => {
+    await mockZoom(page);
+    await page.setViewportSize({ width: 390, height: 664 });
+    await openDays(page, async (days) => {
+      await toggleZoom(page);
+      await days.tap();
+    });
+    await toggleZoom(page);
+    await expect(daysPanel(page)).toBeInViewport({ ratio: 1 });
+  });
+
+  test("a low panel beside the field scrolls as a whole", async ({ page }) => {
+    await mockZoom(page);
+    await page.setViewportSize({ width: 390, height: 400 });
+    await openDays(page, async (days) => {
+      await toggleZoom(page);
+      await days.tap();
+    });
+    const lastDay = daysPanel(page).getByRole("group", { name: "Sampai" });
+    await lastDay.scrollIntoViewIfNeeded();
+    await expect(lastDay).toBeInViewport({ ratio: 1 });
+  });
+
+  test("a page that is zoomed in moves past the panel", async ({ page }) => {
+    await mockZoom(page);
+    await page.setViewportSize({ width: 390, height: 480 });
+    await openDays(page);
+    await daysPanel(page).getByRole("spinbutton").first().tap();
+    const month = daysPanel(page).getByRole("button", {
+      name: "Bulan sebelumnya",
+    });
+    // Back to the calendar, away from the field that has the focus.
+    await month.scrollIntoViewIfNeeded();
+    // The panel follows a change 100 ms after a press.
+    await page.waitForTimeout(300);
+    const before = await month.boundingBox();
+    await toggleZoom(page);
+    await page.waitForTimeout(300);
+    expect(await month.boundingBox()).toEqual(before);
+  });
+
+  test("a double tap on the field picks no day", async ({ page }) => {
+    // So low that a day of the calendar lies over the field.
+    await page.setViewportSize({ width: 390, height: 480 });
+    await openDays(page, async (days) => {
+      await days.evaluate((element) =>
+        element.scrollIntoView({ block: "center" }),
+      );
+      const box = (await days.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.touchscreen.tap(x, y);
+      await page.touchscreen.tap(x, y);
+    });
+    // Waits until the panel lets a press through.
+    await daysPanel(page)
+      .getByRole("button", { name: "Terapkan" })
+      .tap({ trial: true });
+    await expect(
+      daysPanel(page).getByRole("group", { name: "Dari" }),
+    ).toHaveText("1/1/2027");
+    await expect(
+      daysPanel(page).getByRole("group", { name: "Sampai" }),
+    ).toHaveText("7/1/2027");
+  });
+
+  test("a keyboard that goes away moves no day under the finger", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "Only Chromium can hold a touch");
+    await mockKeyboard(page, 380);
+    await page.setViewportSize({ width: 390, height: 664 });
+    await openDays(page);
+    const part = daysPanel(page).getByRole("spinbutton").first();
+    await part.tap();
+    await setKeyboard(page, true);
+    await expect
+      .poll(async () => (await daysPanel(page).boundingBox())?.y)
+      .toBeGreaterThanOrEqual(284);
+    const finger = await touch(page, / 26 Januari 2027/);
+    await page.waitForTimeout(300);
+    // The view goes back up by 284, and the finger stays where it is on the
+    // screen.
+    await setKeyboard(page, false);
+    await expect
+      .poll(async () => (await daysPanel(page).boundingBox())?.y)
+      .toBeLessThan(10);
+    await finger.moveUp(284);
+    await finger.lift();
+
+    await expect(
+      daysPanel(page).getByRole("group", { name: "Dari" }),
+    ).toHaveText("26/1/2027");
+    await expect(
+      daysPanel(page).getByRole("group", { name: "Sampai" }),
+    ).toHaveText("hh/bb/tttt");
+    await expect
+      .poll(async () => (await daysPanel(page).boundingBox())?.y)
+      .toBeLessThan(10);
+  });
+
+  for (const { width, height, visible } of [
+    { width: 390, height: 664, visible: 380 },
+    { width: 360, height: 640, visible: 320 },
+  ]) {
+    test(`a keyboard that leaves ${width}x${visible} hides neither the field nor the buttons`, async ({
+      page,
+    }) => {
+      await mockKeyboard(page, visible);
+      await page.setViewportSize({ width, height });
+      await openDays(page);
+      const lastDay = daysPanel(page).getByRole("group", { name: "Sampai" });
+      const part = lastDay.getByRole("spinbutton").first();
+      await part.tap();
+      await setKeyboard(page, true);
+
+      const apply = daysPanel(page).getByRole("button", { name: "Terapkan" });
+      // The browser has moved the free part down by as much as the keyboard takes.
+      const top = height - visible;
+      await expect
+        .poll(async () => (await daysPanel(page).boundingBox())?.y)
+        .toBeGreaterThanOrEqual(top);
+      // The height follows shortly after the press.
+      await expect
+        .poll(async () => {
+          const box = (await daysPanel(page).boundingBox())!;
+          return box.y + box.height;
+        })
+        .toBeLessThanOrEqual(height);
+      await expect(lastDay).toBeInViewport({ ratio: 1 });
+      await expect(part).toBeFocused();
+      await expect(apply).toBeInViewport({ ratio: 1 });
+
+      await page.keyboard.type("09012027");
+      await apply.tap();
+      await expect(
+        page.getByRole("button", { name: /Masa berlaku$/ }),
+      ).toHaveText("1–9 Jan 2027");
+    });
+  }
+
+  for (const held of [150, 200, 250, 400]) {
+    test(`a day that is held for ${held} ms is the one that is applied`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName !== "chromium", "Only Chromium can hold a touch");
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openDays(page);
+      const finger = await touch(page, / 5 Januari 2027/);
+      await page.waitForTimeout(held);
+      await finger.lift();
+
+      await expect(
+        daysPanel(page).getByRole("group", { name: "Dari" }),
+      ).toHaveText("5/1/2027");
+      await daysPanel(page).getByText("Tanpa batas").tap();
+      await daysPanel(page).getByRole("button", { name: "Terapkan" }).tap();
+      await expect(
+        page.getByRole("button", { name: /Masa berlaku$/ }),
+      ).toHaveText("Mulai 5 Jan 2027");
+    });
+  }
 });
 
 const answerItems = (url: URL) => {

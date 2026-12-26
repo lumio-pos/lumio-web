@@ -3,6 +3,53 @@
   max-width: calc(100vw - 2 * var(--lumio-space-4));
 }
 
+/* Where a keyboard can come up, or the room beside the field is small, the panel
+   has the whole height that is visible. React Aria would keep it beside the
+   field, which can lie behind the keyboard, and sets its place inline. */
+@media (max-width: 599px), (max-height: 479px), (any-pointer: coarse) {
+  .onTop {
+    position: fixed !important;
+    top: calc(var(--visible-top) + var(--lumio-space-4)) !important;
+    right: var(--lumio-space-4) !important;
+    bottom: auto !important;
+    left: auto !important;
+    max-height: calc(
+      var(--visible-height) - 2 * var(--lumio-space-4)
+    ) !important;
+  }
+
+  /* It opens over the field. The second press of a double click would pick the
+     day that lies there. */
+  .dialog > * {
+    animation: not-yet 500ms;
+  }
+}
+
+/* The buttons of the panel can lie over those of the drawer. The second press of
+   a double click would save the discount. */
+.shield {
+  position: fixed;
+  /* Above the footer of the drawer. */
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  animation: still 500ms;
+}
+
+@keyframes still {
+  from,
+  to {
+    pointer-events: auto;
+  }
+}
+
+@keyframes not-yet {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+
 .dialog {
   display: flex;
   flex: 1;
@@ -110,8 +157,16 @@
   color: var(--lumio-color-text-brand);
 }
 
+/* Without a mouse nothing points at the last day before it is picked. */
+@media (hover: none), (pointer: coarse) {
+  .preview[data-selected] {
+    background-color: transparent;
+    color: inherit;
+  }
+}
+
 .oneDay .day[data-selected],
-.day:is([data-selection-start], [data-selection-end]) {
+.day:not(.preview):is([data-selection-start], [data-selection-end]) {
   border-radius: var(--lumio-radius-8);
   background-color: var(--lumio-color-action-primary);
   color: var(--lumio-color-text-on-primary);
@@ -124,8 +179,17 @@
 
 /* The ring of the other days is too faint on the orange. */
 .oneDay .day[data-selected],
-.day:is([data-selection-start], [data-selection-end]) {
+.day:not(.preview):is([data-selection-start], [data-selection-end]) {
   outline-color: var(--lumio-color-text-on-primary);
+}
+
+@media (forced-colors: active) {
+  .day[data-selected]:not(.preview) {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+    outline-color: SelectedItemText;
+    forced-color-adjust: none;
+  }
 }
 
 /* Beside each other, and one below the other where they would get too narrow. */
@@ -167,4 +231,18 @@
     flex: none;
     overflow-y: visible;
   }
+}
+
+/* Beside the field on a page that is zoomed in there can be as little room. */
+.beside {
+  min-height: 160px;
+}
+
+.beside .dialog {
+  overflow-y: auto;
+}
+
+.beside .body {
+  flex: none;
+  overflow-y: visible;
 }

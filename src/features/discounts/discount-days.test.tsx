@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { http } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import type {
@@ -219,6 +225,93 @@ test("an error on the field that has the focus is read out", async () => {
     await screen.findByRole("img", { name: "Lengkapi tanggalnya." }),
   ).toBeInTheDocument();
 });
+
+// React Aria starts a drag 200 ms after the touch, and only the click stops
+// that. On a slow phone the click comes later than the finger leaves.
+test("a day is picked when the drag starts between the tap and its click", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  const day = dayOf("22 Desember 2026");
+  const touch = { pointerType: "touch", pointerId: 1, width: 20, height: 20 };
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
+  fireEvent.pointerDown(day, touch);
+  act(() => void vi.advanceTimersByTime(150));
+  fireEvent.pointerUp(day, touch);
+  act(() => void vi.advanceTimersByTime(60));
+  fireEvent.click(day, { detail: 1 });
+  // One that is left behind would disturb the next test.
+  act(() => void vi.runAllTimers());
+  vi.useRealTimers();
+  expect(day).toHaveAttribute("data-selection-start");
+  // The drag is over, so a swipe scrolls the panel again.
+  expect(fireEvent.touchMove(day)).toBe(true);
+
+  expect(parts("Dari")[0]).toHaveTextContent("22");
+  await user.click(button("Terapkan"));
+  expect(within(panel()).getByText("Lengkapi tanggalnya.")).toBeVisible();
+});
+
+test("a day is picked when the browser takes over the touch that holds it", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  const day = dayOf("22 Desember 2026");
+  const touch = { pointerType: "touch", pointerId: 1, width: 20, height: 20 };
+  fireEvent.pointerDown(day, touch);
+  await waitFor(() => expect(day).toHaveAttribute("data-selection-start"));
+  fireEvent.pointerCancel(day, touch);
+
+  await waitFor(() => expect(parts("Dari")[0]).toHaveTextContent("22"));
+  expect(fireEvent.touchMove(day)).toBe(true);
+});
+
+test("a pen picks both days", async () => {
+  const { user } = await openDiscountForm(yearEnd);
+  await openDays(user);
+  const pen = { pointerType: "pen", pointerId: 1, width: 1, height: 1 };
+  for (const date of ["22", "24"]) {
+    const day = dayOf(`${date} Desember 2026`);
+    fireEvent.pointerDown(day, { ...pen, pressure: 0.5 });
+    fireEvent.pointerUp(day, pen);
+    fireEvent.click(day, { detail: 1 });
+    await waitFor(() => expect(day).toHaveFocus());
+  }
+  await user.click(button("Terapkan"));
+
+  expect(daysField()).toHaveTextContent("22–24 Des 2026");
+});
+
+test("the only day of a discount starts a new range when it is pressed", async () => {
+  const { user } = await openDiscountForm({ ...yearEnd, endsOn: "2026-12-20" });
+  await openDays(user);
+  await user.click(dayOf("20 Desember 2026"));
+  await user.click(dayOf("23 Desember 2026"));
+  await user.click(button("Terapkan"));
+
+  expect(daysField()).toHaveTextContent("20–23 Des 2026");
+});
+
+test.each([
+  ["out of the calendar", () => checkbox("Tanpa batas")],
+  ["to the arrow of a month", () => button("Bulan sebelumnya")],
+])(
+  "the only day of a discount that is dragged %s stays as it was",
+  async (_, findTarget) => {
+    const { user } = await openDiscountForm({
+      ...yearEnd,
+      endsOn: "2026-12-20",
+    });
+    await openDays(user);
+    await user.pointer([
+      { keys: "[MouseLeft>]", target: dayOf("20 Desember 2026") },
+      { target: findTarget() },
+      { keys: "[/MouseLeft]" },
+    ]);
+    await user.click(button("Terapkan"));
+
+    expect(daysField()).toHaveTextContent("20 Des 2026");
+  },
+);
 
 test("nor does a drag over the whole range to the arrow change it", async () => {
   const { user } = await openDiscountForm(yearEnd);
