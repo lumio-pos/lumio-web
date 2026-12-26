@@ -1,0 +1,26 @@
+<svg width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Illustration/Spot/No staff yet">
+<g id="backdrop">
+<path id="Vector" d="M80 144C115.346 144 144 115.346 144 80C144 44.6538 115.346 16 80 16C44.6538 16 16 44.6538 16 80C16 115.346 44.6538 144 80 144Z" fill="#FEE8D7"/>
+</g>
+<g id="hanger">
+<path id="Vector_2" d="M80 42V36C80 32 83 29 86 29C89 29 91 31 91 34" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#1D1A18"/>
+<path id="Vector_3" d="M79.9999 42L49.9999 57C47.9999 58 48.7999 61 50.9999 61H109C111.2 61 112 58 110 57L79.9999 42Z" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#302D2B"/>
+</g>
+<g id="apron">
+<path id="Vector_4" d="M68 57C68 50 73 46 80 46C87 46 92 50 92 57" stroke-width="3" stroke-linecap="round" stroke="#C96800"/>
+<path id="Vector_5" d="M68 56H92C94.2 56 96 57.8 96 60V78C96 80 97 81 99 81H108C110.2 81 112 82.8 112 85V118C112 122.4 108.4 126 104 126H56C51.6 126 48 122.4 48 118V85C48 82.8 49.8 81 52 81H61C63 81 64 80 64 78V60C64 57.8 65.8 56 68 56Z" fill="#FF9305"/>
+<path id="Vector_6" d="M111 81H49C47.3431 81 46 82.3431 46 84C46 85.6569 47.3431 87 49 87H111C112.657 87 114 85.6569 114 84C114 82.3431 112.657 81 111 81Z" fill="#C96800"/>
+<path id="Vector_7" d="M47 85C41 89 39 97 41 105" stroke-width="3" stroke-linecap="round" stroke="#C96800"/>
+<path id="Vector_8" d="M113 85C119 89 121 97 119 105" stroke-width="3" stroke-linecap="round" stroke="#C96800"/>
+<path id="Vector_9" d="M94 98H66C63.7909 98 62 99.7909 62 102V110C62 112.209 63.7909 114 66 114H94C96.2091 114 98 112.209 98 110V102C98 99.7909 96.2091 98 94 98Z" fill="#FEA755"/>
+<path id="Vector_10" d="M88 63H72C70.8954 63 70 63.8954 70 65V72C70 73.1046 70.8954 74 72 74H88C89.1046 74 90 73.1046 90 72V65C90 63.8954 89.1046 63 88 63Z" fill="white"/>
+<path id="Vector_11" d="M83.5 67H74.5C73.6716 67 73 67.6716 73 68.5C73 69.3284 73.6716 70 74.5 70H83.5C84.3284 70 85 69.3284 85 68.5C85 67.6716 84.3284 67 83.5 67Z" fill="#D7D3D0"/>
+</g>
+<g id="accent">
+<path id="Vector_12" d="M124 46V56M119 51H129" stroke-width="3" stroke-linecap="round" stroke="#FEB575"/>
+<path id="Vector_13" d="M38 55C40.7614 55 43 52.7614 43 50C43 47.2386 40.7614 45 38 45C35.2386 45 33 47.2386 33 50C33 52.7614 35.2386 55 38 55Z" fill="white"/>
+<path id="Vector_14" d="M130 107C131.657 107 133 105.657 133 104C133 102.343 131.657 101 130 101C128.343 101 127 102.343 127 104C127 105.657 128.343 107 130 107Z" fill="#FEB575"/>
+</g>
+</g>
+</svg>

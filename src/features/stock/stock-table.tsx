@@ -1,0 +1,174 @@
+import { PackageIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
+import { Badge } from "../../components/ui/badge/badge.tsx";
+import {
+  type MenuAction,
+  RowMenu,
+} from "../../components/ui/menu/row-menu.tsx";
+import {
+  Table,
+  TableActionCell,
+  TableCell,
+  TableHeaderCell,
+  TableMessage,
+  TableRow,
+  TableSkeleton,
+} from "../../components/ui/table/table.tsx";
+import type { StockLevel } from "../../lib/api/generated/model/index.valibot.ts";
+import { describeItem } from "./describe-item.ts";
+import { formatQuantity, formatUnitCost } from "./quantity.ts";
+import type { Ingredients } from "./stock-queries.ts";
+
+const messages = defineMessages({
+  item: { id: "stock.table.item", defaultMessage: "Item" },
+  onHand: { id: "stock.table.onHand", defaultMessage: "Di tangan" },
+  threshold: { id: "stock.table.threshold", defaultMessage: "Batas menipis" },
+  unitCost: {
+    id: "stock.table.unitCost",
+    defaultMessage: "Biaya per satuan",
+  },
+  status: { id: "stock.table.status", defaultMessage: "Status" },
+  actions: { id: "stock.table.actions", defaultMessage: "Aksi" },
+  safe: { id: "stock.table.safe", defaultMessage: "Aman" },
+  low: { id: "stock.table.low", defaultMessage: "Menipis" },
+  negative: { id: "stock.table.negative", defaultMessage: "Minus" },
+});
+
+type StockTableProps = {
+  "aria-labelledby": string;
+  /** Undefined while they load. */
+  levels: StockLevel[] | undefined;
+  /** Undefined while they load, and for a role that may not see them. */
+  ingredients: Ingredients | undefined;
+  canViewCosts: boolean;
+  isBusy: boolean;
+  /** What the person can do with an item. */
+  toActions: (level: StockLevel) => MenuAction[];
+  /** Takes the place of the rows when there is none. */
+  children: ReactNode;
+};
+
+export function StockTable({
+  "aria-labelledby": labelledBy,
+  levels,
+  ingredients,
+  canViewCosts,
+  isBusy,
+  toActions,
+  children,
+}: StockTableProps) {
+  const columns = canViewCosts ? 6 : 5;
+  return (
+    <Table aria-labelledby={labelledBy} minWidth={900} isBusy={isBusy}>
+      <thead>
+        <tr>
+          <TableHeaderCell>
+            <FormattedMessage {...messages.item} />
+          </TableHeaderCell>
+          <TableHeaderCell align="right" width={140}>
+            <FormattedMessage {...messages.onHand} />
+          </TableHeaderCell>
+          <TableHeaderCell align="right" width={140}>
+            <FormattedMessage {...messages.threshold} />
+          </TableHeaderCell>
+          {canViewCosts && (
+            <TableHeaderCell align="right" width={160}>
+              <FormattedMessage {...messages.unitCost} />
+            </TableHeaderCell>
+          )}
+          <TableHeaderCell width={130}>
+            <FormattedMessage {...messages.status} />
+          </TableHeaderCell>
+          <TableHeaderCell width={72} isLabelHidden>
+            <FormattedMessage {...messages.actions} />
+          </TableHeaderCell>
+        </tr>
+      </thead>
+      <tbody>
+        {!levels && <TableSkeleton rows={6} columns={columns} />}
+        {levels?.length === 0 && (
+          <TableMessage columns={columns}>{children}</TableMessage>
+        )}
+        {levels?.map((level) => (
+          <LevelRow
+            key={level.itemId}
+            level={level}
+            ingredients={ingredients}
+            canViewCosts={canViewCosts}
+            actions={toActions(level)}
+          />
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
+type LevelRowProps = {
+  level: StockLevel;
+  ingredients: Ingredients | undefined;
+  canViewCosts: boolean;
+  actions: MenuAction[];
+};
+
+function LevelRow({
+  level,
+  ingredients,
+  canViewCosts,
+  actions,
+}: LevelRowProps) {
+  const intl = useIntl();
+  const { itemName, unit, onHand, lowStockThreshold, unitCostAmount } = level;
+  return (
+    <TableRow>
+      <TableCell
+        isRowHeader
+        icon={PackageIcon}
+        secondary={describeItem(intl, level, ingredients)}
+      >
+        {itemName}
+      </TableCell>
+      <TableCell align="right">{formatQuantity(intl, onHand, unit)}</TableCell>
+      <TableCell align="right">
+        {lowStockThreshold === null
+          ? "—"
+          : formatQuantity(intl, lowStockThreshold, unit)}
+      </TableCell>
+      {canViewCosts && (
+        <TableCell align="right">
+          {unitCostAmount === null
+            ? "—"
+            : formatUnitCost(intl, unitCostAmount, unit)}
+        </TableCell>
+      )}
+      <TableCell>
+        <LevelStatus level={level} />
+      </TableCell>
+      <TableActionCell>
+        <RowMenu name={itemName} actions={actions} />
+      </TableActionCell>
+    </TableRow>
+  );
+}
+
+function LevelStatus({ level }: { level: StockLevel }) {
+  if (level.isNegative) {
+    return (
+      <Badge tone="error">
+        <FormattedMessage {...messages.negative} />
+      </Badge>
+    );
+  }
+  if (level.isLow) {
+    return (
+      <Badge tone="warning">
+        <FormattedMessage {...messages.low} />
+      </Badge>
+    );
+  }
+  return (
+    <Badge tone="neutral">
+      <FormattedMessage {...messages.safe} />
+    </Badge>
+  );
+}

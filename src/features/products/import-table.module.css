@@ -1,0 +1,30 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+}
+
+.title {
+  margin: 0;
+}
+
+.filter {
+  width: 240px;
+}
+
+.texts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-4) var(--lumio-space-8);
+}
+
+.secondary {
+  color: var(--lumio-color-text-secondary);
+}

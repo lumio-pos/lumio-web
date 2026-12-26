@@ -1,0 +1,99 @@
+.panel {
+  justify-self: end;
+  width: 100%;
+}
+
+@media (min-width: 600px) {
+  .panel {
+    width: 480px;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-12);
+  /* Figma draws the border inside the padding. */
+  padding: var(--lumio-space-24) var(--lumio-space-16)
+    calc(var(--lumio-space-16) - 1px) var(--lumio-space-24);
+  border-bottom: 1px solid var(--lumio-color-border-default);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+}
+
+.subtitle {
+  color: var(--lumio-color-text-secondary);
+}
+
+.form {
+  display: flex;
+  flex: auto;
+  flex-direction: column;
+}
+
+.body {
+  display: grid;
+  flex: auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--lumio-space-16);
+  padding: var(--lumio-space-24);
+}
+
+/* A banner that comes: 24 to the first field, and the gap has 16 of them. */
+.body > [role="alert"]:first-child:not(:last-child) {
+  margin-bottom: var(--lumio-space-8);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-12);
+  padding: calc(var(--lumio-space-16) - 1px) var(--lumio-space-24)
+    var(--lumio-space-16);
+  border-top: 1px solid var(--lumio-color-border-default);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--lumio-space-12);
+  margin-left: auto;
+}
+
+/* In a low window, as at a zoom of 400%, they would leave no room for the
+   content, so they scroll with it. */
+@media (min-height: 480px) {
+  .head,
+  .footer {
+    position: sticky;
+    z-index: 1;
+  }
+
+  .head {
+    top: 0;
+  }
+
+  .footer {
+    bottom: 0;
+  }
+
+  /* What takes the focus, or a banner that comes, stops clear of both. There is
+     room for two lines of a title and of buttons. */
+  .panel > [role="dialog"] {
+    scroll-padding-block: 128px 160px;
+  }
+}

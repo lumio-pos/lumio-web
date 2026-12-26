@@ -1,0 +1,82 @@
+/* A place that takes a file, also one that is dropped on it. */
+.drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-24) - 1px) calc(var(--lumio-space-16) - 1px);
+  /* Only Windows shows this line, when it sets the colours. */
+  border: 1px dashed transparent;
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+/* Dashes of 6 and gaps of 4, which no border has. The line is 2 wide and half of
+   it lies outside the picture. */
+.drop::before {
+  position: absolute;
+  inset: -1px;
+  background-color: var(--lumio-color-border-control);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='12' fill='none' stroke='%23000' stroke-width='2' stroke-dasharray='6 4'/%3E%3C/svg%3E");
+  content: "";
+  pointer-events: none;
+}
+
+/* The picture would lie over the line that shows then. */
+@media (forced-colors: active) {
+  .drop::before {
+    display: none;
+  }
+}
+
+.over {
+  border-radius: var(--lumio-radius-12);
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: var(--lumio-space-2);
+}
+
+/* Or the zone would be left and entered again above each of its parts. */
+.over > * {
+  pointer-events: none;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  text-align: center;
+}
+
+.message p {
+  margin: 0;
+}
+
+.icon {
+  width: 32px;
+  height: 32px;
+}
+
+.hint {
+  color: var(--lumio-color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}

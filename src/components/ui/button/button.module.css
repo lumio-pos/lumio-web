@@ -1,0 +1,158 @@
+/* Shared by Button and ButtonLink. React Aria sets the data attributes on the
+   button, and the link uses the states of the browser. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lumio-space-8);
+  min-width: var(--lumio-space-64);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-8) - 1px) calc(var(--padding-inline) - 1px);
+  border: 1px solid var(--border);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--background);
+  color: var(--lumio-color-text-primary);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary {
+  --background: var(--lumio-color-action-primary);
+  --background-hover: var(--lumio-color-action-primary-hover);
+  --background-pressed: var(--lumio-color-action-primary-pressed);
+  --background-disabled: var(--lumio-color-action-disabled);
+  --border: transparent;
+  --border-disabled: transparent;
+  color: var(--lumio-color-text-on-primary);
+}
+
+.secondary {
+  --background: var(--lumio-color-bg-surface);
+  --background-hover: var(--lumio-color-action-neutral-hover);
+  --background-pressed: var(--lumio-color-action-neutral-pressed);
+  --background-disabled: var(--lumio-color-bg-surface);
+  --border: var(--lumio-color-border-control);
+  --border-disabled: var(--lumio-color-border-default);
+}
+
+.ghost {
+  --background: transparent;
+  --background-hover: var(--lumio-color-action-neutral-hover);
+  --background-pressed: var(--lumio-color-action-neutral-pressed);
+  --background-disabled: transparent;
+  --border: transparent;
+  --border-disabled: transparent;
+}
+
+.danger {
+  --background: var(--lumio-color-action-danger);
+  --background-hover: var(--lumio-color-action-danger-hover);
+  --background-pressed: var(--lumio-color-action-danger-pressed);
+  --background-disabled: var(--lumio-color-action-disabled);
+  --border: transparent;
+  --border-disabled: transparent;
+  color: var(--lumio-color-text-on-danger);
+}
+
+.medium {
+  --padding-inline: var(--lumio-space-20);
+  min-height: var(--lumio-control-48);
+}
+
+.small {
+  --padding-inline: var(--lumio-space-16);
+  min-height: var(--lumio-control-40);
+}
+
+.iconOnly {
+  min-width: var(--lumio-control-48);
+  padding-inline: 0;
+}
+
+.small.iconOnly {
+  min-width: var(--lumio-control-40);
+}
+
+@media (pointer: coarse) {
+  .small {
+    min-height: var(--lumio-control-48);
+  }
+
+  .small.iconOnly {
+    min-width: var(--lumio-control-48);
+  }
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+/* An unavailable button takes hover and presses to tell its reason, and stays
+   pale under its tooltip. */
+@media (hover: hover) {
+  .button:is([data-hovered], a[href]:hover):not([aria-disabled="true"]) {
+    background-color: var(--background-hover);
+  }
+}
+
+.button:is([data-pressed], a[href]:active):not([aria-disabled="true"]) {
+  background-color: var(--background-pressed);
+}
+
+/* React Aria knows whether the keyboard led here. The browser also shows its ring
+   when a script moves the focus after a click. */
+.button:focus {
+  outline: 0;
+}
+
+.button:is([data-focus-visible], a:focus-visible) {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: var(--lumio-space-2);
+}
+
+.button:is(:disabled, [aria-disabled="true"]) {
+  border-color: var(--border-disabled);
+  background-color: var(--background-disabled);
+  color: var(--lumio-color-text-disabled);
+  cursor: default;
+}
+
+/* The browser greys out only what it disables itself. */
+@media (forced-colors: active) {
+  .button[aria-disabled="true"]:not([data-pending]) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
+.button[data-pending]:not(:disabled) {
+  color: var(--lumio-color-text-secondary);
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.icon > svg {
+  display: block;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.medium.iconOnly > .icon > svg {
+  width: var(--lumio-icon-24);
+  height: var(--lumio-icon-24);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}

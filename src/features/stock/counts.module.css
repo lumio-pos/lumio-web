@@ -1,0 +1,11 @@
+/* It keeps its place until it is known which outlet the page is about. */
+.dates {
+  width: 200px;
+  min-height: var(--lumio-control-40);
+}
+
+@media (pointer: coarse) {
+  .dates {
+    min-height: var(--lumio-control-48);
+  }
+}

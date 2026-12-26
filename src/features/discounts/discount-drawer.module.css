@@ -1,0 +1,11 @@
+.note {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}
+
+/* Beside each other, and one below the other where they would get too narrow. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--lumio-space-16) var(--lumio-space-12);
+}

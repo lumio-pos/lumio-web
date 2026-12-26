@@ -1,0 +1,12 @@
+/* Below each other where a label would need two lines. */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  align-items: start;
+  gap: var(--lumio-space-16) var(--lumio-space-12);
+}
+
+.note {
+  margin: var(--lumio-space-16) 0 0;
+  color: var(--lumio-color-text-secondary);
+}

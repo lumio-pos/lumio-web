@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lumio-web",
+  "compatibility_date": "2026-12-17",
+  "main": "worker/not-found.ts",
+  "assets": {
+    "directory": "dist",
+    "not_found_handling": "single-page-application",
+  },
+  // Sign-in works on app.lumiopos.com only. Its routes are set on Cloudflare and
+  // not here, so the token of the deploy needs no right to change them.
+  "workers_dev": false,
+  "preview_urls": false,
+}

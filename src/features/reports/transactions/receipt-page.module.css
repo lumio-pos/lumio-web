@@ -1,0 +1,27 @@
+.cards {
+  display: grid;
+  gap: var(--lumio-space-24);
+}
+
+/* Or a wide table would push its card past the window. */
+.cards > * {
+  min-width: 0;
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+}
+
+.note {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}
+
+/* The items have room beside the payments only from here on. */
+@media (min-width: 1440px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+}

@@ -1,0 +1,41 @@
+# Docs
+
+## Start here
+
+- [stack.md](stack.md): the stack of the web back office, layer by layer. Each pick has its version as checked, a status (Fixed, Default or Open, or Constraint when a Fixed pick forces it), risks and sources. The file also lists what the web app needs from the API and what is not established.
+- [open-questions.md](open-questions.md): every point not decided yet, grouped by who decides it. Each question has options, a recommendation and the work that waits on it.
+- [deploy.md](deploy.md): how a release goes live on Cloudflare, how to roll back, and the first-time setup.
+
+## First steps
+
+Read the Fixed list in [CLAUDE.md](../CLAUDE.md). It holds the decisions of the owner.
+
+Work that waits on an open question:
+
+- A chart with several series waits on T13. Lists, forms and every other part that the design system lacks do not wait: they are built from the screen files (layer 5).
+- Dark mode waits on O7.
+- The rounding of cash totals waits on O10.
+- The style policy waits on T10.
+- The build target and the end-to-end browser list wait on O1.
+- A page to sell waits on O13, and reports for each legal entity wait on O18.
+- O14 to O17, O19, O20, T14 and T15 hold nothing up: the pages are built with the first option of each, and an answer can change them.
+
+These docs do not cover the device enrolment flow between the back office and the cashier devices. It is in `docs/contract/devices.md` of `lumio-api`.
+
+## Research
+
+- [research/astryx-on-the-web.md](research/astryx-on-the-web.md): Astryx research, superseded by the Lumio Design System. Reference only.
+- [research/framework-and-build.md](research/framework-and-build.md): a Vite single page app, React Router framework mode, Next.js and TanStack Start compared, routers, StyleX with each option, React 19 and TypeScript 7, Node and package managers, Windows and Linux, and serving on the shared 1 GB host.
+- [research/data-auth-and-forms.md](research/data-auth-and-forms.md): the contract today, client generators, TanStack Query, cookie sessions, CSRF and CORS, forms and validation with Astryx inputs, tables, charts, rupiah, dates and time zones, and localisation in Indonesian and English.
+- [research/project-structure.md](research/project-structure.md): a feature-based `src/` layout with TanStack Router file routes, compared with bulletproof-react, and import boundaries enforced with `bun lint`. Checked on 21 December 2026.
+- [research/component-base.md](research/component-base.md): shadcn/ui with Tailwind compared with React Aria Components, Base UI, Radix and UI SDK styled with CSS Modules, as the base of the Lumio components, and React Aria Components under a Content Security Policy. Checked on 21 and 22 December 2026.
+- [research/quality-hosting-and-delivery.md](research/quality-hosting-and-delivery.md): unit, component and end-to-end testing, lint and format, type checking, GitHub Actions, serving the built app with Caddy, axum or nginx, the Content Security Policy and StyleX, other security headers, browser targets, error reporting and the release artefact.
+
+## How to read
+
+- Research files date from 11 December 2026, except those that name a later date. Where they differ from [stack.md](stack.md) or [open-questions.md](open-questions.md), those two files take precedence.
+
+- A sentence marked "assessment" is a judgement, not a sourced fact.
+- The stack and its sources were checked on 11 December 2026. Items marked "not checked" or "not established" were not confirmed. Package sizes were not checked again that day, and the framework and database of the API and the facts about the virtual machine were not checked against a web page or the API code.
+- In [open-questions.md](open-questions.md), the team means the owner and the web developer together. Every change to the API goes through the owner.
+- Windows and Linux are read in these docs as developer machines, CI runners and desktop browsers. Which browsers the web app supports is O1. The owner decided that the desktop cashier for Windows and Linux is a separate app built with GPUI, a Rust UI framework, so it does not run this web app.

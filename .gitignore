@@ -7,6 +7,16 @@ node_modules/
 dist/
 coverage/
 
+# Temporary files of the router plugin
+.tanstack/
+
+# Temporary files of Wrangler
+.wrangler/
+
+# Browser test results
+test-results/
+playwright-report/
+
 # Local environment files, never commit secrets
 .env
 .env.*

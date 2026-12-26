@@ -1,0 +1,68 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-12);
+  min-height: var(--lumio-control-48);
+  padding: var(--lumio-space-8) var(--lumio-space-16);
+  border-radius: var(--lumio-radius-12);
+  color: var(--lumio-color-text-primary);
+}
+
+.icon {
+  flex: none;
+  width: var(--lumio-icon-24);
+  height: var(--lumio-icon-24);
+}
+
+/* The action stands beside the text, and below it when both do not fit. */
+.content {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-8) var(--lumio-space-12);
+  min-width: 0;
+}
+
+.text {
+  flex: 1 1 200px;
+  min-width: 0;
+  /* The text can hold a name without a place to break. */
+  overflow-wrap: anywhere;
+}
+
+.title {
+  margin: 0;
+}
+
+.error {
+  background-color: var(--lumio-color-status-error-bg);
+}
+
+.error .icon {
+  color: var(--lumio-color-status-error-fg);
+}
+
+.warning {
+  background-color: var(--lumio-color-status-warning-bg);
+}
+
+.warning .icon {
+  color: var(--lumio-color-status-warning-fg);
+}
+
+.success {
+  background-color: var(--lumio-color-status-success-bg);
+}
+
+.success .icon {
+  color: var(--lumio-color-status-success-fg);
+}
+
+.neutral {
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.neutral .icon {
+  color: var(--lumio-color-text-secondary);
+}

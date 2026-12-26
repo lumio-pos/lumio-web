@@ -1,0 +1,14 @@
+/* A form in a card has the space of the card between its blocks. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+}
+
+.form > button {
+  align-self: start;
+}
+
+.name {
+  max-width: 400px;
+}

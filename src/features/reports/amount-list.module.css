@@ -1,0 +1,56 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+  /* In a wide card an amount would stand far from its name. */
+  max-width: 480px;
+  margin: 0;
+}
+
+.dense {
+  gap: var(--lumio-space-8);
+  /* Its amounts stand below those of the table. */
+  max-width: none;
+}
+
+.loose {
+  gap: var(--lumio-space-16);
+}
+
+.amount {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--lumio-space-16);
+}
+
+/* An amount moves below a long name. A text stays beside its short one. */
+.text {
+  flex-wrap: nowrap;
+}
+
+.text > .label {
+  flex: none;
+}
+
+.total {
+  padding-top: var(--lumio-space-12);
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.label,
+.value {
+  min-width: 0;
+  margin: 0;
+  /* A reference number has no place to break. */
+  overflow-wrap: anywhere;
+}
+
+.amount:not(.total) > .label {
+  color: var(--lumio-color-text-secondary);
+}
+
+.value {
+  margin-left: auto;
+  text-align: right;
+}

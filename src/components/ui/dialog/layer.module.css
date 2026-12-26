@@ -1,0 +1,50 @@
+/* Above the skip link and all else on the page, below the toast. */
+.scrim {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  /* As high as the part that a keyboard on the screen leaves free. */
+  grid-template: var(--visual-viewport-height) / minmax(0, 1fr);
+  background-color: var(--lumio-color-overlay-scrim);
+}
+
+.panel {
+  display: flex;
+  overflow: hidden;
+  /* Windows takes the colours away and shows this line instead. */
+  outline: 1px solid transparent;
+  background-color: var(--lumio-color-bg-surface);
+  box-shadow: var(--lumio-elevation-overlay);
+}
+
+/* It has the focus when no field takes it, so the arrow keys scroll it. */
+.dialog {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-y: auto;
+  outline: 0;
+  /* A title can hold a name without a place to break. */
+  overflow-wrap: anywhere;
+}
+
+/* A layer can open under the pointer. For half a second what is in it lets the
+   pointer through, or the second press of a double click would answer a question
+   unread, or change the record that the first one opened. */
+:where(.dialog) > * {
+  animation: not-yet 500ms;
+}
+
+/* A press in a field changes nothing, and who knows the form is quick. */
+.dialog :is(input, textarea) {
+  pointer-events: auto;
+}
+
+@keyframes not-yet {
+  from,
+  to {
+    pointer-events: none;
+  }
+}

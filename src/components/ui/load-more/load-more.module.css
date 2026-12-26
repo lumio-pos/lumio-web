@@ -1,0 +1,20 @@
+.loadMore {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The space comes with the text: the region around it is always there. */
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-4);
+  margin-top: var(--lumio-space-8);
+  color: var(--lumio-color-status-error-fg);
+}
+
+.errorIcon {
+  flex: none;
+  width: var(--lumio-icon-16);
+  height: var(--lumio-icon-16);
+}

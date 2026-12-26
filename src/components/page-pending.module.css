@@ -1,0 +1,25 @@
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  outline: none;
+}
+
+.spinner {
+  display: block;
+  width: var(--lumio-icon-24);
+  height: var(--lumio-icon-24);
+  color: var(--lumio-color-text-secondary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}

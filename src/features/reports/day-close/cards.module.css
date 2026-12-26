@@ -1,0 +1,37 @@
+.cards {
+  display: grid;
+  gap: var(--lumio-space-24);
+}
+
+/* Or a wide table would push its card past the window. */
+.cards > * {
+  min-width: 0;
+}
+
+/* The first card and what explains it. Alone, the card fills the line. */
+.stack {
+  display: grid;
+  grid-template-rows: 1fr;
+  gap: var(--lumio-space-24);
+}
+
+.stack > * {
+  min-width: 0;
+}
+
+.note {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}
+
+/* In a smaller window the tables at the left do not fit beside a card. */
+@media (min-width: 1440px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+
+  /* From the second line on, a card is as high as what it holds. */
+  .cards > :nth-child(n + 3) {
+    align-self: start;
+  }
+}

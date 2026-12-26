@@ -1,0 +1,80 @@
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-32);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-32) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.card > img {
+  max-width: 100%;
+  height: auto;
+}
+
+.copy {
+  display: flex;
+  /* The picture goes below a text that would get narrower than this. */
+  flex: 1 1 400px;
+  flex-direction: column;
+  gap: var(--lumio-space-24);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+}
+
+.title,
+.head > p,
+.hint {
+  margin: 0;
+}
+
+.secondary {
+  color: var(--lumio-color-text-secondary);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  gap: var(--lumio-space-12);
+}
+
+.number {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--lumio-space-32);
+  height: var(--lumio-space-32);
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-selected);
+  color: var(--lumio-color-text-brand);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-12);
+}

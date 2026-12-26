@@ -1,0 +1,78 @@
+/* Below the title as in every card, but as wide as the card. */
+.intro {
+  margin: calc(var(--lumio-space-4) - var(--lumio-space-16)) 0 0;
+  color: var(--lumio-color-text-secondary);
+}
+
+.heads {
+  display: none;
+  color: var(--lumio-color-text-secondary);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-8) var(--lumio-space-16);
+  padding: var(--lumio-space-16);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.totalText {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.totalText > *,
+.sum,
+.caption {
+  margin: 0;
+}
+
+.note,
+.caption {
+  color: var(--lumio-color-text-secondary);
+}
+
+@media (min-width: 600px) {
+  /* The columns of the lines below. Not everybody sees the cost. */
+  .heads {
+    display: flex;
+    gap: var(--lumio-space-12);
+  }
+
+  .withRemove {
+    padding-right: calc(var(--lumio-control-40) + var(--lumio-space-12));
+  }
+
+  .heads > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .heads > :nth-child(2) {
+    flex: none;
+    width: 150px;
+  }
+
+  .heads > :nth-child(3) {
+    flex: none;
+    width: 110px;
+    text-align: right;
+  }
+}

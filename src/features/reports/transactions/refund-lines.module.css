@@ -1,0 +1,58 @@
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+}
+
+.line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-12) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-12);
+}
+
+.refunded {
+  flex: none;
+  color: var(--lumio-color-text-secondary);
+}
+
+/* The second field goes below the first one where its text would be cut. */
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
+}
+
+.quantity {
+  flex: none;
+  width: 120px;
+}
+
+.stock {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.error {
+  display: flex;
+  gap: var(--lumio-space-4);
+  margin: 0;
+  color: var(--lumio-color-status-error-fg);
+}
+
+.errorIcon {
+  flex: none;
+  width: var(--lumio-icon-16);
+  height: var(--lumio-icon-16);
+  margin-top: var(--lumio-space-2);
+}

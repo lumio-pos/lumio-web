@@ -1,0 +1,214 @@
+/* The window can get narrower while it is open. React Aria keeps 12 px free. */
+.popover {
+  width: 400px;
+  max-width: calc(100vw - 2 * var(--lumio-space-12));
+}
+
+/* On a phone or a tablet. Seven days of 44 px need nearly all of the narrowest
+   one. */
+.layer {
+  align-self: start;
+  justify-self: end;
+  width: min(400px, 100% - 2 * var(--lumio-space-4));
+  max-height: calc(100% - 2 * var(--lumio-space-4));
+  margin: var(--lumio-space-4);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+}
+
+/* The buttons of the panel can lie over those of the drawer. The second press of
+   a double click would save the discount. */
+.shield {
+  position: fixed;
+  /* Above the footer of the drawer. */
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  animation: still 500ms;
+}
+
+@keyframes still {
+  from,
+  to {
+    pointer-events: auto;
+  }
+}
+
+.dialog {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  outline: 0;
+}
+
+/* Scrolls in a low window, and the buttons below it stay in view. */
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+  min-height: 0;
+  padding: calc(var(--lumio-space-16) - 1px);
+  overflow-y: auto;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+}
+
+.month {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+}
+
+.turn {
+  display: grid;
+  place-items: center;
+  width: var(--row);
+  height: var(--row);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lumio-radius-8);
+  outline: 0;
+  background: none;
+  color: var(--lumio-color-text-secondary);
+  cursor: pointer;
+}
+
+.turnIcon {
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.calendar {
+  --row: var(--lumio-control-40);
+}
+
+/* As high as a month of six weeks, so that turning a page moves nothing. */
+.weeks {
+  min-height: calc(var(--lumio-space-24) + 6 * var(--row));
+}
+
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.grid :is(th, td) {
+  padding: 0;
+}
+
+.weekday {
+  height: var(--lumio-space-24);
+  color: var(--lumio-color-text-secondary);
+}
+
+.day {
+  display: grid;
+  place-items: center;
+  height: var(--row);
+  border-radius: var(--lumio-radius-8);
+  outline: 0;
+  cursor: pointer;
+}
+
+.day[data-outside-month] {
+  visibility: hidden;
+}
+
+.day[data-today] {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+:is(.day, .turn)[data-hovered] {
+  background-color: var(--lumio-color-action-neutral-hover);
+}
+
+:is(.day, .turn)[data-pressed] {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.day[data-selected] {
+  border-radius: 0;
+  background-color: var(--lumio-color-bg-selected);
+  color: var(--lumio-color-text-brand);
+}
+
+/* Without a mouse nothing points at the last day before it is picked. */
+@media (hover: none), (pointer: coarse) {
+  .preview[data-selected] {
+    background-color: transparent;
+    color: inherit;
+  }
+}
+
+:is(.day, .turn)[data-focus-visible] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: -2px;
+}
+
+.oneDay .day[data-selected],
+.day:not(.preview):is([data-selection-start], [data-selection-end]) {
+  border-radius: var(--lumio-radius-8);
+  background-color: var(--lumio-color-action-primary);
+  color: var(--lumio-color-text-on-primary);
+  /* The ring of the other days is too faint on the orange. */
+  outline-color: var(--lumio-color-text-on-primary);
+}
+
+@media (forced-colors: active) {
+  .day[data-selected]:not(.preview) {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+    outline-color: SelectedItemText;
+    forced-color-adjust: none;
+  }
+}
+
+/* Beside each other, and one below the other where they would get too narrow. */
+.ends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+  gap: var(--lumio-space-8) var(--lumio-space-12);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lumio-space-8);
+  padding: calc(var(--lumio-space-12) - 1px) calc(var(--lumio-space-16) - 1px);
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+@media (pointer: coarse) {
+  .calendar {
+    --row: var(--lumio-control-48);
+  }
+}
+
+/* Seven days of 44 px take the whole width of the narrowest phone. */
+@media (max-width: 359px) {
+  .calendar {
+    margin-inline: calc(1px - var(--lumio-space-16));
+  }
+}
+
+/* In a very low window, as at a zoom of 400%, the buttons would leave no room
+   for the rest, so they scroll with it. */
+@media (max-height: 479px) {
+  .dialog {
+    overflow-y: auto;
+  }
+
+  .body {
+    flex: none;
+    overflow-y: visible;
+  }
+}

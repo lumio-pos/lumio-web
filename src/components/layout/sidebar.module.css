@@ -1,0 +1,193 @@
+/* Beside the page, and in the menu of a narrow window. */
+.content {
+  display: grid;
+  grid-template:
+    "brand close" auto
+    "navigation navigation" minmax(0, 1fr)
+    "user user" auto / minmax(0, 1fr) auto;
+  padding: var(--lumio-space-24) var(--lumio-space-16) var(--lumio-space-16);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.sidebar {
+  /* For the moment when a window gets narrow and the bar is not there yet. In
+     the flow of the page it would make the browser scroll to the top. */
+  position: fixed;
+  top: 0;
+  flex: none;
+  width: 248px;
+  height: 100svh;
+  /* Figma draws the border inside the padding. */
+  padding-right: calc(var(--lumio-space-16) - 1px);
+  border-right: 1px solid var(--lumio-color-border-default);
+}
+
+@media (min-width: 1024px) {
+  .sidebar {
+    position: sticky;
+  }
+}
+
+.bar {
+  display: grid;
+  grid-template: "brand ." auto / minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--lumio-space-12);
+  padding: var(--lumio-space-12) var(--lumio-space-16) var(--lumio-space-12)
+    var(--lumio-space-4);
+  border-bottom: 1px solid var(--lumio-color-border-default);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+@media (min-width: 600px) {
+  .bar {
+    padding-right: var(--lumio-space-24);
+    padding-left: var(--lumio-space-12);
+  }
+}
+
+/* Nobody goes to another page on paper. */
+@media print {
+  .sidebar,
+  .bar {
+    display: none;
+  }
+}
+
+.layer {
+  justify-self: start;
+  width: min(320px, 100% - var(--lumio-space-48));
+}
+
+.menu {
+  flex: 1;
+  /* The items alone would have no room to scroll in a lower window. There all
+     of it scrolls. */
+  min-height: 360px;
+  /* Takes a press at once. Who knows the menu is quick, and nothing in it changes
+     data. */
+  animation: none;
+}
+
+.close {
+  grid-area: close;
+}
+
+.brand {
+  display: flex;
+  grid-area: brand;
+  align-items: center;
+  align-self: center;
+  gap: var(--lumio-space-12);
+  min-width: 0;
+  padding: var(--lumio-space-4) var(--lumio-space-12);
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+}
+
+/* Keeps its line while the name loads, so that the items do not move. */
+.businessName {
+  min-height: var(--lumio-space-16);
+}
+
+/* Only the items scroll in a low window. The padding leaves room for their
+   focus ring, which a scrolling box would cut off. */
+.navigation {
+  grid-area: navigation;
+  overflow-y: auto;
+  margin: calc(-1 * var(--lumio-space-4));
+  margin-top: var(--lumio-space-20);
+  padding: var(--lumio-space-4);
+  scroll-padding-block: var(--lumio-space-4);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-12);
+  min-height: var(--lumio-control-40);
+  padding: var(--lumio-space-8) var(--lumio-space-12);
+  border-radius: var(--lumio-radius-8);
+  color: var(--lumio-color-text-primary);
+  text-decoration: none;
+}
+
+.icon {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+  color: var(--lumio-color-text-secondary);
+}
+
+@media (hover: hover) {
+  .item:hover {
+    background-color: var(--lumio-color-action-neutral-hover);
+  }
+}
+
+.item:active {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: var(--lumio-space-2);
+}
+
+.item[aria-current="page"] {
+  background-color: var(--lumio-color-bg-selected);
+  color: var(--lumio-color-text-brand);
+}
+
+.item[aria-current="page"] .icon {
+  color: inherit;
+}
+
+/* Windows replaces the colours above, and the selected item would look like the
+   others. */
+@media (forced-colors: active) {
+  .item[aria-current="page"] {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+    forced-color-adjust: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .item {
+    min-height: var(--lumio-control-48);
+  }
+}
+
+.user {
+  display: flex;
+  grid-area: user;
+  align-items: center;
+  gap: var(--lumio-space-4);
+  padding: var(--lumio-space-8) var(--lumio-space-4) var(--lumio-space-8) 0;
+}
+
+.singleLine {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.secondary {
+  color: var(--lumio-color-text-secondary);
+}

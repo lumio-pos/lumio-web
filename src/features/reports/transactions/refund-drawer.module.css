@@ -1,0 +1,27 @@
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-4) var(--lumio-space-16);
+  padding: var(--lumio-space-16);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.totalTexts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+}
+
+.tax {
+  color: var(--lumio-color-text-secondary);
+}

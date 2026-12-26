@@ -1,0 +1,96 @@
+.input {
+  display: flex;
+  align-items: center;
+  height: var(--height);
+  /* Figma draws the border inside the padding. */
+  padding: 0 calc(var(--padding-inline) - 1px);
+  border: 1px solid var(--lumio-color-border-control);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  cursor: text;
+}
+
+.input[data-focus-within] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: -2px;
+}
+
+.field[data-invalid] .input {
+  outline: 2px solid var(--lumio-color-border-error);
+  outline-offset: -2px;
+}
+
+.box {
+  position: relative;
+}
+
+/* Over the end of the field, which a date never reaches. */
+.clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--height);
+  height: var(--height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lumio-radius-12);
+  outline: 0;
+  background: none;
+  color: var(--lumio-color-text-secondary);
+  cursor: pointer;
+}
+
+.clear:is([data-hovered], [data-pressed]) {
+  color: var(--lumio-color-text-primary);
+}
+
+.clear[data-focus-visible] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: -2px;
+}
+
+.clearIcon {
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.segment {
+  border-radius: var(--lumio-space-4);
+  outline: 0;
+  /* The caret of the browser would blink in front of the part. */
+  caret-color: transparent;
+}
+
+.segment[data-placeholder] {
+  color: var(--lumio-color-text-secondary);
+}
+
+/* When Windows sets the colours it takes the background away and shows the
+   line. */
+.segment[data-focused] {
+  outline: 2px solid transparent;
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.field[data-readonly] .input {
+  border-color: var(--lumio-color-border-default);
+  background-color: var(--lumio-color-bg-subtle);
+  cursor: default;
+}
+
+.field[data-readonly] .segment {
+  color: var(--lumio-color-text-disabled);
+}
+
+/* When Windows sets the colours it takes the pale ones away. */
+@media (forced-colors: active) {
+  .field[data-readonly] .input {
+    border-color: GrayText;
+  }
+
+  .field[data-readonly] .segment {
+    color: GrayText;
+  }
+}

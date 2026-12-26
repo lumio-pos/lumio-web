@@ -1,0 +1,155 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  color: var(--lumio-color-text-primary);
+}
+
+.medium {
+  --height: var(--lumio-control-48);
+  --padding-inline: var(--lumio-space-16);
+}
+
+.small {
+  --height: var(--lumio-control-40);
+  --padding-inline: var(--lumio-space-12);
+}
+
+@media (pointer: coarse) {
+  .small {
+    --height: var(--lumio-control-48);
+  }
+}
+
+.label,
+.helper {
+  overflow-wrap: anywhere;
+}
+
+.box {
+  position: relative;
+  display: flex;
+  height: var(--height);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+/* Lies over the box, so its width moves neither the text nor the trailing
+   element. An element of its own, because it follows the focus of the input
+   only: :focus-within on the box also answers to the trailing element, and
+   Firefox knows :has() only since 121. */
+.border {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--lumio-color-border-control);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.input:focus ~ .border {
+  border: 2px solid var(--lumio-color-border-focus);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--padding-inline);
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+}
+
+/* The trailing element, between the input and the border, brings its own space. */
+.input:not(:nth-last-child(2)) {
+  padding-right: 0;
+}
+
+.input::placeholder {
+  color: var(--lumio-color-text-secondary);
+  opacity: 1;
+}
+
+.suffix {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-4);
+  padding: 0 var(--padding-inline);
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.suffixSpace {
+  visibility: hidden;
+}
+
+/* Browsers force their own colours on a filled-in field with !important. */
+.input:autofill {
+  background-clip: text;
+  -webkit-text-fill-color: var(--lumio-color-text-primary);
+}
+
+/* Edge draws an eye of its own in a password field. */
+.input::-ms-reveal {
+  display: none;
+}
+
+.helper {
+  color: var(--lumio-color-text-secondary);
+}
+
+.error {
+  display: flex;
+  gap: var(--lumio-space-4);
+  color: var(--lumio-color-status-error-fg);
+}
+
+.errorIcon {
+  flex: none;
+  width: var(--lumio-icon-16);
+  height: var(--lumio-icon-16);
+  margin-top: var(--lumio-space-2);
+}
+
+.errorText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.field[data-invalid] .border {
+  border: 2px solid var(--lumio-color-border-error);
+}
+
+.field[data-readonly] .label {
+  color: var(--lumio-color-text-secondary);
+}
+
+.field[data-readonly] .box {
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.field[data-readonly] .input:not(:focus) ~ .border {
+  border: 1px solid var(--lumio-color-border-default);
+}
+
+.field[data-readonly] :is(.input, .suffix, .helper, .error),
+.field[data-readonly] .input::placeholder {
+  color: var(--lumio-color-text-disabled);
+}
+
+.field[data-readonly] .input:autofill {
+  -webkit-text-fill-color: var(--lumio-color-text-disabled);
+}
+
+/* When Windows sets the colours it takes the pale ones away. */
+@media (forced-colors: active) {
+  .field[data-readonly] :is(.input, .suffix),
+  .field[data-readonly] .input:not(:focus) ~ .border {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}

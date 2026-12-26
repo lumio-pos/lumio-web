@@ -1,0 +1,150 @@
+/* The sizes without a token are those of the drawing. */
+.chart {
+  --axis-width: 52px;
+  /* What floats above a bar measures the room beside it. */
+  container-type: inline-size;
+  /* The space above holds the value of today when its bar is the highest. */
+  padding: var(--lumio-space-24) 0 var(--lumio-space-16) var(--axis-width);
+}
+
+.plot {
+  position: relative;
+  height: 168px;
+}
+
+.line {
+  position: absolute;
+  top: calc((1 - var(--share)) * 100%);
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.tick {
+  position: absolute;
+  top: -1px;
+  right: calc(100% + var(--lumio-space-12));
+  color: var(--lumio-color-text-secondary);
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+.columns {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.band {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lumio-radius-8);
+  background: none;
+}
+
+.band:focus-visible {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: -2px;
+}
+
+/* The design system has no semantic colour for a chart yet, and no radius as
+   small as this one. The bars take the primitives and the size of the drawing. */
+.bar {
+  width: min(40px, 60%);
+  height: calc(var(--share) * 100%);
+  border-radius: 4px 4px 0 0;
+  background-color: var(--lumio-neutral-400);
+  /* Windows takes every background away when it sets its own colours. */
+  forced-color-adjust: none;
+}
+
+.band[aria-current="date"] > .bar {
+  background-color: var(--lumio-orange-500);
+}
+
+.skeleton {
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+/* Stands above its bar, in the middle of it as long as the card has the room. */
+.floating {
+  position: absolute;
+  bottom: calc(var(--share) * 100% + var(--distance));
+  left: 0;
+  pointer-events: none;
+  translate: clamp(
+    -1 * var(--axis-width),
+    (var(--index) + 0.5) / 7 * 100cqi - 50%,
+    100cqi - 100%
+  );
+}
+
+.value {
+  --distance: var(--lumio-space-4);
+  /* Keeps a line of the scale from running through the text. */
+  background-color: var(--lumio-color-bg-surface);
+  white-space: nowrap;
+}
+
+.tooltip {
+  --distance: var(--lumio-space-8);
+  z-index: 1;
+  visibility: hidden;
+  width: max-content;
+  max-width: calc(100cqi + var(--axis-width));
+  padding: var(--lumio-space-8) var(--lumio-space-12);
+  border-radius: var(--lumio-radius-8);
+  background-color: var(--lumio-color-bg-inverse);
+  box-shadow: var(--lumio-elevation-overlay);
+  color: var(--lumio-color-text-on-inverse);
+}
+
+/* The pointer goes before the focus, so there is never more than one. */
+.band:hover ~ .tooltip,
+.columns:not(:hover) .band:focus-visible ~ .tooltip {
+  visibility: visible;
+}
+
+.band:hover ~ .value,
+.columns:not(:hover) .band:focus-visible ~ .value {
+  visibility: hidden;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-height: var(--lumio-space-16);
+  margin-top: var(--lumio-space-8);
+  color: var(--lumio-color-text-secondary);
+  text-align: center;
+}
+
+.today {
+  color: var(--lumio-color-text-primary);
+}
+
+/* A bar has less room than the texts around it. Today's value stands in the
+   first tile too, and the days take two lines, also before they are there. */
+@container (max-width: 448px) {
+  .value {
+    display: none;
+  }
+
+  .days {
+    min-height: var(--lumio-space-32);
+  }
+
+  .days > span {
+    width: min-content;
+    margin-inline: auto;
+  }
+}

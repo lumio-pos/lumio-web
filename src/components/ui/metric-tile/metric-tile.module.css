@@ -1,0 +1,92 @@
+.tiles {
+  display: grid;
+  gap: var(--lumio-space-16);
+  margin: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-16) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.withIcon {
+  position: relative;
+  padding-inline-start: calc(
+    var(--lumio-space-48) + var(--lumio-space-4) - 1px
+  );
+}
+
+/* A group of a dl holds terms and descriptions only, so the icon stands in the
+   term. */
+.icon {
+  position: absolute;
+  inset: calc(var(--lumio-space-16) - 1px) auto auto
+    calc(var(--lumio-space-16) - 1px);
+  width: var(--lumio-icon-24);
+  height: var(--lumio-icon-24);
+}
+
+.warning {
+  color: var(--lumio-color-status-warning-fg);
+}
+
+.error {
+  color: var(--lumio-color-status-error-fg);
+}
+
+.tile > dd {
+  margin: 0;
+}
+
+.secondary {
+  color: var(--lumio-color-text-secondary);
+}
+
+.figure {
+  /* For an amount that is wider than the tile by itself. */
+  overflow-wrap: anywhere;
+}
+
+/* With its margins as high as the line of the figure. */
+.skeleton {
+  display: block;
+  width: 160px;
+  max-width: 100%;
+  height: 28px;
+  margin-block: var(--lumio-space-4);
+  border-radius: var(--lumio-radius-8);
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.withIcon .skeleton {
+  margin-block: 0;
+}
+
+@media (min-width: 600px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* In one row, and each tile is at least as wide as its figure. A tile without
+   room goes to the next row. */
+@media (min-width: 1280px) {
+  .tiles {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .tile {
+    flex: 1 1 0;
+  }
+
+  .figure {
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,19 @@
+.permission {
+  display: grid;
+  grid-template:
+    minmax(var(--lumio-space-32), auto) auto / var(--lumio-icon-24)
+    minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--lumio-space-8);
+}
+
+.check {
+  width: var(--lumio-icon-24);
+  height: var(--lumio-icon-24);
+  color: var(--lumio-color-status-success-fg);
+}
+
+.note {
+  grid-column: 2;
+  color: var(--lumio-color-text-secondary);
+}

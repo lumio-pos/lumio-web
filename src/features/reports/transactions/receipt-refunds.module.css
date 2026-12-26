@@ -1,0 +1,24 @@
+/* A refund of several items needs more than the height of a row, so their names
+   can as well stand whole. */
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  margin: 0;
+  padding: var(--lumio-space-12) 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.stock {
+  color: var(--lumio-color-text-secondary);
+}
+
+.check {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lumio-space-4);
+  margin-top: var(--lumio-space-4);
+}

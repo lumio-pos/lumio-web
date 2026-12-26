@@ -1,0 +1,178 @@
+/* The line around the frame is an outline: it lies over the cells, as Figma
+   draws it, and stays in place while the table scrolls. */
+.frame {
+  /* Or the texts for screen readers would widen the page past the frame. */
+  position: relative;
+  container-type: inline-size;
+  overflow-x: auto;
+  outline: 1px solid var(--lumio-color-border-default);
+  outline-offset: -1px;
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.frame:focus-visible {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: -2px;
+}
+
+.table {
+  width: 100%;
+  border-spacing: 0;
+  /* Only a fixed layout cuts a long text instead of widening its column. */
+  table-layout: fixed;
+}
+
+.headerCell,
+.cell {
+  padding: 0 0 0 var(--lumio-space-16);
+}
+
+.headerCell:last-child,
+.cell:last-child {
+  padding-right: var(--lumio-space-16);
+}
+
+.headerCell {
+  height: var(--lumio-control-40);
+  overflow: hidden;
+  background-color: var(--lumio-color-bg-subtle);
+  color: var(--lumio-color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell {
+  height: var(--lumio-space-64);
+  border-bottom: 1px solid var(--lumio-color-border-default);
+  color: var(--lumio-color-text-primary);
+}
+
+tr:last-child > .cell {
+  border-bottom: 0;
+}
+
+/* The rows above end without a line. */
+tfoot .cell {
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.row:has(.link) {
+  cursor: pointer;
+}
+
+/* Not while the mouse is on a button of the row, which does something else. */
+@media (hover: hover) {
+  .row:has(.link):hover:not(:has(button:hover)) > .cell {
+    background-color: var(--lumio-color-action-neutral-hover);
+  }
+}
+
+.row:has(.link):active:not(:has(button:active)) > .cell {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.left {
+  text-align: left;
+}
+
+.right {
+  text-align: right;
+}
+
+.content {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-12);
+}
+
+/* In a narrow window the texts need its room. */
+.avatar {
+  display: none;
+  flex: none;
+}
+
+.tile {
+  align-items: center;
+  justify-content: center;
+  width: var(--lumio-space-32);
+  height: var(--lumio-space-32);
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-subtle);
+  color: var(--lumio-color-text-secondary);
+}
+
+.icon {
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.lines {
+  flex: 1;
+  min-width: 0;
+}
+
+.line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The row grows with the text, which keeps clear of the lines of the table. */
+.wrapped {
+  padding-block: var(--lumio-space-12);
+  overflow-wrap: anywhere;
+}
+
+.wrapped > .line {
+  white-space: normal;
+}
+
+.secondary {
+  color: var(--lumio-color-text-secondary);
+}
+
+/* As wide as its text, so that the focus ring stands around the name. The room
+   at the sides is for the ring too, above and below there is none. */
+.link {
+  display: block;
+  width: fit-content;
+  max-width: calc(100% + 2 * var(--lumio-space-4));
+  margin-inline: calc(-1 * var(--lumio-space-4));
+  padding-inline: var(--lumio-space-4);
+  border-radius: var(--lumio-radius-8);
+  color: inherit;
+  text-decoration: none;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--lumio-color-border-focus);
+}
+
+.action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.arrow {
+  display: block;
+  margin: 0 auto;
+}
+
+.messageCell {
+  padding: 0;
+}
+
+/* Stays in the middle of the frame when the table is wider than it. */
+.message {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  padding: var(--lumio-space-48) var(--lumio-space-24);
+}
+
+@media (min-width: 600px) {
+  .avatar {
+    display: flex;
+  }
+}

@@ -1,0 +1,41 @@
+.input {
+  text-overflow: ellipsis;
+}
+
+/* It says what the list shows now, as the text of a select does. */
+.input.filter::placeholder {
+  color: var(--lumio-color-text-primary);
+}
+
+/* The whole end of the field, so that a finger finds it. */
+.toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: 0;
+  padding: 0 var(--padding-inline) 0 var(--lumio-space-8);
+  border: 0;
+  border-radius: var(--lumio-radius-12);
+  background: none;
+  color: var(--lumio-color-text-secondary);
+  cursor: pointer;
+}
+
+.toggle[data-hovered] {
+  color: var(--lumio-color-text-primary);
+}
+
+.toggle[data-disabled] {
+  color: var(--lumio-color-text-disabled);
+  cursor: default;
+}
+
+.menu {
+  width: var(--trigger-width);
+}
+
+.message {
+  padding: var(--lumio-space-8) var(--lumio-space-12);
+  color: var(--lumio-color-text-secondary);
+  overflow-wrap: anywhere;
+}

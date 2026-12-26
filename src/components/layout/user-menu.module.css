@@ -1,0 +1,104 @@
+.trigger {
+  display: flex;
+  flex: auto;
+  align-items: center;
+  gap: var(--lumio-space-12);
+  min-width: 0;
+  min-height: var(--lumio-control-40);
+  margin: 0;
+  padding: 0 var(--lumio-space-8) 0 var(--lumio-space-12);
+  border: 0;
+  border-radius: var(--lumio-radius-8);
+  background: none;
+  color: var(--lumio-color-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Not the states of React Aria, which calls the button pressed for as long as
+   the menu is open. */
+@media (hover: hover) {
+  .trigger:hover {
+    background-color: var(--lumio-color-action-neutral-hover);
+  }
+}
+
+.trigger:active {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: var(--lumio-space-2);
+}
+
+@media (pointer: coarse) {
+  .trigger {
+    min-height: var(--lumio-control-48);
+  }
+}
+
+/* Keeps the circle while its letters wait for the name. */
+.avatar {
+  flex: none;
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-selected);
+}
+
+.who {
+  flex: auto;
+  min-width: 0;
+}
+
+.line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.secondary {
+  color: var(--lumio-color-text-secondary);
+}
+
+/* The name mostly comes within the second, and the email would only flash. */
+.standIn {
+  animation: stand-in 1s step-end;
+}
+
+@keyframes stand-in {
+  from,
+  to {
+    visibility: hidden;
+  }
+}
+
+.menu {
+  width: 216px;
+}
+
+.list {
+  flex: 1;
+  min-width: 0;
+  padding: var(--lumio-space-4);
+  overflow-y: auto;
+  outline: 0;
+}
+
+.identity {
+  margin-bottom: var(--lumio-space-4);
+  padding: var(--lumio-space-8) var(--lumio-space-12) var(--lumio-space-12);
+  border-bottom: 1px solid var(--lumio-color-border-default);
+  /* An email has no place to break. */
+  overflow-wrap: anywhere;
+}
+
+/* Title/S of the design system, which has no text style in the code yet. */
+.fullName {
+  font-weight: 600;
+}
+
+.separator {
+  margin: var(--lumio-space-4) 0;
+  border-top: 1px solid var(--lumio-color-border-default);
+}

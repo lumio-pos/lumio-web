@@ -1,0 +1,88 @@
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  width: 100%;
+  height: var(--lumio-control-40);
+  margin: 0;
+  /* Figma draws the border inside the padding. */
+  padding: 0 calc(var(--lumio-space-12) - 1px);
+  border: 1px solid var(--lumio-color-border-control);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  color: var(--lumio-color-text-primary);
+  text-align: start;
+  outline: 0;
+  cursor: pointer;
+}
+
+.field > .icon {
+  color: var(--lumio-color-text-secondary);
+}
+
+.icon {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field[data-hovered] {
+  background-color: var(--lumio-color-action-neutral-hover);
+}
+
+.field[data-pressed] {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+/* React Aria keeps the field pressed for as long as the menu is open. */
+.field[aria-expanded="true"] {
+  background-color: var(--lumio-color-bg-surface);
+}
+
+/* Lies over the border, so its width does not move the text. */
+.field[data-focus-visible],
+.field[aria-expanded="true"] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: -2px;
+}
+
+.field[data-disabled] {
+  border-color: var(--lumio-color-border-default);
+  background-color: var(--lumio-color-bg-subtle);
+  cursor: default;
+}
+
+.field[data-disabled],
+.field[data-disabled] > .icon {
+  color: var(--lumio-color-text-disabled);
+}
+
+@media (pointer: coarse) {
+  .field {
+    height: var(--lumio-control-48);
+  }
+}
+
+.menu {
+  width: var(--trigger-width);
+}
+
+/* Eight options, and half of the next one to show that there are more. */
+.list {
+  --row: calc(var(--lumio-control-40) + var(--lumio-space-4));
+  max-height: calc(var(--lumio-space-4) + 8.5 * var(--row));
+}
+
+@media (pointer: coarse) {
+  .list {
+    --row: calc(var(--lumio-control-48) + var(--lumio-space-4));
+  }
+}

@@ -1,0 +1,19 @@
+.box {
+  height: auto;
+}
+
+/* Three lines high, and up to eight as the text gets longer. */
+.input {
+  min-height: calc(3 * var(--lumio-space-24) + 2 * var(--lumio-space-12));
+  max-height: calc(8 * var(--lumio-space-24) + 2 * var(--lumio-space-12));
+  padding-block: var(--lumio-space-12);
+  field-sizing: content;
+  resize: none;
+}
+
+/* Where it does not grow by itself, a person can pull it. */
+@supports not (field-sizing: content) {
+  .input {
+    resize: vertical;
+  }
+}
