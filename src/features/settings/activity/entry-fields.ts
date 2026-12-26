@@ -177,6 +177,10 @@ const labels = defineMessages({
     id: "settings.activity.field.validFrom",
     defaultMessage: "Berlaku sejak",
   },
+  staffName: {
+    id: "settings.activity.field.staffName",
+    defaultMessage: "Orang Lumio",
+  },
   reason: { id: "settings.activity.field.reason", defaultMessage: "Alasan" },
   reference: {
     id: "settings.activity.field.reference",

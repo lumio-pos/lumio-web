@@ -15,7 +15,7 @@ import { earlierSale } from "./transactions.ts";
  * the session. The home page, which opens after a sign-in, finds no outlet and
  * nothing in the other lists, but one sale of long ago: a business without any
  * would get its first steps there. The banner of the subscription finds no
- * invoice.
+ * invoice, and the one of Lumio support no request.
  */
 export const apiServer = setupServer(
   http.get("/api/tenant", () => ok(tenant())),
@@ -28,6 +28,7 @@ export const apiServer = setupServer(
   http.get("/api/stock-alerts", () => ok([], { total: 0 })),
   http.get("/api/reports/item-sales", () => ok([], { total: 0 })),
   http.get("/api/invoices", () => ok([], { total: 0 })),
+  http.get("/api/support-access-requests", () => ok([], { total: 0 })),
 );
 
 beforeAll(() => apiServer.listen({ onUnhandledFrame: "error" }));

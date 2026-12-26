@@ -12,5 +12,10 @@ export const item: NavigationItem = {
   }),
   permissions: [],
   // Each part of the page has a right of its own.
-  anyOf: ["selling-settings.view", "audit.view", "outlets.manage"],
+  anyOf: [
+    "selling-settings.view",
+    "audit.view",
+    "outlets.manage",
+    "support-access.manage",
+  ],
 };

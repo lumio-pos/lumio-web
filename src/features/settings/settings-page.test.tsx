@@ -20,6 +20,7 @@ test("opens with the first part, and Back does not lead into a circle", async ()
     "Pajak",
     "Struk",
     "Riwayat aktivitas",
+    "Akses tim Lumio",
   ]);
   expect(screen.getByRole("link", { name: "Usaha" })).toHaveAttribute(
     "aria-current",
@@ -50,6 +51,7 @@ test("the menu keeps Pengaturan lit on every part", async () => {
 test.each<[Permission[], string[]]>([
   [["outlets.manage"], ["Usaha"]],
   [["audit.view"], ["Usaha", "Riwayat aktivitas"]],
+  [["support-access.manage"], ["Usaha", "Akses tim Lumio"]],
   [["selling-settings.view"], ["Usaha", "Pembayaran", "Pajak"]],
   [
     ["selling-settings.view", "outlets.view"],
@@ -67,6 +69,7 @@ test("a role without any of its rights has no way in", async () => {
       "selling-settings.view",
       "audit.view",
       "outlets.manage",
+      "support-access.manage",
     ),
   });
 
