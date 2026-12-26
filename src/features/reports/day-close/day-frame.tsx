@@ -6,6 +6,7 @@ import {
   useIntl,
 } from "react-intl";
 import emptySearch from "../../../assets/empty-search.svg";
+import { BackLink } from "../../../components/layout/back-link.tsx";
 import { LoadFailedPage } from "../../../components/layout/load-failed-page.tsx";
 import { NoOutletAccess } from "../../../components/layout/no-outlet-access.tsx";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
@@ -15,6 +16,7 @@ import { ButtonLink } from "../../../components/ui/button/button-link.tsx";
 import type { DayView } from "./day-query.ts";
 
 const messages = defineMessages({
+  days: { id: "reports.day.days", defaultMessage: "Tutup hari" },
   failed: {
     id: "reports.day.failed",
     defaultMessage: "Tutup hari belum bisa dibuka",
@@ -39,6 +41,8 @@ const documentTitleMessage = defineMessage<{ page: string }>({
 
 type DayFrameProps = {
   view: DayView;
+  /** The outlet in the address. */
+  outletId: string;
   backLink: ReactNode;
   title: string;
   titleId?: string;
@@ -54,6 +58,7 @@ type DayFrameProps = {
 /** Stands around the pages of a day: their header, and why there is no day. */
 export function DayFrame({
   view: { isForeign, isUnknown, failed },
+  outletId,
   backLink,
   title,
   titleId,
@@ -64,7 +69,7 @@ export function DayFrame({
   children,
 }: DayFrameProps) {
   const intl = useIntl();
-  if (isUnknown) return <DayNotFoundPage />;
+  if (isUnknown) return <DayNotFoundPage outletId={outletId} />;
   const failure = failed.at(0);
   const hasDay = !isForeign && !failure;
   return (
@@ -99,14 +104,30 @@ export function DayFrame({
   }
 }
 
+type OutletProps = {
+  /** Undefined when the address names none. */
+  outletId: string | undefined;
+};
+
+/** Leads to the business days of the outlet. */
+export function DaysLink({ outletId }: OutletProps) {
+  const intl = useIntl();
+  return (
+    <BackLink to="/reports/day-close" search={{ outletId }}>
+      {intl.formatMessage(messages.days)}
+    </BackLink>
+  );
+}
+
 /** For an address without a business day behind it. */
-export function DayNotFoundPage() {
+export function DayNotFoundPage({ outletId }: OutletProps) {
   const intl = useIntl();
   const title = intl.formatMessage(messages.notFoundTitle);
   return (
     <Page
       documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
     >
+      <DaysLink outletId={outletId} />
       <StateCard
         illustration={emptySearch}
         title={title}

@@ -121,8 +121,8 @@ test("shows one row for each kind, in the order of the design", async () => {
   renderCard();
 
   expect(await findRows()).toEqual([
-    ["2 stok menipis", "Kopi Senja · Kemang"],
-    ["1 stok minus", "Cup plastik 16 oz di Kopi Senja · Kemang"],
+    ["2 bahan baku menipis", "Kopi Senja · Kemang"],
+    ["1 bahan baku minus", "Cup plastik 16 oz di Kopi Senja · Kemang"],
     ["Kasir B belum sinkron 26 jam", "Kopi Senja · Sudirman"],
     ["Kas shift kurang Rp 20.000", "Shift Budi Santoso, Kopi Senja · Bintaro"],
   ]);
@@ -151,10 +151,27 @@ test("counts the records of a kind and their outlets", async () => {
   renderCard();
 
   expect(await findRows()).toEqual([
-    ["1 stok menipis", "Gula aren di Kopi Senja · Bintaro"],
-    ["3 stok minus", "Kopi Senja · Bintaro dan 2 outlet lain"],
+    ["1 bahan baku menipis", "Gula aren di Kopi Senja · Bintaro"],
+    ["3 bahan baku minus", "Kopi Senja · Bintaro dan 2 outlet lain"],
     ["2 perangkat belum sinkron", "Kopi Senja · Sudirman"],
     ["Selisih kas di 2 shift", "2 outlet"],
+  ]);
+});
+
+test("calls it stock when a product is among the items", async () => {
+  const product = (alert: StockAlert) => ({ ...alert, isIngredient: false });
+  answerLists({
+    alerts: [
+      stockAlert(kemang, "Gula aren", low),
+      product(stockAlert(kemang, "Croissant", low)),
+      product(stockAlert(kemang, "Air mineral", negative)),
+    ],
+  });
+  renderCard({ permissions: ["stock.view"] });
+
+  expect((await findRows()).map(([title]) => title)).toEqual([
+    "2 stok menipis",
+    "1 stok minus",
   ]);
 });
 
@@ -358,7 +375,7 @@ test("does not call it nothing when a list was not read to its end", async () =>
 });
 
 test.each([
-  ["stock.view", "/api/stock-alerts", "1 stok menipis"],
+  ["stock.view", "/api/stock-alerts", "1 bahan baku menipis"],
   ["devices.view", "/api/devices", "Kasir B belum sinkron 26 jam"],
   ["shifts.view", "/api/shifts", "Kas shift kurang Rp 20.000"],
 ] as const)(
@@ -531,7 +548,7 @@ test("a source that fails later counts as failed, and not as its old rows", asyn
     await screen.findByText("Sebagian belum bisa dimuat."),
   ).toBeInTheDocument();
   expect((await findRows()).map(([title]) => title)).toEqual([
-    "1 stok menipis",
+    "1 bahan baku menipis",
     "Kas shift kurang Rp 20.000",
   ]);
 

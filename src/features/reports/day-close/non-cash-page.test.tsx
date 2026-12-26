@@ -386,6 +386,10 @@ test("a day that has not begun is not found", async () => {
       name: "Hari bisnis ini tidak ditemukan",
     }),
   ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Tutup hari" })).toHaveAttribute(
+    "href",
+    `/reports/day-close?outletId=${bintaro.id}`,
+  );
 });
 
 test.each([

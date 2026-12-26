@@ -148,6 +148,11 @@ test("the invoice to pay opens from its card, and Back closes it", async ({
   await page.goto("/billing");
   const link = invoiceCard(page).getByRole("link", { name: "Lihat tagihan" });
   await link.click();
+  // Both cells of the sum are equally heavy. A browser makes a heading bold.
+  const total = drawer(page, openInvoice).getByRole("row", { name: /^Total/ });
+  for (const role of ["rowheader", "cell"] as const) {
+    await expect(total.getByRole(role)).toHaveCSS("font-weight", "600");
+  }
   await drawer(page, openInvoice)
     .getByRole("button", { name: "Selesai" })
     .click();

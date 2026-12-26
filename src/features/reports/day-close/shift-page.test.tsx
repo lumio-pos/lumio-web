@@ -354,6 +354,10 @@ test("a shift that is not found stays so while the page asks again", async () =>
   await isBack;
 
   expect(heading).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Tutup hari" })).toHaveAttribute(
+    "href",
+    "/reports/day-close",
+  );
   await user.click(screen.getByRole("link", { name: "Lihat tutup hari" }));
   await waitFor(() =>
     expect(router.state.location.href).toBe("/reports/day-close"),
@@ -370,6 +374,9 @@ test("an address that is no shift asks for nothing", async () => {
   ).toBeInTheDocument();
   await untilIdle();
   expect(requestsIn(asked)).toEqual([]);
+  expect(
+    within(screen.getByRole("main")).getByRole("link", { name: "Laporan" }),
+  ).toHaveAttribute("href", "/reports");
   expect(
     screen.queryByRole("link", { name: "Lihat tutup hari" }),
   ).not.toBeInTheDocument();

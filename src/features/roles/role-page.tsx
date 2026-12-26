@@ -222,6 +222,7 @@ export function RoleNotFoundPage() {
     <Page
       documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
     >
+      <BackLink to="/roles">{intl.formatMessage(messages.roles)}</BackLink>
       <StateCard
         illustration={emptySearch}
         title={title}

@@ -297,6 +297,9 @@ export function ProductNotFoundPage() {
     <Page
       documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
     >
+      <BackLink to="/products">
+        {intl.formatMessage(partNames.products)}
+      </BackLink>
       <StateCard
         illustration={emptySearch}
         title={title}

@@ -126,7 +126,7 @@ export function ShiftPage({ session, shiftId }: ShiftPageProps) {
     <Page
       documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
     >
-      {renderBackLink()}
+      <ShiftBackLink session={session} shift={shift} />
       <PageHeader
         ref={titleRef}
         title={title}
@@ -192,33 +192,38 @@ export function ShiftPage({ session, shiftId }: ShiftPageProps) {
       )}
     </Page>
   );
+}
 
-  /** To the day of the shift, or to the reports that the role may see. */
-  function renderBackLink() {
-    if (!session.permissions.includes("day-close-reports.view")) {
-      return (
-        <BackLink to="/reports">
-          {intl.formatMessage(messages.reports)}
-        </BackLink>
-      );
-    }
-    if (!shift) {
-      return (
-        <BackLink to="/reports/day-close">
-          {intl.formatMessage(messages.days)}
-        </BackLink>
-      );
-    }
-    const { outletId, businessDate } = shift;
+type ShiftBackLinkProps = {
+  session: Session;
+  /** Undefined while it loads, and when there is none. */
+  shift?: Shift;
+};
+
+/** To the day of the shift, or to the reports that the role may see. */
+function ShiftBackLink({ session, shift }: ShiftBackLinkProps) {
+  const intl = useIntl();
+  if (!session.permissions.includes("day-close-reports.view")) {
     return (
-      <BackLink
-        to="/reports/day-close/$outletId/$businessDate"
-        params={{ outletId, businessDate }}
-      >
-        {formatWeekdayDate(intl, businessDate, { hasYear: true })}
+      <BackLink to="/reports">{intl.formatMessage(messages.reports)}</BackLink>
+    );
+  }
+  if (!shift) {
+    return (
+      <BackLink to="/reports/day-close">
+        {intl.formatMessage(messages.days)}
       </BackLink>
     );
   }
+  const { outletId, businessDate } = shift;
+  return (
+    <BackLink
+      to="/reports/day-close/$outletId/$businessDate"
+      params={{ outletId, businessDate }}
+    >
+      {formatWeekdayDate(intl, businessDate, { hasYear: true })}
+    </BackLink>
+  );
 }
 
 function nameShift(intl: IntlShape, { openedBy, deviceName }: Shift): string {
@@ -273,6 +278,7 @@ export function ShiftNotFoundPage({ session }: { session: Session }) {
     <Page
       documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
     >
+      <ShiftBackLink session={session} />
       <StateCard
         illustration={emptySearch}
         title={title}

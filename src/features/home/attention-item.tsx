@@ -18,6 +18,8 @@ import type { HomeOutlet } from "./outlets.ts";
 const messages = defineMessages<{
   lowStock: { count: string };
   negativeStock: { count: string };
+  lowIngredients: { count: string };
+  negativeIngredients: { count: string };
   stockDetail: { item: string; outlet: string };
   silentForHours: { device: string; count: number };
   silentForDays: { device: string; count: number };
@@ -37,6 +39,14 @@ const messages = defineMessages<{
   negativeStock: {
     id: "home.attention.negativeStock",
     defaultMessage: "{count} stok minus",
+  },
+  lowIngredients: {
+    id: "home.attention.lowIngredients",
+    defaultMessage: "{count} bahan baku menipis",
+  },
+  negativeIngredients: {
+    id: "home.attention.negativeIngredients",
+    defaultMessage: "{count} bahan baku minus",
   },
   stockDetail: {
     id: "home.attention.stockDetail",
@@ -92,6 +102,11 @@ const looks: Record<
   negativeStock: { icon: WarningCircleIcon, tone: "error" },
   silentDevice: { icon: DeviceTabletIcon, tone: "warning" },
   cashDifference: { icon: MoneyIcon, tone: "warning" },
+};
+
+const ingredientMessages = {
+  lowStock: messages.lowIngredients,
+  negativeStock: messages.negativeIngredients,
 };
 
 type AttentionItemProps = {
@@ -175,8 +190,12 @@ function describe(
     case "lowStock":
     case "negativeStock": {
       const item = finding.rows[0].itemName;
+      // A row that was not read can be a product.
+      const areIngredients =
+        isComplete && finding.rows.every(({ isIngredient }) => isIngredient);
+      const texts = areIngredients ? ingredientMessages : messages;
       return {
-        title: intl.formatMessage(messages[finding.kind], { count }),
+        title: intl.formatMessage(texts[finding.kind], { count }),
         detail: isOne
           ? intl.formatMessage(messages.stockDetail, { item, outlet })
           : whereOpened,

@@ -218,6 +218,9 @@ export function ReceiptNotFoundPage() {
     <Page
       documentTitle={intl.formatMessage(documentTitleMessage, { page: title })}
     >
+      <BackLink to="/reports/transactions">
+        {intl.formatMessage(messages.transactions)}
+      </BackLink>
       <StateCard
         illustration={emptySearch}
         title={title}
