@@ -242,6 +242,7 @@ test("the keyboard and a press can read why nothing can be changed", async ({
         sellingAllowed: false,
         stateEndsAt: null,
         changedAt: "2026-12-19T02:00:00.000Z",
+        suspendedAt: null,
       },
     }),
   );

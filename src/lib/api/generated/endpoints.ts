@@ -106,6 +106,8 @@ import type {
   ListStockCountsParams,
   ListStockLevelsParams,
   ListStockMovementsParams,
+  ListSupportAccessEventsParams,
+  ListSupportAccessRequestsParams,
   ListTendersParams,
   LowStockThresholdUpdate,
   ModifierGroupBody,
@@ -171,6 +173,9 @@ import type {
   SubscriptionBody,
   SubscriptionIntervalUpdate,
   SubscriptionStatusBody,
+  SupportAccessEventListBody,
+  SupportAccessRequestBody,
+  SupportAccessRequestListBody,
   TenantBody,
   TenantUpdate,
   TenderBody,
@@ -6650,7 +6655,7 @@ export const getUploadItemPhotoUrl = (itemId: string) => {
 };
 
 /**
- * Stores the image in the body as the photo of the item and replaces the one it has. The body is the file itself, not multipart, and its `Content-Type` must be `image/jpeg`, `image/png` or `image/webp`. The file is at most 5 MiB and at most 8000 pixels on a side and 16 megapixels. The API reads the bytes to know the format, so a file that is a valid image of one of the three formats is accepted under a wrong `Content-Type`, and it is stored with the type of its bytes. The stored file is the upload without its metadata, such as the place and the camera in EXIF, XMP, IPTC and comments, and without any bytes after the image. The picture itself is not encoded again, and the colour profile and the orientation are kept. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A content type that is not allowed answers 415 `E-210010`, a file over 5 MiB answers 413 `E-100006` (from 6 MiB up the proxy refuses it with a 413 that has no body, so a client checks the size before it sends), bytes that are not a readable image answer 400 `E-210011`, and an image that is too large answers 400 `E-210018`. The API takes 8 uploads at once, 6 of one tenant and 4 of one user, and one more answers 503 `E-210019` with `Retry-After` before its body is read: send it again after that time. An unknown item answers 404 `E-210009`. The answer has `status` `processing`: a background job makes the thumbnails within a few minutes, and the photo is then `ready`, or `failed` when the file cannot be decoded, which says to upload another. The item reaches the tills with its thumbnails at their next pull after the job ends, and until then they keep the thumbnails of the earlier photo. A till that pulls the item before that for another reason, such as a new price or a full download, gets it with no thumbnails until the job ends. The file keeps a URL that never changes what it serves, and a new upload has new URLs. The photo that was replaced is deleted from the storage two hours later. When the photo storage is not set up or cannot take the file, the answer is 503 `E-210019` and nothing is stored. The write is recorded as `item_photo.upload`.
+ * Stores the image in the body as the photo of the item and replaces the one it has. The body is the file itself, not multipart, and its `Content-Type` must be `image/jpeg`, `image/png` or `image/webp`. The file is at most 5 MiB and at most 8000 pixels on a side and 16 megapixels. The API reads the bytes to know the format, so a file that is a valid image of one of the three formats is accepted under a wrong `Content-Type`, and it is stored with the type of its bytes. The stored file is the upload without its metadata, such as the place and the camera in EXIF, XMP, IPTC and comments, and without any bytes after the image. The picture itself is not encoded again, and the colour profile and the orientation are kept. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A content type that is not allowed answers 415 `E-210010`, a file over 5 MiB answers 413 `E-100006` (from 6 MiB up the proxy refuses it with a 413 that has no body, so a client checks the size before it sends), bytes that are not a readable image answer 400 `E-210011`, and an image that is too large answers 400 `E-210018`. The API takes 8 uploads at once, 6 of one tenant and 4 of one user, and one more answers 503 `E-210019` with `Retry-After` before its body is read: send it again after that time. An upload of which less than 8 KiB arrive in 15 seconds ends with 400 `E-100005` on `_root` and nothing is stored: send it again. An unknown item answers 404 `E-210009`. The answer has `status` `processing`: a background job makes the thumbnails within a few minutes, and the photo is then `ready`, or `failed` when the file cannot be decoded, which says to upload another. The item reaches the tills with its thumbnails at their next pull after the job ends, and until then they keep the thumbnails of the earlier photo. A till that pulls the item before that for another reason, such as a new price or a full download, gets it with no thumbnails until the job ends. The file keeps a URL that never changes what it serves, and a new upload has new URLs. The photo that was replaced is deleted from the storage two hours later. When the photo storage is not set up or cannot take the file, the answer is 503 `E-210019` and nothing is stored. The write is recorded as `item_photo.upload`.
  * @summary Upload the photo of an item
  */
 export const uploadItemPhoto = async (
@@ -6718,7 +6723,7 @@ export type UploadItemPhotoMutationError = ErrorType<
 export type UploadItemPhotoMutationVariables = { itemId: string; data: Blob };
 
 /**
- * Stores the image in the body as the photo of the item and replaces the one it has. The body is the file itself, not multipart, and its `Content-Type` must be `image/jpeg`, `image/png` or `image/webp`. The file is at most 5 MiB and at most 8000 pixels on a side and 16 megapixels. The API reads the bytes to know the format, so a file that is a valid image of one of the three formats is accepted under a wrong `Content-Type`, and it is stored with the type of its bytes. The stored file is the upload without its metadata, such as the place and the camera in EXIF, XMP, IPTC and comments, and without any bytes after the image. The picture itself is not encoded again, and the colour profile and the orientation are kept. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A content type that is not allowed answers 415 `E-210010`, a file over 5 MiB answers 413 `E-100006` (from 6 MiB up the proxy refuses it with a 413 that has no body, so a client checks the size before it sends), bytes that are not a readable image answer 400 `E-210011`, and an image that is too large answers 400 `E-210018`. The API takes 8 uploads at once, 6 of one tenant and 4 of one user, and one more answers 503 `E-210019` with `Retry-After` before its body is read: send it again after that time. An unknown item answers 404 `E-210009`. The answer has `status` `processing`: a background job makes the thumbnails within a few minutes, and the photo is then `ready`, or `failed` when the file cannot be decoded, which says to upload another. The item reaches the tills with its thumbnails at their next pull after the job ends, and until then they keep the thumbnails of the earlier photo. A till that pulls the item before that for another reason, such as a new price or a full download, gets it with no thumbnails until the job ends. The file keeps a URL that never changes what it serves, and a new upload has new URLs. The photo that was replaced is deleted from the storage two hours later. When the photo storage is not set up or cannot take the file, the answer is 503 `E-210019` and nothing is stored. The write is recorded as `item_photo.upload`.
+ * Stores the image in the body as the photo of the item and replaces the one it has. The body is the file itself, not multipart, and its `Content-Type` must be `image/jpeg`, `image/png` or `image/webp`. The file is at most 5 MiB and at most 8000 pixels on a side and 16 megapixels. The API reads the bytes to know the format, so a file that is a valid image of one of the three formats is accepted under a wrong `Content-Type`, and it is stored with the type of its bytes. The stored file is the upload without its metadata, such as the place and the camera in EXIF, XMP, IPTC and comments, and without any bytes after the image. The picture itself is not encoded again, and the colour profile and the orientation are kept. It needs `catalogue.manage`, and a user who works in some outlets only gets 403 `E-180002`, because an item applies in every outlet. A content type that is not allowed answers 415 `E-210010`, a file over 5 MiB answers 413 `E-100006` (from 6 MiB up the proxy refuses it with a 413 that has no body, so a client checks the size before it sends), bytes that are not a readable image answer 400 `E-210011`, and an image that is too large answers 400 `E-210018`. The API takes 8 uploads at once, 6 of one tenant and 4 of one user, and one more answers 503 `E-210019` with `Retry-After` before its body is read: send it again after that time. An upload of which less than 8 KiB arrive in 15 seconds ends with 400 `E-100005` on `_root` and nothing is stored: send it again. An unknown item answers 404 `E-210009`. The answer has `status` `processing`: a background job makes the thumbnails within a few minutes, and the photo is then `ready`, or `failed` when the file cannot be decoded, which says to upload another. The item reaches the tills with its thumbnails at their next pull after the job ends, and until then they keep the thumbnails of the earlier photo. A till that pulls the item before that for another reason, such as a new price or a full download, gets it with no thumbnails until the job ends. The file keeps a URL that never changes what it serves, and a new upload has new URLs. The photo that was replaced is deleted from the storage two hours later. When the photo storage is not set up or cannot take the file, the answer is 503 `E-210019` and nothing is stored. The write is recorded as `item_photo.upload`.
  * @summary Upload the photo of an item
  */
 export const useUploadItemPhoto = <
@@ -18698,7 +18703,7 @@ export const getGetSubscriptionStatusUrl = () => {
 };
 
 /**
- * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
+ * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. While Lumio staff have suspended the tenant it is `read_only`, whatever the stored dates give. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
  * @summary Get the subscription state of the tenant
  */
 export const getSubscriptionStatus = async (
@@ -18758,7 +18763,7 @@ export type GetSubscriptionStatusQueryError = ErrorType<
 >;
 
 /**
- * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
+ * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. While Lumio staff have suspended the tenant it is `read_only`, whatever the stored dates give. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
  * @summary Get the subscription state of the tenant
  */
 export function useGetSubscriptionStatus<
@@ -18793,7 +18798,7 @@ export function useGetSubscriptionStatus<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
+ * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. While Lumio staff have suspended the tenant it is `read_only`, whatever the stored dates give. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
  * @summary Get the subscription state of the tenant
  */
 export function useGetSubscriptionStatus<
@@ -18828,7 +18833,7 @@ export function useGetSubscriptionStatus<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
+ * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. While Lumio staff have suspended the tenant it is `read_only`, whatever the stored dates give. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
  * @summary Get the subscription state of the tenant
  */
 export function useGetSubscriptionStatus<
@@ -18855,7 +18860,7 @@ export function useGetSubscriptionStatus<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
+ * Returns the state of the tenant of the cookie, of the owner-app bearer token or of a cashier device's access token, and whether it may sell. It needs no permission beyond a live session and works in every state, `read_only` included. A device that is locked can call it too, and the call is not a contact that unlocks it. A revoked device gets 403 `E-170005`. The state is worked out from the stored trial and paid period and the time of the request, so it moves on its own at each end. While Lumio staff have suspended the tenant it is `read_only`, whatever the stored dates give. An instant that ends a state already belongs to the next one. `createSession` and `getSession` return the same object as `subscriptionStatus`.
  * @summary Get the subscription state of the tenant
  */
 export function useGetSubscriptionStatus<
@@ -18890,6 +18895,799 @@ export function useGetSubscriptionStatus<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getListSupportAccessEventsUrl = (
+  params?: ListSupportAccessEventsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/support-access-events?${stringifiedParams}`
+    : `/api/support-access-events`;
+};
+
+/**
+ * Returns one page of what was done with support access, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages: the requests, the answers, the ends, and every read of support. It needs `support-access.manage` and a user who works in all outlets, because it names receipts of every outlet. There is no `sort`. An unknown `requestId` gives an empty list. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page. An access whose time ran out has no entry, because `expiresAt` of the request says when. It works in every state of the subscription, `read_only` and a suspension included.
+ * @summary List the history of support access
+ */
+export const listSupportAccessEvents = async (
+  params?: ListSupportAccessEventsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<SupportAccessEventListBody> => {
+  return request<SupportAccessEventListBody>(
+    getListSupportAccessEventsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListSupportAccessEventsQueryKey = (
+  params?: ListSupportAccessEventsParams,
+) => {
+  return [`/api/support-access-events`, ...(params ? [params] : [])] as const;
+};
+
+export const getListSupportAccessEventsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSupportAccessEvents>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListSupportAccessEventsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSupportAccessEvents>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListSupportAccessEventsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listSupportAccessEvents>>
+  > = ({ signal }) =>
+    listSupportAccessEvents(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSupportAccessEvents>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListSupportAccessEventsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSupportAccessEvents>>
+>;
+export type ListSupportAccessEventsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of what was done with support access, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages: the requests, the answers, the ends, and every read of support. It needs `support-access.manage` and a user who works in all outlets, because it names receipts of every outlet. There is no `sort`. An unknown `requestId` gives an empty list. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page. An access whose time ran out has no entry, because `expiresAt` of the request says when. It works in every state of the subscription, `read_only` and a suspension included.
+ * @summary List the history of support access
+ */
+export function useListSupportAccessEvents<
+  TData = Awaited<ReturnType<typeof listSupportAccessEvents>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListSupportAccessEventsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSupportAccessEvents>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSupportAccessEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listSupportAccessEvents>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of what was done with support access, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages: the requests, the answers, the ends, and every read of support. It needs `support-access.manage` and a user who works in all outlets, because it names receipts of every outlet. There is no `sort`. An unknown `requestId` gives an empty list. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page. An access whose time ran out has no entry, because `expiresAt` of the request says when. It works in every state of the subscription, `read_only` and a suspension included.
+ * @summary List the history of support access
+ */
+export function useListSupportAccessEvents<
+  TData = Awaited<ReturnType<typeof listSupportAccessEvents>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListSupportAccessEventsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSupportAccessEvents>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSupportAccessEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listSupportAccessEvents>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of what was done with support access, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages: the requests, the answers, the ends, and every read of support. It needs `support-access.manage` and a user who works in all outlets, because it names receipts of every outlet. There is no `sort`. An unknown `requestId` gives an empty list. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page. An access whose time ran out has no entry, because `expiresAt` of the request says when. It works in every state of the subscription, `read_only` and a suspension included.
+ * @summary List the history of support access
+ */
+export function useListSupportAccessEvents<
+  TData = Awaited<ReturnType<typeof listSupportAccessEvents>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListSupportAccessEventsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSupportAccessEvents>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of what was done with support access, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages: the requests, the answers, the ends, and every read of support. It needs `support-access.manage` and a user who works in all outlets, because it names receipts of every outlet. There is no `sort`. An unknown `requestId` gives an empty list. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page. An access whose time ran out has no entry, because `expiresAt` of the request says when. It works in every state of the subscription, `read_only` and a suspension included.
+ * @summary List the history of support access
+ */
+export function useListSupportAccessEvents<
+  TData = Awaited<ReturnType<typeof listSupportAccessEvents>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListSupportAccessEventsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSupportAccessEvents>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListSupportAccessEventsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListSupportAccessRequestsUrl = (
+  params?: ListSupportAccessRequestsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/support-access-requests?${stringifiedParams}`
+    : `/api/support-access-requests`;
+};
+
+/**
+ * Returns one page of the requests of Lumio support, newest first, by `requestedAt` and then `id`. It needs `support-access.manage` and a user who works in all outlets, because an access reaches the sales of all of them. There is no `sort`. It works in every state of the subscription, `read_only` and a suspension included.
+ * @summary List who of Lumio support asked to read the sales
+ */
+export const listSupportAccessRequests = async (
+  params?: ListSupportAccessRequestsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<SupportAccessRequestListBody> => {
+  return request<SupportAccessRequestListBody>(
+    getListSupportAccessRequestsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListSupportAccessRequestsQueryKey = (
+  params?: ListSupportAccessRequestsParams,
+) => {
+  return [`/api/support-access-requests`, ...(params ? [params] : [])] as const;
+};
+
+export const getListSupportAccessRequestsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSupportAccessRequests>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListSupportAccessRequestsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSupportAccessRequests>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListSupportAccessRequestsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listSupportAccessRequests>>
+  > = ({ signal }) =>
+    listSupportAccessRequests(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSupportAccessRequests>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListSupportAccessRequestsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSupportAccessRequests>>
+>;
+export type ListSupportAccessRequestsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the requests of Lumio support, newest first, by `requestedAt` and then `id`. It needs `support-access.manage` and a user who works in all outlets, because an access reaches the sales of all of them. There is no `sort`. It works in every state of the subscription, `read_only` and a suspension included.
+ * @summary List who of Lumio support asked to read the sales
+ */
+export function useListSupportAccessRequests<
+  TData = Awaited<ReturnType<typeof listSupportAccessRequests>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListSupportAccessRequestsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSupportAccessRequests>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSupportAccessRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listSupportAccessRequests>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the requests of Lumio support, newest first, by `requestedAt` and then `id`. It needs `support-access.manage` and a user who works in all outlets, because an access reaches the sales of all of them. There is no `sort`. It works in every state of the subscription, `read_only` and a suspension included.
+ * @summary List who of Lumio support asked to read the sales
+ */
+export function useListSupportAccessRequests<
+  TData = Awaited<ReturnType<typeof listSupportAccessRequests>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListSupportAccessRequestsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSupportAccessRequests>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSupportAccessRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listSupportAccessRequests>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the requests of Lumio support, newest first, by `requestedAt` and then `id`. It needs `support-access.manage` and a user who works in all outlets, because an access reaches the sales of all of them. There is no `sort`. It works in every state of the subscription, `read_only` and a suspension included.
+ * @summary List who of Lumio support asked to read the sales
+ */
+export function useListSupportAccessRequests<
+  TData = Awaited<ReturnType<typeof listSupportAccessRequests>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListSupportAccessRequestsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSupportAccessRequests>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the requests of Lumio support, newest first, by `requestedAt` and then `id`. It needs `support-access.manage` and a user who works in all outlets, because an access reaches the sales of all of them. There is no `sort`. It works in every state of the subscription, `read_only` and a suspension included.
+ * @summary List who of Lumio support asked to read the sales
+ */
+export function useListSupportAccessRequests<
+  TData = Awaited<ReturnType<typeof listSupportAccessRequests>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListSupportAccessRequestsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSupportAccessRequests>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListSupportAccessRequestsQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAllowSupportAccessUrl = (requestId: string) => {
+  return `/api/support-access-requests/${requestId}/allow`;
+};
+
+/**
+ * Starts the access of the one person who asked, at once and for 24 hours. They can then read every sale of all outlets, without its costs and recipes, and the failed operations of the tills, and change nothing. It needs `support-access.manage` and a user who works in all outlets. A repeat while the access runs answers 200 and adds no time. A request that does not wait for an answer any more answers 409 `E-190002`: read it again and show its state. It works in every state of the subscription, `read_only` and a suspension included. The write is recorded as `support_access.allow` in the audit log and in the history, where every read of support follows.
+ * @summary Allow a person of Lumio support to read the sales
+ */
+export const allowSupportAccess = async (
+  requestId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<SupportAccessRequestBody> => {
+  return request<SupportAccessRequestBody>(
+    getAllowSupportAccessUrl(requestId),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getAllowSupportAccessMutationKey = () =>
+  ["allowSupportAccess"] as const;
+
+export const getAllowSupportAccessMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof allowSupportAccess>>,
+    TError,
+    AllowSupportAccessMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof allowSupportAccess>>,
+  TError,
+  AllowSupportAccessMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAllowSupportAccessMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof allowSupportAccess>>,
+    AllowSupportAccessMutationVariables
+  > = (props) => {
+    const { requestId } = props ?? {};
+
+    return allowSupportAccess(requestId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AllowSupportAccessMutationResult = NonNullable<
+  Awaited<ReturnType<typeof allowSupportAccess>>
+>;
+
+export type AllowSupportAccessMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type AllowSupportAccessMutationVariables = { requestId: string };
+
+/**
+ * Starts the access of the one person who asked, at once and for 24 hours. They can then read every sale of all outlets, without its costs and recipes, and the failed operations of the tills, and change nothing. It needs `support-access.manage` and a user who works in all outlets. A repeat while the access runs answers 200 and adds no time. A request that does not wait for an answer any more answers 409 `E-190002`: read it again and show its state. It works in every state of the subscription, `read_only` and a suspension included. The write is recorded as `support_access.allow` in the audit log and in the history, where every read of support follows.
+ * @summary Allow a person of Lumio support to read the sales
+ */
+export const useAllowSupportAccess = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allowSupportAccess>>,
+      TError,
+      AllowSupportAccessMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof allowSupportAccess>>,
+  TError,
+  AllowSupportAccessMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAllowSupportAccessMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getEndSupportAccessUrl = (requestId: string) => {
+  return `/api/support-access-requests/${requestId}/end`;
+};
+
+/**
+ * Ends the access of this one person at once: a read at the same moment is either finished and in the history, or refused. The accesses of other people go on. It needs `support-access.manage` and a user who works in all outlets. An access that has ended already, by anybody or by its 24 hours, answers 200 and changes nothing. A request that was never allowed answers 409 `E-190003`. It works in every state of the subscription, `read_only` and a suspension included. The write is recorded as `support_access.end` in the audit log and in the history.
+ * @summary End the access of a person of Lumio support
+ */
+export const endSupportAccess = async (
+  requestId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<SupportAccessRequestBody> => {
+  return request<SupportAccessRequestBody>(getEndSupportAccessUrl(requestId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getEndSupportAccessMutationKey = () =>
+  ["endSupportAccess"] as const;
+
+export const getEndSupportAccessMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof endSupportAccess>>,
+    TError,
+    EndSupportAccessMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof endSupportAccess>>,
+  TError,
+  EndSupportAccessMutationVariables,
+  TContext
+> => {
+  const mutationKey = getEndSupportAccessMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof endSupportAccess>>,
+    EndSupportAccessMutationVariables
+  > = (props) => {
+    const { requestId } = props ?? {};
+
+    return endSupportAccess(requestId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type EndSupportAccessMutationResult = NonNullable<
+  Awaited<ReturnType<typeof endSupportAccess>>
+>;
+
+export type EndSupportAccessMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type EndSupportAccessMutationVariables = { requestId: string };
+
+/**
+ * Ends the access of this one person at once: a read at the same moment is either finished and in the history, or refused. The accesses of other people go on. It needs `support-access.manage` and a user who works in all outlets. An access that has ended already, by anybody or by its 24 hours, answers 200 and changes nothing. A request that was never allowed answers 409 `E-190003`. It works in every state of the subscription, `read_only` and a suspension included. The write is recorded as `support_access.end` in the audit log and in the history.
+ * @summary End the access of a person of Lumio support
+ */
+export const useEndSupportAccess = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof endSupportAccess>>,
+      TError,
+      EndSupportAccessMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof endSupportAccess>>,
+  TError,
+  EndSupportAccessMutationVariables,
+  TContext
+> => {
+  return useMutation(getEndSupportAccessMutationOptions(options), queryClient);
+};
+
+export const getRefuseSupportAccessUrl = (requestId: string) => {
+  return `/api/support-access-requests/${requestId}/refuse`;
+};
+
+/**
+ * Refuses a request that waits. Support sees that it was refused and not why, and can ask again with a new request. It needs `support-access.manage` and a user who works in all outlets. A repeat answers 200 and changes nothing. A request that does not wait for an answer any more answers 409 `E-190002`: read it again and show its state. It works in every state of the subscription, `read_only` and a suspension included. The write is recorded as `support_access.refuse` in the audit log and in the history.
+ * @summary Refuse a request of Lumio support
+ */
+export const refuseSupportAccess = async (
+  requestId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<SupportAccessRequestBody> => {
+  return request<SupportAccessRequestBody>(
+    getRefuseSupportAccessUrl(requestId),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getRefuseSupportAccessMutationKey = () =>
+  ["refuseSupportAccess"] as const;
+
+export const getRefuseSupportAccessMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof refuseSupportAccess>>,
+    TError,
+    RefuseSupportAccessMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof refuseSupportAccess>>,
+  TError,
+  RefuseSupportAccessMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRefuseSupportAccessMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof refuseSupportAccess>>,
+    RefuseSupportAccessMutationVariables
+  > = (props) => {
+    const { requestId } = props ?? {};
+
+    return refuseSupportAccess(requestId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RefuseSupportAccessMutationResult = NonNullable<
+  Awaited<ReturnType<typeof refuseSupportAccess>>
+>;
+
+export type RefuseSupportAccessMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type RefuseSupportAccessMutationVariables = { requestId: string };
+
+/**
+ * Refuses a request that waits. Support sees that it was refused and not why, and can ask again with a new request. It needs `support-access.manage` and a user who works in all outlets. A repeat answers 200 and changes nothing. A request that does not wait for an answer any more answers 409 `E-190002`: read it again and show its state. It works in every state of the subscription, `read_only` and a suspension included. The write is recorded as `support_access.refuse` in the audit log and in the history.
+ * @summary Refuse a request of Lumio support
+ */
+export const useRefuseSupportAccess = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof refuseSupportAccess>>,
+      TError,
+      RefuseSupportAccessMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof refuseSupportAccess>>,
+  TError,
+  RefuseSupportAccessMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRefuseSupportAccessMutationOptions(options),
+    queryClient,
+  );
+};
 
 export const getGetTenantUrl = () => {
   return `/api/tenant`;

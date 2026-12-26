@@ -170,7 +170,7 @@ test("the list of areas leads to a card and follows the page", async ({
 
   // The page ends before the last card is at the top.
   await area(page, "Outlet dan usaha").click();
-  await expect(selected).toHaveText("Outlet dan usaha5 dari 5");
+  await expect(selected).toHaveText("Outlet dan usaha6 dari 6");
   await expect(
     page.getByRole("region", { name: "Outlet dan usaha" }),
   ).toBeInViewport({ ratio: 1 });

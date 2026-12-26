@@ -577,6 +577,20 @@ export const permissionTexts: Record<Permission, Texts & { area: AreaId }> = {
       },
     }),
   },
+  "support-access.manage": {
+    area: "business",
+    ...defineMessages({
+      name: {
+        id: "roles.permission.support-access.manage.name",
+        defaultMessage: "Mengizinkan akses tim Lumio",
+      },
+      note: {
+        id: "roles.permission.support-access.manage.note",
+        defaultMessage:
+          "Izinkan, tolak, akhiri, dan lihat riwayatnya. Hanya untuk yang bekerja di semua outlet.",
+      },
+    }),
+  },
 };
 
 // The keys of an object are only texts to TypeScript.

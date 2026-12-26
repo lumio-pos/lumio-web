@@ -60,14 +60,14 @@ test("shows that the owner may do everything", async () => {
       "Peran Pemilik selalu punya semua izin dan tidak bisa diubah atau dihapus. Salin peran ini kalau butuh peran yang mirip.",
     ),
   ).toBeInTheDocument();
-  expect(within(card("Izin")).getByText("37 dari 37")).toBeInTheDocument();
+  expect(within(card("Izin")).getByText("38 dari 38")).toBeInTheDocument();
   expect(areas()).toEqual([
     "Di kasir7 dari 7",
     "Penjualan dan laporan7 dari 7",
     "Produk dan stok6 dari 6",
     "Pengaturan jualan5 dari 5",
     "Staf dan perangkat7 dari 7",
-    "Outlet dan usaha5 dari 5",
+    "Outlet dan usaha6 dari 6",
   ]);
   expect(granted("Staf dan perangkat")).toContain("Mengelola peran");
   expect(
@@ -107,7 +107,7 @@ test("shows what another role may do, and where it may do nothing", async () => 
   openRole(seniorCashierRole);
 
   await findTitle("Kasir senior");
-  expect(within(card("Izin")).getByText("8 dari 36")).toBeInTheDocument();
+  expect(within(card("Izin")).getByText("8 dari 37")).toBeInTheDocument();
   expect(areas()).toContain("Staf dan perangkat0 dari 6");
   expect(granted("Penjualan dan laporan")).toEqual([
     "Melihat transaksi",

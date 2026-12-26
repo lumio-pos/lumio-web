@@ -99,8 +99,8 @@ test("says in which areas a role may do something", async () => {
 
   const rows = await findRows();
   expect(rows.map(([name, permissions]) => [name, permissions])).toEqual([
-    ["AdminSemua area", "36 izin"],
-    ["KeuanganSemua area", "35 izin"],
+    ["AdminSemua area", "37 izin"],
+    ["KeuanganSemua area", "36 izin"],
     ["BaruBelum ada izin", "0 izin"],
     ["LoyaltiBelum ada izin", "1 izin"],
     ["Admin tokoStaf dan perangkat", "1 izin"],

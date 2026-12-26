@@ -3,8 +3,10 @@ import { expect, test } from "vitest";
 import { subscriptions } from "../testing/billing.ts";
 import { session } from "../testing/session.ts";
 import { readOnlyReason } from "./access.ts";
-import type { Session } from "./api/generated/model/index.valibot.ts";
-import type { StatusWithSuspension } from "./suspension.ts";
+import type {
+  Session,
+  SubscriptionStatus,
+} from "./api/generated/model/index.valibot.ts";
 
 const intl = createIntl({ locale: "id", defaultLocale: "id" });
 
@@ -53,7 +55,7 @@ test.each<[string, Session["permissions"], string]>([
 );
 
 test("an answer that says that nobody suspended the business asks for the payment", () => {
-  const subscriptionStatus: StatusWithSuspension = {
+  const subscriptionStatus: SubscriptionStatus = {
     ...subscriptions.readOnly.status,
     suspendedAt: null,
   };

@@ -371,6 +371,7 @@ test("a stopped subscription still shows the costs and takes no new one", async 
         sellingAllowed: false,
         stateEndsAt: null,
         changedAt: "2026-12-19T09:00:00.000Z",
+        suspendedAt: null,
       },
     },
   });

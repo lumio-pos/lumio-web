@@ -43,6 +43,7 @@ const names: Record<Permission, string> = {
   "billing.view": "Melihat langganan",
   "billing.manage": "Mengganti periode langganan",
   "audit.view": "Melihat riwayat aktivitas",
+  "support-access.manage": "Mengizinkan akses tim Lumio",
 };
 
 test("a permission has the name that says what it allows", () => {

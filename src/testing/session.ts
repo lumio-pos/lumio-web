@@ -21,6 +21,7 @@ export function session(changes: Partial<Session> = {}): Session {
       sellingAllowed: true,
       stateEndsAt: null,
       changedAt: "2026-12-19T09:00:00.000Z",
+      suspendedAt: null,
     },
     ...changes,
   };
