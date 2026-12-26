@@ -1,6 +1,7 @@
 /* A cell cuts what is too long, and a touch screen has no way to show the rest.
    These texts go on in a second line instead. */
 .wrapped {
+  overflow-wrap: anywhere;
   white-space: normal;
 }
 

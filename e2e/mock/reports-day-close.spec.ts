@@ -70,7 +70,7 @@ test("leads from the days to a payment and to a shift, and back", async ({
   await page.getByRole("link", { name: "Tutup hari" }).click();
   await expect(page.getByRole("rowheader")).toHaveText([
     "Min, 20 DesHari ini · 1 shift masih buka",
-    "Sab, 19 Des1 shift buka · 1 tablet belum sinkron",
+    "Sab, 19 Des1 shift buka · Kasir B belum sinkron",
     "Jum, 18 Des",
     "Kam, 17 Des",
     "Rab, 16 Des",
